@@ -978,9 +978,47 @@ p:onBehalfOf a rdf:Property ;
   rdfs:domain prov:Activity ;
   rdfs:range p:Person .
 
-p:mayNotRead a rdf:Property ;
-  rdfs:label "may not read" ;
-  rdfs:comment "An object type or property the role may never read." ;
+# Access, in layers (platform spec 3.3, Roles and permissions): a role reaches the types it lists, and nothing else exists
+# for it; actions and property visibility apply only within what it reaches. The shorthands below are expanded to
+# p:mayAccess when the graph loads (src/ontology/access.ts), and a grant that depends on one the role lacks is refused.
+
+p:mayAccess a rdf:Property ;
+  rdfs:label "may access" ;
+  rdfs:comment "An object type whose objects the role reaches, within its scope. A type the role does not reach does not exist for it." ;
+  rdfs:domain p:Role ;
+  rdfs:range p:ObjectType .
+
+p:mayAccessAllTypes a rdf:Property ;
+  rdfs:label "may access every type" ;
+  rdfs:comment "Shorthand: the role reaches every object type, except those it may not access. Expanded to p:mayAccess when the graph loads." ;
+  rdfs:domain p:Role ;
+  rdfs:range xsd:boolean .
+
+p:mayAccessDomain a rdf:Property ;
+  rdfs:label "may access the types of" ;
+  rdfs:comment "Shorthand: the role reaches every object type in this domain, except those it may not access. Expanded to p:mayAccess when the graph loads." ;
+  rdfs:domain p:Role ;
+  rdfs:range p:Domain .
+
+p:mayNotAccess a rdf:Property ;
+  rdfs:label "may not access" ;
+  rdfs:comment "An object type a shorthand would give the role, left out of its access." ;
+  rdfs:domain p:Role ;
+  rdfs:range p:ObjectType .
+
+p:sensitive a rdf:Property ;
+  rdfs:label "sensitive" ;
+  rdfs:comment "True when a property is seen only by the roles granted it (p:maySee), such as personal data, or a value blinding protects." ;
+  rdfs:range xsd:boolean .
+
+p:maySee a rdf:Property ;
+  rdfs:label "may see" ;
+  rdfs:comment "A sensitive property the role sees, on the objects it reaches." ;
+  rdfs:domain p:Role .
+
+p:mayNotSee a rdf:Property ;
+  rdfs:label "may not see" ;
+  rdfs:comment "A property the role would otherwise see, withheld from it." ;
   rdfs:domain p:Role .
 
 p:parameterValue a rdf:Property ;
@@ -1657,7 +1695,7 @@ p:approvedByOwners a rdf:Property ;
 
 p:readsNoPersonalData a rdf:Property ;
   rdfs:label "reads no personal data" ;
-  rdfs:comment "True when the role may read no type that holds personal data." ;
+  rdfs:comment "True when the role reaches no type that holds personal data: its shorthands leave every such type out, and listing one is refused." ;
   rdfs:domain p:Role .
 
 p:Shape-ChangeSet-isDraft a sh:NodeShape ; rdfs:label "The change set is a draft" ;
@@ -1744,6 +1782,7 @@ p:StructureSteward a p:Role ;
   p:mayCreate p:ChangeSet, p:Operation ;
   p:mayEdit p:ChangeSet, p:Operation ;
   p:mayRun p:ProposeChangeSet, p:ApproveChangeSet, p:RejectChangeSet, p:WithdrawChangeSet, p:ApplyChangeSet, p:RollBackChangeSet ;
+  p:mayAccessAllTypes true ;
   p:readsNoPersonalData true .
 
 # Operations are added to a draft change set by methods, each a Choose an object with the operation's parameters.
@@ -2189,15 +2228,9 @@ p:principalPath a rdf:Property ;
 
 p:forAgents a rdf:Property ;
   rdfs:label "for agents" ;
-  rdfs:comment "True when the role is for agents. Such a role reads only the types it lists (p:mayRead), and is always scoped." ;
+  rdfs:comment "True when the role is for agents. Such a role lists each type it reaches (p:mayAccess), never by a shorthand, and is always scoped." ;
   rdfs:domain p:Role ;
   rdfs:range xsd:boolean .
-
-p:mayRead a rdf:Property ;
-  rdfs:label "may read" ;
-  rdfs:comment "A type a role for agents may read. Nothing else exists for it." ;
-  rdfs:domain p:Role ;
-  rdfs:range p:ObjectType .
 
 p:onlyBy a rdf:Property ;
   rdfs:label "only by" ;

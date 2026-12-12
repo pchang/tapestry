@@ -61,9 +61,9 @@ describe('titles from the ontology', () => {
     expect(fresh.read(quality, opened.created[0]).title).toBe('Coating defects seen in lot VL25-2411-03');
   });
 
-  it('never uses a value any role or rule hides', () => {
+  it('never uses a sensitive value, or one any role or rule hides', () => {
     const graph = loadOntology();
-    const hidden = new Set(select(graph.store, `SELECT ?x WHERE { { ?role p:mayNotRead ?x } UNION { ?rule p:hides ?x } }`).map((r) => r.x));
+    const hidden = new Set(select(graph.store, `SELECT ?x WHERE { { ?x p:sensitive true } UNION { ?role p:mayNotSee ?x } UNION { ?rule p:hides ?x } }`).map((r) => r.x));
     for (const { type, t } of select(graph.store, `SELECT ?type ?t WHERE { ?type p:titleTemplate ?t }`)) {
       for (const property of templateProperties(t)) expect(hidden.has(property), `${type} uses ${property}`).toBe(false);
     }

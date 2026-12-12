@@ -1,6 +1,6 @@
 # Domain Spec: Life Sciences Thread
 
-Version 0.39. November 26, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.46.
+Version 0.40. December 12, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.48.
 
 This spec applies the abstract platform pattern to three related life sciences domains. It defines the domains, their object types, the links between them, the personas, the journeys the platform must support and the regulatory obligations it must meet. It is the first domain applied under section 6 of the platform spec.
 
@@ -524,6 +524,14 @@ Each role's navigation lists the entry types of its work domains (platform spec 
 
 The six Design and Plan personas run Run trial simulation (Clinical Scientist, Biostatistician and Clinical Operations Lead) and the protocol methods named for them until the methods of section 3.8 are built; they read and navigate the design and plan graph now.
 
+**Access** (platform spec 3.3, Roles and permissions). What each persona reaches, and which properties are sensitive:
+
+- **Every type**, for every persona who is a person, except: the Computational Chemist and the Portfolio Strategist do not reach patient-level clinical data (patients, visits, data records, data queries and adverse events); the Structure Steward reaches no type that holds personal health data. The external agent reaches only what it lists, below.
+- **Sensitive properties**, hidden from every role not granted them:
+  - A patient's **assigned arm**, which blinding protects (rule 2). The Drug Safety Physician and the Quality Lead are granted it; while a study is blinded, rule 2 still hides it from them until a patient is unblinded.
+  - A safety case's **note from the reporter**: free text from outside the safety team that may name or describe a person. Every persona who is a person is granted it, as they read it today; a new role, or a variant, sees it only when granted.
+  - A medical inquiry's **question** is not sensitive, though it is free text too: it titles the inquiry, and a title uses only what no role hides (platform spec 3.1, Title). It is protected by access instead: a medical inquiry holds personal data, so a role that reads none never reaches it.
+
 **Outside agents** (platform spec 3.4, Outside agents). The External CRO agent is the role of a contract research organization's agent. It answers data queries and closes them at its organization's sites (see the External agent journey in section 10).
 
 - **What it reads, and nothing else:** data queries, the data records they are raised on, their visits, patients by their study codes, sites and studies. Never a patient's assigned arm.
@@ -727,7 +735,7 @@ The domain is written in the platform's ontology format (platform spec section 3
 | `terms.ttl` | The value of every state dimension, as SKOS concepts with NCIt mappings |
 | `methods.ttl` | Methods, their inputs, preconditions and effects |
 | `rules.ttl` | The business rules in section 7, with their parameters |
-| `roles.ttl` | The personas in section 6, with the methods they may run and what they may not read |
+| `roles.ttl` | The personas in section 6: what they reach, the methods they may run and the sensitive properties they see |
 
 - **Namespace.** `https://w3id.org/lsh-platform/life-sciences#`, with concepts under `…/life-sciences/term#` and shapes under `…/life-sciences/shape#` (platform spec section 3.1). Example and seed data use `https://example.org/`, which is reserved for examples, so it can never be mistaken for real records.
 - **Titles.** Each type titles its objects from a template (platform spec section 3.1, Title). The first alternative whose values are all present is used:
@@ -1057,3 +1065,4 @@ Patients, visits, data records, adverse events, safety cases and medical inquiri
 | 0.37 | 2026-11-24 | The first domain a persona works in is the one it is mainly in, which groups people in Profile's list. |
 | 0.38 | 2026-11-26 | Outside agents (platform spec 0.45): the CRO Data Manager registers its organization's agents and decides their proposals; the Clinical Operations Lead oversees them. The External CRO agent reads only queries, records, visits, patients by code, sites and studies; Answer query acts and Close query proposes. Scope: the CRO's roles by their organization's assignment, the Clinical Research Coordinator and Associate by their own sites. Oversight of service providers added to the regulatory obligations. The External agent journey in five steps. Seed: Northbridge CRO at two sites, its CRO Data Manager and active agent, site assignments. Two open questions closed, two opened. One proposal waits in the seed. |
 | 0.39 | 2026-11-26 | Assignments: the Clinical Operations Lead makes, widens and ends them; an organization's names its contract. Sites assigning their own coordinators is the next step, as an open question. The seed's Northbridge assignment names its contract. |
+| 0.40 | 2026-12-12 | Access in the platform's layers (platform spec 0.48): every person's role reaches every type, except patient-level clinical data for the Computational Chemist and Portfolio Strategist and personal health data for the Structure Steward; the external agent lists what it reaches. Sensitive properties: the assigned arm, granted to the Drug Safety Physician and the Quality Lead, and the reporter’s note, granted to every person’s role; an inquiry’s question titles it, so it is protected by access instead. What each persona sees is unchanged. |

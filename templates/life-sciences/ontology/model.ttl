@@ -704,6 +704,7 @@ ls:effectiveOn a owl:DatatypeProperty ;
 
 ls:reporterNote a owl:DatatypeProperty ;
   rdfs:label "note from the reporter" ;
+  p:sensitive true ;
   rdfs:comment "What the clinical team told safety when it reported the event." .
 
 ls:amendmentSummary a owl:DatatypeProperty ;
@@ -774,6 +775,7 @@ ls:preparedBy a owl:ObjectProperty ;
 
 ls:assignedArm a owl:DatatypeProperty ;
   rdfs:label "assigned arm" ;
+  p:sensitive true ;
   rdfs:comment "The study arm the patient was randomized to. Hidden while the study is blinded (rule 2)." .
 
 # Shapes

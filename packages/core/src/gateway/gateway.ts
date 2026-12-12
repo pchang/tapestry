@@ -9,6 +9,7 @@ import { ANSWER_TOOL, DRAFT_CHANGE_TOOL, checkTurns, MAX_ABOUT, type AnswerStatu
 import { archetypeOf, type Archetype } from '../ontology/archetypes';
 import { titleOf } from '../ontology/titles';
 import { conformanceProblems, methodsFor, validateData, validatorFor, type MethodOption } from '../ontology/methods';
+import { accessibleTypes, checkAccess, unseenProperties } from '../ontology/access';
 import { ask, defaultGraphDataset, NS, select, type Graph } from '../ontology/ontology';
 
 /**
@@ -619,6 +620,8 @@ export class Gateway {
     this.notificationCount = Number(this.q(`SELECT (COUNT(?x) AS ?n) WHERE { GRAPH ?x { ?x a p:Notification } }`)[0].n);
     this.draftCount = Number(this.q(`SELECT (COUNT(?x) AS ?n) WHERE { GRAPH ?x { ?x a p:Draft } }`)[0].n);
     this.proposalCount = Number(this.q(`SELECT (COUNT(?x) AS ?n) WHERE { GRAPH ?x { ?x a p:Proposal } }`)[0].n);
+    // An ontology whose grants depend on ones the role lacks is refused before anyone reads it (spec 3.3).
+    checkAccess(graph.store);
     this.identifyStructure();
     // A run that had not ended when the gateway stopped starts again (spec 3.4, Background runs).
     for (const { run } of this.q(`SELECT ?run WHERE { GRAPH ?run { ?run a p:Run ; p:runStatus ?s ; prov:startedAtTime ?at FILTER(?s IN (p:RunStatus-queued, p:RunStatus-running)) } } ORDER BY ?at STRLEN(STR(?run)) ?run`)) {
@@ -754,15 +757,15 @@ export class Gateway {
     return ask(this.graph.store, `ASK { <${typeof principal === 'string' ? principal : principal.person}> a p:Agent }`);
   }
 
+  /**
+   * What does not exist for a role (spec 3.3, Roles and permissions): every object type it does not reach, and every
+   * property it does not see on those it does, a sensitive one it is not granted or one withheld from it.
+   */
   private unreadable(role: string): Set<string> {
-    const hidden = this.q(`SELECT ?x WHERE { <${role}> p:mayNotRead ?x }`).map((r) => r.x);
-    // A role that reads no personal data, such as the Structure Steward, reads no type that holds it (spec 3.7).
-    if (ask(this.graph.store, `ASK { <${role}> p:readsNoPersonalData true }`)) hidden.push(...this.q(`SELECT ?t WHERE { ?t p:holdsPersonalData true }`).map((r) => r.t));
-    // A role for agents reads only the types it lists; nothing else exists for it (spec 3.3, What a role reads).
-    if (ask(this.graph.store, `ASK { <${role}> p:forAgents true }`)) {
-      hidden.push(...this.q(`SELECT ?t WHERE { ?t a p:ObjectType FILTER NOT EXISTS { <${role}> p:mayRead ?t } }`).map((r) => r.t));
-    }
-    return new Set(hidden);
+    const reached = accessibleTypes(this.graph.store, role);
+    const hidden = new Set(this.q(`SELECT ?t WHERE { ?t a p:ObjectType }`).map((r) => r.t).filter((t) => !reached.has(t)));
+    for (const property of unseenProperties(this.graph.store, role)) hidden.add(property);
+    return hidden;
   }
 
   /** A SHACL property path in the ontology, such as a scope path, as a SPARQL property path. */

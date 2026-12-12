@@ -74,6 +74,8 @@ describe('J9: changing what a holding grants', () => {
     const { value } = await permissions(gateway, 'Holding-2', { uncheck: [`mayRun@${ls('LockStudy')}`] });
     const result = await gateway.commit(kai, 'Holding-2', CHANGE, { permissions: value, reason: 'One person locks each study' });
     const [next, variant] = result.created;
+    // The difference reads as the variant's, by its identifier.
+    expect(result.changes.find((c) => c.propertyLabel === 'may run')).toMatchObject({ subjectLabel: `${gateway.read(kai, variant).identifier} removes`, newLabel: 'Lock study' });
     expect(gateway.read(kai, next).state).toMatchObject({ Status: 'granted' });
     expect(gateway.read(kai, variant).title).toBe('Clinical Data Manager without Lock study');
     expect(rolesOf(gateway, d('person-ben'))).toEqual(['Clinical Data Manager without Lock study']);

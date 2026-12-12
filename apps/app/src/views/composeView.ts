@@ -47,11 +47,33 @@ export function fieldsFor(input: ComposedInput, values: Record<string, string> =
   if (!input.permissions) return [fieldFor(input, values)];
   const groups = new Map<string, { value: string; label: string }[]>();
   for (const c of input.choices ?? []) groups.set(c.group ?? input.label, [...(groups.get(c.group ?? input.label) ?? []), c]);
-  return [...groups].map(([group, choices]) => ({
+  const asGroup = ([group, choices]: [string, { value: string; label: string }[]]): ViewNode => ({
     component: 'FormGroup',
     props: { label: group, role: 'group', isInline: true },
     children: choices.map((c) => ({ component: 'Checkbox', props: { label: c.label, value: c.value }, field: input.name })),
-  }));
+  });
+  // The types the holding acts on as it stands are shown: those where it may do more than read. The types it only reads,
+  // and those it does not reach, are collapsed, since most changes leave them as they are. A type stays where it started
+  // while the person checks and unchecks, so nothing moves under their pointer.
+  const granted = new Set((input.default ?? '').split(' ').filter(Boolean));
+  const reached = (choices: { value: string }[]) => choices.some((c) => c.value.startsWith('mayAccess@') && granted.has(c.value));
+  const actsOn = (choices: { value: string }[]) => choices.some((c) => !c.value.startsWith('mayAccess@') && granted.has(c.value));
+  const all = [...groups];
+  const shown = all.filter(([, c]) => reached(c) && actsOn(c));
+  const sections = [
+    { rest: all.filter(([, c]) => reached(c) && !actsOn(c)), what: 'it only reads' },
+    { rest: all.filter(([, c]) => !reached(c)), what: 'it does not reach' },
+  ];
+  return [
+    ...shown.map(asGroup),
+    ...sections
+      .filter(({ rest }) => rest.length)
+      .map(({ rest, what }): ViewNode => ({
+        component: 'ExpandableSection',
+        props: { toggleTextCollapsed: `Show ${rest.length} ${rest.length === 1 ? 'type' : 'types'} ${what}`, toggleTextExpanded: `Hide the types ${what}` },
+        children: rest.map(asGroup),
+      })),
+  ];
 }
 
 export function fieldFor(input: ComposedInput, values: Record<string, string> = {}): ViewNode {

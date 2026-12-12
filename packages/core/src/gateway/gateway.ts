@@ -3652,6 +3652,12 @@ export class Gateway {
     return effects.map((e) => this.q(`SELECT ?d WHERE { <${e}> p:description ?d }`)[0]?.d ?? e);
   }
 
+  /** A variant's difference, named for the variant it belongs to, such as "Variant-2 removes" (spec 3.3, Variants). */
+  private differenceOwner(node: string, graph: Graph): string | undefined {
+    const r = this.q(`SELECT ?id ?side WHERE { ?v ?side <${node}> ; ls:identifier ?id . VALUES ?side { p:adds p:removes } } LIMIT 1`, graph)[0];
+    return r ? `${r.id} ${r.side.slice(NS.p.length)}` : undefined;
+  }
+
   /** Labels a change from the graph it was made in: identifiers for objects, labels for concepts and people. */
   private changeView(c: Change, graph: Graph): ChangeView {
     const label = (term?: Term) => {
@@ -3666,7 +3672,7 @@ export class Gateway {
       property: c.property,
       oldValue: c.oldValue?.value,
       newValue: c.newValue?.value,
-      subjectLabel: label(namedNode(c.subject))!,
+      subjectLabel: this.differenceOwner(c.subject, graph) ?? label(namedNode(c.subject))!,
       propertyLabel: c.property === RDF_TYPE ? 'type' : label(namedNode(c.property))!,
       ...(c.oldValue ? { oldLabel: label(c.oldValue) } : {}),
       ...(c.newValue ? { newLabel: label(c.newValue) } : {}),

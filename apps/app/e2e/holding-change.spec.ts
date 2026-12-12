@@ -32,11 +32,18 @@ test('an Access Steward changes what a holding grants, and its holder moves to a
   const study = dialog.getByRole('group', { name: 'Study', exact: true });
   const lock = study.getByRole('checkbox', { name: 'Lock study' });
   await expect(lock).toBeChecked({ timeout: 30_000 });
-  await expect(dialog.getByRole('group', { name: 'Patient', exact: true }).getByRole('checkbox', { name: 'See assigned arm' })).not.toBeChecked();
+  // The types it only reads are collapsed; shown, they keep what the holding grants.
+  const readsOnly = dialog.getByRole('button', { name: /^Show \d+ types it only reads$/ });
+  await expect(readsOnly).toBeVisible();
+  await expect(dialog.getByRole('group', { name: 'Batch', exact: true })).toBeHidden();
+  await readsOnly.click();
+  await expect(dialog.getByRole('group', { name: 'Batch', exact: true }).getByRole('checkbox', { name: 'Reach batch' })).toBeChecked();
+  await dialog.getByRole('button', { name: 'Hide the types it only reads' }).click();
+  await expect(dialog.getByRole('group', { name: 'Batch', exact: true })).toBeHidden();
   await lock.uncheck();
   await dialog.getByRole('textbox', { name: 'Why' }).fill('One person locks each study');
   await expect(dialog.getByText('Clinical Data Manager without Lock study').first()).toBeVisible({ timeout: 30_000 });
-  await study.scrollIntoViewIfNeeded();
+  await dialog.getByRole('heading', { name: /^Change permissions/ }).scrollIntoViewIfNeeded();
   await page.waitForTimeout(500);
   await page.screenshot({ path: 'test-results/holding-change-1-dialog.png' });
   await dialog.getByRole('button', { name: 'Change permissions' }).last().click();

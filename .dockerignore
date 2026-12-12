@@ -7,4 +7,4 @@
 .git
 .claude
 .devcontainer
-packages/*/e2e
+apps/app/e2e

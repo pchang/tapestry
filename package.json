@@ -6,6 +6,7 @@
   "workspaces": [
     "packages/*",
     "adapters/*",
+    "packs/*",
     "templates/*",
     "apps/*"
   ],
@@ -13,7 +14,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "npm run dev -w @tapestry/platform",
+    "dev": "npm run dev -w @tapestry/app",
     "gateway": "npm run dev -w @tapestry/server",
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",

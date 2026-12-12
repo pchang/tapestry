@@ -1,6 +1,6 @@
 # Design System Spec
 
-Version 0.79. November 28, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.45, sections 3.6, 3.7, 5.1, 5.4 and 7.
+Version 0.80. December 12, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.45, sections 3.6, 3.7, 5.1, 5.4 and 7.
 
 This spec chooses the design system for the platform and defines how agents read it. It is platform-level and domain-free.
 
@@ -56,7 +56,7 @@ The platform uses PatternFly's default visual style, with two changes: the typef
 ## 2. Two Ways Agents Read the Design System
 
 1. **Development time.** Coding agents (Claude Code) use the PatternFly MCP server to look up components, props, guidelines and accessibility rules while building the platform. It is configured in `.mcp.json` at the repo root.
-2. **Run time.** The Compose agent does not browse docs. It reads a curated, machine-readable catalog checked into `design-system/` (section 5). The catalog is a subset of PatternFly, organized by atomic level, with the rules for when to use each piece. This keeps generation fast, bounded and repeatable.
+2. **Run time.** The Compose agent does not browse docs. It reads a curated, machine-readable catalog checked into the PatternFly pack, `packs/patternfly/catalog/` (section 5). The catalog is a subset of PatternFly, organized by atomic level, with the rules for when to use each piece. This keeps generation fast, bounded and repeatable.
 
 The run-time catalog is part of the asset, like the specs. It is kept, versioned and improved. The renderer that draws it is built from the specs and changes when they do.
 
@@ -278,7 +278,7 @@ On phones, from 320px:
 
 ## 5. Run-Time Catalog
 
-The catalog lives in `design-system/` as JSON. Four files, each with a schema in `design-system/schema/`.
+The catalog lives in `packs/patternfly/catalog/` as JSON. Four files, each with a schema in `packs/patternfly/catalog/schema/`.
 
 | File | Holds |
 |---|---|
@@ -558,3 +558,4 @@ A page at `#/catalog` shows the whole catalog so people can review it on any dev
 | 0.77 | 2026-11-27 | The greeting's count of items is a link to Your work, further down Home: it scrolls there and moves focus to the heading. |
 | 0.78 | 2026-11-27 | A chat conversation can be set aside like a process: Minimize in the chat's header, left of Close, sends it to the dock, where it waits beside processes with what it is waiting for in words. Several may wait; restoring one leaves any process in front where it is; they are kept for the session only. |
 | 0.79 | 2026-11-28 | Previous and Next in the object panel's top bar step through the list the object was opened from, in its order as seen, without closing the panel. |
+| 0.80 | 2026-12-12 | The catalog moves with the PatternFly pack, to `packs/patternfly/catalog/`; the pack also holds the validator and the renderer. |

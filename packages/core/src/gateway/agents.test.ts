@@ -97,8 +97,8 @@ describe('autonomy: an answer acts, a close proposes', () => {
   });
 
   it('never runs a method that says never, whatever its role allows', async () => {
-    const g = withSeed([`<${ls('ExternalCROAgent')}> <${p('mayRun')}> <${p('ResumeAgent')}> .`]);
-    expect(await reasons(g.commit(because('Resuming myself'), 'AG-1', p('ResumeAgent')))).toBe('No object AG-1');
+    const g = withSeed([`<${ls('ExternalCROAgent')}> <${p('mayRun')}> <${p('ResumeAgent')}> ; <${p('mayAccess')}> <${p('Agent')}> .`]);
+    expect(await reasons(g.commit(because('Resuming myself'), 'AG-1', p('ResumeAgent')))).toBe('Agents never run this method');
   });
 });
 

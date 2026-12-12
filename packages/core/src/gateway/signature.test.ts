@@ -86,7 +86,7 @@ describe('electronic signatures', () => {
 
 it('never lets an agent sign', async () => {
   // No role lets the CRO agent run a signed method, so give it one for this test only.
-  const extra = `@prefix p: <${NS.p}> . @prefix ls: <${NS.ls}> . ls:ExternalCROAgent p:mayRun ls:Submit ; p:mayRead ls:Submission .`;
+  const extra = `@prefix p: <${NS.p}> . @prefix ls: <${NS.ls}> . ls:ExternalCROAgent p:mayRun ls:Submit ; p:mayAccess ls:Submission .`;
   const gateway = withSeed([extra], { developmentSignatures: true });
   await gateway.commit(chloe, 'SUB-1', ls('SendForReview'), { reviewer: dev.person });
   const agent = { person: `${NS.d}agent-northbridge`, role: ls('ExternalCROAgent') };

@@ -177,16 +177,14 @@ describe('tracking runs', () => {
     expect(gateway.run(chloe, run!.run).progress).toBeUndefined();
   });
 
-  it('hides runs from a role that may not read their object', async () => {
-    const gateway = withSeed();
+  it('hides runs from a role that does not reach their object', async () => {
+    // Withhold products from the Medical Writer for this test only (spec 3.3, Access is never implicit).
+    const gateway = withSeed([`@prefix p: <${NS.p}> . @prefix ls: <${NS.ls}> . ls:MedicalWriter p:mayNotAccess ls:Product .`]);
     await gateway.commit(chloe, 'P-101', ls('RunSignalDetection'));
     await gateway.idle();
-    const hidden = select((gateway as unknown as { graph: { store: Parameters<typeof select>[0] } }).graph.store,
-      `SELECT ?role WHERE { ?role p:mayNotRead ls:Product }`).map((r) => r.role);
-    for (const role of hidden) {
-      const person = select((gateway as unknown as { graph: { store: Parameters<typeof select>[0] } }).graph.store, `SELECT ?p WHERE { ?p p:actsAs <${role}> }`)[0]?.p;
-      if (person) expect(gateway.runs({ person, role })).toEqual([]);
-    }
+    const person = select((gateway as unknown as { graph: { store: Parameters<typeof select>[0] } }).graph.store, `SELECT ?p WHERE { ?p p:actsAs ls:MedicalWriter }`)[0].p;
+    expect(gateway.runs(chloe).length).toBeGreaterThan(0);
+    expect(gateway.runs({ person, role: ls('MedicalWriter') })).toEqual([]);
   });
 });
 

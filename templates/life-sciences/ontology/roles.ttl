@@ -27,7 +27,7 @@ ls:ComputationalChemist a p:Role ;
   rdfs:label "Computational Chemist" ;
   rdfs:comment "Finds a better compound." ;
   p:mayRun ls:RunSimulation, ls:GenerateAnalogs, ls:Register, ls:PromoteToCandidate ;
-  p:mayNotRead ls:Patient, ls:Visit, ls:DataRecord, ls:DataQuery, ls:AdverseEvent .
+  p:mayAccessAllTypes true .
 
 ls:ClinicalDataManager a p:Role ;
   p:watches ls:Metric-OpenDataQueries, ls:Metric-RecordsAwaitingVerification, ls:Metric-EventsAwaitingReconciliation, ls:Metric-OverdueVisits ;
@@ -39,7 +39,10 @@ ls:ClinicalDataManager a p:Role ;
   rdfs:comment "Gets clean data to study lock." ;
   p:mayRun ls:RaiseQuery, ls:CloseQuery, ls:Requery, ls:ReportToSafety, ls:ReconcileAdverseEvent, ls:LockStudy,
     ls:SendProtocolForReview, ls:ApproveProtocol, ls:AmendProtocol ;
-  p:mayNotRead ls:assignedArm .
+  p:mayAccessAllTypes true ;
+  # Personal health data, the minimum necessary (domain spec section 6, Access): verifying and querying the data,
+  # reporting events to safety and reconciling them with their cases, and acting on observations.
+  p:mayAccess ls:Patient, ls:Visit, ls:DataRecord, ls:DataQuery, ls:AdverseEvent, ls:SafetyCase, p:DataPoint .
 
 ls:ClinicalResearchAssociate a p:Role ;
   p:watches ls:Metric-RecordsAwaitingVerification, ls:Metric-EventsAwaitingVerification, ls:Metric-OpenDataQueries ;
@@ -49,7 +52,9 @@ ls:ClinicalResearchAssociate a p:Role ;
   rdfs:comment "Monitors sites for the sponsor: verifies data against source documents and raises queries." ;
   p:mayRun ls:VerifyDataRecord, ls:VerifyAdverseEvent, ls:RaiseQuery ;
   p:scoped true ;
-  p:mayNotRead ls:assignedArm .
+  p:mayAccessAllTypes true ;
+  # Personal health data, the minimum necessary: verifying records and events against source at the monitored sites.
+  p:mayAccess ls:Patient, ls:Visit, ls:DataRecord, ls:DataQuery, ls:AdverseEvent .
 
 ls:ClinicalResearchCoordinator a p:Role ;
   p:watches ls:Metric-OverdueVisits, ls:Metric-EventsAwaitingVerification, ls:Metric-OpenDataQueries ;
@@ -61,7 +66,10 @@ ls:ClinicalResearchCoordinator a p:Role ;
   rdfs:comment "Runs the study at a site: consents and randomizes patients, holds visits, records data and adverse events, and answers queries." ;
   p:mayRun ls:Consent, ls:Randomize, ls:CompleteVisit, ls:RecordMissedVisit, ls:RecordData, ls:RecordAdverseEvent, ls:AnswerQuery ;
   p:scoped true ;
-  p:mayNotRead ls:assignedArm .
+  p:mayAccessAllTypes true ;
+  # Personal health data, the minimum necessary: enrolling patients, recording visits, data and events, and answering
+  # queries, at the assigned sites.
+  p:mayAccess ls:Patient, ls:Visit, ls:DataRecord, ls:DataQuery, ls:AdverseEvent .
 
 ls:DrugSafetyPhysician a p:Role ;
   p:watches ls:Metric-SeriousCasesAwaitingAssessment, ls:Metric-SubmissionsDue, ls:Metric-SignalsAwaitingEvaluation ;
@@ -72,7 +80,11 @@ ls:DrugSafetyPhysician a p:Role ;
   rdfs:label "Drug Safety Physician" ;
   rdfs:comment "Protects patients and meets reporting deadlines." ;
   p:mayRun ls:Triage, ls:Assess, ls:FlagDuplicate, ls:MergeDuplicate, ls:GenerateNarrative, ls:PrepareExpeditedReport, ls:CloseCase,
-    ls:SendForReview, ls:Submit, ls:RunSignalDetection, ls:EvaluateSignal, ls:ConfirmSignal, ls:RefuteSignal, ls:UnblindPatient .
+    ls:SendForReview, ls:Submit, ls:RunSignalDetection, ls:EvaluateSignal, ls:ConfirmSignal, ls:RefuteSignal, ls:UnblindPatient ;
+  p:mayAccessAllTypes true ;
+  # Personal health data, the minimum necessary: assessing cases against the patient's events and data, unblinding
+  # under rule 2, and answering medical inquiries.
+  p:mayAccess ls:Patient, ls:Visit, ls:DataRecord, ls:AdverseEvent, ls:SafetyCase, ls:MedicalInquiry .
 
 ls:QualityLead a p:Role ;
   p:watches ls:Metric-OpenQualityEvents, ls:Metric-HighRiskBatches, ls:Metric-QuarantinedBatches ;
@@ -82,7 +94,10 @@ ls:QualityLead a p:Role ;
   p:worksIn ls:ScientificInnovation, ls:SafetyAndRegulatory ;
   rdfs:label "Quality Lead" ;
   rdfs:comment "Keeps every batch compliant." ;
-  p:mayRun ls:ReleaseBatch, ls:QuarantineBatch, ls:OpenQualityEvent, ls:StartInvestigation, ls:AssignCAPA, ls:RecordCAPAOutcome, ls:CloseQualityEvent .
+  p:mayRun ls:ReleaseBatch, ls:QuarantineBatch, ls:OpenQualityEvent, ls:StartInvestigation, ls:AssignCAPA, ls:RecordCAPAOutcome, ls:CloseQualityEvent ;
+  p:mayAccessAllTypes true ;
+  # Personal health data, the minimum necessary: finding who received a deviating batch and the cases it may touch (J3).
+  p:mayAccess ls:Patient, ls:SafetyCase .
 
 ls:ExternalCROAgent a p:Role ;
   p:watches ls:Metric-OpenDataQueries ;
@@ -93,9 +108,9 @@ ls:ExternalCROAgent a p:Role ;
   p:forAgents true ;
   p:scoped true ;
   # Only what answering a query needs: the query, its record and visit, the patient by study code, the site and the study.
-  p:mayRead ls:DataQuery, ls:DataRecord, ls:Visit, ls:Patient, ls:Site, ls:Study ;
-  p:mayRun ls:AnswerQuery, ls:CloseQuery ;
-  p:mayNotRead ls:assignedArm .
+  # Never a patient's assigned arm: it is sensitive, and not granted.
+  p:mayAccess ls:DataQuery, ls:DataRecord, ls:Visit, ls:Patient, ls:Site, ls:Study ;
+  p:mayRun ls:AnswerQuery, ls:CloseQuery .
 
 ls:CRODataManager a p:Role ;
   p:watches ls:Metric-AgentProposalsToDecide, ls:Metric-OpenDataQueries ;
@@ -106,7 +121,9 @@ ls:CRODataManager a p:Role ;
   rdfs:comment "Keeps data clean at a contract research organization's sites: answers and closes data queries there, registers its organization's agents and decides their proposals." ;
   p:scoped true ;
   p:mayRun ls:AnswerQuery, ls:CloseQuery, p:ConfirmAgentProposal, p:RejectAgentProposal ;
-  p:mayNotRead ls:assignedArm .
+  p:mayAccessAllTypes true ;
+  # Personal health data, the minimum necessary: answering data queries at the organization's sites, as its agents do.
+  p:mayAccess ls:Patient, ls:Visit, ls:DataRecord, ls:DataQuery .
 
 # Design and Plan (domain spec section 3.4). Their methods are specified in section 3.7 and not yet built,
 # so until then these roles read and navigate the design and plan graph and run only the protocol methods named here.
@@ -120,7 +137,7 @@ ls:ClinicalScientist a p:Role ;
   rdfs:label "Clinical Scientist" ;
   rdfs:comment "Shapes a design that answers the right question for the program: concepts, scenarios, objectives, criteria and assessments." ;
   p:mayRun ls:AmendProtocol, ls:RunTrialSimulation, ls:CompareStudyScenarios ;
-  p:mayNotRead ls:assignedArm .
+  p:mayAccessAllTypes true .
 
 ls:Biostatistician a p:Role ;
   p:watches ls:Metric-IncompleteEstimands, ls:Metric-ForecastsMissingTarget ;
@@ -130,7 +147,7 @@ ls:Biostatistician a p:Role ;
   rdfs:label "Biostatistician" ;
   rdfs:comment "Makes a design answer its question reliably and efficiently: estimands, sample size, allocation and the assumptions of trial simulations." ;
   p:mayRun ls:RunTrialSimulation ;
-  p:mayNotRead ls:assignedArm .
+  p:mayAccessAllTypes true .
 
 ls:MedicalWriter a p:Role ;
   p:watches ls:Metric-ContributionsToConfirm, ls:Metric-ProtocolsInDraft ;
@@ -140,7 +157,7 @@ ls:MedicalWriter a p:Role ;
   rdfs:label "Medical Writer" ;
   rdfs:comment "Accountable for one coherent, approvable protocol: confirms contributions, writes the narrative and sends each version for review." ;
   p:mayRun ls:SendProtocolForReview ;
-  p:mayNotRead ls:assignedArm .
+  p:mayAccessAllTypes true .
 
 ls:ClinicalOperationsLead a p:Role ;
   p:watches ls:Metric-BudgetsOverCeiling, ls:Metric-ForecastsMissingTarget, ls:Metric-DesignSignalsRaised, ls:Metric-SitesStillProposed, ls:Metric-AgentsAwaitingApproval, ls:Metric-AgentsPaused ;
@@ -151,7 +168,7 @@ ls:ClinicalOperationsLead a p:Role ;
   rdfs:comment "Makes a plan that delivers on time and on budget: site selections, study budgets and the simulations that test them. Oversees the outside agents of the sponsor's service providers (ICH E6(R3))." ;
   p:mayRun ls:RunTrialSimulation, ls:CompareStudyScenarios, p:ApproveAgent, p:OnlyPropose, p:SuspendAgent, p:ResumeAgent, p:RetireAgent,
     p:EndAssignment, ls:CoverStudy, ls:CoverSite ;
-  p:mayNotRead ls:assignedArm .
+  p:mayAccessAllTypes true .
 
 ls:PortfolioStrategist a p:Role ;
   p:watches ls:Metric-OpportunitiesExploring, ls:Metric-OpportunitiesAwaitingDecision, ls:Metric-ForecastsMissingTarget ;
@@ -160,7 +177,7 @@ ls:PortfolioStrategist a p:Role ;
   p:worksIn ls:DesignAndPlan, ls:ScientificInnovation ;
   rdfs:label "Portfolio Strategist" ;
   rdfs:comment "Recommends which assets, indications and development options the organization should fund, from discovery's candidates and from simulated chance of success, time and cost." ;
-  p:mayNotRead ls:Patient, ls:Visit, ls:DataRecord, ls:DataQuery, ls:AdverseEvent .
+  p:mayAccessAllTypes true .
 
 ls:ProgramLeader a p:Role ;
   p:watches ls:Metric-StudyConceptsInDraft, ls:Metric-OpportunitiesAwaitingDecision, ls:Metric-ForecastsMissingTarget ;
@@ -171,7 +188,7 @@ ls:ProgramLeader a p:Role ;
   p:mayRun ls:CompareStudyScenarios ;
   rdfs:label "Program Leader" ;
   rdfs:comment "Leads one asset's development: its target product profile, its development options and the study concepts it puts forward." ;
-  p:mayNotRead ls:assignedArm .
+  p:mayAccessAllTypes true .
 
 # Home metrics (platform spec 5.1, Home; domain spec section 6, Home metrics).
 
@@ -446,3 +463,12 @@ ls:Metric-AgentsPaused a p:Metric ;
   p:inState p:AgentStatus-paused ;
   p:watchAt 1 ;
   p:riskAt 2 .
+
+# Sensitive properties (domain spec section 6, Access). Each is hidden from every role not granted it, and granted only
+# where the work needs it (the minimum necessary). The assigned arm: the Drug Safety Physician, who alone may unblind a
+# patient under rule 2. The reporter's note: the Clinical Data Manager, who writes it in Report to safety, and the Drug
+# Safety Physician, who assesses the case. A medical inquiry's question titles it, so it is not sensitive: its type holds
+# personal data, which only the Drug Safety Physician reaches.
+ls:DrugSafetyPhysician p:maySee ls:assignedArm .
+ls:ClinicalDataManager p:maySee ls:reporterNote .
+ls:DrugSafetyPhysician p:maySee ls:reporterNote .

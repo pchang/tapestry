@@ -1,6 +1,6 @@
 # Domain Spec: Life Sciences Thread
 
-Version 0.39. November 26, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.46.
+Version 0.42. December 12, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.49.
 
 This spec applies the abstract platform pattern to three related life sciences domains. It defines the domains, their object types, the links between them, the personas, the journeys the platform must support and the regulatory obligations it must meet. It is the first domain applied under section 6 of the platform spec.
 
@@ -517,12 +517,33 @@ These are the domain's canonical roles (platform spec section 3.3). Each Can and
 | Medical Writer | Design and Plan and Clinical Development | One coherent, approvable protocol | Confirm contributions, write the narrative, send protocol versions for review | See unblinded arms |
 | Clinical Operations Lead | Design and Plan, Clinical Development and Partners (the platform's own domain) | A plan that delivers on time and on budget, with service providers overseen | Build study budgets and site selections, run and compare trial simulations; approve, suspend, resume and retire outside agents; make, widen and end assignments of organizations and people to studies and sites | See unblinded arms. Approve an agent they registered |
 | CRO Data Manager | Clinical Development and Partners | Clean data at the contract research organization's sites, and an agent it can answer for | Answer and close data queries at its organization's sites; register its organization's agents and decide their proposals | See unblinded arms. See anything outside its organization's sites. Approve its own agents |
-| Quality Lead | Scientific Innovation and Safety and Regulatory | Keep every batch compliant | Release and quarantine batches, open, investigate and close quality events, assign CAPAs and record their outcomes | Assess safety cases |
+| Quality Lead | Scientific Innovation and Safety and Regulatory | Keep every batch compliant | Release and quarantine batches, open, investigate and close quality events, assign CAPAs and record their outcomes | Assess safety cases, or see a patient's assigned arm |
 | Structure Steward | Structure (the platform's own domain) | A structure that keeps up with the work and stays healthy | Draft, propose, withdraw, apply and roll back change sets; approve those for parts nobody else owns, when someone else drafted them | See any type that holds personal health data. Approve a change set alone that they drafted |
 
 Each role's navigation lists the entry types of its work domains (platform spec section 5.1). A role also works across some contained types, which stay in its navigation: the clinical roles across patients, visits, data records, data queries and adverse events; the external agent across data queries; the Quality Lead across quality events and CAPAs; the Drug Safety Physician across quality events; the Computational Chemist across assay results. The Clinical Scientist and Program Leader work across study concepts. The other Design and Plan personas work across none: they start from opportunities, programs, studies and protocols.
 
 The six Design and Plan personas run Run trial simulation (Clinical Scientist, Biostatistician and Clinical Operations Lead) and the protocol methods named for them until the methods of section 3.8 are built; they read and navigate the design and plan graph now.
+
+**Access** (platform spec 3.3, Roles and permissions). What each persona reaches, and which properties are sensitive:
+
+- **Every type that holds no personal health data**, for every persona who is a person. The external agent reaches only what it lists, below.
+- **Personal health data, the minimum necessary.** A grant of personal health data follows HIPAA's minimum necessary standard (45 CFR 164.502(b)): a persona reaches a type that holds it only when its methods, metrics or journeys need that type, and the platform never gives one through a shorthand (platform spec 3.3). Patients are known only by study codes, but their records are still health information, and the standard still applies.
+
+  | Persona | Personal health data it reaches | Because |
+  |---|---|---|
+  | Clinical Data Manager | Patients, visits, data records, data queries, adverse events, safety cases, data points | Verifies and queries the data, reports events to safety and reconciles them with their cases (J1), and acts on missing and disallowed observations |
+  | Clinical Research Coordinator | Patients, visits, data records, data queries, adverse events | Enrolls patients, records visits, data and events, and answers queries at their sites |
+  | Clinical Research Associate | Patients, visits, data records, data queries, adverse events | Verifies records and events against source at the sites they monitor |
+  | CRO Data Manager | Patients, visits, data records, data queries | Answers data queries at their organization's sites, as the agents they answer for do |
+  | Drug Safety Physician | Patients, visits, data records, adverse events, safety cases, medical inquiries | Triages and assesses cases against the patient's events and data, unblinds under rule 2 (J1), and answers medical inquiries and flags duplicates among them |
+  | Quality Lead | Patients, safety cases | Finds every patient who received a deviating batch and every case that may involve it (J3) |
+  | Every other persona, and the Structure Steward | None | Their work is research, design, planning, operations, portfolio or the structure, which needs no patient's record. The Steward also says it reads no personal data, so a grant of any is refused |
+
+  A persona's metrics, lists, search, chat and To do therefore never show what it does not reach, not even as a count.
+- **Sensitive properties**, hidden from every role not granted them:
+  - A patient's **assigned arm**, which blinding protects (rule 2). Only the Drug Safety Physician is granted it, as the one persona who may unblind a patient and who needs the arm to assess a serious, unexpected event; while a study is blinded, rule 2 still hides it until that patient is unblinded. A grant of personal health data follows HIPAA's minimum necessary standard (45 CFR 164.502(b)): a persona is granted it only when its work needs it. The Quality Lead's work is batches, quality events and CAPAs, which never need a patient's treatment, so it is not granted the arm.
+  - A safety case's **note from the reporter**: free text from outside the safety team that may name or describe a person. The Clinical Data Manager, who writes it in Report to safety, and the Drug Safety Physician, who assesses the case, are granted it. The Quality Lead reaches safety cases but is not granted it: J3 needs which cases, not what the reporter said.
+  - A medical inquiry's **question** is not sensitive, though it is free text too: it titles the inquiry, and a title uses only what no role hides (platform spec 3.1, Title). It is protected by access instead: a medical inquiry holds personal data, and only the Drug Safety Physician reaches it.
 
 **Outside agents** (platform spec 3.4, Outside agents). The External CRO agent is the role of a contract research organization's agent. It answers data queries and closes them at its organization's sites (see the External agent journey in section 10).
 
@@ -727,7 +748,7 @@ The domain is written in the platform's ontology format (platform spec section 3
 | `terms.ttl` | The value of every state dimension, as SKOS concepts with NCIt mappings |
 | `methods.ttl` | Methods, their inputs, preconditions and effects |
 | `rules.ttl` | The business rules in section 7, with their parameters |
-| `roles.ttl` | The personas in section 6, with the methods they may run and what they may not read |
+| `roles.ttl` | The personas in section 6: what they reach, the methods they may run and the sensitive properties they see |
 
 - **Namespace.** `https://w3id.org/lsh-platform/life-sciences#`, with concepts under `…/life-sciences/term#` and shapes under `…/life-sciences/shape#` (platform spec section 3.1). Example and seed data use `https://example.org/`, which is reserved for examples, so it can never be mistaken for real records.
 - **Titles.** Each type titles its objects from a template (platform spec section 3.1, Title). The first alternative whose values are all present is used:
@@ -973,7 +994,7 @@ The seed graph is `data/life-sciences/seed.ttl`, under `https://example.org/lsh-
 | External agent | The agent's proposal to close Q-04, waiting on its CRO Data Manager's Home and To do |
 | Signal detection | Run signal detection on the investigational product finds one new signal, for skin rash, in 4 cases. Drug-induced liver injury already has SIG-1, so it is not detected again |
 
-Patients, visits, data records, adverse events, safety cases and medical inquiries hold personal health data. The ontology marks them, and the gateway records every read of them. No property in this ontology identifies a person directly: patients are known by study codes, such as PT-03, and staff by their names as users of the platform. So nothing is marked `p:identifiesPerson` yet; free text, such as a reporter's note or a medical inquiry, may still name someone (platform spec section 9).
+Patients, visits, data records, data queries, adverse events, safety cases and medical inquiries hold personal health data, as do the platform's data points. A data query is a question and its answer about one patient's record. The ontology marks them, and the gateway records every read of them. No property in this ontology identifies a person directly: patients are known by study codes, such as PT-03, and staff by their names as users of the platform. So nothing is marked `p:identifiesPerson` yet; free text, such as a reporter's note or a medical inquiry, may still name someone (platform spec section 9).
 
 ---
 
@@ -1057,3 +1078,6 @@ Patients, visits, data records, adverse events, safety cases and medical inquiri
 | 0.37 | 2026-11-24 | The first domain a persona works in is the one it is mainly in, which groups people in Profile's list. |
 | 0.38 | 2026-11-26 | Outside agents (platform spec 0.45): the CRO Data Manager registers its organization's agents and decides their proposals; the Clinical Operations Lead oversees them. The External CRO agent reads only queries, records, visits, patients by code, sites and studies; Answer query acts and Close query proposes. Scope: the CRO's roles by their organization's assignment, the Clinical Research Coordinator and Associate by their own sites. Oversight of service providers added to the regulatory obligations. The External agent journey in five steps. Seed: Northbridge CRO at two sites, its CRO Data Manager and active agent, site assignments. Two open questions closed, two opened. One proposal waits in the seed. |
 | 0.39 | 2026-11-26 | Assignments: the Clinical Operations Lead makes, widens and ends them; an organization's names its contract. Sites assigning their own coordinators is the next step, as an open question. The seed's Northbridge assignment names its contract. |
+| 0.40 | 2026-12-12 | Access in the platform's layers (platform spec 0.48): every person's role reaches every type, except patient-level clinical data for the Computational Chemist and Portfolio Strategist and personal health data for the Structure Steward; the external agent lists what it reaches. Sensitive properties: the assigned arm, granted to the Drug Safety Physician and the Quality Lead, and the reporter’s note, granted to every person’s role; an inquiry’s question titles it, so it is protected by access instead. What each persona sees is unchanged. |
+| 0.41 | 2026-12-12 | The Quality Lead is no longer granted a patient's assigned arm, which it could see once a patient was unblinded: under HIPAA's minimum necessary standard its quality work never needs a patient's treatment. Only the Drug Safety Physician, who alone may unblind, is granted it. |
+| 0.42 | 2026-12-12 | Minimum necessary for personal health data (platform spec 0.49), under HIPAA (45 CFR 164.502(b)): each persona reaches only the types of personal health data its methods, metrics and journeys need, listed by name with the reason, and the design, planning, operations, portfolio and research personas reach none. Data queries hold personal health data. The reporter's note is granted to the Clinical Data Manager and the Drug Safety Physician only. |

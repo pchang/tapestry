@@ -305,6 +305,7 @@ ls:DataQuery a p:ObjectType, rdfs:Class ;
   p:pluralLabel "Data Queries" ;
   rdfs:comment "A question raised about a data record." ;
   p:inDomain ls:ClinicalDevelopment ;
+  p:holdsPersonalData true ;
   p:titleTemplate "{ls:queryText} | Query on {ls:raisedOn:id}" .
 
 ls:dataQueryStatus a p:StateDimension, owl:ObjectProperty ;
@@ -704,6 +705,7 @@ ls:effectiveOn a owl:DatatypeProperty ;
 
 ls:reporterNote a owl:DatatypeProperty ;
   rdfs:label "note from the reporter" ;
+  p:sensitive true ;
   rdfs:comment "What the clinical team told safety when it reported the event." .
 
 ls:amendmentSummary a owl:DatatypeProperty ;
@@ -774,6 +776,7 @@ ls:preparedBy a owl:ObjectProperty ;
 
 ls:assignedArm a owl:DatatypeProperty ;
   rdfs:label "assigned arm" ;
+  p:sensitive true ;
   rdfs:comment "The study arm the patient was randomized to. Hidden while the study is blinded (rule 2)." .
 
 # Shapes

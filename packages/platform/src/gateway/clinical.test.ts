@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { NS } from '../ontology/ontology';
 import { GatewayError } from './gateway';
-import { withSeed } from './node';
+import { withSeed } from '../test/lifeSciences';
 
 // The clinical roles' work (domain spec sections 3.3 and 6): the Clinical Research Coordinator at the site, the
 // Clinical Research Associate monitoring it, and the Clinical Data Manager.

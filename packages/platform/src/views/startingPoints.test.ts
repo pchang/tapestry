@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import { validateView } from '../design-system/validateView';
-import { withSeed } from '../gateway/node';
+import { withSeed } from '../test/lifeSciences';
 import { NS } from '../ontology/ontology';
 import { buildStartingPointView, chosenStart, STARTING_POINT_FIELD } from './formView';
 

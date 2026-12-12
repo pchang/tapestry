@@ -2,7 +2,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { loadOntology, ontologyFiles } from './files';
+import { ontologyDirs, ontologyFiles } from './files';
+import { LIFE_SCIENCES, loadLifeSciences as loadOntology } from '../test/lifeSciences';
 import { ask, NS, select, type Graph } from './ontology';
 import { validateData } from './methods';
 
@@ -14,7 +15,7 @@ const q = (query: string) => select(graph.store, query);
 
 describe('ontology files', () => {
   it('parse as Turtle, platform vocabulary first', () => {
-    const files = ontologyFiles();
+    const files = ontologyFiles(ontologyDirs(LIFE_SCIENCES));
     expect(files[0]).toMatch(/platform\.ttl$/);
     expect(files.length).toBe(8);
     expect(graph.store.size).toBeGreaterThan(1000);

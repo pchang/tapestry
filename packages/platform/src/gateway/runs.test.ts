@@ -4,10 +4,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { disproportionality } from '../ontology/analyses';
-import { loadOntology } from '../ontology/files';
+import { loadLifeSciences as loadOntology, SEED_FILE } from '../test/lifeSciences';
 import { NS, select } from '../ontology/ontology';
 import { Gateway, GatewayError } from './gateway';
-import { openGateway, withSeed } from './node';
+import { openGateway, withSeed } from '../test/lifeSciences';
 
 // Background runs and notifications (platform spec 3.4), with signal detection (domain spec rule 7).
 vi.setConfig({ testTimeout: 30_000 });
@@ -275,7 +275,7 @@ describe('reading coded values', () => {
 
 describe('a reaction value outside the scheme', () => {
   it('breaks the shape, so the seed only uses coded reactions', async () => {
-    const graph = loadOntology([readFileSync(new URL('../../data/life-sciences/seed.ttl', import.meta.url), 'utf8'),
+    const graph = loadOntology([readFileSync(SEED_FILE, 'utf8'),
       `@prefix ls: <${NS.ls}> . @prefix d: <${NS.d}> . d:SC-001 ls:reaction <urn:not-a-reaction> .`]);
     const { validateData } = await import('../ontology/methods');
     expect((await validateData(graph)).length).toBeGreaterThan(0);

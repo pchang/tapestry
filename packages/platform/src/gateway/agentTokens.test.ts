@@ -8,7 +8,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { NS } from '../ontology/ontology';
 import { AgentTokens } from './agentTokens';
 import { createGatewayServer, handle, type HttpOptions } from './http';
-import { withSeed } from './node';
+import { withSeed } from '../test/lifeSciences';
 
 // Outside agents' authentication (platform spec 3.4, Outside agents): a short-lived token from the deployment's identity
 // provider, checked on every request. The identity provider here is a key pair made for the test; the checking is the

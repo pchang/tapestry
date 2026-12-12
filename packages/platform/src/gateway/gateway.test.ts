@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { NS } from '../ontology/ontology';
 import { GatewayError, type Principal } from './gateway';
-import { withSeed } from './node';
+import { withSeed } from '../test/lifeSciences';
 
 // Journeys run many commits, and each validates the whole graph (see the PR note on validation cost).
 vi.setConfig({ testTimeout: 60_000 });

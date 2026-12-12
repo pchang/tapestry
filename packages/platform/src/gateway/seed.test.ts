@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { validateData } from '../ontology/methods';
-import { loadOntology, SEED_FILE } from '../ontology/files';
+import { loadLifeSciences as loadOntology, SEED_FILE } from '../test/lifeSciences';
 import { select, type Graph } from '../ontology/ontology';
 
 let graph: Graph;

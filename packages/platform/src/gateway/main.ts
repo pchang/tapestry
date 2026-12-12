@@ -5,6 +5,7 @@ import { searchModelFromEnvironment } from './anthropicSearch';
 import { signInFromEnvironment } from './auth';
 import { agentTokensFromEnvironment } from './agentTokens';
 import { createGatewayServer } from './http';
+import { LIFE_SCIENCES } from '@tapestry/template-life-sciences';
 import { openGateway } from './node';
 
 /**
@@ -43,7 +44,8 @@ const searchModel = searchModelFromEnvironment();
 const askModel = askModelFromEnvironment();
 const skillModel = skillModelFromEnvironment();
 // Development signatures are never valid; they are taken only on one's own machine or in a demo deployment (platform spec 3.4).
-const gateway = openGateway(journal, { developmentSignatures: developmentMode || (Boolean(signIn) && demoPersonas), drafter, searchModel, askModel, skillModel });
+// The life sciences template, until projects choose their own (product spec section 3).
+const gateway = openGateway(journal, LIFE_SCIENCES, { developmentSignatures: developmentMode || (Boolean(signIn) && demoPersonas), drafter, searchModel, askModel, skillModel });
 const server = createGatewayServer(gateway, { developmentMode, signIn, demoPersonas, staticDir, agentTokens });
 server.listen(port, () => {
   console.log(`LS&H gateway on http://localhost:${port} (HTTP at /api, MCP at /mcp${staticDir ? ', the page at /' : ''})`);

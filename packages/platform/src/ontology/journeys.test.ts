@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { methodsFor, validateData } from './methods';
-import { loadOntology } from './files';
+import { loadLifeSciences as loadOntology } from '../test/lifeSciences';
 import { NS } from './ontology';
 
 /** Example graphs for the journeys in domain spec section 10. Fictional, like the seed graph. */

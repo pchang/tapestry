@@ -6,7 +6,7 @@ import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NS } from '../ontology/ontology';
 import type { Gateway } from './gateway';
-import { withSeed } from './node';
+import { withSeed } from '../test/lifeSciences';
 import { createGatewayServer } from './http';
 import { createMcpServer } from './mcp';
 

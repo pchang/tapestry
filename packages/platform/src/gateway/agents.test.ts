@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import { NS, select } from '../ontology/ontology';
-import { withSeed } from './node';
+import { withSeed } from '../test/lifeSciences';
 import { GatewayError, type Gateway } from './gateway';
 
 // Outside agents (platform spec 3.4; domain spec section 6 and the External agent journey): what Northbridge's query agent

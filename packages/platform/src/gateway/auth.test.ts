@@ -10,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { NS } from '../ontology/ontology';
 import { SignIn, signInFromEnvironment } from './auth';
 import { createGatewayServer, type HttpOptions } from './http';
-import { withSeed } from './node';
+import { withSeed } from '../test/lifeSciences';
 
 // Sign-in (platform spec 3.4, Identity; deployment.md), against a stand-in for Google: its own keys and token endpoint.
 vi.setConfig({ testTimeout: 30_000 });

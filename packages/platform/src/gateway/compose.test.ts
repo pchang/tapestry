@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { NS } from '../ontology/ontology';
 import { GatewayError } from './gateway';
-import { withSeed } from './node';
+import { withSeed } from '../test/lifeSciences';
 
 vi.setConfig({ testTimeout: 20_000 });
 

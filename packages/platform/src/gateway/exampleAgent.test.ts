@@ -4,12 +4,12 @@ import type { AddressInfo } from 'node:net';
 import { createLocalJWKSet, exportJWK, exportPKCS8, generateKeyPair, jwtVerify, SignJWT, type CryptoKey, type JWK } from 'jose';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NS } from '../ontology/ontology';
-import { connect } from '../../examples/northbridge-agent/connect';
-import { loadSiteRecords } from '../../examples/northbridge-agent/records';
-import { scriptedWork } from '../../examples/northbridge-agent/work';
+import { connect } from '@tapestry/template-life-sciences/examples/northbridge-agent/connect';
+import { loadSiteRecords } from '@tapestry/template-life-sciences/examples/northbridge-agent/records';
+import { scriptedWork } from '@tapestry/template-life-sciences/examples/northbridge-agent/work';
 import { AgentTokens } from './agentTokens';
 import { handle, type HttpOptions } from './http';
-import { withSeed } from './node';
+import { withSeed } from '../test/lifeSciences';
 
 // The example outside agent (platform spec 3.4, Outside agents; domain spec section 10, External agent), end to end over
 // HTTP: Northbridge's program gets a token with its own private key from an identity provider, connects to the gateway's

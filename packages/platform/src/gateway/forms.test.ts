@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import { NS } from '../ontology/ontology';
-import { withSeed } from './node';
+import { withSeed } from '../test/lifeSciences';
 import { GatewayError } from './gateway';
 
 // Creating and editing objects (platform spec 5.3; domain spec section 6, Creating and editing).

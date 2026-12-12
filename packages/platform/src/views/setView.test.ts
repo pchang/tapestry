@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { validateView } from '../design-system/validateView';
 import { NS } from '../ontology/ontology';
-import { withSeed } from '../gateway/node';
+import { withSeed } from '../test/lifeSciences';
 import { buildSetView, commitLabelOf } from './setView';
 
 // A set method's commit button (platform spec 5.4; design system spec 4.3, Set actions): it names the decision.

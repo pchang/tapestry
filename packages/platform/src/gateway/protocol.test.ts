@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { NS } from '../ontology/ontology';
-import { withSeed } from './node';
+import { withSeed } from '../test/lifeSciences';
 
 // Protocol, added to the life sciences ontology and seed alone (domain spec 3.1 and 3.3): no code knows it. These run it
 // through the gateway as any other type: its relationships, its methods, a signed approval and an amendment.

@@ -1,9 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import { NS, select } from '../ontology/ontology';
-import { loadOntology } from '../ontology/files';
+import { loadLifeSciences as loadOntology } from '../test/lifeSciences';
 import { templateProperties } from '../ontology/titles';
-import { withSeed } from './node';
+import { withSeed } from '../test/lifeSciences';
 
 // Titles (platform spec 3.1, Title; domain spec section 9): how each type names its objects for people.
 vi.setConfig({ testTimeout: 30_000 });

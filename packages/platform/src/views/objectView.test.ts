@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ViewNode } from '../design-system/catalog';
 import { validateView } from '../design-system/validateView';
-import { withSeed } from '../gateway/node';
+import { withSeed } from '../test/lifeSciences';
 import { NS } from '../ontology/ontology';
 import { buildObjectView, endKey, journeyStepper, OVERVIEW_TAB } from './objectView';
 

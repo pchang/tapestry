@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import { NS } from '../ontology/ontology';
-import { withSeed } from './node';
+import { withSeed } from '../test/lifeSciences';
 import { GatewayError } from './gateway';
 
 // Acting on a set (platform spec 5.4): Compare study scenarios, a set method (domain spec 3.7).

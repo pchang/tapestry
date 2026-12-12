@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import { NS } from '../ontology/ontology';
-import { withSeed } from './node';
+import { withSeed } from '../test/lifeSciences';
 
 // To do checks every method a role may run on every object it could apply to.
 vi.setConfig({ testTimeout: 20_000 });

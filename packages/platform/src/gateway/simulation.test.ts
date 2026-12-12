@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import { NS } from '../ontology/ontology';
-import { withSeed } from './node';
+import { withSeed } from '../test/lifeSciences';
 import { GatewayError } from './gateway';
 
 // Trial simulation of a study scenario (domain spec 3.4.4) as a model run (platform spec 3.4, Model runs).

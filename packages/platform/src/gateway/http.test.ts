@@ -1,7 +1,7 @@
 // @vitest-environment node
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { withSeed } from './node';
+import { withSeed } from '../test/lifeSciences';
 import { createGatewayServer } from './http';
 
 // Each request runs the gateway on the whole seed graph; under a parallel run, the default five seconds is too tight.

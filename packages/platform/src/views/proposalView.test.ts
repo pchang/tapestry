@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { validateView } from '../design-system/validateView';
 import { NS } from '../ontology/ontology';
-import { withSeed } from '../gateway/node';
+import { withSeed } from '../test/lifeSciences';
 import { buildStartView } from './composeView';
 import { fillEmpty, leadingProposal, type ProposalState } from './proposalView';
 import { buildSetView } from './setView';

@@ -8,7 +8,7 @@ import { AnthropicDrafter, drafterFromEnvironment } from './anthropicDrafter';
 import { DraftingError, sha256, type Drafter, type DraftRequest } from './drafting';
 import { GatewayError, type Gateway } from './gateway';
 import { createMcpServer } from './mcp';
-import { openGateway, withSeed } from './node';
+import { openGateway, withSeed } from '../test/lifeSciences';
 
 // Generated drafts (platform spec 3.4) and Generate narrative (domain spec 4.3). The drafter here is a test double that
 // records what it was given; the product never uses one. A live test against Claude runs when LSH_ANTHROPIC_API_KEY is set.

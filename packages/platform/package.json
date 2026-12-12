@@ -50,7 +50,8 @@
     "victory-tooltip": "37.3.6",
     "victory-voronoi-container": "37.3.6",
     "victory-zoom-container": "37.3.6",
-    "zod": "4.6.7"
+    "zod": "4.6.7",
+    "@tapestry/template-life-sciences": "0.1.0"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",

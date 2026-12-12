@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { NS, select } from '../ontology/ontology';
-import { openGateway, withSeed } from './node';
+import { openGateway, withSeed } from '../test/lifeSciences';
 import { GatewayError, type Gateway } from './gateway';
 import { parseProposal, type SkillModel, type SkillRequest } from './skills';
 

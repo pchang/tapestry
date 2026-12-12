@@ -6,7 +6,7 @@ import { NS } from '../ontology/ontology';
 import { AnthropicAskModel, askModelFromEnvironment } from './anthropicAsk';
 import { ANSWER_TOOL, checkAbout, checkTurns, MAX_TURNS, type AskModel, type AskRequest, type AskToolOutput, type ModelAnswer } from './ask';
 import { createGatewayServer } from './http';
-import { withSeed } from './node';
+import { withSeed } from '../test/lifeSciences';
 
 // Asking a question (platform spec 5.2): a connected model answers through read-only gateway tools, as the principal.
 vi.setConfig({ testTimeout: 30_000 });

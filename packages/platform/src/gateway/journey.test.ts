@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { NS } from '../ontology/ontology';
-import { withSeed } from './node';
+import { withSeed } from '../test/lifeSciences';
 
 // Some tests commit on a gateway of their own.
 vi.setConfig({ testTimeout: 60_000 });

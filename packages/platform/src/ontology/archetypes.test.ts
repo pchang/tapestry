@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { archetypeOf, archetypes, ruleNames } from './archetypes';
-import { loadOntology } from './files';
+import { loadLifeSciences as loadOntology } from '../test/lifeSciences';
 import { NS, select } from './ontology';
 
 const graph = loadOntology();

@@ -9,10 +9,13 @@ import { RefusedError, type GatewayClient } from './client';
  * gateway code, with the ontology and seed graph bundled into the page, and no journal. Nothing is saved.
  */
 
-const ontology = import.meta.glob('/ontology/**/*.ttl', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
-const seed = import.meta.glob('/data/life-sciences/seed.ttl', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+// The platform vocabulary, then the life sciences template's ontology and seed graph, from its package (product spec 3).
+const vocabulary = import.meta.glob('../../ontology/*.ttl', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const templateOntology = import.meta.glob('../../../../templates/life-sciences/ontology/*.ttl', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const seed = import.meta.glob('../../../../templates/life-sciences/data/seed.ttl', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 // Dataset versions beside the seed, read through the gateway's adapter by their location (platform spec 3.2).
-const datasets = import.meta.glob('/data/life-sciences/datasets/*.json', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const DATA = '../../../../templates/life-sciences/data/';
+const datasets = import.meta.glob('../../../../templates/life-sciences/data/datasets/*.json', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 
 /**
  * In the browser, Oxigraph's WebAssembly module loads before first use. A preview built as one file carries
@@ -43,9 +46,12 @@ async function refused<T>(run: () => T | Promise<T>): Promise<T> {
 export async function inPageClient(): Promise<GatewayClient> {
   await loadOxigraph();
 
-  const files = Object.keys(ontology).sort((a, b) => (a.endsWith('/platform.ttl') ? -1 : b.endsWith('/platform.ttl') ? 1 : a.localeCompare(b)));
+  const sorted = (files: Record<string, string>) => Object.keys(files).sort().map((f) => files[f]);
   // Previews are development: signatures are by typed name, recorded as development signatures (platform spec 3.4).
-  const gateway = new Gateway(loadGraph([...files.map((f) => ontology[f]), ...Object.values(seed)]), { developmentSignatures: true, datasets: (location) => datasets[`/data/life-sciences/${location}`] });
+  const gateway = new Gateway(loadGraph([...sorted(vocabulary), ...sorted(templateOntology), ...Object.values(seed)]), {
+    developmentSignatures: true,
+    datasets: (location) => datasets[`${DATA}${location}`],
+  });
   return {
     people: async () => gateway.people(),
     navigation: async (p) => gateway.navigation(p),

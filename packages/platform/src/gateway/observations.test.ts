@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import { NS, select } from '../ontology/ontology';
-import { withSeed } from './node';
+import { withSeed } from '../test/lifeSciences';
 import { GatewayError, type Gateway } from './gateway';
 
 // Measures and observations (platform spec 3.2; domain spec 3.10): the Phase II study's vital signs, checked against

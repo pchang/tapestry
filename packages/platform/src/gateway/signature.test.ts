@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { NS, select } from '../ontology/ontology';
-import { openGateway, withSeed } from './node';
+import { openGateway, withSeed } from '../test/lifeSciences';
 
 // Electronic signatures (platform spec 3.4). Each test commits a few methods.
 // Each test opens gateways of its own, some twice over a journal.

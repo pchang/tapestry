@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import { NS } from '../ontology/ontology';
-import { withSeed } from './node';
+import { withSeed } from '../test/lifeSciences';
 
 // Home (platform spec 5.1; domain spec section 6, Home metrics): metrics from the ontology, lifecycles from the types.
 vi.setConfig({ testTimeout: 30_000 });

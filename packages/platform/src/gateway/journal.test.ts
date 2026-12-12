@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NS } from '../ontology/ontology';
 import { GatewayError } from './gateway';
-import { openGateway } from './node';
+import { openGateway } from '../test/lifeSciences';
 import { JournalError } from './journal';
 
 // Each test restarts the gateway, which replays the journal and validates a commit or two.

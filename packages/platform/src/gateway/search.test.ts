@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net';
 import { describe, expect, it, vi } from 'vitest';
 import { NS } from '../ontology/ontology';
 import { createGatewayServer } from './http';
-import { withSeed } from './node';
+import { withSeed } from '../test/lifeSciences';
 import { searchModelFromEnvironment } from './anthropicSearch';
 import { containsWords, interpret, type SearchModel, type SearchPlan, type SearchPlanRequest, type SearchVocabulary } from './search';
 

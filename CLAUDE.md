@@ -10,7 +10,7 @@ This repo holds Tapestry: a product that lets companies describe their own world
 - **Keep the platform and product specs domain-free.** Concrete domains, personas and journeys go in template domain specs under `spec/`, such as `spec/domain-life-sciences.md`, never in the platform or product spec.
 - **No hardcoded screens.** Navigation, actions and UI are derived from the ontology, graph and context (platform spec sections 2 and 3). A new domain needs only a new ontology and seed graph; a new customer needs only their own description.
 - **Agents go through the gateway.** No code path may read or write a graph except through the intelligence gateway.
-- **Tenants never meet.** Every request belongs to one organization, project and environment. No code path may read or write across them (product spec sections 5 and 8).
+- **Tenants never meet.** Every request belongs to one organization, project and environment. No code path may read or write across them (product spec sections 5 and 8). The one exception is learning across organizations: only the shapes of role variants, only from organizations that opted in, exactly as product spec section 3, Members and access, says. Nothing else leaves a tenant.
 - **Design systems through the catalog.** UI is built only from the design system pack in use, through its catalog (see `spec/design-system.md`). PatternFly is the default pack; use the `patternfly` MCP server in `.mcp.json` to look up its components and guidelines.
 - **Models through adapters.** Code never calls a model provider directly; it goes through the gateway's model interfaces, so a customer can connect their own.
 - **Secrets never in the repository.** Keys and secrets come from the environment's secret store.

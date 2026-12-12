@@ -1,6 +1,6 @@
 # Product Spec: Tapestry
 
-Version 0.5. December 12, 2026. Builds on: Ontology-Driven AI Platform Prompt Specification v0.46 (`spec/ai-native-platform-spec.md`).
+Version 0.6. December 12, 2026. Builds on: Ontology-Driven AI Platform Prompt Specification v0.47 (`spec/ai-native-platform-spec.md`).
 
 The platform spec describes how one ontology becomes a working, AI-native application: object types, methods, roles and journeys, all generated from the ontology, never hand-coded. The life sciences thread proved it on real work.
 
@@ -37,13 +37,30 @@ One person may hold several of these roles, as in a small company.
 
 ## 3. Concepts
 
-- **Organization.** A customer: its members, its sign-in (its own identity provider), its connected models and design systems, and its billing. The unit of tenancy. Nothing crosses between organizations.
+- **Organization.** A customer: its members, its sign-in (its own identity provider), its connected models and design systems, and its billing. The unit of tenancy. Nothing crosses between organizations, except the shapes of role variants an organization chooses to share, which hold no data (Members and access).
 - **Project.** One world model and its application: an ontology, a graph, a context layer, a design system choice, a model choice, roles and members. An organization has many projects, such as one per business unit or one per product line.
 - **Environment.** Each project has a **draft** and a **live** environment. Modelers change the draft; change sets move tested changes to live. A sandbox can be copied from live for trials and demos.
 - **Template.** A starting point for a project: a domain pack with ontology, seed graph, roles, skills and journeys. Life sciences is the first. Templates are versioned, and a project records the version it started from.
 - **Pattern.** A domain-free behavior the platform implements once for every domain: navigation, To do, Home, the object panel, the interaction archetypes, set methods, skills, measures and observations, outside agents. Customers use patterns; they do not code them.
 - **Design system pack.** A catalog of components, tokens and patterns the renderer validates every view against (design system spec). PatternFly is the default. A customer pack maps the catalog contract to its own components.
 - **Model connection.** An AI model reached through an adapter for each job: drafting, search, ask, skills, and ontology authoring. Claude is the default. A customer may connect its own account, another provider, or a model it hosts. The gateway's model interfaces already isolate this (platform spec 3.4).
+
+### Members and access
+
+Who may sign in is the product's concern; what they may do in a project is the project's, in the platform spec's layers (platform spec 3.3).
+
+- **Account.** A person signs in through their organization's identity provider (OpenID Connect). An account belongs to one organization; a person who works for two has two.
+- **Membership.** An organization admin invites a member, by email or through a group in the identity provider, and gives them product roles (section 2). Removing a member ends all their access, in every project, at once.
+- **Project membership.** A member joins a project as a person in its graph, and holds some of the project's roles, each as the canonical role or one of its variants. Who a person is in a project is always that link: an account never acts as anyone else, except in a demo deployment with synthetic data, or in development on one's own machine.
+- **Who manages access.** Organization admins manage members and their product roles. In each project, the role the project names to manage access manages who holds which role, the variants and the assignments. In a small company one person may do both.
+- **Roles come from the template.** A project's canonical roles are its template's, as changed by its own change sets. Its variants are its own, and projects started from the same template can compare theirs.
+- **Learning within an organization.** Admins see each role's holders by variant, and suggestions: a variant most holders share could be a named role or the new default; a variant held by one person deserves a look. Nothing changes until a person accepts.
+- **Learning across organizations.** The one thing that leaves an organization, and only by its choice:
+  - **What is shared.** Only a variant's shape: the canonical role, the template and its version, and the permissions added and removed, in the template's terms. Never people, accounts, names, objects, values, counts from one organization, or which organization it was.
+  - **Its own terms stay private.** A permission on a type, property or method the organization added itself is shared only as "a custom type", "a custom property" or "a custom method".
+  - **Consent.** Sharing is off until an organization admin turns it on, and can be turned off at any time. Aggregates made after that leave the organization out.
+  - **Safety in numbers.** A shape is reported only when enough organizations share it that none can be picked out, and never fewer than five. Organizations are counted under keys the aggregate never reveals.
+  - **What it is for.** Suggestions to a template's maintainers, who change its defaults only through a change set; and to organizations using the template, such as "most organizations give this role this method". A suggestion is never applied without a person accepting it.
 
 ## 4. Gentle Modeling
 
@@ -59,8 +76,8 @@ Templates shorten step 1: start from life sciences, then describe what is differ
 
 ## 5. Architecture
 
-- **Control plane.** Organizations, members, projects, environments, templates, packs, model connections, keys and billing, in **Postgres**. It also holds each project's **journal**, durably, which closes deployment spec section 4's open item.
-- **Data plane.** Each project environment's ontology and graph in **Oxigraph**, loaded from its journal. RDF and SHACL stay the model's language. The gateway serves one project environment per request, chosen by the signed-in member and the URL.
+- **Control plane.** Organizations, accounts, members, projects, environments, templates, packs, model connections, keys and billing, in **Postgres**. It also holds each project's **journal**, durably, which closes deployment spec section 4's open item.
+- **Data plane.** Each project environment's ontology and graph in **Oxigraph**, loaded from its journal. A project's people, the roles they hold, variants and assignments are objects in its graph, so they are journaled and audited like any other. RDF and SHACL stay the model's language. The gateway serves one project environment per request, chosen by the signed-in member and the URL.
 - **One gateway, many tenants.** Every request names its organization, project and environment. The gateway checks the member's access, then applies the project's own roles, scope and policy (platform spec 3.3 and 3.4). Tenant isolation is tested on every release.
 - **Studio and application.** Two web apps on the same design system contract: the **Studio** for admins, modelers, designers and builders; and the **generated application** for end users.
 - **Secrets.** Model keys and identity provider secrets live in a secret manager, never in Postgres or the repository.
@@ -104,6 +121,7 @@ The platform spec's quality requirements (section 7) apply to every project. The
 - **Tenant isolation.** No request can read or change another organization's data, proven by tests that try.
 - **Upgrades never break a project.** A platform release runs every project's ontology and journeys in a test before it ships.
 - **Auditable administration.** Changes to members, connections, packs and environments are journaled, like changes to objects.
+- **Learning never identifies a customer.** What leaves an organization for learning across organizations is tested: only variant shapes, only with consent, custom terms generalized, and nothing reported below the minimum number of organizations.
 
 ## 9. Open Questions
 
@@ -111,6 +129,8 @@ The platform spec's quality requirements (section 7) apply to every project. The
 - How are templates versioned and upgraded in projects that started from an older version?
 - The engine still leans on the life sciences template. It names every object's identifier with `ls:identifier`, and its namespace table, the gateway's MCP and HTTP transports and the app's routes take the life sciences namespace as the default for short names, such as `AnswerQuery`. A customer's ontology must not need a template's vocabulary: the identifier moves into the platform vocabulary, and short names resolve against the project's own namespace. Until then, a new ontology borrows `ls:identifier`, and core is tested on the life sciences template.
 - The reference trial model, a life sciences model, is code in core. Should a template be able to ship code for its models, or only declare them, with the platform implementing each kind of model once?
+- Should sharing variant shapes always be a free choice, or may a plan include it, and should organizations that share see more, such as how their roles compare?
+- How does a person who belongs to two organizations switch between them, if at all, without the two ever meeting?
 - Which second model connection and second design system make the demo most convincing?
 - How is usage measured for pricing: by project, by member, by AI usage, or a mix?
 
@@ -123,3 +143,4 @@ The platform spec's quality requirements (section 7) apply to every project. The
 | 0.3 | 2026-12-12 | Who it is for: domain-agnostic, aimed at companies that manage complexity; any size of project, though more than a basic application needs. |
 | 0.4 | 2026-12-12 | The monorepo's target layout in full: what each package holds and what it may depend on, with `apps/server` for the deployable service. Two open questions found while splitting: the identifier the engine borrows from life sciences, and domain-specific code in core. |
 | 0.5 | 2026-12-12 | The split into the target layout is done: `packages/core`, `packs/patternfly`, `templates/life-sciences`, `adapters/anthropic`, `apps/server` and `apps/app`. Core's tests borrow the life sciences template until a domain-free test template exists. |
+| 0.6 | 2026-12-12 | Members and access: accounts from the organization's identity provider, membership and invitations, project membership as a person in the graph holding roles or their variants, who manages access, and acting as another person only in demos and development. Learning from role variants within an organization, and across organizations by consent: only variant shapes, custom terms generalized, never fewer than five organizations, suggestions applied only by a person. The one exception to tenants never meeting. Builds on platform spec 0.47. |

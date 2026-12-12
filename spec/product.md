@@ -1,6 +1,6 @@
 # Product Spec: Tapestry
 
-Version 0.3. December 12, 2026. Builds on: Ontology-Driven AI Platform Prompt Specification v0.46 (`spec/ai-native-platform-spec.md`).
+Version 0.4. December 12, 2026. Builds on: Ontology-Driven AI Platform Prompt Specification v0.46 (`spec/ai-native-platform-spec.md`).
 
 The platform spec describes how one ontology becomes a working, AI-native application: object types, methods, roles and journeys, all generated from the ontology, never hand-coded. The life sciences thread proved it on real work.
 
@@ -82,12 +82,13 @@ Out of scope for this release: billing, a marketplace of templates and packs, si
 
 ## 7. Development Environment
 
-- **One repository, a monorepo** of npm workspaces. Its target layout:
-  - `packages/core`: the ontology, graph and gateway;
-  - `apps/studio` and `apps/app`: the two web apps;
-  - `packs/`: design systems, PatternFly first;
-  - `templates/`: domain packs, life sciences first;
-  - `adapters/`: model connections, Claude first.
+- **One repository, a monorepo** of npm workspaces. Its target layout, each depending only on those above it:
+  - `packages/core`: the platform vocabulary (`platform.ttl`), the ontology engine, and the gateway with its transports. Domain-free and provider-free.
+  - `packs/`: design systems, PatternFly first. A pack holds its catalog (tokens, components, patterns, view schema), the validator every view passes, and the components that draw the catalog.
+  - `templates/`: domain packs, life sciences first. A template holds its ontology, seed graph, datasets and examples; its domain spec stays in `spec/`.
+  - `adapters/`: model connections, Claude first. An adapter implements the gateway's model interfaces for one provider.
+  - `apps/server`: the deployable service. It brings together core, the adapters a deployment connects and the templates it serves.
+  - `apps/studio` and `apps/app`: the two web apps. The app renders through a pack and can run the gateway inside the page for previews.
 
   It starts with the platform carried in whole, as `packages/platform`, with every test passing, and is split into that layout one package at a time, each split keeping the tests green.
 - **The specs lead,** at the root, in `spec/`: this spec, the platform spec, the design system spec, the deployment spec, and each template's domain spec.
@@ -108,6 +109,8 @@ The platform spec's quality requirements (section 7) apply to every project. The
 
 - Is the product sold as a hosted service only, or also run in a customer's own cloud?
 - How are templates versioned and upgraded in projects that started from an older version?
+- The engine still leans on the life sciences template. It names every object's identifier with `ls:identifier`, and its namespace table, the gateway's MCP and HTTP transports and the app's routes take the life sciences namespace as the default for short names, such as `AnswerQuery`. A customer's ontology must not need a template's vocabulary: the identifier moves into the platform vocabulary, and short names resolve against the project's own namespace. Until then, a new ontology borrows `ls:identifier`.
+- The reference trial model, a life sciences model, is code in core. Should a template be able to ship code for its models, or only declare them, with the platform implementing each kind of model once?
 - Which second model connection and second design system make the demo most convincing?
 - How is usage measured for pricing: by project, by member, by AI usage, or a mix?
 
@@ -118,3 +121,4 @@ The platform spec's quality requirements (section 7) apply to every project. The
 | 0.1 | 2026-12-12 | First draft: the promise, roles, concepts, gentle modeling, architecture, investor demo, development environment, quality and open questions. |
 | 0.2 | 2026-12-12 | Named Tapestry. The monorepo starts with the platform whole and splits into its target layout one package at a time. |
 | 0.3 | 2026-12-12 | Who it is for: domain-agnostic, aimed at companies that manage complexity; any size of project, though more than a basic application needs. |
+| 0.4 | 2026-12-12 | The monorepo's target layout in full: what each package holds and what it may depend on, with `apps/server` for the deployable service. Two open questions found while splitting: the identifier the engine borrows from life sciences, and domain-specific code in core. |

@@ -990,13 +990,13 @@ p:mayAccess a rdf:Property ;
 
 p:mayAccessAllTypes a rdf:Property ;
   rdfs:label "may access every type" ;
-  rdfs:comment "Shorthand: the role reaches every object type, except those it may not access. Expanded to p:mayAccess when the graph loads." ;
+  rdfs:comment "Shorthand: the role reaches every object type, except those it may not access and those that hold personal data, which a role reaches only by naming them (the minimum necessary). Read against the ontology as it stands." ;
   rdfs:domain p:Role ;
   rdfs:range xsd:boolean .
 
 p:mayAccessDomain a rdf:Property ;
   rdfs:label "may access the types of" ;
-  rdfs:comment "Shorthand: the role reaches every object type in this domain, except those it may not access. Expanded to p:mayAccess when the graph loads." ;
+  rdfs:comment "Shorthand: the role reaches every object type in this domain, except those it may not access and those that hold personal data, which a role reaches only by naming them (the minimum necessary). Read against the ontology as it stands." ;
   rdfs:domain p:Role ;
   rdfs:range p:Domain .
 
@@ -1695,7 +1695,7 @@ p:approvedByOwners a rdf:Property ;
 
 p:readsNoPersonalData a rdf:Property ;
   rdfs:label "reads no personal data" ;
-  rdfs:comment "True when the role reaches no type that holds personal data: its shorthands leave every such type out, and listing one is refused." ;
+  rdfs:comment "True when the role reaches no type that holds personal data: listing one is refused. Shorthands never cover such a type for any role." ;
   rdfs:domain p:Role .
 
 p:Shape-ChangeSet-isDraft a sh:NodeShape ; rdfs:label "The change set is a draft" ;

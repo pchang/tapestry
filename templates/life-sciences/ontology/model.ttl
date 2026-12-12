@@ -305,6 +305,7 @@ ls:DataQuery a p:ObjectType, rdfs:Class ;
   p:pluralLabel "Data Queries" ;
   rdfs:comment "A question raised about a data record." ;
   p:inDomain ls:ClinicalDevelopment ;
+  p:holdsPersonalData true ;
   p:titleTemplate "{ls:queryText} | Query on {ls:raisedOn:id}" .
 
 ls:dataQueryStatus a p:StateDimension, owl:ObjectProperty ;

@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { NS, select } from '../ontology/ontology';
 import { loadLifeSciences as loadOntology } from '../test/lifeSciences';
+import { accessibleTypes } from '../ontology/access';
 import { templateProperties } from '../ontology/titles';
 import { withSeed } from '../test/lifeSciences';
 
@@ -45,9 +46,13 @@ describe('titles from the ontology', () => {
     const graph = loadOntology();
     expect(select(graph.store, `SELECT ?type WHERE { ?type a p:ObjectType FILTER NOT EXISTS { ?type p:titleTemplate ?t } }`)).toEqual([]);
     const sample = withSeed();
-    // The Drug Safety Physician may read every type, so every object is checked.
+    // No role reads every type, since personal data is the minimum necessary: between them, the Drug Safety Physician and
+    // the Clinical Data Manager read every type, so every object is checked.
+    const cdm = as('person-ben', 'ClinicalDataManager');
     for (const { t } of select(graph.store, `SELECT ?t WHERE { ?t a p:ObjectType FILTER NOT EXISTS { ?t p:inDomain p:Structure } }`)) {
-      for (const o of sample.find(dsp, t)) expect(o.title, o.identifier).not.toBe(o.typeLabel);
+      const reader = [dsp, cdm].find((r) => accessibleTypes(graph.store, r.role).has(t));
+      expect(reader, t).toBeDefined();
+      for (const o of sample.find(reader!, t)) expect(o.title, o.identifier).not.toBe(o.typeLabel);
     }
   });
 

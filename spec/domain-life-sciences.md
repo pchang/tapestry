@@ -1,6 +1,6 @@
 # Domain Spec: Life Sciences Thread
 
-Version 0.41. December 12, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.48.
+Version 0.42. December 12, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.49.
 
 This spec applies the abstract platform pattern to three related life sciences domains. It defines the domains, their object types, the links between them, the personas, the journeys the platform must support and the regulatory obligations it must meet. It is the first domain applied under section 6 of the platform spec.
 
@@ -526,11 +526,24 @@ The six Design and Plan personas run Run trial simulation (Clinical Scientist, B
 
 **Access** (platform spec 3.3, Roles and permissions). What each persona reaches, and which properties are sensitive:
 
-- **Every type**, for every persona who is a person, except: the Computational Chemist and the Portfolio Strategist do not reach patient-level clinical data (patients, visits, data records, data queries and adverse events); the Structure Steward reaches no type that holds personal health data. The external agent reaches only what it lists, below.
+- **Every type that holds no personal health data**, for every persona who is a person. The external agent reaches only what it lists, below.
+- **Personal health data, the minimum necessary.** A grant of personal health data follows HIPAA's minimum necessary standard (45 CFR 164.502(b)): a persona reaches a type that holds it only when its methods, metrics or journeys need that type, and the platform never gives one through a shorthand (platform spec 3.3). Patients are known only by study codes, but their records are still health information, and the standard still applies.
+
+  | Persona | Personal health data it reaches | Because |
+  |---|---|---|
+  | Clinical Data Manager | Patients, visits, data records, data queries, adverse events, safety cases, data points | Verifies and queries the data, reports events to safety and reconciles them with their cases (J1), and acts on missing and disallowed observations |
+  | Clinical Research Coordinator | Patients, visits, data records, data queries, adverse events | Enrolls patients, records visits, data and events, and answers queries at their sites |
+  | Clinical Research Associate | Patients, visits, data records, data queries, adverse events | Verifies records and events against source at the sites they monitor |
+  | CRO Data Manager | Patients, visits, data records, data queries | Answers data queries at their organization's sites, as the agents they answer for do |
+  | Drug Safety Physician | Patients, visits, data records, adverse events, safety cases, medical inquiries | Triages and assesses cases against the patient's events and data, unblinds under rule 2 (J1), and answers medical inquiries and flags duplicates among them |
+  | Quality Lead | Patients, safety cases | Finds every patient who received a deviating batch and every case that may involve it (J3) |
+  | Every other persona, and the Structure Steward | None | Their work is research, design, planning, operations, portfolio or the structure, which needs no patient's record. The Steward also says it reads no personal data, so a grant of any is refused |
+
+  A persona's metrics, lists, search, chat and To do therefore never show what it does not reach, not even as a count.
 - **Sensitive properties**, hidden from every role not granted them:
   - A patient's **assigned arm**, which blinding protects (rule 2). Only the Drug Safety Physician is granted it, as the one persona who may unblind a patient and who needs the arm to assess a serious, unexpected event; while a study is blinded, rule 2 still hides it until that patient is unblinded. A grant of personal health data follows HIPAA's minimum necessary standard (45 CFR 164.502(b)): a persona is granted it only when its work needs it. The Quality Lead's work is batches, quality events and CAPAs, which never need a patient's treatment, so it is not granted the arm.
-  - A safety case's **note from the reporter**: free text from outside the safety team that may name or describe a person. Every persona who is a person is granted it, as they read it today; a new role, or a variant, sees it only when granted.
-  - A medical inquiry's **question** is not sensitive, though it is free text too: it titles the inquiry, and a title uses only what no role hides (platform spec 3.1, Title). It is protected by access instead: a medical inquiry holds personal data, so a role that reads none never reaches it.
+  - A safety case's **note from the reporter**: free text from outside the safety team that may name or describe a person. The Clinical Data Manager, who writes it in Report to safety, and the Drug Safety Physician, who assesses the case, are granted it. The Quality Lead reaches safety cases but is not granted it: J3 needs which cases, not what the reporter said.
+  - A medical inquiry's **question** is not sensitive, though it is free text too: it titles the inquiry, and a title uses only what no role hides (platform spec 3.1, Title). It is protected by access instead: a medical inquiry holds personal data, and only the Drug Safety Physician reaches it.
 
 **Outside agents** (platform spec 3.4, Outside agents). The External CRO agent is the role of a contract research organization's agent. It answers data queries and closes them at its organization's sites (see the External agent journey in section 10).
 
@@ -981,7 +994,7 @@ The seed graph is `data/life-sciences/seed.ttl`, under `https://example.org/lsh-
 | External agent | The agent's proposal to close Q-04, waiting on its CRO Data Manager's Home and To do |
 | Signal detection | Run signal detection on the investigational product finds one new signal, for skin rash, in 4 cases. Drug-induced liver injury already has SIG-1, so it is not detected again |
 
-Patients, visits, data records, adverse events, safety cases and medical inquiries hold personal health data. The ontology marks them, and the gateway records every read of them. No property in this ontology identifies a person directly: patients are known by study codes, such as PT-03, and staff by their names as users of the platform. So nothing is marked `p:identifiesPerson` yet; free text, such as a reporter's note or a medical inquiry, may still name someone (platform spec section 9).
+Patients, visits, data records, data queries, adverse events, safety cases and medical inquiries hold personal health data, as do the platform's data points. A data query is a question and its answer about one patient's record. The ontology marks them, and the gateway records every read of them. No property in this ontology identifies a person directly: patients are known by study codes, such as PT-03, and staff by their names as users of the platform. So nothing is marked `p:identifiesPerson` yet; free text, such as a reporter's note or a medical inquiry, may still name someone (platform spec section 9).
 
 ---
 
@@ -1067,3 +1080,4 @@ Patients, visits, data records, adverse events, safety cases and medical inquiri
 | 0.39 | 2026-11-26 | Assignments: the Clinical Operations Lead makes, widens and ends them; an organization's names its contract. Sites assigning their own coordinators is the next step, as an open question. The seed's Northbridge assignment names its contract. |
 | 0.40 | 2026-12-12 | Access in the platform's layers (platform spec 0.48): every person's role reaches every type, except patient-level clinical data for the Computational Chemist and Portfolio Strategist and personal health data for the Structure Steward; the external agent lists what it reaches. Sensitive properties: the assigned arm, granted to the Drug Safety Physician and the Quality Lead, and the reporter’s note, granted to every person’s role; an inquiry’s question titles it, so it is protected by access instead. What each persona sees is unchanged. |
 | 0.41 | 2026-12-12 | The Quality Lead is no longer granted a patient's assigned arm, which it could see once a patient was unblinded: under HIPAA's minimum necessary standard its quality work never needs a patient's treatment. Only the Drug Safety Physician, who alone may unblind, is granted it. |
+| 0.42 | 2026-12-12 | Minimum necessary for personal health data (platform spec 0.49), under HIPAA (45 CFR 164.502(b)): each persona reaches only the types of personal health data its methods, metrics and journeys need, listed by name with the reason, and the design, planning, operations, portfolio and research personas reach none. Data queries hold personal health data. The reporter's note is granted to the Clinical Data Manager and the Drug Safety Physician only. |

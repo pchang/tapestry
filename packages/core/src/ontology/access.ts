@@ -7,10 +7,13 @@ import { templateProperties } from './titles';
 // The shorthands are read against the ontology as it stands, so a type a change set adds in a domain is reached at once
 // by the roles that reach that domain, exactly as if the shorthand had been expanded again.
 
-/** The shorthands' common filter: not left out by name, and no personal data for a role that reads none. */
+/**
+ * The shorthands' common filter: not left out by name, and never a type that holds personal data, which a role reaches
+ * only by naming it, for work that needs it (platform spec 3.3, the minimum necessary).
+ */
 const shorthandFilter = (role: string) => `
   FILTER NOT EXISTS { <${role}> p:mayNotAccess ?t }
-  FILTER NOT EXISTS { <${role}> p:readsNoPersonalData true . ?t p:holdsPersonalData true }`;
+  FILTER NOT EXISTS { ?t p:holdsPersonalData true }`;
 
 /** The object types a role reaches: those it lists, and those its shorthands give it. */
 export function accessibleTypes(store: oxigraph.Store, role: string): Set<string> {

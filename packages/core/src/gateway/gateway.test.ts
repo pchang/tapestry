@@ -166,6 +166,8 @@ describe('J1 through the gateway: from trial adverse event to expedited report',
     await gateway.commit(chloe, 'PT-03', ls('UnblindPatient'), { justification: 'Arm needed to assess causality for an expedited report' });
     expect(gateway.read(chloe, 'PT-03').properties['assigned arm']).toBe('A');
     expect(gateway.read(ben, 'PT-03').properties).not.toHaveProperty('assigned arm');
+    // Once unblinded, the arm is still only the Drug Safety Physician's: the minimum necessary.
+    expect(gateway.read(elena, 'PT-03').properties).not.toHaveProperty('assigned arm');
 
     // Assess, then prepare the expedited report, due 15 days after receipt (rule 1).
     expect(await rejected(gateway.commit(chloe, caseId, ls('Assess'), { causality: lst('SafetyCaseCausality-unassessed') }))).toEqual([

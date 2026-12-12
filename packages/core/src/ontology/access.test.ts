@@ -51,6 +51,8 @@ describe('the properties a role sees', () => {
     expect([...unseenProperties(store, ls('Tester'))].sort()).toEqual(['assignedArm', 'reporterNote'].map(ls).sort());
     expect(unseenProperties(store, ls('DrugSafetyPhysician')).size).toBe(0);
     expect([...unseenProperties(store, ls('ClinicalDataManager'))]).toEqual([ls('assignedArm')]);
+    // The minimum necessary: only the Drug Safety Physician, who alone may unblind, sees a patient's arm.
+    expect([...unseenProperties(store, ls('QualityLead'))]).toEqual([ls('assignedArm')]);
   });
 
   it('leave out one withheld from the role', () => {

@@ -452,11 +452,10 @@ ls:Metric-AgentsPaused a p:Metric ;
   p:riskAt 2 .
 
 # Sensitive properties (domain spec section 6, Access). Each is hidden from every role not granted it. The assigned arm is
-# seen only by the roles that see it unblinded once rule 2 allows; the reporter's free text by every person's role that
+# seen only by the Drug Safety Physician, who alone may unblind a patient under rule 2: the minimum necessary; the reporter's free text by every person's role that
 # reaches a safety case. A medical inquiry's question titles it, so it is not sensitive: its type holds personal data.
 # The Structure Steward reaches no personal data, and the external agent neither.
 ls:DrugSafetyPhysician p:maySee ls:assignedArm .
-ls:QualityLead p:maySee ls:assignedArm .
 ls:ComputationalChemist p:maySee ls:reporterNote .
 ls:ClinicalDataManager p:maySee ls:reporterNote .
 ls:ClinicalResearchAssociate p:maySee ls:reporterNote .

@@ -10,7 +10,7 @@ import { archetypeOf, type Archetype } from '../ontology/archetypes';
 import { titleOf } from '../ontology/titles';
 import { conformanceProblems, methodsFor, validateData, validatorFor, type MethodOption } from '../ontology/methods';
 import { checkAccess } from '../ontology/access';
-import { Effective } from '../ontology/holdings';
+import { Effective, heldOn, personalDataWidened, todayOf } from '../ontology/holdings';
 import { ask, defaultGraphDataset, NS, select, type Graph } from '../ontology/ontology';
 
 /**
@@ -731,7 +731,9 @@ export class Gateway {
     this.commitPlanned(breaker, agent, `${NS.p}PauseAgent`, work, changes, []);
     freeStore(work.store);
     const name = this.q(`SELECT ?n WHERE { <${agent}> rdfs:label ?n }`)[0]?.n ?? agent;
-    const recipients = this.q(`SELECT DISTINCT ?person WHERE { { <${agent}> p:accountablePerson ?person } UNION { ?person a p:Person ; p:actsAs/p:mayRun p:ResumeAgent } }`).map((r) => r.person);
+    const accountable = this.q(`SELECT ?p WHERE { <${agent}> p:accountablePerson ?p }`)[0]?.p;
+    const recipients = this.q(`SELECT DISTINCT ?person WHERE { { <${agent}> p:accountablePerson ?person } UNION { ?person a p:Person } }`).map((r) => r.person)
+      .filter((person) => person === accountable || this.effective({ person }).mayRunAnywhere(`${NS.p}ResumeAgent`).length);
     const at = this.now();
     const added: oxigraph.Quad[] = [];
     for (const person of recipients) {
@@ -766,7 +768,7 @@ export class Gateway {
     return ask(this.graph.store, `ASK { <${typeof principal === 'string' ? principal : principal.person}> a p:Agent }`);
   }
 
-  private effectiveCache = new Map<string, { key: number; value: Effective }>();
+  private effectiveCache = new Map<string, { key: string; value: Effective }>();
 
   /**
    * The principal's effective permissions (spec 3.3, Many hats): the union of every role it holds, as the role or a
@@ -774,11 +776,18 @@ export class Gateway {
    * change a role and a commit may change who holds what.
    */
   private effective(principal: Principal): Effective {
+    // Holdings are dated (spec 3.3, Who changes access), so they are read again on a new day as after every commit.
+    const key = `${this.commitCount} ${this.today()}`;
     const cached = this.effectiveCache.get(principal.person);
-    if (cached?.key === this.commitCount) return cached.value;
-    const value = Effective.of(this.graph.store, principal.person);
-    this.effectiveCache.set(principal.person, { key: this.commitCount, value });
+    if (cached?.key === key) return cached.value;
+    const value = Effective.of(this.graph.store, principal.person, this.today());
+    this.effectiveCache.set(principal.person, { key, value });
     return value;
+  }
+
+  /** Today, by the gateway's clock: the day holdings and assignments are read against. */
+  private today(): string {
+    return todayOf(this.now());
   }
 
   /** The canonical roles the principal holds, each once, in order. */
@@ -875,7 +884,7 @@ export class Gateway {
   private scope(principal: Principal): { roots: Set<string>; outside: Set<string>; hidden: Set<string> } | undefined {
     const effective = this.effective(principal);
     if (!effective.holdings.some((h) => h.scoped)) return undefined;
-    const today = this.now().toISOString().slice(0, 10);
+    const today = this.today();
     const key = `${this.commitCount} ${today}`;
     const cached = this.scopeCache.get(principal.person);
     if (cached?.key === key) return cached;
@@ -1050,27 +1059,27 @@ export class Gateway {
   }
 
   /**
-   * Everyone in the graph with what they hold (spec 3.3, Many hats): each holding is a role, or a variant of one, which
-   * names its role; each with the work domain its role is mainly in, which groups people where they are chosen among.
+   * Everyone in the graph with what they hold today (spec 3.3, Many hats; Who changes access): each holding is a role, or
+   * a variant of one, which names its role; each with the work domain its role is mainly in, which groups people where
+   * they are chosen among. Someone who holds nothing today is listed with no roles, so a role can be granted to them.
    */
   people(): Person[] {
-    const rows = this.q(`SELECT ?person ?name ?held ?label ?variantOf ?variantOfLabel ?domain ?domainLabel WHERE {
-        ?person a p:Person ; rdfs:label ?name ; p:actsAs ?held . ?held rdfs:label ?label .
-        OPTIONAL { ?held p:variantOf ?variantOf . ?variantOf rdfs:label ?variantOfLabel }
-        BIND(COALESCE(?variantOf, ?held) AS ?role)
-        OPTIONAL { ?role p:mainlyIn ?domain . ?domain rdfs:label ?domainLabel } } ORDER BY ?name ?label`);
-    const people = new Map<string, Person>();
-    for (const r of rows) {
-      const entry = people.get(r.person) ?? { person: r.person, name: r.name, roles: [] };
-      entry.roles.push({
-        role: r.held,
-        label: r.label,
-        ...(r.variantOf ? { variantOf: r.variantOf, variantOfLabel: r.variantOfLabel } : {}),
-        ...(r.domain ? { domain: r.domain, domainLabel: r.domainLabel } : {}),
+    const today = this.today();
+    return this.q(`SELECT ?person ?name WHERE { ?person a p:Person ; rdfs:label ?name } ORDER BY ?name`).map(({ person, name }) => {
+      const held = heldOn(this.graph.store, person, today).map((h) => {
+        const r = this.q(`SELECT ?label ?variantOf ?variantOfLabel ?domain ?domainLabel WHERE { <${h}> rdfs:label ?label .
+            OPTIONAL { <${h}> p:variantOf ?variantOf . ?variantOf rdfs:label ?variantOfLabel }
+            BIND(COALESCE(?variantOf, <${h}>) AS ?role)
+            OPTIONAL { ?role p:mainlyIn ?domain . ?domain rdfs:label ?domainLabel } } LIMIT 1`)[0];
+        return {
+          role: h,
+          label: r.label,
+          ...(r.variantOf ? { variantOf: r.variantOf, variantOfLabel: r.variantOfLabel } : {}),
+          ...(r.domain ? { domain: r.domain, domainLabel: r.domainLabel } : {}),
+        };
       });
-      people.set(r.person, entry);
-    }
-    return [...people.values()];
+      return { person, name, roles: held.sort((a, b) => a.label.localeCompare(b.label)) };
+    });
   }
 
   // ---------------------------------------------------------------- navigation and to do
@@ -1764,6 +1773,9 @@ export class Gateway {
 
   /** A synchronous check of the hiding shapes, which use only core constraints on the object's own values. */
   private conformsSync(object: string, shape: string): boolean {
+    // A shape that must not hold, such as a role for people being no role for agents.
+    const negated = this.q(`SELECT ?n WHERE { <${shape}> sh:not ?n }`).map((r) => r.n);
+    if (negated.some((n) => this.conformsSync(object, n))) return false;
     const constraints = this.q(`SELECT ?class ?path ?value WHERE { OPTIONAL { <${shape}> sh:class ?class }
         OPTIONAL { <${shape}> sh:property ?ps . ?ps sh:path ?path ; sh:hasValue ?value } }`);
     return constraints.every((c) =>
@@ -1991,7 +2003,7 @@ export class Gateway {
         if (isParent && mode === 'edit') continue; // An object does not move between the objects it belongs to.
         // A link is named by the type it reaches, such as Protocol, unless it reaches several, such as a program or an opportunity.
         const targets = this.targetsOf(sh.ps);
-        const targetLabel = targets.length === 1 ? this.q(`SELECT ?l WHERE { <${targets[0]}> rdfs:label ?l }`)[0]?.l : undefined;
+        const targetLabel = targets.length === 1 ? this.q(`SELECT ?l WHERE { <${targets[0]}> rdfs:label ?l }`)[0]?.l?.replace(/^./, (c) => c.toUpperCase()) : undefined;
         fields.push({ ...base, ...(targetLabel ? { label: targetLabel } : {}), kind: 'object', required: isParent || titled.has(sh.path) || Number(sh.min ?? 0) > 0, choices: objectChoices(targets, sh.ps), ...(value ? { value } : {}) });
       } else if (sh.dt && sh.max === '1') {
         // A name the title shows is one line; other text may run longer.
@@ -2115,10 +2127,25 @@ export class Gateway {
       if (link.fromParent) this.set(work, form.parent.iri, link.property, namedNode(created), changes, false);
       else this.set(work, created, link.property, namedNode(form.parent.iri), changes, false);
     }
+    if (type === `${NS.p}Holding`) this.grantStatus(work, created, changes);
     work.dataset = defaultGraphDataset(work.store);
     const problems = await validateData(work);
     if (problems.length) throw new GatewayError(400, problems);
     return { work, changes, created };
+  }
+
+  /**
+   * A new holding starts proposed (spec 3.3, Who changes access). It is granted at once unless it widens its holder's
+   * access to personal data, which waits for a second Access Steward; agents never grant (the methods say Never).
+   */
+  private grantStatus(work: Graph, holding: string, changes: Change[]): void {
+    const row = this.q(`SELECT ?holder ?held WHERE { <${holding}> p:holder ?holder ; p:holds ?held }`, work)[0];
+    if (!row || personalDataWidened(work.store, row.holder, row.held, this.today()).length) return;
+    // It starts granted instead: the status it was created with is replaced, not changed, since it never held it.
+    const status = `${NS.p}holdingStatus`;
+    for (const q of work.store.match(namedNode(holding), namedNode(status), null, defaultGraph()) as oxigraph.Quad[]) work.store.delete(q);
+    changes.splice(0, changes.length, ...changes.filter((c) => !(c.subject === holding && c.property === status)));
+    this.set(work, holding, status, namedNode(`${NS.p}HoldingStatus-granted`), changes, false);
   }
 
   /** Why an object cannot be edited now: no permission, a type that comes only through methods, or a rule that freezes it. */
@@ -3562,7 +3589,7 @@ export class Gateway {
       if (input.isActor) {
         // People who may run this method on this object with some role or variant they hold, within its scope (spec 3.3,
         // Many hats), or everyone when no one may yet. The principal by default.
-        let people = this.q(`SELECT DISTINCT ?value ?label WHERE { ?value a p:Person ; rdfs:label ?label ; p:actsAs ?held } ORDER BY ?label`)
+        let people = this.q(`SELECT DISTINCT ?value ?label WHERE { ?value a p:Person ; rdfs:label ?label } ORDER BY ?label`)
           .filter((p) => this.capacities({ person: p.value }, method, object).length);
         if (!people.length) people = this.q(`SELECT ?value ?label WHERE { ?value a p:Person ; rdfs:label ?label } ORDER BY ?label`);
         const self = people.some((p) => p.value === principal.person) ? principal.person : undefined;

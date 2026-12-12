@@ -100,11 +100,43 @@ export function holding(store: oxigraph.Store, iri: string): Holding {
   return { iri, role, variant, scoped, permissions, unseen: unseenFor(store, permissions) };
 }
 
-/** Everything a principal holds, ordered by the name of each holding's role, then the holding. */
-export function holdingsOf(store: oxigraph.Store, principal: string): Holding[] {
-  const held = select(store, `SELECT DISTINCT ?h WHERE { <${principal}> p:actsAs ?h . { ?h a p:Role } UNION { ?h a p:Variant } }`).map((r) => holding(store, r.h));
+/** Today, as the date holdings and assignments are read against. */
+export const todayOf = (now = new Date()) => now.toISOString().slice(0, 10);
+
+/**
+ * The roles and variants a principal holds on a day (platform spec 3.3, Who changes access). A person holds those of
+ * their holdings that are granted and in force that day, from the first day to the last; one waiting for approval,
+ * declined, not yet begun or ended grants nothing. An agent holds its one role, part of its registration (spec 3.4).
+ */
+export function heldOn(store: oxigraph.Store, principal: string, today = todayOf()): string[] {
+  const agent = select(store, `SELECT DISTINCT ?h WHERE { <${principal}> a p:Agent ; p:actsAs ?h . ?h a p:Role }`).map((r) => r.h);
+  if (agent.length) return agent;
+  return select(store, `SELECT DISTINCT ?h WHERE { ?g a p:Holding ; p:holder <${principal}> ; p:holds ?h ; p:holdingStatus p:HoldingStatus-granted ; p:heldFrom ?from .
+      FILTER(?from <= "${today}"^^xsd:date) OPTIONAL { ?g p:heldUntil ?until } FILTER(!BOUND(?until) || ?until >= "${today}"^^xsd:date)
+      { ?h a p:Role } UNION { ?h a p:Variant } }`).map((r) => r.h);
+}
+
+/** Everything a principal holds on a day, ordered by the name of each holding's role, then the holding. */
+export function holdingsOf(store: oxigraph.Store, principal: string, today = todayOf()): Holding[] {
+  const held = heldOn(store, principal, today).map((h) => holding(store, h));
   const name = (iri: string) => select(store, `SELECT ?l WHERE { <${iri}> rdfs:label ?l } LIMIT 1`)[0]?.l ?? iri;
   return held.sort((a, b) => name(a.role).localeCompare(name(b.role)) || a.iri.localeCompare(b.iri));
+}
+
+/**
+ * What a grant of a role or variant would add to a person's access to personal data (platform spec 3.3, Personal data
+ * takes a second person): the types holding personal data it reaches, and the sensitive properties it sees, that none
+ * of the person's holdings in force today already does. Empty when the grant widens nothing, so it needs no approval.
+ */
+export function personalDataWidened(store: oxigraph.Store, person: string, held: string, today = todayOf()): string[] {
+  const granted = holding(store, held).permissions;
+  const current = holdingsOf(store, person, today).map((h) => h.permissions);
+  const personal = new Set(select(store, `SELECT ?t WHERE { ?t p:holdsPersonalData true }`).map((r) => r.t));
+  const sensitive = new Set(select(store, `SELECT ?x WHERE { ?x p:sensitive true }`).map((r) => r.x));
+  return [
+    ...[...granted.access].filter((t) => personal.has(t) && !current.some((c) => c.access.has(t))),
+    ...[...granted.see].filter((x) => sensitive.has(x) && !current.some((c) => c.see.has(x))),
+  ].sort();
 }
 
 /**
@@ -123,8 +155,8 @@ export class Effective {
     this.allTypes = select(store, `SELECT ?t WHERE { ?t a p:ObjectType }`).map((r) => r.t);
   }
 
-  static of(store: oxigraph.Store, principal: string): Effective {
-    return new Effective(store, holdingsOf(store, principal));
+  static of(store: oxigraph.Store, principal: string, today = todayOf()): Effective {
+    return new Effective(store, holdingsOf(store, principal, today));
   }
 
   /** The holdings that apply to an object within or outside the principal's scope. */

@@ -79,6 +79,23 @@ export function PrincipalProvider({ children, fallback }: { children: ReactNode;
     setPrincipalState(next);
   }, []);
 
+  // What people hold changes as holdings are granted and end (platform spec 3.3, Who changes access), so it is read again
+  // whenever someone else is acted as.
+  const loaded = state && !('error' in state) && !('signIn' in state) ? state : undefined;
+  useEffect(() => {
+    if (!loaded || !principal) return;
+    let cancelled = false;
+    const { client, me } = loaded;
+    (me.mode === 'signed-in' ? client.me().then((m) => (m.mode === 'signed-in' ? [m.person] : [])) : client.people())
+      .then((people) => !cancelled && people.length && setState((latest) => (latest && 'people' in latest ? { ...latest, people } : latest)))
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+    // Only on a change of person: reading again must not trigger itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [principal?.person, loaded?.client]);
+
   const value = useMemo(() => {
     if (!state || 'error' in state || 'signIn' in state || !principal) return null;
     const person = state.people.find((p) => p.person === principal.person);

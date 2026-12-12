@@ -69,8 +69,8 @@ describe('model', () => {
   it('constrains every state dimension to exactly the concepts of its scheme', () => {
     const dims = q(`SELECT ?dim ?type ?scheme WHERE { ?dim a p:StateDimension ; p:dimensionOf ?type ; p:valuesFrom ?scheme }`);
     // The domain's 69 and the platform's own: a change set's status and outcome, an operation's kind, a value's status,
-    // a dataset version's status, a data point's kind and status, an agent's status and an agent proposal's status.
-    expect(dims.length).toBe(78);
+    // a dataset version's status, a data point's kind and status, an agent's status, an agent proposal's status and a holding's status.
+    expect(dims.length).toBe(79);
     for (const { dim, type, scheme } of dims) {
       const inScheme = q(`SELECT ?c WHERE { ?c skos:inScheme <${scheme}> }`).map((r) => r.c).sort();
       const allowed = q(`SELECT ?c WHERE { ?shape (sh:targetClass|p:describes) <${type}> ; sh:property ?ps . ?ps sh:path <${dim}> ; sh:in/rdf:rest*/rdf:first ?c }`).map((r) => r.c).sort();
@@ -78,8 +78,8 @@ describe('model', () => {
     }
   });
 
-  it('points every relationship shape at an object type', () => {
-    const bad = q(`SELECT ?ps WHERE { ?ps sh:path ?rel . ?rel a p:Relationship . ?ps sh:class ?c FILTER NOT EXISTS { ?c a p:ObjectType } }`);
+  it('points every relationship shape at an object type, or at a person, known by name', () => {
+    const bad = q(`SELECT ?ps WHERE { ?ps sh:path ?rel . ?rel a p:Relationship . ?ps sh:class ?c FILTER NOT EXISTS { ?c a p:ObjectType } FILTER(?c != p:Person) }`);
     expect(bad).toEqual([]);
   });
 

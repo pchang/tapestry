@@ -7,7 +7,7 @@ import { disproportionality } from '../ontology/analyses';
 import { loadLifeSciences as loadOntology, SEED_FILE } from '../test/lifeSciences';
 import { NS, select } from '../ontology/ontology';
 import { Gateway, GatewayError } from './gateway';
-import { openGateway, withSeed } from '../test/lifeSciences';
+import { holdingOf, openGateway, withSeed } from '../test/lifeSciences';
 
 // Background runs and notifications (platform spec 3.4), with signal detection (domain spec rule 7).
 vi.setConfig({ testTimeout: 30_000 });
@@ -138,7 +138,8 @@ describe('signal detection, as a background run', () => {
   it('fails, with the reason, when there is nothing to compare with', async () => {
     // A graph with one product only: no background to compare its cases with.
     const lonely = new Gateway(loadOntology([`@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . @prefix p: <${NS.p}> . @prefix ls: <${NS.ls}> . @prefix lst: <${NS.lst}> . @prefix d: <${NS.d}> .
-      d:person-chloe a p:Person ; rdfs:label "Chloé Martin" ; p:actsAs ls:DrugSafetyPhysician .
+      d:person-chloe a p:Person ; rdfs:label "Chloé Martin" .
+      ${holdingOf(`${NS.d}person-chloe`, `${NS.ls}DrugSafetyPhysician`)}
       d:P-1 a ls:Product ; ls:identifier "P-1" ; ls:productStatus lst:ProductStatus-investigational .
       d:SC-1 a ls:SafetyCase ; ls:identifier "SC-1" ; ls:concerns d:P-1 ; ls:reaction lst:Reaction-skinRash .`]));
     const { run } = await lonely.commit(chloe, 'P-1', ls('RunSignalDetection'));
@@ -182,7 +183,7 @@ describe('tracking runs', () => {
     const gateway = withSeed([`@prefix p: <${NS.p}> . @prefix ls: <${NS.ls}> . ls:MedicalWriter p:mayNotAccess ls:Product .`]);
     await gateway.commit(chloe, 'P-101', ls('RunSignalDetection'));
     await gateway.idle();
-    const person = select((gateway as unknown as { graph: { store: Parameters<typeof select>[0] } }).graph.store, `SELECT ?p WHERE { ?p p:actsAs ls:MedicalWriter FILTER NOT EXISTS { ?p p:actsAs ?other FILTER(?other != ls:MedicalWriter) } }`)[0].p;
+    const person = select((gateway as unknown as { graph: { store: Parameters<typeof select>[0] } }).graph.store, `SELECT ?p WHERE { ?h p:holder ?p ; p:holds ls:MedicalWriter FILTER NOT EXISTS { ?o p:holder ?p ; p:holds ?other FILTER(?other != ls:MedicalWriter) } }`)[0].p;
     expect(gateway.runs(chloe).length).toBeGreaterThan(0);
     expect(gateway.runs({ person })).toEqual([]);
   });

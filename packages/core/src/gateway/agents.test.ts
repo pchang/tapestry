@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import { NS, select } from '../ontology/ontology';
-import { withSeed } from '../test/lifeSciences';
+import { holdingOf, withSeed } from '../test/lifeSciences';
 import { GatewayError, type Gateway } from './gateway';
 
 // Outside agents (platform spec 3.4; domain spec section 6 and the External agent journey): what Northbridge's query agent
@@ -61,7 +61,7 @@ describe('autonomy: an answer acts, a close proposes', () => {
     expect(proposal.state.Status).toBe('pending');
     expect(proposal.properties.reason).toBe('The site confirmed the value against source');
     const otherCroPerson = { person: `${NS.d}person-lena` };
-    const g2 = withSeed([`<${otherCroPerson.person}> a <${p('Person')}> ; <${NS.rdfs}label> "Lena Brandt" ; <${p('actsAs')}> <${ls('CRODataManager')}> ; <${p('memberOf')}> <${NS.d}ORG-1> .`]);
+    const g2 = withSeed([`<${otherCroPerson.person}> a <${p('Person')}> ; <${NS.rdfs}label> "Lena Brandt" ; <${p('memberOf')}> <${NS.d}ORG-1> . ${holdingOf(otherCroPerson.person, ls('CRODataManager'))}`]);
     await g2.commit(because('The site confirmed the value against source'), 'Q-05', ls('CloseQuery'));
     expect(await reasons(g2.commit(otherCroPerson, 'AgentProposal-2', p('ConfirmAgentProposal')))).toBe('Only Mira Castellanos may confirm this');
 

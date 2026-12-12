@@ -3,7 +3,7 @@ import type { AskResult, HomeView, MethodOption, ObjectSummary, RunView, SearchR
 import { BATCH_ARCHETYPES } from './batchView';
 import { group, sections } from './layout';
 import { backToHome } from './homeView';
-import { MAX_ABOUT } from '../gateway/ask';
+import { MAX_ABOUT } from '@tapestry/core/gateway/ask';
 import { homeSections, keepingUp } from './homeView';
 import { greeting } from './greeting';
 import { counted } from './words';

@@ -1,12 +1,9 @@
-import { askModelFromEnvironment } from './anthropicAsk';
-import { drafterFromEnvironment } from './anthropicDrafter';
-import { skillModelFromEnvironment } from './anthropicSkill';
-import { searchModelFromEnvironment } from './anthropicSearch';
-import { signInFromEnvironment } from './auth';
-import { agentTokensFromEnvironment } from './agentTokens';
-import { createGatewayServer } from './http';
+import { askModelFromEnvironment, drafterFromEnvironment, searchModelFromEnvironment, skillModelFromEnvironment } from '@tapestry/adapter-anthropic';
+import { signInFromEnvironment } from '@tapestry/core/gateway/auth';
+import { agentTokensFromEnvironment } from '@tapestry/core/gateway/agentTokens';
+import { createGatewayServer } from '@tapestry/core/gateway/http';
 import { LIFE_SCIENCES } from '@tapestry/template-life-sciences';
-import { openGateway } from './node';
+import { openGateway } from '@tapestry/core/gateway/node';
 
 /**
  * Starts the gateway with the ontology, the seed graph and its journal (deployment.md, Configuration).

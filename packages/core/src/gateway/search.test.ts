@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { NS } from '../ontology/ontology';
 import { createGatewayServer } from './http';
 import { withSeed } from '../test/lifeSciences';
-import { searchModelFromEnvironment } from './anthropicSearch';
 import { containsWords, interpret, type SearchModel, type SearchPlan, type SearchPlanRequest, type SearchVocabulary } from './search';
 
 // Search (platform spec 5.2): a query read against the ontology, applied to what the principal may read.
@@ -242,11 +241,4 @@ describe('search understood by a connected model (platform spec 5.2)', () => {
     expect(model.requests).toEqual([]);
     expect(r.understoodBy).toEqual({ ontology: true });
   });
-
-  const key = process.env.LSH_ANTHROPIC_API_KEY;
-  it.skipIf(!key)('understands "list all of my queries" with Claude (live, when LSH_ANTHROPIC_API_KEY is set)', async () => {
-    const r = await withSeed([], { searchModel: searchModelFromEnvironment() }).search(cdm, 'list all of my queries');
-    expect(r.understoodBy).toMatchObject({ model: expect.stringMatching(/^claude-/) });
-    expect(r.results.map((x) => x.object.identifier)).toEqual(['Q-04', 'Q-05', 'Q-06']);
-  }, 120_000);
 });

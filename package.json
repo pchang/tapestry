@@ -5,17 +5,20 @@
   "type": "module",
   "workspaces": [
     "packages/*",
-    "templates/*"
+    "adapters/*",
+    "templates/*",
+    "apps/*"
   ],
   "engines": {
     "node": ">=22"
   },
   "scripts": {
     "dev": "npm run dev -w @tapestry/platform",
-    "gateway": "npm run gateway -w @tapestry/platform",
+    "gateway": "npm run dev -w @tapestry/server",
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "test:e2e": "npm run test:e2e --workspaces --if-present"
+    "test:e2e": "npm run test:e2e --workspaces --if-present",
+    "start": "npm start -w @tapestry/server"
   }
 }

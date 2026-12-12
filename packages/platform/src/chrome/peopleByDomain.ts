@@ -1,4 +1,4 @@
-import { NS } from '../ontology/ontology';
+import { NS } from '@tapestry/core/ontology/ontology';
 import type { Person } from '../data/client';
 
 /**

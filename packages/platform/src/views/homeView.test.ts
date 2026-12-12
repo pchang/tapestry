@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { validateView } from '../design-system/validateView';
-import { NS } from '../ontology/ontology';
-import { withSeed } from '../test/lifeSciences';
+import { NS } from '@tapestry/core/ontology/ontology';
+import { withSeed } from '@tapestry/core/test/lifeSciences';
 import { buildTodoView, NO_CONTROLS, objectEntries, objectList } from './orientView';
 import { keepingUp, metricPage, rampStep } from './homeView';
 

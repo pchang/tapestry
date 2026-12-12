@@ -1,8 +1,8 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { z } from 'zod';
-import { DEFAULT_DRAFTING_MODEL } from './anthropicDrafter';
-import type { SearchModel, SearchPlan, SearchPlanRequest } from './search';
+import { DEFAULT_DRAFTING_MODEL } from './drafter';
+import type { SearchModel, SearchPlan, SearchPlanRequest } from '@tapestry/core/gateway/search';
 
 /**
  * Search understood by Claude (platform spec 5.2, Understanding with a connected model). Server only: it holds the

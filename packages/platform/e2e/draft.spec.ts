@@ -3,7 +3,7 @@ import { cardFor } from './cards';
 
 // Review a draft in a preview (platform spec 3.4, Generated drafts): a page never holds a model's credential, so no model
 // is connected and Generate narrative is not offered. The page itself is tested in src/views/ReviewDraft.test.tsx, and
-// drafting with a connected model in src/gateway/drafting.test.ts.
+// drafting with a connected model in packages/core/src/gateway/drafting.test.ts.
 test.setTimeout(60_000);
 
 test('Generate narrative is not offered in a preview, where no model is connected', async ({ page }) => {

@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ViewNode } from '../design-system/catalog';
 import { validateView } from '../design-system/validateView';
-import { withSeed } from '../test/lifeSciences';
-import { NS } from '../ontology/ontology';
+import { withSeed } from '@tapestry/core/test/lifeSciences';
+import { NS } from '@tapestry/core/ontology/ontology';
 import { buildObjectView, endKey, journeyStepper, OVERVIEW_TAB } from './objectView';
 
 // Some tests here run a commit on a gateway of their own, which takes longer than the default under a full parallel run.

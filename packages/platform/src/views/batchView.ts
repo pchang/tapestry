@@ -1,6 +1,6 @@
 import type { ViewNode, ViewSpec } from '../design-system/catalog';
 import type { CommitResult, MethodComposition, ObjectSummary } from '../data/client';
-import type { ComposedInput } from '../gateway/gateway';
+import type { ComposedInput } from '@tapestry/core/gateway/gateway';
 import { changeLines, fieldFor } from './composeView';
 import { dialogBody, group } from './layout';
 import { counted } from './words';

@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { DEFAULT_DRAFTING_MODEL } from './anthropicDrafter';
-import { ANSWER_TOOL, parseAnswer, type AskModel, type AskRequest, type ModelAnswer } from './ask';
+import { DEFAULT_DRAFTING_MODEL } from './drafter';
+import { ANSWER_TOOL, parseAnswer, type AskModel, type AskRequest, type ModelAnswer } from '@tapestry/core/gateway/ask';
 
 /**
  * Questions answered by Claude (platform spec 5.2, Asking a question). Server only: it holds the deployment's credential.

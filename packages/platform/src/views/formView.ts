@@ -1,10 +1,10 @@
 import type { ViewNode, ViewSpec } from '../design-system/catalog';
 import type { CommitResult, FormField, ObjectForm } from '../data/client';
-import type { ComposedInput } from '../gateway/gateway';
+import type { ComposedInput } from '@tapestry/core/gateway/gateway';
 import { fieldFor } from './composeView';
 import { dialogBody, group } from './layout';
 import { inText } from './words';
-import { NS } from '../ontology/ontology';
+import { NS } from '@tapestry/core/ontology/ontology';
 
 /**
  * Creating and editing an object (platform spec 5.3, Creating and editing objects; design system spec 5.1): Fill in, as

@@ -1,3 +1,4 @@
+/// <reference path="./shacl-engine.d.ts" />
 import rdf from 'rdf-ext';
 import { Validator } from 'shacl-engine';
 import { validations } from 'shacl-engine/sparql.js';

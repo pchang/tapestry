@@ -4,13 +4,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NS, select } from '../ontology/ontology';
-import { AnthropicDrafter, drafterFromEnvironment } from './anthropicDrafter';
 import { DraftingError, sha256, type Drafter, type DraftRequest } from './drafting';
 import { GatewayError, type Gateway } from './gateway';
 import { createMcpServer } from './mcp';
 import { openGateway, withSeed } from '../test/lifeSciences';
 
-// Generated drafts (platform spec 3.4) and Generate narrative (domain spec 4.3). The drafter here is a test double that
+// records what it was given; the product never uses one. The Claude drafter's own tests are in adapters/anthropic.
 // records what it was given; the product never uses one. A live test against Claude runs when LSH_ANTHROPIC_API_KEY is set.
 vi.setConfig({ testTimeout: 30_000 });
 
@@ -226,31 +225,4 @@ describe('drafts in the journal', () => {
     const again = openGateway(path, { drafter: new RecordingDrafter() });
     expect((await again.draft(chloe, 'SC-003', NARRATIVE)).draft).toBe(`${NS.d}draft/3`);
   });
-});
-
-describe('the Claude drafter', () => {
-  it('is connected only by the deployment’s key', () => {
-    expect(drafterFromEnvironment({})).toBeUndefined();
-    expect(drafterFromEnvironment({ LSH_ANTHROPIC_API_KEY: '  ' })).toBeUndefined();
-    const drafter = drafterFromEnvironment({ LSH_ANTHROPIC_API_KEY: 'sk-ant-not-a-real-key' });
-    expect(drafter?.model).toBe('claude-opus-5-5');
-    expect(drafterFromEnvironment({ LSH_ANTHROPIC_API_KEY: 'k', LSH_DRAFTING_MODEL: 'claude-sonnet-5-5' })?.model).toBe('claude-sonnet-5-5');
-  });
-
-  it('turns a refused credential into a reason, and records nothing', async () => {
-    // A real request to the Claude API with a key that is not valid: the API answers 401.
-    const gateway = withSeed([], { drafter: new AnthropicDrafter({ apiKey: 'sk-ant-not-a-real-key' }) });
-    const refusal = await rejected(gateway.draft(chloe, 'SC-003', NARRATIVE));
-    expect(refusal.status).toBe(502);
-    expect(refusal.reasons).toEqual(['The drafting model refused the deployment’s credential. Nothing was recorded.']);
-  });
-
-  const key = process.env.LSH_ANTHROPIC_API_KEY;
-  it.skipIf(!key)('drafts a narrative for SC-003 with Claude (live, when LSH_ANTHROPIC_API_KEY is set)', async () => {
-    const gateway = withSeed([], { drafter: drafterFromEnvironment() });
-    const draft = await gateway.draft(chloe, 'SC-003', NARRATIVE);
-    expect(draft.model).toMatch(/^claude-/);
-    expect(draft.text).toMatch(/SC-003|patient/);
-    expect(draft.text.toLowerCase()).not.toMatch(/\bsubject\b/);
-  }, 120_000);
 });

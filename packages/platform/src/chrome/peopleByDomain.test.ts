@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { withSeed } from '../test/lifeSciences';
+import { withSeed } from '@tapestry/core/test/lifeSciences';
 import { peopleByDomain } from './peopleByDomain';
 
 // Profile's list of people (design system spec 4.1): grouped by the work domain each role is mainly in (platform spec 3.3).

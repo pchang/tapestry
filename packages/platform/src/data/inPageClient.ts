@@ -1,7 +1,7 @@
 import * as oxigraph from 'oxigraph';
 import wasmUrl from 'oxigraph/web_bg.wasm?url';
-import { Gateway, GatewayError } from '../gateway/gateway';
-import { loadGraph } from '../ontology/ontology';
+import { Gateway, GatewayError } from '@tapestry/core/gateway/gateway';
+import { loadGraph } from '@tapestry/core/ontology/ontology';
 import { RefusedError, type GatewayClient } from './client';
 
 /**
@@ -10,7 +10,7 @@ import { RefusedError, type GatewayClient } from './client';
  */
 
 // The platform vocabulary, then the life sciences template's ontology and seed graph, from its package (product spec 3).
-const vocabulary = import.meta.glob('../../ontology/*.ttl', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const vocabulary = import.meta.glob('../../../core/ontology/*.ttl', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 const templateOntology = import.meta.glob('../../../../templates/life-sciences/ontology/*.ttl', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 const seed = import.meta.glob('../../../../templates/life-sciences/data/seed.ttl', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 // Dataset versions beside the seed, read through the gateway's adapter by their location (platform spec 3.2).

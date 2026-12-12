@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { DraftingError, type Drafter, type DraftReply, type DraftRequest } from './drafting';
+import { DraftingError, type Drafter, type DraftReply, type DraftRequest } from '@tapestry/core/gateway/drafting';
 
 /**
  * A drafting model connected through the Claude API (platform spec 3.4, Generated drafts). Server only: it holds

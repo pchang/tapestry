@@ -1,7 +1,7 @@
 import { proposedSection, type ProposalState } from './proposalView';
 import type { ViewNode, ViewSpec } from '../design-system/catalog';
 import type { CommitResult, DraftView, MethodComposition, ObjectView, RunView } from '../data/client';
-import type { ComposedInput, StructureImpact } from '../gateway/gateway';
+import type { ComposedInput, StructureImpact } from '@tapestry/core/gateway/gateway';
 import type { Progress } from '../processes/processes';
 import { dialogBody } from './layout';
 

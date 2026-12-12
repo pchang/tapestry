@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NS } from './ontology/ontology';
+import { NS } from '@tapestry/core/ontology/ontology';
 import { routeHref, toAddress } from './routing';
 
 // Addresses of type and metric lists (platform spec 5.1): the domain's types by name, as before, and the platform's own

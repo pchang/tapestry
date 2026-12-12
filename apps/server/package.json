@@ -1,0 +1,22 @@
+{
+  "name": "@tapestry/server",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "The gateway as a service: core, a template and a model adapter, served over HTTP and MCP.",
+  "scripts": {
+    "dev": "LSH_GATEWAY_DEV=1 tsx main.ts",
+    "start": "tsx main.ts",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@tapestry/adapter-anthropic": "0.1.0",
+    "@tapestry/core": "0.1.0",
+    "@tapestry/template-life-sciences": "0.1.0",
+    "tsx": "4.23.15"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "typescript": "7.0.2"
+  }
+}

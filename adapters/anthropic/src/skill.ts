@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { DEFAULT_DRAFTING_MODEL } from './anthropicDrafter';
-import { PROPOSAL_TOOL, parseProposal, type ModelProposal, type SkillModel, type SkillRequest } from './skills';
+import { DEFAULT_DRAFTING_MODEL } from './drafter';
+import { PROPOSAL_TOOL, parseProposal, type ModelProposal, type SkillModel, type SkillRequest } from '@tapestry/core/gateway/skills';
 
 /**
  * Skills run by Claude (platform spec 3.3, Skills). Server only: it holds the deployment's credential. Claude follows the

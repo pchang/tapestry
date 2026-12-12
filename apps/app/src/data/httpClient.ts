@@ -6,7 +6,7 @@ export function httpClient(base = '/api'): GatewayClient {
     const res = await fetch(`${base}${path}`, {
       method: body === undefined ? 'GET' : 'POST',
       headers: {
-        ...(principal ? { 'x-lsh-person': principal.person, 'x-lsh-role': principal.role } : {}),
+        ...(principal ? { 'x-lsh-person': principal.person } : {}),
         ...(body === undefined ? {} : { 'content-type': 'application/json' }),
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),

@@ -72,7 +72,7 @@ export type Connection =
   /** A deployment: tokens from the sponsor's identity provider. */
   | { kind: 'token'; gateway: string; tokens: Omit<TokenSettings, 'resource'> }
   /** A gateway in development mode on one's own machine: the agent is named in headers, with no proof. Never with real data. */
-  | { kind: 'development'; gateway: string; agent: string; role: string };
+  | { kind: 'development'; gateway: string; agent: string };
 
 /** Connects to the gateway's MCP endpoint as the agent. */
 export async function connect(connection: Connection): Promise<Client> {
@@ -80,7 +80,7 @@ export async function connect(connection: Connection): Promise<Client> {
   const transport =
     connection.kind === 'token'
       ? new StreamableHTTPClientTransport(url, { fetch: tokenFetch({ ...connection.tokens, resource: url.toString() }) })
-      : new StreamableHTTPClientTransport(url, { requestInit: { headers: { 'x-lsh-person': connection.agent, 'x-lsh-role': connection.role } } });
+      : new StreamableHTTPClientTransport(url, { requestInit: { headers: { 'x-lsh-person': connection.agent } } });
   const client = new Client(AGENT);
   await client.connect(transport);
   return client;
@@ -89,7 +89,7 @@ export async function connect(connection: Connection): Promise<Client> {
 /** The connection from the environment: NB_GATEWAY_URL, then either NB_TOKEN_ENDPOINT, NB_CLIENT_ID and NB_PRIVATE_KEY_FILE, or NB_DEVELOPMENT=1. */
 export function connectionFromEnvironment(env = process.env): Connection {
   const gateway = env.NB_GATEWAY_URL?.trim() || 'http://localhost:8787';
-  if (env.NB_DEVELOPMENT === '1') return { kind: 'development', gateway, agent: 'agent-northbridge', role: 'ExternalCROAgent' };
+  if (env.NB_DEVELOPMENT === '1') return { kind: 'development', gateway, agent: 'agent-northbridge' };
   const tokenEndpoint = env.NB_TOKEN_ENDPOINT?.trim();
   const clientId = env.NB_CLIENT_ID?.trim();
   const keyFile = env.NB_PRIVATE_KEY_FILE?.trim();

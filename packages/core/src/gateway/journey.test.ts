@@ -6,8 +6,8 @@ import { withSeed } from '../test/lifeSciences';
 vi.setConfig({ testTimeout: 60_000 });
 
 // An object's journey along its lifecycle (platform spec 5.1, Journey; 3.1, exits).
-const ben = { person: `${NS.d}person-ben`, role: `${NS.ls}ClinicalDataManager` };
-const chloe = { person: `${NS.d}person-chloe`, role: `${NS.ls}DrugSafetyPhysician` };
+const ben = { person: `${NS.d}person-ben` };
+const chloe = { person: `${NS.d}person-chloe` };
 
 const PREFIXES = `@prefix d: <${NS.d}> . @prefix ls: <${NS.ls}> . @prefix lst: <${NS.lst}> .`;
 /** A missed visit and a withdrawn patient, which the seed graph does not have, with no history behind them. */

@@ -37,7 +37,7 @@ describe('the greeting', () => {
   });
 
   it('is the main heading of To do, with what is waiting for the person in their role', () => {
-    const view = buildTodoView([], { name: 'Ben Okafor', role: 'Clinical Data Manager' }, undefined, [], { today: at('2026-11-17T19:00:00') });
+    const view = buildTodoView([], { name: 'Ben Okafor', roles: 'Clinical Data Manager' }, undefined, [], { today: at('2026-11-17T19:00:00') });
     expect(validateView(view).errors).toEqual([]);
     const json = JSON.stringify(view);
     expect(json).toContain(`{"component":"Title","props":{"label":"${greeting('Ben Okafor', at('2026-11-17T19:00:00'))}","headingLevel":"h1"}}`);

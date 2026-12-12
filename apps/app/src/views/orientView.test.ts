@@ -5,8 +5,8 @@ import type { AskResult, MethodOption, RunView, SearchResult, ToDoItem } from '.
 import { answeringView, buildAnswerView, buildSearchView, buildSummary, buildTodoView, buildTypeView, loadingView, matchesFilter } from './orientView';
 
 const object = { iri: 'urn:x', identifier: 'SUB-1', type: 'urn:t', typeLabel: 'Submission', title: 'A Submission title', pluralLabel: 'Submissions', state: { Status: 'draft', Deadline: 'on track' } };
-const chloe = { name: 'Chloé Martin', role: 'Drug Safety Physician' };
-const ben = { name: 'Ben Okafor', role: 'Clinical Data Manager' };
+const chloe = { name: 'Chloé Martin', roles: 'Drug Safety Physician' };
+const ben = { name: 'Ben Okafor', roles: 'Clinical Data Manager' };
 const items: ToDoItem[] = [
   { object, tasks: [{ method: 'urn:m', label: 'Send for review', archetype: { archetype: 'urn:a', label: 'Fill in' } }], actions: [], urgency: 0, deadline: '2026-11-17' },
   { object: { ...object, identifier: 'B-002', typeLabel: 'Batch', state: { Quality: 'pending' } }, tasks: [], actions: [{ method: 'urn:q', label: 'Quarantine batch', archetype: { archetype: 'urn:a', label: 'Fill in' } }], urgency: 3 },
@@ -27,7 +27,7 @@ describe('Orient views are valid view specs drawn only from the catalog (design 
   it('shows tasks whose pattern is not built yet as text, not as buttons', () => {
     // No method in the life sciences domain uses Choose an object yet, so its pattern is not built.
     const choose = [{ ...items[0], tasks: [{ method: 'urn:s', label: 'Plan a study', archetype: { archetype: 'urn:a', label: 'Step by step' } }] }];
-    const json = JSON.stringify(buildTodoView(choose, { name: 'Dev Raman', role: 'Drug Safety Physician' }));
+    const json = JSON.stringify(buildTodoView(choose, { name: 'Dev Raman', roles: 'Drug Safety Physician' }));
     expect(json).toContain('Plan a study (Step by step, coming soon)');
     // No method button: only the list bar's own controls.
     expect(json).not.toContain('"action":');

@@ -1,18 +1,27 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { withSeed } from '@tapestry/core/test/lifeSciences';
-import { peopleByDomain } from './peopleByDomain';
+import { peopleByDomain, rolesLabel } from './peopleByDomain';
 
-// Profile's list of people (design system spec 4.1): grouped by the work domain each role is mainly in (platform spec 3.3).
+// Profile's list of people (design system spec 4.1): grouped by the work domain each person's first role is mainly in (platform spec 3.3).
 describe('the people to act as', () => {
   it('are grouped by domain, alphabetically, with the platform’s own Structure last, and by name within each', () => {
     const groups = peopleByDomain(withSeed().people());
     expect(groups.map((g) => g.label)).toEqual(['Clinical Development', 'Design and Plan', 'Safety and Regulatory', 'Scientific Innovation', 'Structure']);
-    const of = (label: string) => groups.find((g) => g.label === label)!.entries.map((e) => `${e.name}, ${e.roleLabel}`);
+    const of = (label: string) => groups.find((g) => g.label === label)!.entries.map((e) => `${e.name}, ${e.rolesLabel}`);
     expect(of('Design and Plan')).toContain('Marcus Bell, Clinical Operations Lead');
     expect(of('Structure')).toEqual(['Noor Rahman, Structure Steward']);
     for (const g of groups) expect(g.entries.map((e) => e.name)).toEqual([...g.entries.map((e) => e.name)].sort((a, b) => a.localeCompare(b)));
-    // Everyone is listed once for each role they act in.
-    expect(groups.flatMap((g) => g.entries)).toHaveLength(withSeed().people().flatMap((p) => p.roles).length);
+    // Everyone is listed once, with every role they hold, a variant by its own name (platform spec 3.3, Many hats).
+    const entries = groups.flatMap((g) => g.entries);
+    expect(entries).toHaveLength(withSeed().people().length);
+    expect(entries.map((e) => `${e.name}, ${e.rolesLabel}`)).toEqual(
+      expect.arrayContaining(['Rosa Ferreira, Clinical Scientist and Medical Writer', 'Dev Raman, Drug Safety Physician who does not unblind']),
+    );
+  });
+
+  it('name a person’s roles together', () => {
+    const r = (...labels: string[]) => rolesLabel({ roles: labels.map((label) => ({ role: label, label })) });
+    expect([r('A'), r('A', 'B'), r('A', 'B', 'C')]).toEqual(['A', 'A and B', 'A, B and C']);
   });
 });

@@ -198,7 +198,7 @@ export function useActiveRuns(deps: unknown[]): RunView[] {
 export function TodoView() {
   const panel = useObjectPanel();
   const chat = useChat();
-  const { client, principal, name, roleLabel } = usePrincipal();
+  const { client, principal, name, rolesLabel } = usePrincipal();
   const { changes } = useNotifications();
   const [items, setItems] = useState<ToDoItem[]>();
   // The count tiles narrow the cards (design system spec 4.3). A new person starts with every item.
@@ -229,7 +229,7 @@ export function TodoView() {
   const today = useMemo(() => new Date(), [items]);
   const shown = useMemo(() => (items ?? []).filter((i) => matchesFilter(i, filter, today)).map((i) => i.object), [items, filter, today]);
   const list = useObjectList(shown);
-  const view = items ? buildTodoView(items, { name, role: roleLabel }, processes.notice, runs, { filter, today, controls: list.controls, ...(home ? { home } : {}) }) : loadingView;
+  const view = items ? buildTodoView(items, { name, roles: rolesLabel }, processes.notice, runs, { filter, today, controls: list.controls, ...(home ? { home } : {}) }) : loadingView;
   return (
     <>
       <ViewRenderer

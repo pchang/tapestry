@@ -120,7 +120,7 @@ describe('signing in with the deployment’s provider', () => {
     const g = await gatewayAt({ signIn: signIn(), demoPersonas: true });
     try {
       const { session } = await signInAs(g.url);
-      const as = { cookie: session!, 'x-lsh-person': 'person-ben', 'x-lsh-role': 'ClinicalDataManager' };
+      const as = { cookie: session!, 'x-lsh-person': 'person-ben'};
       expect((await fetch(`${g.url}/api/dev/people`, { headers: { cookie: session! } })).status).toBe(200);
       expect((await fetch(`${g.url}/api/todo`, { headers: as })).status).toBe(200);
       expect((await fetch(`${g.url}/api/objects/PT-03`, { headers: as })).status).toBe(200);
@@ -137,7 +137,7 @@ describe('signing in with the deployment’s provider', () => {
     }
   });
 
-  it('otherwise, an account acts as the person with its email, in one of their roles, and nobody else', async () => {
+  it('otherwise, an account acts as the person with its email, with every role they hold, and nobody else', async () => {
     const ben = `@prefix p: <${NS.p}> . @prefix d: <${NS.d}> . d:person-ben p:email "Ben@Example.com" .`;
     const g = await gatewayAt({ signIn: signIn() }, [ben]);
     try {
@@ -146,9 +146,10 @@ describe('signing in with the deployment’s provider', () => {
       const me = await (await fetch(`${g.url}/api/me`, { headers: { cookie: session! } })).json();
       expect(me).toMatchObject({ mode: 'signed-in', account: { email: 'ben@example.com' }, person: { person: `${NS.d}person-ben`, name: 'Ben Okafor' } });
       expect((await fetch(`${g.url}/api/todo`, { headers: { cookie: session! } })).status).toBe(200);
-      // Naming another person is ignored: the account is Ben. Naming a role he does not hold is refused.
-      const other = await fetch(`${g.url}/api/todo`, { headers: { cookie: session!, 'x-lsh-person': 'person-chloe', 'x-lsh-role': 'DrugSafetyPhysician' } });
-      expect(other.status).toBe(403);
+      // Naming another person is ignored: the account is Ben, with every role he holds.
+      const other = await fetch(`${g.url}/api/todo`, { headers: { cookie: session!, 'x-lsh-person': 'person-chloe'} });
+      expect(other.status).toBe(200);
+      expect(await other.json()).toEqual(await (await fetch(`${g.url}/api/todo`, { headers: { cookie: session! } })).json());
       expect((await fetch(`${g.url}/api/dev/people`, { headers: { cookie: session! } })).status).toBe(404);
 
       provider.issue = { email: 'paul@example.com', verified: true };
@@ -189,7 +190,7 @@ describe('signing in with the deployment’s provider', () => {
       expect((await fetch(`${g.url}/api/me`, { headers: { cookie: tampered } })).status).toBe(401);
       const form = await fetch(`${g.url}/api/objects/AE-003/methods/ReportToSafety`, {
         method: 'POST',
-        headers: { cookie: session!, 'x-lsh-person': 'person-ben', 'x-lsh-role': 'ClinicalDataManager', 'content-type': 'application/x-www-form-urlencoded' },
+        headers: { cookie: session!, 'x-lsh-person': 'person-ben', 'content-type': 'application/x-www-form-urlencoded' },
         body: 'note=forged',
       });
       expect(form.status).toBe(415);
@@ -203,7 +204,7 @@ describe('signing in with the deployment’s provider', () => {
   it('without sign-in or development mode, refuses everything but its health check', async () => {
     const g = await gatewayAt({});
     try {
-      expect((await fetch(`${g.url}/api/todo`, { headers: { 'x-lsh-person': 'person-ben', 'x-lsh-role': 'ClinicalDataManager' } })).status).toBe(401);
+      expect((await fetch(`${g.url}/api/todo`, { headers: { 'x-lsh-person': 'person-ben'} })).status).toBe(401);
       expect((await fetch(`${g.url}/api/me`)).status).toBe(401);
       expect(await (await fetch(`${g.url}/healthz`)).json()).toEqual({ ok: true });
     } finally {

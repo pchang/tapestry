@@ -9,9 +9,8 @@ import { GatewayError, type Gateway } from './gateway';
 vi.setConfig({ testTimeout: 60_000 });
 
 const p = (n: string) => `${NS.p}${n}`;
-const ls = (n: string) => `${NS.ls}${n}`;
-const ben = { person: `${NS.d}person-ben`, role: ls('ClinicalDataManager') };
-const noor = { person: `${NS.d}person-noor`, role: p('StructureSteward') };
+const ben = { person: `${NS.d}person-ben` };
+const noor = { person: `${NS.d}person-noor` };
 const CHECK = p('CheckObservations');
 
 const storeOf = (g: Gateway) => (g as unknown as { graph: { store: Parameters<typeof select>[0] } }).graph.store;
@@ -79,7 +78,7 @@ describe('checking a dataset version (platform spec 3.2)', () => {
 
   it('is run by the Clinical Data Manager, not by every role', async () => {
     const g = withSeed();
-    const chloe = { person: `${NS.d}person-chloe`, role: ls('DrugSafetyPhysician') };
+    const chloe = { person: `${NS.d}person-chloe` };
     expect(await reasons(g.commit(chloe, 'DSV-1', CHECK))).toContain('cannot run');
   });
 });

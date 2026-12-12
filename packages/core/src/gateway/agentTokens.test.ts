@@ -77,7 +77,7 @@ describe('an outside agent’s token', () => {
     expect((answered as { isError?: boolean }).isError).toBeFalsy();
     await client.close();
     const [commit] = gateway.commits();
-    expect(commit).toMatchObject({ person: `${NS.d}agent-northbridge`, role: `${NS.ls}ExternalCROAgent` });
+    expect(commit).toMatchObject({ person: `${NS.d}agent-northbridge` });
   });
 
   it('is refused when it is not this provider’s, not for this gateway, expired, too long-lived or for no registered agent', async () => {
@@ -102,7 +102,7 @@ describe('an outside agent’s token', () => {
 
   it('stops working the moment the sponsor suspends the agent', async () => {
     const { gateway, base } = await start();
-    await gateway.commit({ person: `${NS.d}person-marcus`, role: `${NS.ls}ClinicalOperationsLead` }, 'AG-1', `${NS.p}SuspendAgent`, { reason: 'Audit finding under review' });
+    await gateway.commit({ person: `${NS.d}person-marcus` }, 'AG-1', `${NS.p}SuspendAgent`, { reason: 'Audit finding under review' });
     const refused = await call(base, await token(base));
     expect(refused.status).toBe(403);
     expect(refused.body.reasons).toEqual(['This agent is suspended: Audit finding under review']);

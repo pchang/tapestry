@@ -9,7 +9,7 @@ import { openGateway } from '@tapestry/core/gateway/node';
  * Starts the gateway with the ontology, the seed graph and its journal (deployment.md, Configuration).
  *   PORT or LSH_GATEWAY_PORT  port to listen on (default 8787; Cloud Run sets PORT)
  *   LSH_GATEWAY_JOURNAL  journal file (default var/journal.jsonl). Delete it to start again from the seed.
- *   LSH_GATEWAY_DEV=1    development mode, on one's own machine only: principals come from X-LSH-Person and X-LSH-Role headers
+ *   LSH_GATEWAY_DEV=1    development mode, on one's own machine only: principals come from the X-LSH-Person header, acting with every role that person holds
  *   LSH_OIDC_CLIENT_ID, LSH_OIDC_CLIENT_SECRET, LSH_PUBLIC_URL, LSH_SESSION_SECRET, LSH_ACCESS_EMAILS, LSH_ACCESS_DOMAINS
  *                        sign-in with Google (platform spec 3.4, Identity)
  *   LSH_DEMO_PERSONAS=1  a demo deployment with synthetic data: signed-in accounts act as any person; development signatures

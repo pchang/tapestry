@@ -13,8 +13,8 @@ vi.setConfig({ testTimeout: 60_000 });
 
 const ls = (n: string) => `${NS.ls}${n}`;
 const lst = (n: string) => `${NS.lst}${n}`;
-const marcus = { person: `${NS.d}person-marcus`, role: ls('ClinicalOperationsLead') };
-const ben = { person: `${NS.d}person-ben`, role: ls('ClinicalDataManager') };
+const marcus = { person: `${NS.d}person-marcus` };
+const ben = { person: `${NS.d}person-ben` };
 const SIMULATE = ls('RunTrialSimulation');
 const COMPARE = ls('CompareStudyScenarios');
 const measures = ['lastPatientIn', 'totalCost', 'probabilityOfSuccess'].map((m) => lst(`OutcomeMeasure-${m}`)).join(' ');
@@ -76,9 +76,9 @@ describe('Simulation assumptions, by its reference procedure', () => {
     expect(p.reasoning).toContain('does not judge');
     // Recorded before it is shown, and nothing else changed.
     const store = graphOf(g);
-    const recorded = select(store, `SELECT ?skill ?ran ?person ?role WHERE { GRAPH <${p.proposal}> { <${p.proposal}> a p:Proposal ; p:proposedBy ?skill ; p:ranBy ?ran ;
-        prov:wasAssociatedWith ?person ; p:actedAs ?role ; p:proposalFor ${'<' + `${NS.d}SSC-1` + '>'} } }`);
-    expect(recorded).toEqual([{ skill: ls('SimulationAssumptions'), ran: 'reuse recorded inputs', person: marcus.person, role: marcus.role }]);
+    const recorded = select(store, `SELECT ?skill ?ran ?person ?held WHERE { GRAPH <${p.proposal}> { <${p.proposal}> a p:Proposal ; p:proposedBy ?skill ; p:ranBy ?ran ;
+        prov:wasAssociatedWith ?person ; p:actedAs ?held ; p:proposalFor ${'<' + `${NS.d}SSC-1` + '>'} } }`);
+    expect(recorded).toEqual([{ skill: ls('SimulationAssumptions'), ran: 'reuse recorded inputs', person: marcus.person, held: ls('ClinicalOperationsLead') }]);
     expect(select(store, `SELECT ?v WHERE { GRAPH <${p.proposal}> { ?x p:valueOf ${'<' + ls('RunTrialSimulation-saeRate') + '>'} ; p:proposedAs ?v } }`)[0].v).toBe('6');
   });
 

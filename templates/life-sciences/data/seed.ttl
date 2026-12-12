@@ -26,7 +26,14 @@ d:person-chloe a p:Person ;
 
 d:person-dev a p:Person ;
   rdfs:label "Dev Raman" ;
-  p:actsAs ls:DrugSafetyPhysician .
+  p:actsAs d:variant-dsp-no-unblinding .
+
+# A variant (platform spec 3.3; domain spec section 11, Many hats and a variant): the sponsor lets one physician per study
+# unblind, so Dev holds the Drug Safety Physician role without Unblind patient.
+d:variant-dsp-no-unblinding a p:Variant ;
+  rdfs:label "Drug Safety Physician who does not unblind" ;
+  p:variantOf ls:DrugSafetyPhysician ;
+  p:removes [ p:mayRun ls:UnblindPatient ] .
 
 d:person-elena a p:Person ;
   rdfs:label "Elena Kovacs" ;
@@ -1367,6 +1374,11 @@ d:person-ingrid a p:Person ;
 d:person-kwame a p:Person ;
   rdfs:label "Kwame Asante" ;
   p:actsAs ls:ProgramLeader .
+
+# Many hats (platform spec 3.3): in a small team, one person shapes a study and writes its protocol.
+d:person-rosa a p:Person ;
+  rdfs:label "Rosa Ferreira" ;
+  p:actsAs ls:ClinicalScientist, ls:MedicalWriter .
 
 d:PRG-1 a ls:Program ;
   ls:identifier "PRG-1" ;

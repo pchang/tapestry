@@ -9,10 +9,10 @@ import { containsWords, interpret, type SearchModel, type SearchPlan, type Searc
 // Search (platform spec 5.2): a query read against the ontology, applied to what the principal may read.
 vi.setConfig({ testTimeout: 30_000 });
 
-const as = (person: string, role: string) => ({ person: `${NS.d}${person}`, role: `${NS.ls}${role}` });
-const cdm = as('person-ben', 'ClinicalDataManager');
-const dsp = as('person-chloe', 'DrugSafetyPhysician');
-const chemist = as('person-ada', 'ComputationalChemist');
+const as = (person: string) => ({ person: `${NS.d}${person}` });
+const cdm = as('person-ben');
+const dsp = as('person-chloe');
+const chemist = as('person-ada');
 
 describe('reading a query', () => {
   const vocabulary: SearchVocabulary = {
@@ -108,7 +108,7 @@ describe('search through the gateway', () => {
   });
 
   it('reads "my" as the principal’s own objects: work waiting for them, or objects that name them', async () => {
-    const crc = { person: `${NS.d}person-sam`, role: `${NS.ls}ClinicalResearchCoordinator` };
+    const crc = { person: `${NS.d}person-sam` };
     // The coordinator works at the first site, where Q-03 is the open query (domain spec section 6, Scope).
     expect(await ids('list all of my queries', crc)).toEqual(['Q-03']);
     expect(await ids('list all of my queries')).toEqual(['Q-04', 'Q-05', 'Q-06']);
@@ -116,7 +116,7 @@ describe('search through the gateway', () => {
     expect(mine.interpretation.mine).toBe(true);
     expect(mine.results.map((r) => [r.object.identifier, r.matched[0]])).toEqual([['SUB-1', 'Yours: waiting for you']]);
     // To do follows the role: SUB-1 waits for any Drug Safety Physician, so for Dev too, though only Chloé prepared it.
-    expect(await ids('my submissions', { person: `${NS.d}person-dev`, role: `${NS.ls}DrugSafetyPhysician` })).toEqual(['SUB-1']);
+    expect(await ids('my submissions', { person: `${NS.d}person-dev` })).toEqual(['SUB-1']);
     // A Clinical Data Manager has no submission waiting and none that names them.
     expect(await ids('my submissions')).toEqual([]);
   });
@@ -158,7 +158,7 @@ describe('search through the gateway', () => {
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     try {
       const res = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/search?q=${encodeURIComponent('open queries')}`, {
-        headers: { 'x-lsh-person': 'person-ben', 'x-lsh-role': 'ClinicalDataManager' },
+        headers: { 'x-lsh-person': 'person-ben'},
       });
       expect((await res.json()).results.map((r: { object: { identifier: string } }) => r.object.identifier)).toEqual(['Q-01', 'Q-02', 'Q-03']);
     } finally {

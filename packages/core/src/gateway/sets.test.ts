@@ -9,8 +9,8 @@ vi.setConfig({ testTimeout: 60_000 });
 
 const ls = (n: string) => `${NS.ls}${n}`;
 const lst = (n: string) => `${NS.lst}${n}`;
-const marcus = { person: `${NS.d}person-marcus`, role: ls('ClinicalOperationsLead') };
-const ben = { person: `${NS.d}person-ben`, role: ls('ClinicalDataManager') };
+const marcus = { person: `${NS.d}person-marcus` };
+const ben = { person: `${NS.d}person-ben` };
 const COMPARE = ls('CompareStudyScenarios');
 const assumptions = {
   measures: ['lastPatientIn', 'totalCost', 'probabilityOfSuccess'].map((m) => lst(`OutcomeMeasure-${m}`)).join(' '),

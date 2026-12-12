@@ -7,10 +7,10 @@ import { withSeed } from '../test/lifeSciences';
 vi.setConfig({ testTimeout: 30_000 });
 
 const ls = (n: string) => `${NS.ls}${n}`;
-const as = (person: string, role: string) => ({ person: `${NS.d}${person}`, role: ls(role) });
-const ben = as('person-ben', 'ClinicalDataManager');
-const ada = as('person-ada', 'ComputationalChemist');
-const marcus = as('person-marcus', 'ClinicalOperationsLead');
+const as = (person: string) => ({ person: `${NS.d}${person}` });
+const ben = as('person-ben');
+const ada = as('person-ada');
+const marcus = as('person-marcus');
 // The seed's week: two visits are overdue on November 12, 2026 (domain spec section 11).
 const now = () => new Date('2026-11-12T12:00:00Z');
 

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { validateView } from '@tapestry/pack-patternfly/validateView';
 import { NS } from '@tapestry/core/ontology/ontology';
 import { withSeed } from '@tapestry/core/test/lifeSciences';
@@ -7,17 +7,20 @@ import { buildTodoView, NO_CONTROLS, objectEntries, objectList } from './orientV
 import { keepingUp, metricPage, rampStep } from './homeView';
 
 // Home (platform spec 5.1; design system spec 4.3, Home), drawn from the gateway's answer for real roles.
-const as = (person: string, role: string) => ({ person: `${NS.d}${person}`, role: `${NS.ls}${role}` });
+const as = (person: string) => ({ person: `${NS.d}${person}` });
 const now = () => new Date('2026-11-12T12:00:00Z');
+
+// Each test builds a Home from the whole seed graph, as the gateway tests' journeys do, which takes seconds on a shared CI runner.
+vi.setConfig({ testTimeout: 30_000 });
 
 describe('Home view', () => {
   it.each([
-    ['Clinical Data Manager', as('person-ben', 'ClinicalDataManager')],
-    ['Clinical Operations Lead', as('person-marcus', 'ClinicalOperationsLead')],
-    ['Portfolio Strategist', as('person-ingrid', 'PortfolioStrategist')],
+    ['Clinical Data Manager', as('person-ben')],
+    ['Clinical Operations Lead', as('person-marcus')],
+    ['Portfolio Strategist', as('person-ingrid')],
   ])('is a valid view for the %s, in order: Your world, Where things stand, Your work', async (role, who) => {
     const g = withSeed([], { now });
-    const view = buildTodoView(await g.todo(who), { name: 'Someone', role }, undefined, [], { home: g.home(who), today: now() });
+    const view = buildTodoView(await g.todo(who), { name: 'Someone', roles: role }, undefined, [], { home: g.home(who), today: now() });
     expect(validateView(view).errors).toEqual([]);
     const json = JSON.stringify(view);
     const order = ['Your world', 'Where things stand', 'Your work'].map((h) => json.indexOf(`"label":"${h}"`));
@@ -27,8 +30,8 @@ describe('Home view', () => {
 
   it('marks health with a word and its status, never color alone', async () => {
     const g = withSeed([], { now });
-    const ben = as('person-ben', 'ClinicalDataManager');
-    const json = JSON.stringify(buildTodoView(await g.todo(ben), { name: 'Ben Okafor', role: 'Clinical Data Manager' }, undefined, [], { home: g.home(ben), today: now() }));
+    const ben = as('person-ben');
+    const json = JSON.stringify(buildTodoView(await g.todo(ben), { name: 'Ben Okafor', roles: 'Clinical Data Manager' }, undefined, [], { home: g.home(ben), today: now() }));
     expect(json).toContain('"label":"Watch","status":"warning"');
     // Each bar's figures are in its legend and its description, so it is never read by color alone.
     expect(json).toContain('"ariaDesc":"8 data queries: open 3, answered 3, closed 2"');
@@ -40,16 +43,16 @@ describe('Home view', () => {
 
   it('links each metric that counts anything to its objects, and opens them on a valid page of their own', async () => {
     const g = withSeed([], { now });
-    const ben = as('person-ben', 'ClinicalDataManager');
-    const json = JSON.stringify(buildTodoView(await g.todo(ben), { name: 'Ben Okafor', role: 'Clinical Data Manager' }, undefined, [], { home: g.home(ben), today: now() }));
+    const ben = as('person-ben');
+    const json = JSON.stringify(buildTodoView(await g.todo(ben), { name: 'Ben Okafor', roles: 'Clinical Data Manager' }, undefined, [], { home: g.home(ben), today: now() }));
     // The whole tile shows its objects; there is no View link.
     expect(json).toContain('"component":"Card","props":{"isFullHeight":true,"isCompact":true},"shows":"https://w3id.org/lsh-platform/life-sciences#Metric-OpenDataQueries"');
     expect(json).not.toContain('"label":"View 3"');
     // A metric that counts nothing has nothing to open.
-    const marcus = as('person-marcus', 'ClinicalOperationsLead');
+    const marcus = as('person-marcus');
     const home = g.home(marcus);
     const none = { ...home, metrics: home.metrics.map((m) => (m.label === 'Budgets over their ceiling' ? { ...m, count: 0 } : m)) };
-    const marcusView = JSON.stringify(buildTodoView([], { name: 'Marcus Bell', role: 'Clinical Operations Lead' }, undefined, [], { home: none, today: now() }));
+    const marcusView = JSON.stringify(buildTodoView([], { name: 'Marcus Bell', roles: 'Clinical Operations Lead' }, undefined, [], { home: none, today: now() }));
     expect(marcusView).not.toContain('Metric-BudgetsOverCeiling"');
     expect(marcusView).toContain('Metric-ForecastsMissingTarget"');
     const { metric, objects } = g.metricObjects(ben, 'Metric-OpenDataQueries');
@@ -63,9 +66,9 @@ describe('Home view', () => {
 
   it('links each Where things stand row’s name to that type’s list of objects', async () => {
     const g = withSeed([], { now });
-    const ben = as('person-ben', 'ClinicalDataManager');
+    const ben = as('person-ben');
     const home = g.home(ben);
-    const view = buildTodoView(await g.todo(ben), { name: 'Ben Okafor', role: 'Clinical Data Manager' }, undefined, [], { home, today: now() });
+    const view = buildTodoView(await g.todo(ben), { name: 'Ben Okafor', roles: 'Clinical Data Manager' }, undefined, [], { home, today: now() });
     expect(validateView(view).errors).toEqual([]);
     const json = JSON.stringify(view);
     for (const l of home.lifecycles) expect(json, l.pluralLabel).toContain(`{"component":"Title","props":{"label":"${l.pluralLabel}","headingLevel":"h3","size":"md"},"lists":"${l.type}"}`);

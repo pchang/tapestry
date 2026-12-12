@@ -55,9 +55,10 @@ import { createMcpServer } from './mcp';
  *   GET  /auth/login, /auth/callback, /auth/logout   sign-in with the deployment's OpenID Connect provider
  *   GET  /healthz                            the gateway is up
  *
- * Identity (platform spec 3.4): with sign-in, every request needs a session. The account acts as its own person, in the
- * role named by X-LSH-Role; in a demo deployment, as any person named by X-LSH-Person. Without sign-in, development mode
- * reads the principal from the X-LSH-Person and X-LSH-Role headers, and otherwise every request is refused.
+ * Identity (platform spec 3.4): with sign-in, every request needs a session. The account acts as its own person, with every
+ * role they hold (platform spec 3.3, Many hats); in a demo deployment, as any person named by X-LSH-Person. Without sign-in,
+ * development mode reads the person from the X-LSH-Person header, and otherwise every request is refused. No request names
+ * a role.
  * Requests that change anything must be JSON, so another site cannot forge one with the session cookie.
  */
 
@@ -88,23 +89,21 @@ async function principalFrom(gateway: Gateway, req: IncomingMessage, options: Ht
     return gateway.admit(agent);
   }
   const person = req.headers['x-lsh-person'];
-  const role = req.headers['x-lsh-role'];
   if (options.signIn) {
     const account = await options.signIn.account(req);
     if (!account) throw new GatewayError(401, ['Sign in to continue.']);
     if (options.demoPersonas) {
-      if (typeof person !== 'string' || typeof role !== 'string') throw new GatewayError(400, ['Choose a person to act as (demo deployment)']);
-      return { person: expand(person, NS.d), role: expand(role, NS.ls), account: account.email };
+      if (typeof person !== 'string') throw new GatewayError(400, ['Choose a person to act as (demo deployment)']);
+      return { person: expand(person, NS.d), account: account.email };
     }
     const own = gateway.personWithEmail(account.email);
     if (!own) throw new GatewayError(403, [`No person in the platform has the email ${account.email}.`]);
-    const chosen = typeof role === 'string' ? expand(role, NS.ls) : own.roles[0]?.role;
-    if (!chosen) throw new GatewayError(403, [`${own.name} has no role in the platform.`]);
-    return { person: own.person, role: chosen, account: account.email };
+    if (!own.roles.length) throw new GatewayError(403, [`${own.name} has no role in the platform.`]);
+    return { person: own.person, account: account.email };
   }
   if (!options.developmentMode) throw new GatewayError(401, ['Authentication is required. No sign-in is configured.']);
-  if (typeof person !== 'string' || typeof role !== 'string') throw new GatewayError(401, ['Send X-LSH-Person and X-LSH-Role headers (development mode)']);
-  return { person: expand(person, NS.d), role: expand(role, NS.ls) };
+  if (typeof person !== 'string') throw new GatewayError(401, ['Send the X-LSH-Person header (development mode)']);
+  return { person: expand(person, NS.d) };
 }
 
 /** Headers on every response (deployment.md, Shape): no framing by other sites, no referrer elsewhere, no sniffing. */

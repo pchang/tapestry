@@ -15,14 +15,14 @@ async function start(developmentMode = true) {
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   close = () => server.close();
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;
-  return (path: string, as?: [string, string], init: RequestInit = {}) =>
+  return (path: string, as?: string, init: RequestInit = {}) =>
     fetch(`${base}${path}`, {
       ...init,
-      headers: { 'content-type': 'application/json', ...(as ? { 'x-lsh-person': as[0], 'x-lsh-role': as[1] } : {}) },
+      headers: { 'content-type': 'application/json', ...(as ? { 'x-lsh-person': as } : {}) },
     }).then(async (r) => ({ status: r.status, body: await r.json() }));
 }
 
-const elena: [string, string] = ['person-elena', 'QualityLead'];
+const elena = 'person-elena';
 
 describe('HTTP transport', () => {
   it('refuses every request outside development mode, without sign-in', async () => {
@@ -52,12 +52,12 @@ describe('HTTP transport', () => {
 
   it('finds objects by type and state, with short names', async () => {
     const api = await start();
-    const open = await api('/objects?type=DataQuery&dataQueryStatus=DataQueryStatus-open', ['person-ben', 'ClinicalDataManager']);
+    const open = await api('/objects?type=DataQuery&dataQueryStatus=DataQueryStatus-open', 'person-ben');
     expect(open.body.map((o: { identifier: string }) => o.identifier)).toEqual(['Q-01', 'Q-02', 'Q-03']);
   });
 
   it('tracks a background run and its notification', async () => {
-    const chloe: [string, string] = ['person-chloe', 'DrugSafetyPhysician'];
+    const chloe = 'person-chloe';
     const api = await start();
     const started = await api('/objects/P-101/methods/RunSignalDetection', chloe, { method: 'POST', body: '{}' });
     expect(started.status).toBe(201);
@@ -72,13 +72,13 @@ describe('HTTP transport', () => {
     const notices = (await api('/notifications', chloe)).body;
     expect(notices.map((n: { read: boolean }) => n.read)).toEqual([false]);
     expect((await api('/notifications/read', chloe, { method: 'POST', body: '{}' })).body).toEqual({ marked: 1 });
-    expect((await api('/notifications', ['person-dev', 'DrugSafetyPhysician'])).body).toEqual([]);
+    expect((await api('/notifications', 'person-dev')).body).toEqual([]);
     expect((await api('/notifications/unread', chloe, { method: 'POST', body: '{}' })).status).toBe(404);
   });
 
   it('answers 403 and 404 with reasons', async () => {
     const api = await start();
-    expect((await api('/objects/PT-03', ['person-ada', 'ComputationalChemist'])).status).toBe(403);
+    expect((await api('/objects/PT-03', 'person-ada')).status).toBe(403);
     expect((await api('/objects/NOPE', elena)).body).toEqual({ reasons: ['No object NOPE'] });
   });
 });

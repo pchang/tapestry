@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { methodsFor, validateData } from './methods';
 import { loadLifeSciences as loadOntology } from '../test/lifeSciences';
-import { NS } from './ontology';
+import { ask, NS } from './ontology';
 
 /** Example graphs for the journeys in domain spec section 10. Fictional, like the seed graph. */
 const PREFIX = `@prefix ls: <${NS.ls}> . @prefix lst: <${NS.lst}> . @prefix d: <https://example.org/lsh/data/> .\n`;
@@ -11,7 +11,8 @@ const D = (id: string) => `https://example.org/lsh/data/${id}`;
 async function check(turtle: string, object: string, method: string, role?: string) {
   const graph = loadOntology([PREFIX + turtle]);
   expect(await validateData(graph), 'example graph conforms to the model').toEqual([]);
-  const option = (await methodsFor(graph, D(object), role ? `${NS.ls}${role}` : undefined)).find((m) => m.label === method);
+  const mayRun = role ? (m: string) => ask(graph.store, `ASK { <${NS.ls}${role}> p:mayRun <${m}> }`) : undefined;
+  const option = (await methodsFor(graph, D(object), mayRun)).find((m) => m.label === method);
   expect(option, `${method} is offered on ${object}`).toBeDefined();
   return option!;
 }

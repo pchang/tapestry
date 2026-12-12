@@ -13,7 +13,7 @@ import { createMcpServer } from './mcp';
 // Journeys run many commits, and each validates the whole graph (see the PR note on validation cost).
 vi.setConfig({ testTimeout: 60_000 });
 
-const agent = { person: `${NS.d}agent-northbridge`, role: `${NS.ls}ExternalCROAgent` };
+const agent = { person: `${NS.d}agent-northbridge` };
 type ToolResult = { isError?: boolean; content: { type: string; text: string }[] };
 const parse = (r: unknown) => JSON.parse((r as ToolResult).content[0].text);
 
@@ -37,7 +37,7 @@ describe('MCP transport', () => {
   });
 
   it('asks a question: without a connected model, the question is searched and the result says so', async () => {
-    const client = await connect(withSeed(), { person: `${NS.d}person-chloe`, role: `${NS.ls}DrugSafetyPhysician` });
+    const client = await connect(withSeed(), { person: `${NS.d}person-chloe` });
     const asked = parse(await client.callTool({ name: 'ask', arguments: { question: 'serious adverse events' } }));
     expect(asked.searched).toBe('No model is connected to answer questions, so the question was searched.');
     expect(asked.search.results.map((r: { object: { identifier: string } }) => r.object.identifier)).toEqual(['AE-003', 'AE-005']);
@@ -64,7 +64,7 @@ describe('MCP transport', () => {
     expect(stillOpen).toEqual([]);
 
     // Mira confirms; the closes are hers, recorded as proposed by the agent.
-    const mira = { person: `${NS.d}person-mira`, role: `${NS.ls}CRODataManager` };
+    const mira = { person: `${NS.d}person-mira` };
     for (const proposal of proposals) await gateway.commit(mira, proposal, `${NS.p}ConfirmAgentProposal`);
 
     // The agent's actions are in the same history as people's, with the version it declared.
@@ -89,7 +89,7 @@ describe('MCP transport', () => {
 
   it('starts a background run, tracks it and reads the notification it ends with', async () => {
     const gateway = withSeed();
-    const chloe = { person: `${NS.d}person-chloe`, role: `${NS.ls}DrugSafetyPhysician` };
+    const chloe = { person: `${NS.d}person-chloe` };
     const client = await connect(gateway, chloe);
     const started = parse(await client.callTool({ name: 'commit_method', arguments: { id: 'P-101', method: 'RunSignalDetection' } }));
     expect(started.run.status).toBe('queued');
@@ -106,7 +106,7 @@ describe('MCP transport', () => {
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     const url = new URL(`http://127.0.0.1:${(server.address() as AddressInfo).port}/mcp`);
     const client = new Client({ name: 'http-agent', version: '1.0.0' });
-    await client.connect(new StreamableHTTPClientTransport(url, { requestInit: { headers: { 'x-lsh-person': 'agent-northbridge', 'x-lsh-role': 'ExternalCROAgent' } } }));
+    await client.connect(new StreamableHTTPClientTransport(url, { requestInit: { headers: { 'x-lsh-person': 'agent-northbridge'} } }));
     cleanup = async () => {
       await client.close();
       server.close();

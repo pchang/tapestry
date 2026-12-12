@@ -91,7 +91,7 @@ describe('Northbridge’s query agent', () => {
     ]);
     // One token served the whole run; the third site's open query never existed for the agent.
     expect(idp.issued).toHaveLength(1);
-    const ben = { person: `${NS.d}person-ben`, role: `${NS.ls}ClinicalDataManager` };
+    const ben = { person: `${NS.d}person-ben` };
     expect(gateway.read(ben, 'Q-02').state.Status).toBe('open');
     expect(gateway.read(ben, 'Q-01').properties.answer).toContain('mg/dL');
     // Recorded as the agent, with the version it declared, its reason and who answers for it.

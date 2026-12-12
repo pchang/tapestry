@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { gatewayClient, RefusedError, type GatewayClient, type Me, type Person, type Principal } from '../data/client';
+import { rolesLabel } from '../chrome/peopleByDomain';
 import { SignInPage } from './SignInPage';
 
 /**
  * Who the experience is acting as (platform spec 3.4, Identity; design system spec 4.1). A signed-in account acts as its
- * own person, in a role it chooses. Development, previews and demo deployments pick any person and role from the graph
- * with the persona switcher. Where the person must sign in, the sign-in page takes the chrome's place.
+ * own person, with every role it holds (platform spec 3.3, Many hats). Development, previews and demo deployments pick any
+ * person from the graph with the persona switcher. Where the person must sign in, the sign-in page takes the chrome's place.
  */
 
 interface PrincipalContext {
@@ -15,7 +16,8 @@ interface PrincipalContext {
   people: Person[];
   principal: Principal;
   name: string;
-  roleLabel: string;
+  /** Every role the person holds, named together, such as "Clinical Scientist and Medical Writer". */
+  rolesLabel: string;
   setPrincipal: (principal: Principal) => void;
 }
 
@@ -27,7 +29,7 @@ const DEFAULT_PERSON_SUFFIX = 'person-chloe';
 function stored(): Principal | undefined {
   try {
     const value = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
-    return value && typeof value.person === 'string' && typeof value.role === 'string' ? value : undefined;
+    return value && typeof value.person === 'string' ? { person: value.person } : undefined;
   } catch {
     return undefined;
   }
@@ -57,9 +59,9 @@ export function PrincipalProvider({ children, fallback }: { children: ReactNode;
           setState(loaded);
           if ('signIn' in loaded) return;
           const saved = stored();
-          const valid = saved && loaded.people.some((p) => p.person === saved.person && p.roles.some((r) => r.role === saved.role));
+          const valid = saved && loaded.people.some((p) => p.person === saved.person);
           const first = loaded.people.find((p) => p.person.endsWith(DEFAULT_PERSON_SUFFIX)) ?? loaded.people[0];
-          setPrincipalState(valid ? saved : { person: first.person, role: first.roles[0].role });
+          setPrincipalState(valid ? saved : { person: first.person });
         },
         (error: unknown) => !cancelled && setState({ error: error instanceof Error ? error.message : String(error) }),
       );
@@ -84,7 +86,7 @@ export function PrincipalProvider({ children, fallback }: { children: ReactNode;
       ...state,
       principal,
       name: person?.name ?? principal.person,
-      roleLabel: person?.roles.find((r) => r.role === principal.role)?.label ?? principal.role,
+      rolesLabel: person ? rolesLabel(person) : '',
       setPrincipal,
     };
   }, [state, principal, setPrincipal]);

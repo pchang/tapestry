@@ -13,9 +13,9 @@ import { openGateway, withSeed } from '../test/lifeSciences';
 vi.setConfig({ testTimeout: 30_000 });
 
 const ls = (n: string) => `${NS.ls}${n}`;
-const chloe = { person: `${NS.d}person-chloe`, role: ls('DrugSafetyPhysician') };
-const dev = { person: `${NS.d}person-dev`, role: ls('DrugSafetyPhysician') };
-const ada = { person: `${NS.d}person-ada`, role: ls('ComputationalChemist') };
+const chloe = { person: `${NS.d}person-chloe` };
+const dev = { person: `${NS.d}person-dev` };
+const ada = { person: `${NS.d}person-ada` };
 
 async function rejected(promise: Promise<unknown>): Promise<string[]> {
   try {
@@ -182,9 +182,9 @@ describe('tracking runs', () => {
     const gateway = withSeed([`@prefix p: <${NS.p}> . @prefix ls: <${NS.ls}> . ls:MedicalWriter p:mayNotAccess ls:Product .`]);
     await gateway.commit(chloe, 'P-101', ls('RunSignalDetection'));
     await gateway.idle();
-    const person = select((gateway as unknown as { graph: { store: Parameters<typeof select>[0] } }).graph.store, `SELECT ?p WHERE { ?p p:actsAs ls:MedicalWriter }`)[0].p;
+    const person = select((gateway as unknown as { graph: { store: Parameters<typeof select>[0] } }).graph.store, `SELECT ?p WHERE { ?p p:actsAs ls:MedicalWriter FILTER NOT EXISTS { ?p p:actsAs ?other FILTER(?other != ls:MedicalWriter) } }`)[0].p;
     expect(gateway.runs(chloe).length).toBeGreaterThan(0);
-    expect(gateway.runs({ person, role: ls('MedicalWriter') })).toEqual([]);
+    expect(gateway.runs({ person })).toEqual([]);
   });
 });
 

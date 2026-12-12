@@ -80,7 +80,7 @@ describe('the properties a role sees', () => {
   it('are what the gateway shows: a new role does not see a reporter’s note until granted it', { timeout: 30_000 }, () => {
     const tester = `${prefixes} ls:Tester a p:Role ; rdfs:label "Tester" ; p:mayAccessAllTypes true ; p:mayAccess ls:SafetyCase . <${NS.d}person-tess> a p:Person ; rdfs:label "Tess" ; p:actsAs ls:Tester .
       <${NS.d}SC-001> ls:reporterNote "Seen at the week 4 visit." .`;
-    const as = { person: `${NS.d}person-tess`, role: ls('Tester') };
+    const as = { person: `${NS.d}person-tess` };
     expect(withSeed([tester]).read(as, 'SC-001').properties).not.toHaveProperty('note from the reporter');
     expect(withSeed([tester, `${prefixes} ls:Tester p:maySee ls:reporterNote .`]).read(as, 'SC-001').properties).toHaveProperty('note from the reporter', 'Seen at the week 4 visit.');
   });

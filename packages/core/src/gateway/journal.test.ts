@@ -12,8 +12,8 @@ import { JournalError } from './journal';
 vi.setConfig({ testTimeout: 60_000 });
 
 const ls = (n: string) => `${NS.ls}${n}`;
-const elena = { person: `${NS.d}person-elena`, role: ls('QualityLead') };
-const ben = { person: `${NS.d}person-ben`, role: ls('ClinicalDataManager') };
+const elena = { person: `${NS.d}person-elena` };
+const ben = { person: `${NS.d}person-ben` };
 
 let dir: string;
 const journalPath = () => join(dir, 'journal.jsonl');

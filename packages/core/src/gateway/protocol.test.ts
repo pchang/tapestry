@@ -9,7 +9,7 @@ import { withSeed } from '../test/lifeSciences';
 vi.setConfig({ testTimeout: 30_000 });
 
 const ls = (n: string) => `${NS.ls}${n}`;
-const ben = { person: `${NS.d}person-ben`, role: ls('ClinicalDataManager') };
+const ben = { person: `${NS.d}person-ben` };
 
 describe('a protocol, from the ontology alone', () => {
   it('reads with its relationships both ways: the studies it governs and the versions around it', () => {

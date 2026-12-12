@@ -24,7 +24,8 @@ export interface MethodOption {
   onDemand?: boolean;
 }
 
-export async function methodsFor(graph: Graph, object: string, role?: string): Promise<MethodOption[]> {
+/** `mayRun`, when given, says whether the principal may run a method on this object, through any of its holdings. */
+export async function methodsFor(graph: Graph, object: string, mayRun?: (method: string) => boolean): Promise<MethodOption[]> {
   const rows = select(
     graph.store,
     `SELECT ?method ?label ?pre WHERE {
@@ -42,14 +43,11 @@ export async function methodsFor(graph: Graph, object: string, role?: string): P
     if (pre) entry.preconditions.push(pre);
     methods.set(method, entry);
   }
-  const allowed = role
-    ? new Set(select(graph.store, `SELECT ?m WHERE { <${role}> p:mayRun ?m }`).map((r) => r.m))
-    : undefined;
 
   const options: MethodOption[] = [];
   for (const [method, { label, preconditions }] of methods) {
     const blocks: string[] = [];
-    if (allowed && !allowed.has(method)) blocks.push('Your role cannot run this method');
+    if (mayRun && !mayRun(method)) blocks.push('Your role cannot run this method');
     blocks.push(...backgroundBlocks(graph.store, method));
     blocks.push(...(await conformanceProblems(graph, object, preconditions)));
     const onDemand = ask(graph.store, `ASK { <${method}> p:onDemand true }`);

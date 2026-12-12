@@ -8,8 +8,8 @@ vi.setConfig({ testTimeout: 20_000 });
 
 const ls = (n: string) => `${NS.ls}${n}`;
 const lst = (n: string) => `${NS.lst}${n}`;
-const chloe = { person: `${NS.d}person-chloe`, role: ls('DrugSafetyPhysician') };
-const elena = { person: `${NS.d}person-elena`, role: ls('QualityLead') };
+const chloe = { person: `${NS.d}person-chloe` };
+const elena = { person: `${NS.d}person-elena` };
 
 describe('Compose a method (spec 3.4 and 5.4)', () => {
   const gateway = withSeed();
@@ -35,7 +35,7 @@ describe('Compose a method (spec 3.4 and 5.4)', () => {
   });
 
   it('marks an input about each object, such as a note to safety, and leaves choices shared (spec 5.4)', async () => {
-    const ben = { person: `${NS.d}person-ben`, role: ls('ClinicalDataManager') };
+    const ben = { person: `${NS.d}person-ben` };
     const report = await gateway.compose(ben, 'AE-003', ls('ReportToSafety'));
     expect(report).toMatchObject({ archetype: { label: 'Fill in' }, inputs: [{ name: 'note', label: 'Note to safety', kind: 'text', perObject: true }] });
     const triage = await gateway.compose(chloe, 'SC-004', ls('Triage'));
@@ -90,7 +90,7 @@ describe('Preview a method (spec 3.4)', () => {
   it('shows new objects a commit would create', async () => {
     const preview = await withSeed().preview(elena, 'QE-1', ls('StartInvestigation'), { investigator: elena.person });
     expect(preview.created).toEqual([]);
-    const ben = { person: `${NS.d}person-ben`, role: ls('ClinicalDataManager') };
+    const ben = { person: `${NS.d}person-ben` };
     expect((await withSeed().preview(ben, 'AE-003', ls('ReportToSafety'), { note: 'Seen at the week 4 visit.' })).created).toEqual([`${NS.d}SafetyCase-27`]);
   });
 });

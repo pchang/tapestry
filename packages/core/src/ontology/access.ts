@@ -1,6 +1,7 @@
 import type * as oxigraph from 'oxigraph';
 import { select } from './ontology';
 import { templateProperties } from './titles';
+import { difference, rolePermissions, variantKey, variantPermissions, type Permissions } from './holdings';
 
 // Access, in layers (platform spec 3.3, Roles and permissions). A role reaches the object types it lists, and those its
 // shorthands give it; nothing else exists for it. Actions and property visibility apply only within what it reaches.
@@ -64,29 +65,88 @@ export function accessErrors(store: oxigraph.Store): string[] {
     for (const { t } of select(store, `SELECT ?t WHERE { <${role}> p:mayAccess ?t ; p:mayNotAccess ?t }`)) {
       errors.push(`${who} both lists ${name(t)} and leaves it out`);
     }
-    // A method on several types may be run on those the role reaches; it must reach at least one.
-    for (const { m } of select(store, `SELECT DISTINCT ?m WHERE { <${role}> p:mayRun ?m . ?m p:appliesTo ?any }`)) {
-      const types = select(store, `SELECT ?t WHERE { <${m}> p:appliesTo ?t }`).map((r) => r.t);
-      if (!types.some((t) => reached.has(t))) errors.push(`${who} may run ${name(m)}, but reaches no type it applies to`);
-    }
-    for (const [verb, property] of [['create', 'mayCreate'], ['edit', 'mayEdit']] as const) {
-      for (const { t } of select(store, `SELECT ?t WHERE { <${role}> p:${property} ?t }`)) {
-        if (!reached.has(t)) errors.push(`${who} may ${verb} ${name(t)}, but does not reach it`);
-      }
-    }
-    for (const { x } of select(store, `SELECT ?x WHERE { <${role}> p:maySee ?x }`)) {
-      if (!select(store, `SELECT ?s WHERE { <${x}> p:sensitive true } LIMIT 1`).length) {
-        errors.push(`${who} is granted ${name(x)}, which is not sensitive, so every role that reaches it sees it`);
-      }
-      const types = select(store, `SELECT DISTINCT ?type WHERE { ${typesOfProperty(x)} }`).map((r) => r.type);
-      if (!types.some((t) => reached.has(t))) errors.push(`${who} is granted ${name(x)}, but reaches no type that has it`);
-    }
+    errors.push(...permissionErrors(store, who, { ...rolePermissions(store, role), access: reached }));
   }
+  errors.push(...variantErrors(store));
   // A title is shown wherever its object is, so it may use only what no role hides (platform spec 3.1, Title).
   for (const { type, t } of select(store, `SELECT ?type ?t WHERE { ?type a p:ObjectType ; p:titleTemplate ?t }`)) {
     for (const x of templateProperties(t)) {
       if (select(store, `SELECT ?s WHERE { <${x}> p:sensitive true } LIMIT 1`).length) errors.push(`${name(type)} is titled by ${name(x)}, which is sensitive`);
     }
+  }
+  return errors;
+}
+
+const label = (store: oxigraph.Store, iri: string) => select(store, `SELECT ?l WHERE { <${iri}> rdfs:label ?l } LIMIT 1`)[0]?.l ?? iri;
+
+/** Grants that depend on one the same role or variant lacks: actions and visibility only within what it reaches. */
+function permissionErrors(store: oxigraph.Store, who: string, permissions: Permissions): string[] {
+  const errors: string[] = [];
+  const name = (iri: string) => label(store, iri);
+  // A method on several types may be run on those the role reaches; it must reach at least one.
+  for (const m of permissions.run) {
+    const types = select(store, `SELECT ?t WHERE { <${m}> p:appliesTo ?t }`).map((r) => r.t);
+    if (types.length && !types.some((t) => permissions.access.has(t))) errors.push(`${who} may run ${name(m)}, but reaches no type it applies to`);
+  }
+  for (const [verb, granted] of [['create', permissions.create], ['edit', permissions.edit]] as const) {
+    for (const t of granted) if (!permissions.access.has(t)) errors.push(`${who} may ${verb} ${name(t)}, but does not reach it`);
+  }
+  for (const x of permissions.see) {
+    if (!select(store, `SELECT ?s WHERE { <${x}> p:sensitive true } LIMIT 1`).length) {
+      errors.push(`${who} is granted ${name(x)}, which is not sensitive, so every role that reaches it sees it`);
+    }
+    const types = select(store, `SELECT DISTINCT ?type WHERE { ${typesOfProperty(x)} }`).map((r) => r.type);
+    if (!types.some((t) => permissions.access.has(t))) errors.push(`${who} is granted ${name(x)}, but reaches no type that has it`);
+  }
+  return errors;
+}
+
+/**
+ * Variants (platform spec 3.3): a difference from a canonical role, which is the variant's identity. So a difference must
+ * change something, add only what the role lacks and remove only what it grants, be written without shorthands, and
+ * belong to one variant of the role; and what it leaves the holder must be consistent, as a role's grants must.
+ */
+function variantErrors(store: oxigraph.Store): string[] {
+  const errors: string[] = [];
+  const name = (iri: string) => label(store, iri);
+  const byKey = new Map<string, string>();
+  for (const { v } of select(store, `SELECT ?v WHERE { ?v a p:Variant } ORDER BY ?v`)) {
+    const who = name(v);
+    const { role, adds, removes } = difference(store, v);
+    if (!role || !select(store, `SELECT ?r WHERE { <${role}> a p:Role } LIMIT 1`).length) {
+      errors.push(`${who} is a variant of no role`);
+      continue;
+    }
+    const base = rolePermissions(store, role);
+    const layers: [keyof Permissions, string][] = [['access', 'access'], ['run', 'run'], ['create', 'create'], ['edit', 'edit'], ['see', 'see'], ['notSee', 'not see']];
+    let changes = 0;
+    for (const [layer, verb] of layers) {
+      for (const x of adds[layer]) {
+        changes++;
+        if (base[layer].has(x)) errors.push(`${who} adds what ${name(role)} already grants: may ${verb} ${name(x)}`);
+      }
+      for (const x of removes[layer]) {
+        changes++;
+        if (!base[layer].has(x)) errors.push(`${who} removes what ${name(role)} does not grant: may ${verb} ${name(x)}`);
+      }
+    }
+    if (select(store, `SELECT ?n WHERE { <${v}> p:adds|p:removes ?n . { ?n p:mayAccessAllTypes ?x } UNION { ?n p:mayAccessDomain ?x } UNION { ?n p:mayNotAccess ?x } } LIMIT 1`).length) {
+      errors.push(`${who} writes its difference with a shorthand; a variant names each type it adds or removes`);
+    }
+    for (const t of adds.access) {
+      if (select(store, `SELECT ?x WHERE { <${role}> p:readsNoPersonalData true . <${t}> p:holdsPersonalData true } LIMIT 1`).length) {
+        errors.push(`${who} adds ${name(t)}, which holds personal data, to ${name(role)}, which reads none`);
+      }
+    }
+    if (!changes) {
+      errors.push(`${who} changes nothing in ${name(role)}, so it is the role itself`);
+      continue;
+    }
+    const key = variantKey(store, v);
+    const same = byKey.get(key);
+    if (same) errors.push(`${name(same)} and ${who} are the same variant of ${name(role)}: a variant is identified by its difference`);
+    else byKey.set(key, v);
+    errors.push(...permissionErrors(store, who, variantPermissions(store, v)));
   }
   return errors;
 }

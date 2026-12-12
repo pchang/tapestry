@@ -12,9 +12,9 @@ vi.setConfig({ testTimeout: 120_000 });
 
 const p = (n: string) => `${NS.p}${n}`;
 const ls = (n: string) => `${NS.ls}${n}`;
-const noor = { person: `${NS.d}person-noor`, role: p('StructureSteward') };
-const marcus = { person: `${NS.d}person-marcus`, role: ls('ClinicalOperationsLead') };
-const ben = { person: `${NS.d}person-ben`, role: ls('ClinicalDataManager') };
+const noor = { person: `${NS.d}person-noor` };
+const marcus = { person: `${NS.d}person-marcus` };
+const ben = { person: `${NS.d}person-ben` };
 
 async function reasons(promise: Promise<unknown>): Promise<string> {
   try {

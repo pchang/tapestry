@@ -33,8 +33,11 @@ export type Me =
 export interface Person {
   person: string;
   name: string;
-  /** Each role, with the work domain it is mainly in, which groups people in Profile (platform spec 3.3). */
-  roles: { role: string; label: string; domain?: string; domainLabel?: string }[];
+  /**
+   * Every role the person holds, each a role or a variant of one, with the work domain it is mainly in, which groups people
+   * in Profile (platform spec 3.3, Many hats).
+   */
+  roles: { role: string; label: string; variantOf?: string; variantOfLabel?: string; domain?: string; domainLabel?: string }[];
 }
 
 export interface GatewayClient {

@@ -47,15 +47,12 @@ describe('signing in', () => {
     expect(window.location.search).toBe('');
   });
 
-  it('a signed-in person acts as themselves, choosing among their own roles, and can sign out', async () => {
+  it('a signed-in person acts as themselves with every role they hold, no role to choose, and can sign out', async () => {
     page(async () => ({ mode: 'signed-in', account: { email: 'ben@example.com', name: 'Ben Okafor' }, person: ben }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Profile: Ben Okafor, Clinical Data Manager' }));
-    expect(screen.getAllByRole('listbox', { name: /^Act in role: / })[0]).toBeInTheDocument();
-    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
-      expect.stringContaining('Ben Okafor'),
-      expect.stringContaining('Ben Okafor'),
-      expect.stringContaining('Sign out'),
-    ]);
+    await userEvent.click(await screen.findByRole('button', { name: 'Profile: Ben Okafor, Clinical Data Manager and Clinical Research Associate' }));
+    expect(screen.getByText('Ben Okafor, Clinical Data Manager and Clinical Research Associate')).toBeInTheDocument();
+    expect(screen.queryByRole('listbox', { name: /^Act / })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([expect.stringContaining('Sign out')]);
     expect(screen.getByText('Signed in as ben@example.com')).toBeInTheDocument();
   });
 

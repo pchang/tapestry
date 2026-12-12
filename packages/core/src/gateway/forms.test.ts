@@ -9,12 +9,12 @@ vi.setConfig({ testTimeout: 60_000 });
 
 const ls = (n: string) => `${NS.ls}${n}`;
 const lst = (n: string) => `${NS.lst}${n}`;
-const as = (person: string, role: string) => ({ person: `${NS.d}${person}`, role: ls(role) });
-const nadia = as('person-nadia', 'ClinicalScientist');
-const marcus = as('person-marcus', 'ClinicalOperationsLead');
-const ben = as('person-ben', 'ClinicalDataManager');
-const priya = as('person-priya', 'ClinicalResearchAssociate');
-const ada = as('person-ada', 'ComputationalChemist');
+const as = (person: string) => ({ person: `${NS.d}${person}` });
+const nadia = as('person-nadia');
+const marcus = as('person-marcus');
+const ben = as('person-ben');
+const priya = as('person-priya');
+const ada = as('person-ada');
 
 async function reasons(run: () => unknown): Promise<string> {
   try {

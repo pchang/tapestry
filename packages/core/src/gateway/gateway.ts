@@ -9,7 +9,8 @@ import { ANSWER_TOOL, DRAFT_CHANGE_TOOL, checkTurns, MAX_ABOUT, type AnswerStatu
 import { archetypeOf, type Archetype } from '../ontology/archetypes';
 import { titleOf } from '../ontology/titles';
 import { conformanceProblems, methodsFor, validateData, validatorFor, type MethodOption } from '../ontology/methods';
-import { accessibleTypes, checkAccess, unseenProperties } from '../ontology/access';
+import { checkAccess } from '../ontology/access';
+import { Effective } from '../ontology/holdings';
 import { ask, defaultGraphDataset, NS, select, type Graph } from '../ontology/ontology';
 
 /**
@@ -18,11 +19,16 @@ import { ask, defaultGraphDataset, NS, select, type Graph } from '../ontology/on
  * commits run as one transaction and are recorded with PROV-O provenance.
  */
 
-export interface Principal {
-  /** IRI of the person or agent. */
+/** A person and what they hold: each role, or variant of a role, with the work domain it is mainly in (spec 3.3). */
+export interface Person {
   person: string;
-  /** IRI of the role they act in. */
-  role: string;
+  name: string;
+  roles: { role: string; label: string; variantOf?: string; variantOfLabel?: string; domain?: string; domainLabel?: string }[];
+}
+
+export interface Principal {
+  /** IRI of the person or agent, who acts with every role they hold (spec 3.3, Many hats); a request never names a role. */
+  person: string;
   /** The signed-in account that made the request, when the deployment has sign-in (spec 3.4, Identity). Recorded, never trusted for access. */
   account?: string;
   /** For an outside agent: the name and version it declared when it connected, recorded with what it does (spec 3.4, Outside agents). */
@@ -659,11 +665,14 @@ export class Gateway {
 
   // ---------------------------------------------------------------- principals
 
-  /** The person or agent must exist and be allowed to act in the role; an agent must be active (spec 3.4, Outside agents). */
+  /**
+   * The person or agent must hold a role, as the role or one of its variants; an agent holds exactly one and must be
+   * active (spec 3.3, Many hats; 3.4, Outside agents).
+   */
   private authorize(principal: Principal): void {
-    if (!ask(this.graph.store, `ASK { <${principal.person}> p:actsAs <${principal.role}> . <${principal.role}> a p:Role }`)) {
-      throw new GatewayError(403, ['This person cannot act in this role']);
-    }
+    const holdings = this.effective(principal).holdings;
+    if (!holdings.length) throw new GatewayError(403, ['This person holds no role in the platform']);
+    if (this.isAgent(principal) && holdings.length !== 1) throw new GatewayError(403, ['An agent acts in exactly one role']);
     if (this.isAgent(principal)) {
       const r = this.q(`SELECT ?status ?why WHERE { <${principal.person}> p:agentStatus ?status OPTIONAL { <${principal.person}> p:statusReason ?why } }`)[0];
       const why = r?.why ? `: ${r.why}` : '';
@@ -718,7 +727,7 @@ export class Gateway {
       console.error('The circuit breaker could not pause the agent:', problems);
       return;
     }
-    const breaker: Principal = { person: `${NS.p}CircuitBreaker`, role: `${NS.p}CircuitBreaker` };
+    const breaker: Principal = { person: `${NS.p}CircuitBreaker` };
     this.commitPlanned(breaker, agent, `${NS.p}PauseAgent`, work, changes, []);
     freeStore(work.store);
     const name = this.q(`SELECT ?n WHERE { <${agent}> rdfs:label ?n }`)[0]?.n ?? agent;
@@ -742,8 +751,8 @@ export class Gateway {
 
   /** The agent registered with a client at the identity provider, in its one role (spec 3.4, Outside agents, Authentication). */
   agentWithClient(client: string): Principal | undefined {
-    const r = this.q(`SELECT ?agent ?role WHERE { ?agent a p:Agent ; p:clientId ${JSON.stringify(client)} ; p:actsAs ?role }`)[0];
-    return r && { person: r.agent, role: r.role };
+    const r = this.q(`SELECT ?agent WHERE { ?agent a p:Agent ; p:clientId ${JSON.stringify(client)} }`)[0];
+    return r && { person: r.agent };
   }
 
   /** Refuses a principal who may not act now, such as an agent that is not active, with the reasons (spec 3.4). */
@@ -757,15 +766,89 @@ export class Gateway {
     return ask(this.graph.store, `ASK { <${typeof principal === 'string' ? principal : principal.person}> a p:Agent }`);
   }
 
+  private effectiveCache = new Map<string, { key: number; value: Effective }>();
+
   /**
-   * What does not exist for a role (spec 3.3, Roles and permissions): every object type it does not reach, and every
-   * property it does not see on those it does, a sensitive one it is not granted or one withheld from it.
+   * The principal's effective permissions (spec 3.3, Many hats): the union of every role it holds, as the role or a
+   * variant, each permission within its own holding's limits. Read again after every commit, since a change set may
+   * change a role and a commit may change who holds what.
    */
-  private unreadable(role: string): Set<string> {
-    const reached = accessibleTypes(this.graph.store, role);
-    const hidden = new Set(this.q(`SELECT ?t WHERE { ?t a p:ObjectType }`).map((r) => r.t).filter((t) => !reached.has(t)));
-    for (const property of unseenProperties(this.graph.store, role)) hidden.add(property);
+  private effective(principal: Principal): Effective {
+    const cached = this.effectiveCache.get(principal.person);
+    if (cached?.key === this.commitCount) return cached.value;
+    const value = Effective.of(this.graph.store, principal.person);
+    this.effectiveCache.set(principal.person, { key: this.commitCount, value });
+    return value;
+  }
+
+  /** The canonical roles the principal holds, each once, in order. */
+  private roles(principal: Principal): string[] {
+    return this.effective(principal).roles();
+  }
+
+  /** A SPARQL VALUES clause binding the variable to each canonical role the principal holds. */
+  private rolesValues(principal: Principal, variable = '?role'): string {
+    return `VALUES ${variable} { ${this.roles(principal).map((r) => `<${r}>`).join(' ')} }`;
+  }
+
+  /** The principal's roles by name, joined as people read them: "Quality Lead and Drug Safety Physician". */
+  private rolesLabel(principal: Principal): string {
+    const names = this.roles(principal).map((r) => this.q(`SELECT ?l WHERE { <${r}> rdfs:label ?l } LIMIT 1`)[0]?.l ?? r);
+    return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : (names[0] ?? '');
+  }
+
+  /** Whether an object lies within the principal's scope, where every holding applies; outside it, only unscoped ones do. */
+  private inScope(principal: Principal, object: string): boolean {
+    return !this.scope(principal)?.outside.has(object);
+  }
+
+  /**
+   * What does not exist for the principal (spec 3.3, Roles and permissions). For one object: its type, if no holding
+   * that applies to it reaches it, and each property none of those holdings sees. For answers over many objects: the
+   * types no holding reaches, and each property hidden either within the principal's scope or outside it, so nothing
+   * one holding hides is shown through another that does not apply.
+   */
+  private hidden(principal: Principal, object?: string): Set<string> {
+    const effective = this.effective(principal);
+    if (object) return effective.hidden(this.inScope(principal, object), this.typeOf(object).type);
+    const hidden = effective.hidden(true);
+    if (effective.holdings.some((h) => !h.scoped) && effective.holdings.some((h) => h.scoped)) {
+      const types = new Set(this.q(`SELECT ?t WHERE { ?t a p:ObjectType }`).map((r) => r.t));
+      for (const x of effective.hidden(false)) if (!types.has(x)) hidden.add(x);
+    }
     return hidden;
+  }
+
+  /**
+   * The holdings whose permission to run a method on an object applies (spec 3.3, Many hats): the capacities the person
+   * acts in, recorded with the commit. Empty when none applies.
+   */
+  private capacities(principal: Principal, method: string, object: string): string[] {
+    const types = [this.typeOf(object).type, ...this.q(`SELECT ?t WHERE { <${object}> a ?t }`).map((r) => r.t)];
+    const inScope = this.inScope(principal, object);
+    const holdings = new Set<string>();
+    for (const type of new Set(types)) for (const h of this.effective(principal).running(method, type, inScope)) holdings.add(h.iri);
+    return [...holdings];
+  }
+
+  /**
+   * The capacities an act is recorded in (spec 3.3, Whose capacity, recorded): the holdings whose permission allowed it.
+   * The platform's own principals, such as the circuit breaker, act as themselves; an agent holds one role. A create or
+   * an edit is allowed by the holdings that may create or edit the type; a method by those that may run it on the object;
+   * a read, or an act no permission names, by the holdings that reach the object's type.
+   */
+  private actedAs(principal: Principal, method: string, object: string, graph: Graph = this.graph): string[] {
+    const effective = this.effective(principal);
+    if (!effective.holdings.length) return [principal.person];
+    if (this.isAgent(principal)) return effective.holdings.map((h) => h.iri);
+    const type = select(graph.store, `SELECT ?t WHERE { <${object}> a ?t . ?t a p:ObjectType } LIMIT 1`)[0]?.t;
+    if (!type) return effective.holdings.map((h) => h.iri);
+    const inScope = this.inScope(principal, object);
+    const allowed =
+      method === `${NS.p}Create` ? effective.creating(type)
+      : method === `${NS.p}Edit` ? effective.editing(type, inScope)
+      : effective.running(method, type, inScope);
+    return (allowed.length ? allowed : effective.reaching(type, inScope)).map((h) => h.iri);
   }
 
   /** A SHACL property path in the ontology, such as a scope path, as a SPARQL property path. */
@@ -782,31 +865,38 @@ export class Gateway {
     return `<${node}>`;
   }
 
-  private scopeCache = new Map<string, { key: string; roots: Set<string>; hidden: Set<string> }>();
+  private scopeCache = new Map<string, { key: string; roots: Set<string>; outside: Set<string>; hidden: Set<string> }>();
 
   /**
-   * Scope (spec 3.3): for a scoped principal, the roots of its assignments in force today, its own or its organization's,
-   * and the objects outside them, which do not exist for it. Undefined when the role is not scoped.
+   * Scope (spec 3.3): for a principal holding a scoped role, the roots of its assignments in force today, its own or its
+   * organization's; the objects outside them, where only its unscoped holdings apply; and of those, the ones no unscoped
+   * holding reaches, which do not exist for it. Undefined when no holding is scoped.
    */
-  private scope(principal: Principal): { roots: Set<string>; hidden: Set<string> } | undefined {
-    if (!ask(this.graph.store, `ASK { { <${principal.role}> p:scoped true } UNION { <${principal.role}> p:forAgents true } }`)) return undefined;
+  private scope(principal: Principal): { roots: Set<string>; outside: Set<string>; hidden: Set<string> } | undefined {
+    const effective = this.effective(principal);
+    if (!effective.holdings.some((h) => h.scoped)) return undefined;
     const today = this.now().toISOString().slice(0, 10);
     const key = `${this.commitCount} ${today}`;
-    const cached = this.scopeCache.get(`${principal.person} ${principal.role}`);
+    const cached = this.scopeCache.get(principal.person);
     if (cached?.key === key) return cached;
     const roots = new Set(this.q(`SELECT DISTINCT ?root WHERE { ?a a p:Assignment ; p:assignee ?who ; p:inScope ?root ; p:assignedFrom ?from .
         FILTER(?who = <${principal.person}> || EXISTS { <${principal.person}> (p:memberOf|p:operatedBy) ?who })
         FILTER(?from <= "${today}"^^xsd:date) OPTIONAL { ?a p:assignedUntil ?until } FILTER(!BOUND(?until) || ?until >= "${today}"^^xsd:date) }`).map((r) => r.root));
     const within = roots.size ? `FILTER(?root IN (${[...roots].map((r) => `<${r}>`).join(', ')}))` : 'FILTER(false)';
+    const outside = new Set<string>();
     const hidden = new Set<string>();
+    const out = (o: string, type: string) => {
+      outside.add(o);
+      if (!effective.reaches(type, false)) hidden.add(o);
+    };
     for (const { type } of this.q(`SELECT ?type WHERE { ?type a p:ObjectType ; p:scopeRoot true }`)) {
-      for (const { o } of this.q(`SELECT ?o WHERE { ?o a <${type}> }`)) if (!roots.has(o)) hidden.add(o);
+      for (const { o } of this.q(`SELECT ?o WHERE { ?o a <${type}> }`)) if (!roots.has(o)) out(o, type);
     }
     for (const { type, path } of this.q(`SELECT ?type ?path WHERE { ?type a p:ObjectType ; p:scopePath ?path }`)) {
-      for (const { o } of this.q(`SELECT ?o WHERE { ?o a <${type}> FILTER NOT EXISTS { ?o ${this.pathSparql(path)} ?root ${within} } }`)) hidden.add(o);
+      for (const { o } of this.q(`SELECT ?o WHERE { ?o a <${type}> FILTER NOT EXISTS { ?o ${this.pathSparql(path)} ?root ${within} } }`)) out(o, type);
     }
-    const value = { key, roots, hidden };
-    this.scopeCache.set(`${principal.person} ${principal.role}`, value);
+    const value = { key, roots, outside, hidden };
+    this.scopeCache.set(principal.person, value);
     return value;
   }
 
@@ -833,7 +923,7 @@ export class Gateway {
 
   describe(principal: Principal): TypeDescription[] {
     this.authorize(principal);
-    const hidden = this.unreadable(principal.role);
+    const hidden = this.hidden(principal);
     const types = (this.q(`SELECT ?type ?label ?comment ?domain WHERE {
         ?type a p:ObjectType ; rdfs:label ?label ; rdfs:comment ?comment ; p:inDomain/rdfs:label ?domain } ORDER BY ?label`) as { type: string; label: string; comment: string; domain: string }[])
       .filter((t) => !hidden.has(t.type));
@@ -954,19 +1044,30 @@ export class Gateway {
    * The person a signed-in account acts as (spec 3.4, Identity): the person in the graph with that email, and their roles.
    * Undefined when nobody has it.
    */
-  personWithEmail(email: string): { person: string; name: string; roles: { role: string; label: string }[] } | undefined {
+  personWithEmail(email: string): Person | undefined {
     const found = this.q(`SELECT ?person WHERE { ?person a p:Person ; p:email ?email FILTER(LCASE(STR(?email)) = ${JSON.stringify(email.toLowerCase())}) }`)[0];
     return found && this.people().find((p) => p.person === found.person);
   }
 
-  people(): { person: string; name: string; roles: { role: string; label: string; domain?: string; domainLabel?: string }[] }[] {
-    // Each role with the work domain it is mainly in, which groups people where they are chosen among (spec 3.3).
-    const rows = this.q(`SELECT ?person ?name ?role ?label ?domain ?domainLabel WHERE { ?person a p:Person ; rdfs:label ?name ; p:actsAs ?role . ?role rdfs:label ?label
+  /**
+   * Everyone in the graph with what they hold (spec 3.3, Many hats): each holding is a role, or a variant of one, which
+   * names its role; each with the work domain its role is mainly in, which groups people where they are chosen among.
+   */
+  people(): Person[] {
+    const rows = this.q(`SELECT ?person ?name ?held ?label ?variantOf ?variantOfLabel ?domain ?domainLabel WHERE {
+        ?person a p:Person ; rdfs:label ?name ; p:actsAs ?held . ?held rdfs:label ?label .
+        OPTIONAL { ?held p:variantOf ?variantOf . ?variantOf rdfs:label ?variantOfLabel }
+        BIND(COALESCE(?variantOf, ?held) AS ?role)
         OPTIONAL { ?role p:mainlyIn ?domain . ?domain rdfs:label ?domainLabel } } ORDER BY ?name ?label`);
-    const people = new Map<string, { person: string; name: string; roles: { role: string; label: string; domain?: string; domainLabel?: string }[] }>();
+    const people = new Map<string, Person>();
     for (const r of rows) {
       const entry = people.get(r.person) ?? { person: r.person, name: r.name, roles: [] };
-      entry.roles.push({ role: r.role, label: r.label, ...(r.domain ? { domain: r.domain, domainLabel: r.domainLabel } : {}) });
+      entry.roles.push({
+        role: r.held,
+        label: r.label,
+        ...(r.variantOf ? { variantOf: r.variantOf, variantOfLabel: r.variantOfLabel } : {}),
+        ...(r.domain ? { domain: r.domain, domainLabel: r.domainLabel } : {}),
+      });
       people.set(r.person, entry);
     }
     return [...people.values()];
@@ -980,13 +1081,14 @@ export class Gateway {
    */
   navigation(principal: Principal): NavigationDomain[] {
     this.authorize(principal);
-    const hidden = this.unreadable(principal.role);
+    const hidden = this.hidden(principal);
     const contained = new Set(this.q(`SELECT DISTINCT ?type WHERE {
         { ?shape (sh:targetClass|p:describes) ?type ; sh:property ?ps . ?ps sh:path ?rel . ?rel p:partOf true }
         UNION { ?ps sh:path ?rel . ?rel p:hasPart true . ?ps (sh:class|sh:or/rdf:rest*/rdf:first/sh:class) ?type }
       }`).map((r) => r.type));
-    for (const { type } of this.q(`SELECT ?type WHERE { <${principal.role}> p:worksAcross ?type }`)) contained.delete(type);
-    const domains = this.q(`SELECT ?domain ?label WHERE { <${principal.role}> p:worksIn ?domain . ?domain rdfs:label ?label } ORDER BY ?label`);
+    for (const { type } of this.q(`SELECT ?type WHERE { ${this.rolesValues(principal)} ?role p:worksAcross ?type }`)) contained.delete(type);
+    // The domains every role the person holds works in, once each (spec 3.3, Many hats).
+    const domains = this.q(`SELECT DISTINCT ?domain ?label WHERE { ${this.rolesValues(principal)} ?role p:worksIn ?domain . ?domain rdfs:label ?label } ORDER BY ?label`);
     return domains.map(({ domain, label }) => ({
       domain,
       label,
@@ -1004,11 +1106,12 @@ export class Gateway {
    */
   async todo(principal: Principal): Promise<ToDoItem[]> {
     this.authorize(principal);
-    const hidden = this.unreadable(principal.role);
-    const methods = this.q(`SELECT ?method ?label ?type ?onDemand WHERE {
-        <${principal.role}> p:mayRun ?method . ?method p:appliesTo ?type ; rdfs:label ?label .
+    const effective = this.effective(principal);
+    // Methods some holding may run on a type it reaches; whether one applies to each object is checked per object below.
+    const methods = this.q(`SELECT DISTINCT ?method ?label ?type ?onDemand WHERE {
+        ?method a p:Method ; p:appliesTo ?type ; rdfs:label ?label .
         FILTER NOT EXISTS { ?method p:onSet true }
-        OPTIONAL { ?method p:onDemand ?onDemand } } ORDER BY ?label`).filter((m) => !hidden.has(m.type));
+        OPTIONAL { ?method p:onDemand ?onDemand } } ORDER BY ?label`).filter((m) => effective.running(m.method, m.type).length);
     const preconditions = new Map<string, string[]>();
     for (const { method } of methods) preconditions.set(method, this.q(`SELECT ?pre WHERE { <${method}> p:precondition ?pre }`).map((r) => r.pre));
     const validator = validatorFor(this.graph);
@@ -1022,6 +1125,7 @@ export class Gateway {
         for (const m of methods.filter((m) => m.type === type)) {
           const isTask = m.onDemand !== 'true';
           if (!isTask && urgency < 3) continue;
+          if (!this.capacities(principal, m.method, o).length) continue;
           if (this.unavailable(m.method).length) continue;
           if (this.ownerBlocks(principal, o, m.method).length) continue;
           if ((await conformanceProblems(this.graph, o, preconditions.get(m.method)!, validator)).length) continue;
@@ -1058,8 +1162,9 @@ export class Gateway {
     return rows[0] as { type: string; typeLabel: string };
   }
 
+  /** Whether some holding reaches the type (spec 3.3); for one object, use its own scope through visible and hidden. */
   private canRead(principal: Principal, type: string): boolean {
-    return !this.unreadable(principal.role).has(type);
+    return this.effective(principal).reaches(type);
   }
 
   /** A type's names, singular and plural, as people read them, for a list of its objects (spec 5.1). */
@@ -1164,11 +1269,13 @@ export class Gateway {
     const summary = this.summary(object);
     if (!this.visible(principal, object) || (!this.canRead(principal, summary.type) && this.isAgent(principal))) throw new GatewayError(404, [`No object ${summary.identifier}`]);
     if (!this.canRead(principal, summary.type)) throw new GatewayError(403, ['Your role cannot read this object']);
-    const hidden = this.unreadable(principal.role);
+    // This object's own hidden set: within the principal's scope every holding applies, outside it only unscoped ones.
+    const hidden = this.hidden(principal, object);
+    if (hidden.has(summary.type)) throw new GatewayError(404, [`No object ${summary.identifier}`]);
     for (const { prop, shape } of this.q(`SELECT ?prop ?shape WHERE { ?rule p:hides ?prop ; p:hiddenWhen ?shape }`)) {
       if (this.conformsSync(object, shape)) hidden.add(prop);
     }
-    const unreadableTypes = this.unreadable(principal.role);
+    const unreadableTypes = this.hidden(principal);
     const links: RelationshipEnd[] = this.ends(summary.type)
       .filter((end) => !unreadableTypes.has(end.type))
       .map((end) => {
@@ -1248,10 +1355,10 @@ export class Gateway {
   async search(principal: Principal, query: string, options: { limit?: number; understand?: 'model' | 'ontology' } = {}): Promise<SearchResult> {
     const limit = options.limit ?? 50;
     this.authorize(principal);
-    const hidden = this.unreadable(principal.role);
+    const hidden = this.hidden(principal);
     // The structure's own objects (spec 3.7) are searched only by those who work in it, such as the Structure Steward, so a
     // search for "rash" finds cases, not the value that names the reaction.
-    const inStructure = ask(this.graph.store, `ASK { <${principal.role}> p:worksIn p:Structure }`);
+    const inStructure = ask(this.graph.store, `ASK { ${this.rolesValues(principal)} ?role p:worksIn p:Structure }`);
     const types = this.q(`SELECT ?type ?label ?pluralLabel WHERE { ?type a p:ObjectType ; rdfs:label ?label ; p:pluralLabel ?pluralLabel
         ${inStructure ? '' : 'FILTER NOT EXISTS { ?type p:inDomain p:Structure }'} } ORDER BY ?label`)
       .filter((t) => !hidden.has(t.type)) as { type: string; label: string; pluralLabel: string }[];
@@ -1273,7 +1380,7 @@ export class Gateway {
         .split(/[^\p{L}\p{N}-]+/u)
         .map((w) => identifiers.get(w)?.identifier)
         .filter((id): id is string => Boolean(id));
-      const person = this.q(`SELECT ?name ?role WHERE { <${principal.person}> rdfs:label ?name . <${principal.role}> rdfs:label ?role }`)[0];
+      const person = { name: this.q(`SELECT ?name WHERE { <${principal.person}> rdfs:label ?name }`)[0]?.name ?? '', role: this.rolesLabel(principal) };
       const relationships = this.q(`SELECT DISTINCT ?l WHERE { ?r a p:Relationship ; rdfs:label ?l } ORDER BY ?l`).map((r) => r.l);
       try {
         const plan = await model.plan({
@@ -1421,7 +1528,7 @@ export class Gateway {
     const seen = new Map<string, string>();
     const toolbox = {
       // A person who may create change sets may also have one drafted from their words (spec 3.7, Drafted in words).
-      tools: [...ASK_TOOLS, ...(ask(this.graph.store, `ASK { <${principal.role}> p:mayCreate p:ChangeSet }`) ? [DRAFT_CHANGE_TOOL] : []), ANSWER_TOOL],
+      tools: [...ASK_TOOLS, ...(this.effective(principal).creating(`${NS.p}ChangeSet`).length > 0 ? [DRAFT_CHANGE_TOOL] : []), ANSWER_TOOL],
       run: (name: string, input: unknown) => this.runAskTool(principal, name, input, seen),
     };
     try {
@@ -1443,8 +1550,8 @@ export class Gateway {
 
   /** Who is asking, today, and the vocabulary they may read, as text for the model. Never a record (spec 5.2). */
   private askContext(principal: Principal): string {
-    const person = this.q(`SELECT ?name ?role WHERE { <${principal.person}> rdfs:label ?name . <${principal.role}> rdfs:label ?role }`)[0];
-    const hidden = this.unreadable(principal.role);
+    const person = { name: this.q(`SELECT ?name WHERE { <${principal.person}> rdfs:label ?name }`)[0]?.name ?? '', role: this.rolesLabel(principal) };
+    const hidden = this.hidden(principal);
     const lines = [
       `The person asking: ${person?.name ?? 'unknown'}, acting as ${person?.role ?? 'unknown'}.`,
       `Today: ${this.now().toISOString().slice(0, 10)}.`,
@@ -1614,7 +1721,7 @@ export class Gateway {
 
   /** Names the model may use, resolved to what the principal may read: types, state values and identifiers. */
   private askVocabulary(principal: Principal) {
-    const hidden = this.unreadable(principal.role);
+    const hidden = this.hidden(principal);
     const types = this.q(`SELECT ?type ?label ?pluralLabel WHERE { ?type a p:ObjectType ; rdfs:label ?label ; p:pluralLabel ?pluralLabel }`).filter((t) => !hidden.has(t.type));
     const readable = new Set(types.map((t) => t.type));
     const allStates = this.q(`SELECT ?dimension ?dimensionLabel ?type ?value ?label WHERE { ?dimension p:dimensionOf ?type ; rdfs:label ?dimensionLabel ; p:valuesFrom ?scheme .
@@ -1672,7 +1779,7 @@ export class Gateway {
     const quads = [
       quad(read, namedNode(RDF_TYPE), namedNode(`${NS.p}Read`), g),
       quad(read, namedNode(`${NS.prov}wasAssociatedWith`), namedNode(principal.person), g),
-      quad(read, namedNode(`${NS.p}actedAs`), namedNode(principal.role), g),
+      ...this.actedAs(principal, `${NS.p}Read`, object).map((holding) => quad(read, namedNode(`${NS.p}actedAs`), namedNode(holding), g)),
       ...(principal.account ? [quad(read, namedNode(`${NS.p}signedInAs`), literal(principal.account), g)] : []),
       quad(read, namedNode(`${NS.p}target`), namedNode(object), g),
       quad(read, namedNode(`${NS.prov}startedAtTime`), literal(at.toISOString(), namedNode(`${NS.xsd}dateTime`)), g),
@@ -1683,11 +1790,12 @@ export class Gateway {
     this.readCount++;
   }
 
-  /** The audit trail of personal-data reads, newest last. */
-  reads(): { person: string; role: string; object: string; at: string; account?: string }[] {
-    return this.q(`SELECT ?person ?role ?object ?at ?account WHERE { GRAPH <${this.dataNamespace}audit> {
-        ?r a p:Read ; prov:wasAssociatedWith ?person ; p:actedAs ?role ; p:target ?object ; prov:startedAtTime ?at .
-        OPTIONAL { ?r p:signedInAs ?account } } } ORDER BY ?at STRLEN(STR(?r)) ?r`) as never;
+  /** The audit trail of personal-data reads, newest last, each with the holdings the person read in (spec 3.3). */
+  reads(): { person: string; actedAs: string[]; object: string; at: string; account?: string }[] {
+    return this.q(`SELECT ?r ?person (GROUP_CONCAT(STR(?held); separator=" ") AS ?held) ?object ?at (SAMPLE(?signed) AS ?account) WHERE { GRAPH <${this.dataNamespace}audit> {
+        ?r a p:Read ; prov:wasAssociatedWith ?person ; p:actedAs ?held ; p:target ?object ; prov:startedAtTime ?at .
+        OPTIONAL { ?r p:signedInAs ?signed } } } GROUP BY ?r ?person ?object ?at ORDER BY ?at STRLEN(STR(?r)) ?r`)
+      .map(({ r: _r, held, account, ...rest }) => ({ ...rest, actedAs: held.split(' ').sort(), ...(account ? { account } : {}) })) as never;
   }
 
   // ---------------------------------------------------------------- methods
@@ -1697,7 +1805,7 @@ export class Gateway {
     const object = this.resolveFor(principal, idOrIri);
     if (!this.canRead(principal, this.typeOf(object).type)) throw new GatewayError(403, ['Your role cannot read this object']);
     // Methods the platform cannot run yet, for want of a worker or a connected model, are blocked with that reason.
-    return (await methodsFor(this.graph, object, principal.role)).map((m) => {
+    return (await methodsFor(this.graph, object, (method) => this.capacities(principal, method, object).length > 0)).map((m) => {
       const missing = [...this.draftBlocks(m.method, true), ...this.ownerBlocks(principal, object, m.method)].filter((b) => !m.blocks.includes(b));
       return missing.length ? { ...m, available: false, blocks: [...missing, ...m.blocks] } : m;
     });
@@ -1744,7 +1852,8 @@ export class Gateway {
     this.authorize(principal);
     const today = this.now().toISOString().slice(0, 10);
     const metrics: HomeView['metrics'] = [];
-    for (const m of this.q(`SELECT DISTINCT ?m ?label ?comment ?type ?plural ?past ?watch ?risk ?more WHERE { <${principal.role}> p:watches ?m .
+    // The metrics every role the person holds watches, once each (spec 3.3, Many hats).
+    for (const m of this.q(`SELECT DISTINCT ?m ?label ?comment ?type ?plural ?past ?watch ?risk ?more WHERE { ${this.rolesValues(principal)} ?role p:watches ?m .
         ?m rdfs:label ?label ; rdfs:comment ?comment ; p:metricOf ?type . ?type p:pluralLabel ?plural .
         OPTIONAL { ?m p:pastDue ?past } OPTIONAL { ?m p:watchAt ?watch } OPTIONAL { ?m p:riskAt ?risk } OPTIONAL { ?m p:moreIsBetter ?more } }`)) {
       if (!this.canRead(principal, m.type)) continue;
@@ -1824,7 +1933,7 @@ export class Gateway {
 
   /** Whether the principal may create objects of a type: a permission, never for a type that comes only through methods. */
   private mayCreate(principal: Principal, type: string): boolean {
-    return this.canRead(principal, type) && ask(this.graph.store, `ASK { <${principal.role}> p:mayCreate <${type}> FILTER NOT EXISTS { <${type}> p:onlyThroughMethods true } }`);
+    return this.effective(principal).creating(type).length > 0 && !ask(this.graph.store, `ASK { <${type}> p:onlyThroughMethods true }`);
   }
 
   /** The containment that makes a type part of another: its one-valued link to the object it belongs to, and that object's types. */
@@ -1841,7 +1950,7 @@ export class Gateway {
 
   /** The fields of a type's form: the title's properties, the parent and classifying states first and required, then the rest. */
   private formFields(principal: Principal, type: string, mode: 'create' | 'edit', object?: string): FormField[] {
-    const hidden = this.unreadable(principal.role);
+    const hidden = this.hidden(principal);
     const template = this.q(`SELECT ?t WHERE { <${type}> p:titleTemplate ?t }`)[0]?.t ?? '';
     const titled = new Set(templateProperties(template.split(' | ')[0]));
     const parent = this.parentLinkOf(type);
@@ -1956,7 +2065,7 @@ export class Gateway {
     return this.q(`SELECT ?skill ?skillLabel ?sp ?label ?description ?begins ?beginsLabel ?why WHERE {
         ?skill a p:Skill ; p:serves p:Create ; p:forType <${type}> ; rdfs:label ?skillLabel ; p:approvedOn ?approved ; p:startingPoint ?sp .
         FILTER(STR(?approved) <= "${today}")
-        FILTER(NOT EXISTS { ?skill p:usableBy ?r } || EXISTS { ?skill p:usableBy <${principal.role}> })
+        FILTER(NOT EXISTS { ?skill p:usableBy ?r } || EXISTS { ${this.rolesValues(principal, '?held')} ?skill p:usableBy ?held })
         ?sp rdfs:label ?label ; rdfs:comment ?description ; p:begins ?begins ; p:order ?order . ?begins rdfs:label ?beginsLabel .
         OPTIONAL { ?begins p:notYetBecause ?why } } ORDER BY ?skillLabel ?order`).map((r) => {
       const available = Gateway.BEGINNINGS.has(r.begins);
@@ -2019,7 +2128,7 @@ export class Gateway {
     const { type } = this.typeOf(object);
     if (!this.canRead(principal, type)) return ['Your role cannot read this object'];
     if (ask(this.graph.store, `ASK { <${type}> p:onlyThroughMethods true }`)) return ['Objects of this type change only through their methods'];
-    if (!ask(this.graph.store, `ASK { <${principal.role}> p:mayEdit <${type}> }`)) return ['Your role cannot edit objects of this type'];
+    if (!this.effective(principal).editing(type, this.inScope(principal, object)).length) return ['Your role cannot edit objects of this type'];
     const blocks: string[] = [];
     const validator = validatorFor(this.graph);
     for (const { shape, rule, label } of this.q(`SELECT ?shape ?rule ?label WHERE { ?r p:freezes ?shape ; rdfs:label ?rule . OPTIONAL { ?shape rdfs:label ?label } }`)) {
@@ -2086,7 +2195,7 @@ export class Gateway {
   private commitPlanned(principal: Principal, object: string, method: string, work: Graph, changes: Change[], created: string[]): CommitResult {
     const at = this.now();
     const commit = `${this.dataNamespace}commit/${this.commitCount + 1}`;
-    const record = this.record(commit, principal, object, method, new Map(), changes, created, [], at);
+    const record = this.record(commit, principal, object, method, new Map(), changes, created, [], at, undefined, undefined, undefined, work);
     const removed = changes.filter((c) => c.oldValue).map((c) => quad(namedNode(c.subject), namedNode(c.property), c.oldValue!, defaultGraph()));
     const added = [...changes.filter((c) => c.newValue).map((c) => quad(namedNode(c.subject), namedNode(c.property), c.newValue!, defaultGraph())), ...record];
     this.options.journal?.append('commit', at, removed, added);
@@ -2105,7 +2214,7 @@ export class Gateway {
         OPTIONAL { <${method}> p:minObjects ?min } OPTIONAL { <${method}> p:maxObjects ?max } OPTIONAL { <${method}> p:sameAlong ?same } }`)[0];
     if (!m) return ['This method does not act on a set'];
     const blocks: string[] = [];
-    if (!ask(this.graph.store, `ASK { <${principal.role}> p:mayRun <${method}> }`)) blocks.push('Your role cannot run this method');
+    if (objects.some((o) => !this.capacities(principal, method, o).length)) blocks.push('Your role cannot run this method');
     if (new Set(objects).size !== objects.length) blocks.push('An object is chosen twice');
     if (m.min && objects.length < Number(m.min)) blocks.push(`Choose at least ${m.min}`);
     if (m.max && objects.length > Number(m.max)) blocks.push(`Choose at most ${m.max}`);
@@ -2248,8 +2357,9 @@ export class Gateway {
     const noDraft = this.draftBlocks(method, false);
     if (noDraft.length) throw new GatewayError(400, noDraft);
 
-    // 1. The role may run the method.
-    if (!ask(this.graph.store, `ASK { <${principal.role}> p:mayRun <${method}> }`)) throw new GatewayError(403, ['Your role cannot run this method']);
+    // 1. One of the principal's holdings may run the method on this object, and on each other object of a set, within its
+    // own scope (spec 3.3, Many hats).
+    if ([object, ...others].some((o) => !this.capacities(principal, method, o).length)) throw new GatewayError(403, ['Your role cannot run this method']);
     if (this.isAgent(principal) && this.autonomyFor(principal, method) === 'never') throw new GatewayError(403, ['Agents never run this method']);
     if (this.isAgent(principal) && this.signatureRequest(principal, method)) throw new GatewayError(403, ['Only a person can sign. Agents never sign.']);
     const notOwner = this.ownerBlocks(principal, object, method);
@@ -2629,7 +2739,7 @@ export class Gateway {
     const blocks: string[] = [];
     for (const set of this.valueSetsTouched(object)) {
       const owners = this.ownersOf(set);
-      if (!owners.includes(principal.role)) blocks.push(`Only an owner of ${label(set)} may decide on this: ${owners.map(label).join(' or ')}`);
+      if (!owners.some((owner) => this.roles(principal).includes(owner))) blocks.push(`Only an owner of ${label(set)} may decide on this: ${owners.map(label).join(' or ')}`);
     }
     return blocks;
   }
@@ -2937,7 +3047,7 @@ export class Gateway {
       const { type } = this.typeOf(objects[0]);
       if (!this.canRead(principal, type)) throw new GatewayError(403, ['Your role cannot read this object']);
       if (!ask(this.graph.store, `ASK { <${method}> a p:Method ; p:appliesTo <${type}> }`)) throw new GatewayError(400, ['This method does not apply to this object']);
-      if (!ask(this.graph.store, `ASK { <${principal.role}> p:mayRun <${method}> }`)) throw new GatewayError(403, ['Your role cannot run this method']);
+      if (!this.capacities(principal, method, objects[0]).length) throw new GatewayError(403, ['Your role cannot run this method']);
     }
 
     const result: SkillProposals = { proposals: [], notRun: [] };
@@ -2982,7 +3092,7 @@ export class Gateway {
     return this.q(`SELECT ?skill ?label ?version ?instructions ?procedure ?procedureLabel ?recommends WHERE {
         ?skill a p:Skill ; p:serves <${method}> ; rdfs:label ?label ; p:skillVersion ?version ; p:approvedOn ?approved ; p:instructions ?instructions .
         FILTER(STR(?approved) <= "${today}")
-        FILTER(NOT EXISTS { ?skill p:usableBy ?r } || EXISTS { ?skill p:usableBy <${principal.role}> })
+        FILTER(NOT EXISTS { ?skill p:usableBy ?r } || EXISTS { ${this.rolesValues(principal, '?held')} ?skill p:usableBy ?held })
         OPTIONAL { ?skill p:referenceProcedure ?procedure . ?procedure rdfs:label ?procedureLabel }
         OPTIONAL { ?skill p:recommends ?recommends } } ORDER BY ?label`)
       .filter((s) => this.options.skillModel || s.procedure)
@@ -3014,7 +3124,7 @@ export class Gateway {
   private reuseRecordedInputs(principal: Principal, skill: SkillRow, object: string): Omit<MadeProposal, 'ranBy'> | { reason: string } {
     const p = this.q(`SELECT ?along ?siblings ?latest WHERE { <${skill.skill}> p:resultsAlong ?along ; p:latestBy ?latest . OPTIONAL { <${skill.skill}> p:siblingsAlong ?siblings } }`)[0];
     if (!p) return { reason: 'This skill does not say where its earlier results are.' };
-    const hidden = this.unreadable(principal.role);
+    const hidden = this.hidden(principal);
     const sources = this.q(`SELECT ?input ?from WHERE { <${skill.skill}> p:inputSource ?s . ?s p:givesInput ?input ; p:readFrom ?from }`).filter((s) => !hidden.has(s.from));
     const wanted = skill.inputs.filter((i) => sources.some((s) => s.input === i.input));
     const known = sources.map((s) => `<${s.from}>`).join(' ');
@@ -3150,7 +3260,7 @@ export class Gateway {
         add(proposal, `${NS.p}method`, namedNode(method)),
         ...objects.map((o) => add(proposal, `${NS.p}proposalFor`, namedNode(o))),
         add(proposal, `${NS.prov}wasAssociatedWith`, namedNode(principal.person)),
-        add(proposal, `${NS.p}actedAs`, namedNode(principal.role)),
+        ...this.actedAs(principal, method, objects[0]).map((holding) => add(proposal, `${NS.p}actedAs`, namedNode(holding))),
         ...(principal.account ? [add(proposal, `${NS.p}signedInAs`, literal(principal.account))] : []),
         add(proposal, `${NS.p}ranBy`, literal('model' in made.ranBy ? made.ranBy.model : made.ranBy.procedure)),
         ...(made.fellBack ? [add(proposal, `${NS.p}fellBack`, literal(made.fellBack))] : []),
@@ -3231,7 +3341,7 @@ export class Gateway {
     const { type } = this.typeOf(object);
     if (!this.canRead(principal, type)) throw new GatewayError(403, ['Your role cannot read this object']);
     if (!ask(this.graph.store, `ASK { <${method}> a p:Method ; p:appliesTo <${type}> }`)) throw new GatewayError(400, ['This method does not apply to this object']);
-    if (!ask(this.graph.store, `ASK { <${principal.role}> p:mayRun <${method}> }`)) throw new GatewayError(403, ['Your role cannot run this method']);
+    if (!this.capacities(principal, method, object).length) throw new GatewayError(403, ['Your role cannot run this method']);
     if (!ask(this.graph.store, `ASK { <${method}> p:producesDraft true }`)) throw new GatewayError(400, ['This method does not produce a draft']);
     const blocks = this.draftBlocks(method, true);
     if (blocks.length) throw new GatewayError(400, blocks);
@@ -3271,7 +3381,7 @@ export class Gateway {
         add(`${NS.p}method`, namedNode(method)),
         add(`${NS.p}draftOf`, namedNode(object)),
         add(`${NS.prov}wasAssociatedWith`, namedNode(principal.person)),
-        add(`${NS.p}actedAs`, namedNode(principal.role)),
+        ...this.actedAs(principal, method, object).map((holding) => add(`${NS.p}actedAs`, namedNode(holding))),
         ...(principal.account ? [add(`${NS.p}signedInAs`, literal(principal.account))] : []),
         add(`${NS.p}modelId`, literal(reply.model)),
         add(`${NS.p}instructionsDigest`, literal(instructionsDigest)),
@@ -3354,7 +3464,7 @@ export class Gateway {
     this.authorize(principal);
     const view = this.draftView(draft.includes('://') ? draft : `${this.dataNamespace}draft/${draft}`);
     if (!this.canRead(principal, this.typeOf(view.object).type)) throw new GatewayError(403, ['Your role cannot read this object']);
-    if (!ask(this.graph.store, `ASK { <${principal.role}> p:mayRun <${view.method}> }`)) throw new GatewayError(403, ['Your role cannot run this method']);
+    if (!this.capacities(principal, view.method, view.object).length) throw new GatewayError(403, ['Your role cannot run this method']);
     return view;
   }
 
@@ -3363,7 +3473,7 @@ export class Gateway {
     return this.enqueue(async () => {
       const iri = draft.includes('://') ? draft : `${this.dataNamespace}draft/${draft}`;
       const view = this.draftView(iri);
-      if (!ask(this.graph.store, `ASK { <${principal.role}> p:mayRun <${view.method}> }`)) throw new GatewayError(403, ['Your role cannot run this method']);
+      if (!this.capacities(principal, view.method, view.object).length) throw new GatewayError(403, ['Your role cannot run this method']);
       this.checkDraft(principal, view.object, view.method, { draft: iri, text: view.text });
       const at = this.now();
       const { removed, added } = this.decideDraft(iri, principal, 'discarded', at);
@@ -3428,7 +3538,7 @@ export class Gateway {
     if (!this.canRead(principal, type)) throw new GatewayError(403, ['Your role cannot read this object']);
     const m = this.q(`SELECT ?label WHERE { <${method}> a p:Method ; p:appliesTo <${type}> ; rdfs:label ?label }`)[0];
     if (!m) throw new GatewayError(400, ['This method does not apply to this object']);
-    if (!ask(this.graph.store, `ASK { <${principal.role}> p:mayRun <${method}> }`)) throw new GatewayError(403, ['Your role cannot run this method']);
+    if (!this.capacities(principal, method, object).length) throw new GatewayError(403, ['Your role cannot run this method']);
     if (ask(this.graph.store, `ASK { <${method}> p:onSet true }`)) throw new GatewayError(400, ['This method acts on a set of objects chosen together']);
 
     const validator = validatorFor(this.graph);
@@ -3450,8 +3560,10 @@ export class Gateway {
         return { ...base, kind: 'person', choices: [{ value: principal.person, label: signature.signerName }], default: principal.person };
       }
       if (input.isActor) {
-        // People whose roles may run this method, or everyone when no role may yet. The principal by default.
-        let people = this.q(`SELECT DISTINCT ?value ?label WHERE { ?value a p:Person ; rdfs:label ?label ; p:actsAs/p:mayRun <${method}> } ORDER BY ?label`);
+        // People who may run this method on this object with some role or variant they hold, within its scope (spec 3.3,
+        // Many hats), or everyone when no one may yet. The principal by default.
+        let people = this.q(`SELECT DISTINCT ?value ?label WHERE { ?value a p:Person ; rdfs:label ?label ; p:actsAs ?held } ORDER BY ?label`)
+          .filter((p) => this.capacities({ person: p.value }, method, object).length);
         if (!people.length) people = this.q(`SELECT ?value ?label WHERE { ?value a p:Person ; rdfs:label ?label } ORDER BY ?label`);
         const self = people.some((p) => p.value === principal.person) ? principal.person : undefined;
         return { ...base, kind: 'person', choices: asChoices(people), ...(self ? { default: self } : {}) };
@@ -3613,7 +3725,7 @@ export class Gateway {
   }
 
   /** The commit's provenance record, as statements in its own named graph. */
-  private record(id: string, principal: Principal, object: string, method: string, inputs: Map<string, Term>, changes: Change[], created: string[], pending: string[], at: Date, signature?: SignatureRequest, onBehalfOf?: string): oxigraph.Quad[] {
+  private record(id: string, principal: Principal, object: string, method: string, inputs: Map<string, Term>, changes: Change[], created: string[], pending: string[], at: Date, signature?: SignatureRequest, onBehalfOf?: string, actedAs?: string[], graph?: Graph): oxigraph.Quad[] {
     const g = namedNode(id);
     const quads: oxigraph.Quad[] = [];
     const add = (s: string, p: string, o: Term) => quads.push(quad(namedNode(s), namedNode(p), o, g));
@@ -3621,7 +3733,7 @@ export class Gateway {
     add(id, `${NS.p}method`, namedNode(method));
     add(id, `${NS.p}target`, namedNode(object));
     add(id, `${NS.prov}wasAssociatedWith`, namedNode(principal.person));
-    add(id, `${NS.p}actedAs`, namedNode(principal.role));
+    for (const holding of actedAs ?? this.actedAs(principal, method, object, graph)) add(id, `${NS.p}actedAs`, namedNode(holding));
     if (principal.account) add(id, `${NS.p}signedInAs`, literal(principal.account));
     if (onBehalfOf) add(id, `${NS.p}onBehalfOf`, namedNode(onBehalfOf));
     add(id, `${NS.prov}startedAtTime`, literal(at.toISOString(), namedNode(`${NS.xsd}dateTime`)));
@@ -3678,7 +3790,7 @@ export class Gateway {
       add(`${NS.p}method`, namedNode(method)),
       add(`${NS.p}target`, namedNode(object)),
       add(`${NS.prov}wasAssociatedWith`, namedNode(principal.person)),
-      add(`${NS.p}actedAs`, namedNode(principal.role)),
+      ...this.actedAs(principal, method, object).map((holding) => add(`${NS.p}actedAs`, namedNode(holding))),
       ...(principal.account ? [add(`${NS.p}signedInAs`, literal(principal.account))] : []),
       add(`${NS.p}startCommit`, namedNode(commit)),
       add(`${NS.prov}startedAtTime`, xsdDateTime(at)),
@@ -3703,12 +3815,12 @@ export class Gateway {
 
   /** The worker: does a run's analysis and ends the run with its result or the reason it failed. */
   private async work(run: string): Promise<void> {
-    const r = this.q(`SELECT ?method ?target ?person ?role WHERE { GRAPH <${run}> { <${run}> p:method ?method ; p:target ?target ; prov:wasAssociatedWith ?person ; p:actedAs ?role } }`)[0];
+    const r = this.q(`SELECT ?method ?target ?person WHERE { GRAPH <${run}> { <${run}> p:method ?method ; p:target ?target ; prov:wasAssociatedWith ?person } }`)[0];
     const status = this.runStatus(run);
     if (!r || (status !== 'queued' && status !== 'running')) return;
     if (status === 'queued') this.setRunStatus(run, 'queued', 'running');
     this.progress.set(run, 0);
-    const starter: Principal = { person: r.person, role: r.role };
+    const starter: Principal = { person: r.person };
     try {
       const outcome = await this.analyse(run, starter, r.method, r.target);
       this.endRun(run, starter, r.method, r.target, 'succeeded', outcome.message, outcome);
@@ -3828,11 +3940,13 @@ export class Gateway {
     let commit: string | undefined;
     if (outcome?.changes.length) {
       commit = `${this.dataNamespace}commit/${this.commitCount + 1}`;
-      const worker: Principal = { person: WORKER, role: starter.role };
+      // The worker commits on the starter's behalf, in the capacities the run was started in.
+      const worker: Principal = { person: WORKER };
+      const capacities = this.q(`SELECT ?h WHERE { GRAPH <${run}> { <${run}> p:actedAs ?h } }`).map((x) => x.h);
       removed.push(...outcome.changes.filter((c) => c.oldValue).map((c) => quad(namedNode(c.subject), namedNode(c.property), c.oldValue!, defaultGraph())));
       added.push(
         ...outcome.changes.filter((c) => c.newValue).map((c) => quad(namedNode(c.subject), namedNode(c.property), c.newValue!, defaultGraph())),
-        ...this.record(commit, worker, object, method, new Map(), outcome.changes, outcome.created, [], at, undefined, starter.person),
+        ...this.record(commit, worker, object, method, new Map(), outcome.changes, outcome.created, [], at, undefined, starter.person, capacities),
         quad(g, namedNode(`${NS.p}resultCommit`), namedNode(commit), g),
       );
     }
@@ -3891,7 +4005,7 @@ export class Gateway {
     const object = filter.object ? this.resolveFor(principal, filter.object) : undefined;
     const rows = this.q(`SELECT ?run ?target WHERE { GRAPH ?run { ?run a p:Run ; p:target ?target ; prov:startedAtTime ?at ; p:runStatus ?s } ${object ? `FILTER(?target = <${object}>)` : ''}
         ${filter.active ? 'FILTER(?s IN (p:RunStatus-queued, p:RunStatus-running))' : ''} } ORDER BY DESC(?at) DESC(STRLEN(STR(?run))) DESC(?run)`);
-    const hidden = this.unreadable(principal.role);
+    const hidden = this.hidden(principal);
     return rows.filter((r) => !hidden.has(this.typeOf(r.target).type) && this.visible(principal, r.target)).map((r) => this.runView(r.run));
   }
 
@@ -3936,11 +4050,13 @@ export class Gateway {
   }
 
   /** Every commit, oldest first. */
-  commits(): { commit: string; method: string; target: string; person: string; role: string; at: string; account?: string; alongWith?: string[] }[] {
-    const rows = this.q(`SELECT ?commit ?method ?target ?person ?role ?at ?account WHERE { GRAPH ?commit {
-        ?commit a p:Commit ; p:method ?method ; p:target ?target ; prov:wasAssociatedWith ?person ; p:actedAs ?role ; prov:startedAtTime ?at .
-        OPTIONAL { ?commit p:signedInAs ?account } } }
-        ORDER BY ?at STRLEN(STR(?commit)) ?commit`);
+  commits(): { commit: string; method: string; target: string; person: string; actedAs: string[]; at: string; account?: string; alongWith?: string[] }[] {
+    // Each commit once, with every holding it was allowed through (spec 3.3, Whose capacity, recorded).
+    const rows = this.q(`SELECT ?commit ?method ?target ?person (GROUP_CONCAT(STR(?held); separator=" ") AS ?held) ?at (SAMPLE(?signed) AS ?account) WHERE { GRAPH ?commit {
+        ?commit a p:Commit ; p:method ?method ; p:target ?target ; prov:wasAssociatedWith ?person ; p:actedAs ?held ; prov:startedAtTime ?at .
+        OPTIONAL { ?commit p:signedInAs ?signed } } }
+        GROUP BY ?commit ?method ?target ?person ?at ORDER BY ?at STRLEN(STR(?commit)) ?commit`)
+      .map(({ held, account, ...rest }) => ({ ...rest, actedAs: held.split(' ').sort(), ...(account ? { account } : {}) })) as { commit: string; method: string; target: string; person: string; actedAs: string[]; at: string; account?: string }[];
     // A set method's commit also names the set's other objects (spec 5.4, Acting on a set).
     const along = new Map<string, string[]>();
     for (const r of this.q(`SELECT ?commit ?o WHERE { GRAPH ?commit { ?commit p:alongWith ?o } } ORDER BY ?o`)) along.set(r.commit, [...(along.get(r.commit) ?? []), r.o]);

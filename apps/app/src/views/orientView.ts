@@ -473,7 +473,7 @@ export function todoEntries(items: ToDoItem[], runs: RunView[], today: Date): Li
 
 export function buildTodoView(
   allItems: ToDoItem[],
-  who: { name: string; role: string },
+  who: { name: string; roles: string },
   notice?: ViewNode,
   runs: RunView[] = [],
   options: { filter?: TodoFilter; today?: Date; controls?: ListControls; home?: HomeView } = {},
@@ -486,14 +486,14 @@ export function buildTodoView(
   const summary: ViewNode = allItems.length
     ? {
         component: 'Content',
-        props: { label: `${allItems.length === 1 ? 'needs' : 'need'} you as ${who.role}. Nearest deadline first, then the most urgent.` },
+        props: { label: `${allItems.length === 1 ? 'needs' : 'need'} you as ${who.roles}. Nearest deadline first, then the most urgent.` },
         children: [{ component: 'Button', props: { label: `${allItems.length} ${allItems.length === 1 ? 'item' : 'items'}`, variant: 'link', isInline: true }, jumpsTo: YOUR_WORK }],
       }
-    : text(`Nothing needs you as ${who.role} right now.`);
+    : text(`Nothing needs you as ${who.roles} right now.`);
   const narrowed = filter !== 'all' && allItems.length > 0;
   return {
     pattern: 'card-view',
-    because: `Home for ${who.name}, ${who.role}: the metrics their role watches, where things stand, and objects with a task they can run now or urgent objects they can act on`,
+    because: `Home for ${who.name}, ${who.roles}: the metrics their roles watch, where things stand, and objects with a task they can run now or urgent objects they can act on`,
     root: sections([
       ...(notice ? [notice] : []),
       // The greeting is the page's main heading (design system spec 4.3, The greeting).

@@ -9,10 +9,10 @@ import { withSeed } from '../test/lifeSciences';
 vi.setConfig({ testTimeout: 30_000 });
 
 const ls = (n: string) => `${NS.ls}${n}`;
-const as = (person: string, role: string) => ({ person: `${NS.d}${person}`, role: ls(role) });
-const crc = as('person-sam', 'ClinicalResearchCoordinator');
-const cra = as('person-priya', 'ClinicalResearchAssociate');
-const cdm = as('person-ben', 'ClinicalDataManager');
+const as = (person: string) => ({ person: `${NS.d}${person}` });
+const crc = as('person-sam');
+const cra = as('person-priya');
+const cdm = as('person-ben');
 
 async function reasons(promise: Promise<unknown>): Promise<string[]> {
   try {

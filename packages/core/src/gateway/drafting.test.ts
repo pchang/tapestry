@@ -14,10 +14,10 @@ import { openGateway, withSeed } from '../test/lifeSciences';
 vi.setConfig({ testTimeout: 30_000 });
 
 const ls = (n: string) => `${NS.ls}${n}`;
-const chloe = { person: `${NS.d}person-chloe`, role: ls('DrugSafetyPhysician') };
-const dev = { person: `${NS.d}person-dev`, role: ls('DrugSafetyPhysician') };
-const ben = { person: `${NS.d}person-ben`, role: ls('ClinicalDataManager') };
-const ada = { person: `${NS.d}person-ada`, role: ls('ComputationalChemist') };
+const chloe = { person: `${NS.d}person-chloe` };
+const dev = { person: `${NS.d}person-dev` };
+const ben = { person: `${NS.d}person-ben` };
+const ada = { person: `${NS.d}person-ada` };
 const NARRATIVE = ls('GenerateNarrative');
 
 class RecordingDrafter implements Drafter {
@@ -186,9 +186,11 @@ describe('deciding on a draft', () => {
   });
 
   it('only a person decides: an agent may not accept or discard', async () => {
-    const agentRole = ls('DrugSafetyPhysician');
-    const agent = { person: `${NS.d}agent-northbridge`, role: agentRole };
-    const gateway = withSeed([`@prefix p: <${NS.p}> . @prefix ls: <${NS.ls}> . @prefix d: <${NS.d}> . d:agent-northbridge p:actsAs ls:DrugSafetyPhysician .`], { drafter: new RecordingDrafter() });
+    // An agent holds one role (spec 3.3, Many hats); this one holds the Drug Safety Physician's, so it may ask for a draft.
+    const agent = { person: `${NS.d}agent-safety` };
+    const gateway = withSeed([`@prefix p: <${NS.p}> . @prefix ls: <${NS.ls}> . @prefix d: <${NS.d}> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+      d:agent-safety a p:Agent ; rdfs:label "Safety drafting agent" ; p:actsAs ls:DrugSafetyPhysician ; p:operatedBy d:ORG-1 ;
+        p:accountablePerson d:person-mira ; p:registeredBy d:person-mira ; p:agentStatus p:AgentStatus-active .`], { drafter: new RecordingDrafter() });
     const draft = await gateway.draft(agent, 'SC-003', NARRATIVE);
     const refusal = ['Only a person accepts or discards a draft. Agents may only ask for one.'];
     expect((await rejected(gateway.commit(agent, 'SC-003', NARRATIVE, {}, undefined, { draft: draft.draft, text: draft.text }))).reasons).toEqual(refusal);

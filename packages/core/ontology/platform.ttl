@@ -563,9 +563,8 @@ p:holdsPersonalData a rdf:Property ;
 
 p:actsAs a rdf:Property ;
   rdfs:label "acts as" ;
-  rdfs:comment "A role the principal may act in. An agent acts in exactly one." ;
-  rdfs:domain p:Principal ;
-  rdfs:range p:Role .
+  rdfs:comment "A holding: a role the principal holds, as the role itself or as one of its variants (p:Variant). A person may hold any number and acts with all of them at once, each permission within its own holding's scope; an agent holds exactly one (platform spec 3.3, Many hats)." ;
+  rdfs:domain p:Principal .
 
 p:method a rdf:Property ;
   rdfs:label "method" ;
@@ -1020,6 +1019,31 @@ p:mayNotSee a rdf:Property ;
   rdfs:label "may not see" ;
   rdfs:comment "A property the role would otherwise see, withheld from it." ;
   rdfs:domain p:Role .
+
+# Variants (platform spec 3.3, Variants): a canonical role together with a difference, permissions added and removed.
+# The difference is written as a role writes its grants, on a node of its own, and it is the variant's identity: two
+# variants of one role with the same difference are an error, as is a difference that adds what the role already grants,
+# removes what it does not, or changes nothing. Shorthands are never added: a variant names each type it adds.
+
+p:Variant a rdfs:Class ;
+  rdfs:label "Variant" ;
+  rdfs:comment "A canonical role together with permissions added and removed. Everyone who holds a role holds it as the role or as exactly one of its variants, so every holder is counted in the role's class." .
+
+p:variantOf a rdf:Property ;
+  rdfs:label "variant of" ;
+  rdfs:comment "The canonical role a variant differs from." ;
+  rdfs:domain p:Variant ;
+  rdfs:range p:Role .
+
+p:adds a rdf:Property ;
+  rdfs:label "adds" ;
+  rdfs:comment "Permissions the variant adds to its role, on a node using a role's grants: p:mayAccess (by name), p:mayRun, p:mayCreate, p:mayEdit, p:maySee and p:mayNotSee." ;
+  rdfs:domain p:Variant .
+
+p:removes a rdf:Property ;
+  rdfs:label "removes" ;
+  rdfs:comment "Permissions the variant removes from its role, on a node using a role's grants: p:mayAccess, p:mayRun, p:mayCreate, p:mayEdit and p:maySee." ;
+  rdfs:domain p:Variant .
 
 p:parameterValue a rdf:Property ;
   rdfs:label "parameter value" ;

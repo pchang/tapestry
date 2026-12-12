@@ -9,10 +9,10 @@ import { withSeed } from '../test/lifeSciences';
 // Asking a question (platform spec 5.2): a connected model answers through read-only gateway tools, as the principal.
 vi.setConfig({ testTimeout: 30_000 });
 
-const as = (person: string, role: string) => ({ person: `${NS.d}${person}`, role: `${NS.ls}${role}` });
-const ben = as('person-ben', 'ClinicalDataManager');
-const chloe = as('person-chloe', 'DrugSafetyPhysician');
-const ada = as('person-ada', 'ComputationalChemist');
+const as = (person: string) => ({ person: `${NS.d}${person}` });
+const ben = as('person-ben');
+const chloe = as('person-chloe');
+const ada = as('person-ada');
 
 type Run = (name: string, input: unknown) => Promise<AskToolOutput & { json: Record<string, unknown> }>;
 
@@ -202,7 +202,7 @@ describe('Ask with a connected model', () => {
     try {
       const res = await fetch(`http://127.0.0.1:${port}/api/ask`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-lsh-person': ben.person, 'x-lsh-role': ben.role },
+        headers: { 'content-type': 'application/json', 'x-lsh-person': ben.person},
         body: JSON.stringify({ question: 'how is the study going?' }),
       });
       expect(res.status).toBe(200);

@@ -10,13 +10,13 @@ vi.setConfig({ testTimeout: 60_000 });
 const ls = (n: string) => `${NS.ls}${n}`;
 const lst = (n: string) => `${NS.lst}${n}`;
 const person = (n: string) => `${NS.d}person-${n}`;
-const as = (name: string, role: string): Principal => ({ person: person(name), role: ls(role) });
+const as = (name: string): Principal => ({ person: person(name) });
 
-const ada = as('ada', 'ComputationalChemist');
-const ben = as('ben', 'ClinicalDataManager');
-const chloe = as('chloe', 'DrugSafetyPhysician');
-const dev = as('dev', 'DrugSafetyPhysician');
-const elena = as('elena', 'QualityLead');
+const ada = as('ada');
+const ben = as('ben');
+const chloe = as('chloe');
+const dev = as('dev');
+const elena = as('elena');
 const fixedClock = () => new Date('2026-11-09T10:00:00Z');
 
 async function rejected(promise: Promise<unknown> | (() => unknown)) {
@@ -30,9 +30,14 @@ async function rejected(promise: Promise<unknown> | (() => unknown)) {
 }
 
 describe('principals', () => {
-  it('refuses a person acting in a role they do not hold', async () => {
-    const gateway = withSeed();
-    expect(await rejected(() => gateway.read(as('ada', 'QualityLead'), 'B-002'))).toEqual(['This person cannot act in this role']);
+  it('refuses a person who holds no role', async () => {
+    const gateway = withSeed([`@prefix p: <${NS.p}> . @prefix d: <${NS.d}> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . d:person-nobody a p:Person ; rdfs:label "Nobody" .`]);
+    expect(await rejected(() => gateway.read(as('nobody'), 'B-002'))).toEqual(['This person holds no role in the platform']);
+  });
+
+  it('lets an agent act in exactly one role', async () => {
+    const gateway = withSeed([`@prefix p: <${NS.p}> . @prefix d: <${NS.d}> . @prefix ls: <${NS.ls}> . d:agent-northbridge p:actsAs ls:ClinicalDataManager .`]);
+    expect(await rejected(() => gateway.read({ person: `${NS.d}agent-northbridge` }, 'B-002'))).toEqual(['An agent acts in exactly one role']);
   });
 });
 

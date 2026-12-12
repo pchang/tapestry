@@ -95,7 +95,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const { client, principal } = usePrincipal();
   const [isOpen, setOpen] = useState(false);
   // Each person's own history, for the session only (design system spec 4.1): never shown to another person.
-  const owner = `${principal.person} ${principal.role}`;
+  const owner = principal.person;
   const [histories, setHistories] = useState<Record<string, History>>({});
   const next = useRef(1);
   const fresh = (aboutIris?: string[]): Conversation => ({ id: `c${next.current++}`, turns: [], ...(aboutIris?.length ? { aboutIris } : {}) });

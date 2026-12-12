@@ -9,11 +9,11 @@ import { GatewayError, type Gateway } from './gateway';
 vi.setConfig({ testTimeout: 60_000 });
 
 const ls = (n: string) => `${NS.ls}${n}`;
-const agent = { person: `${NS.d}agent-northbridge`, role: ls('ExternalCROAgent') };
-const mira = { person: `${NS.d}person-mira`, role: ls('CRODataManager') };
-const sam = { person: `${NS.d}person-sam`, role: ls('ClinicalResearchCoordinator') };
-const priya = { person: `${NS.d}person-priya`, role: ls('ClinicalResearchAssociate') };
-const ben = { person: `${NS.d}person-ben`, role: ls('ClinicalDataManager') };
+const agent = { person: `${NS.d}agent-northbridge` };
+const mira = { person: `${NS.d}person-mira` };
+const sam = { person: `${NS.d}person-sam` };
+const priya = { person: `${NS.d}person-priya` };
+const ben = { person: `${NS.d}person-ben` };
 
 const storeOf = (g: Gateway) => (g as unknown as { graph: { store: Parameters<typeof select>[0] & { update(q: string): void } } }).graph.store;
 const ids = (objects: { identifier: string }[]) => objects.map((o) => o.identifier);
@@ -107,7 +107,7 @@ describe('an agent is not a person', () => {
 });
 
 describe('who grants scope (platform spec 3.3, Who grants it; domain spec section 6, Assignments)', () => {
-  const marcus = { person: `${NS.d}person-marcus`, role: ls('ClinicalOperationsLead') };
+  const marcus = { person: `${NS.d}person-marcus` };
 
   it('the Clinical Operations Lead assigns an organization, from its contract, then widens the assignment a root at a time', async () => {
     const g = withSeed();

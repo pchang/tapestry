@@ -11,8 +11,8 @@ import { openGateway, withSeed } from '../test/lifeSciences';
 vi.setConfig({ testTimeout: 60_000 });
 
 const ls = (n: string) => `${NS.ls}${n}`;
-const chloe = { person: `${NS.d}person-chloe`, role: ls('DrugSafetyPhysician') };
-const dev = { person: `${NS.d}person-dev`, role: ls('DrugSafetyPhysician') };
+const chloe = { person: `${NS.d}person-chloe` };
+const dev = { person: `${NS.d}person-dev` };
 
 /** SUB-1, prepared by Chloé, sent for review so it can be submitted. */
 async function inReview(options: Parameters<typeof withSeed>[1] = { developmentSignatures: true }) {
@@ -89,7 +89,7 @@ it('never lets an agent sign', async () => {
   const extra = `@prefix p: <${NS.p}> . @prefix ls: <${NS.ls}> . ls:ExternalCROAgent p:mayRun ls:Submit ; p:mayAccess ls:Submission .`;
   const gateway = withSeed([extra], { developmentSignatures: true });
   await gateway.commit(chloe, 'SUB-1', ls('SendForReview'), { reviewer: dev.person });
-  const agent = { person: `${NS.d}agent-northbridge`, role: ls('ExternalCROAgent') };
+  const agent = { person: `${NS.d}agent-northbridge` };
   await expect(gateway.commit({ ...agent, reason: 'Submitting' }, 'SUB-1', ls('Submit'), { approver: agent.person }, { typedName: 'Northbridge query agent' })).rejects.toMatchObject({
     reasons: ['Only a person can sign. Agents never sign.'],
   });

@@ -6,14 +6,14 @@ import { withSeed } from '../test/lifeSciences';
 // To do checks every method a role may run on every object it could apply to.
 vi.setConfig({ testTimeout: 20_000 });
 
-const as = (person: string, role: string) => ({ person: `${NS.d}${person}`, role: `${NS.ls}${role}` });
-const chemist = as('person-ada', 'ComputationalChemist');
-const dataManager = as('person-ben', 'ClinicalDataManager');
-const physician = as('person-chloe', 'DrugSafetyPhysician');
-const quality = as('person-elena', 'QualityLead');
-const agent = as('agent-northbridge', 'ExternalCROAgent');
-const monitor = as('person-priya', 'ClinicalResearchAssociate');
-const coordinator = as('person-sam', 'ClinicalResearchCoordinator');
+const as = (person: string) => ({ person: `${NS.d}${person}` });
+const chemist = as('person-ada');
+const dataManager = as('person-ben');
+const physician = as('person-chloe');
+const quality = as('person-elena');
+const agent = as('agent-northbridge');
+const monitor = as('person-priya');
+const coordinator = as('person-sam');
 
 describe('navigation shows each person the object world of their work (spec 5.1)', () => {
   const gateway = withSeed();
@@ -27,14 +27,14 @@ describe('navigation shows each person the object world of their work (spec 5.1)
 
   it('lists entry types, and reaches contained types inside the objects they belong to (spec 5.1, Entry types)', () => {
     // Every Design and Plan type but Program and Opportunity is part of another object; the Clinical Scientist also works across study concepts.
-    const scientist = as('person-nadia', 'ClinicalScientist');
+    const scientist = as('person-nadia');
     expect(nav(scientist)).toEqual([
       ['Clinical Development', ['Datasets', 'Protocols', 'Sites', 'Studies']],
       ['Design and Plan', ['Opportunities', 'Programs', 'Study Concepts']],
     ]);
     // The Portfolio Strategist starts from opportunities and programs, beside discovery's compounds.
     // Unlike the chemist, the strategist does not work across assay results; they are reached inside experiments.
-    const strategist = nav(as('person-ingrid', 'PortfolioStrategist'));
+    const strategist = nav(as('person-ingrid'));
     expect(strategist.map(([domain]) => domain)).toEqual(['Design and Plan', 'Scientific Innovation']);
     expect(strategist[0][1]).toEqual(['Opportunities', 'Programs']);
     expect(strategist[1][1]).toContain('Compounds');

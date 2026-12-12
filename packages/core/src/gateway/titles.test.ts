@@ -10,11 +10,11 @@ import { withSeed } from '../test/lifeSciences';
 vi.setConfig({ testTimeout: 30_000 });
 
 const ls = (n: string) => `${NS.ls}${n}`;
-const as = (person: string, role: string) => ({ person: `${NS.d}${person}`, role: ls(role) });
-const dsp = as('person-chloe', 'DrugSafetyPhysician');
-const cdm = as('person-ben', 'ClinicalDataManager');
-const quality = as('person-elena', 'QualityLead');
-const chemist = as('person-ada', 'ComputationalChemist');
+const as = (person: string) => ({ person: `${NS.d}${person}` });
+const dsp = as('person-chloe');
+const cdm = as('person-ben');
+const quality = as('person-elena');
+const chemist = as('person-ada');
 
 describe('titles from the ontology', () => {
   const g = withSeed();
@@ -48,9 +48,9 @@ describe('titles from the ontology', () => {
     const sample = withSeed();
     // No role reads every type, since personal data is the minimum necessary: between them, the Drug Safety Physician and
     // the Clinical Data Manager read every type, so every object is checked.
-    const cdm = as('person-ben', 'ClinicalDataManager');
+    const cdm = as('person-ben');
     for (const { t } of select(graph.store, `SELECT ?t WHERE { ?t a p:ObjectType FILTER NOT EXISTS { ?t p:inDomain p:Structure } }`)) {
-      const reader = [dsp, cdm].find((r) => accessibleTypes(graph.store, r.role).has(t));
+      const reader = [[dsp, ls('DrugSafetyPhysician')], [cdm, ls('ClinicalDataManager')]].find(([, role]) => accessibleTypes(graph.store, role as string).has(t))?.[0] as typeof dsp | undefined;
       expect(reader, t).toBeDefined();
       for (const o of sample.find(reader!, t)) expect(o.title, o.identifier).not.toBe(o.typeLabel);
     }
@@ -58,9 +58,9 @@ describe('titles from the ontology', () => {
 
   it('titles objects people create, by the next alternative when the first lacks values', async () => {
     const fresh = withSeed();
-    const reported = await fresh.commit(as('person-ben', 'ClinicalDataManager'), 'AE-003', ls('ReportToSafety'), { note: 'Seen at the week 4 visit.' });
+    const reported = await fresh.commit(as('person-ben'), 'AE-003', ls('ReportToSafety'), { note: 'Seen at the week 4 visit.' });
     expect(fresh.read(dsp, reported.created[0]).title).toBe('Case from AE-003');
-    const raised = await fresh.commit(as('person-priya', 'ClinicalResearchAssociate'), 'DR-028', ls('RaiseQuery'), { question: 'Please confirm the units' });
+    const raised = await fresh.commit(as('person-priya'), 'DR-028', ls('RaiseQuery'), { question: 'Please confirm the units' });
     expect(fresh.read(cdm, raised.created[0]).title).toBe('Please confirm the units');
     const opened = await fresh.commit(quality, 'B-003', ls('OpenQualityEvent'), { description: 'Coating defects seen in lot VL25-2411-03', severity: `${NS.lst}QualityEventSeverity-minor` });
     expect(fresh.read(quality, opened.created[0]).title).toBe('Coating defects seen in lot VL25-2411-03');

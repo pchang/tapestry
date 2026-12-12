@@ -1,0 +1,136 @@
+@prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix sh:      <http://www.w3.org/ns/shacl#> .
+@prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix prov:    <http://www.w3.org/ns/prov#> .
+@prefix p:       <https://w3id.org/lsh-platform/platform#> .
+@prefix ls:      <https://w3id.org/lsh-platform/life-sciences#> .
+@prefix lst:     <https://w3id.org/lsh-platform/life-sciences/term#> .
+@prefix lsh:     <https://w3id.org/lsh-platform/life-sciences/shape#> .
+@prefix ncit:    <http://purl.obolibrary.org/obo/NCIT_> .
+<https://w3id.org/lsh-platform/life-sciences/rules> a owl:Ontology ;
+  dcterms:title "LS&H life sciences business rules" ;
+  rdfs:comment "The business rules of domain spec section 7, as data." ;
+  owl:versionInfo "0.1.0" ;
+  owl:versionIRI <https://w3id.org/lsh-platform/life-sciences/rules/0.1.0> ;
+  dcterms:created "2026-11-08"^^xsd:date .
+
+ls:ExpeditedReporting a p:BusinessRule ;
+  rdfs:label "Expedited reporting" ;
+  p:ruleNumber 1 ;
+  rdfs:comment "A serious, unexpected case with possible or probable causality must be submitted within the reporting days of receipt. Within the due-soon days of the deadline, its submission is due soon." ;
+  p:parameter ls:ExpeditedReporting-reportingDays, ls:ExpeditedReporting-dueSoonDays .
+ls:ExpeditedReporting-reportingDays a p:Parameter ;
+  rdfs:label "Reporting days" ;
+  p:parameterValue 15 .
+ls:ExpeditedReporting-dueSoonDays a p:Parameter ;
+  rdfs:label "Due-soon days" ;
+  p:parameterValue 3 .
+
+ls:Blinding a p:BusinessRule ;
+  rdfs:label "Blinding" ;
+  p:ruleNumber 2 ;
+  rdfs:comment "While a study is blinded, no persona sees a patient's arm. A Drug Safety Physician may unblind one patient only when that patient's safety case is triaged as serious and unexpected. Every unblinding is logged with its justification." ;
+  p:hides ls:assignedArm ;
+  p:hiddenWhen lsh:ArmHidden ;
+  p:enforcedBy lsh:UnblindPatient-pre-rule2 .
+
+ls:BatchRelease a p:BusinessRule ;
+  rdfs:label "Batch release" ;
+  p:ruleNumber 3 ;
+  rdfs:comment "A batch with an open quality event cannot be released." ;
+  p:enforcedBy lsh:ReleaseBatch-pre-noOpenQualityEvent .
+
+ls:DataIntegrity a p:BusinessRule ;
+  rdfs:label "Data integrity" ;
+  p:ruleNumber 4 ;
+  rdfs:comment "Signed, verified, approved and closed records cannot be edited. They can only be corrected by a new linked record." ;
+  p:freezes lsh:SignedExperiment, lsh:VerifiedDataRecord, lsh:VerifiedAdverseEvent, lsh:ApprovedProtocol, lsh:LockedStudy, lsh:ClosedSafetyCase .
+
+ls:SeparationOfDuties a p:BusinessRule ;
+  rdfs:label "Separation of duties" ;
+  p:ruleNumber 5 ;
+  rdfs:comment "The person who prepares a submission cannot approve it. Enforced through the Submit approver input, which must differ from the submission's preparer." .
+
+ls:HumanReview a p:BusinessRule ;
+  rdfs:label "Human review" ;
+  p:ruleNumber 6 ;
+  rdfs:comment "Generated narratives, generated analogs and flagged duplicates are drafts until a human accepts them. Methods that produce drafts say so with p:producesDraft." .
+
+ls:SignalDetection a p:BusinessRule ;
+  rdfs:label "Signal detection" ;
+  p:ruleNumber 7 ;
+  rdfs:comment "A product and reaction pair is a signal when its cases meet all three thresholds (Evans, Waller and Davis, 2001): at least the minimum cases, a proportional reporting ratio of at least the minimum, and a chi-squared statistic with Yates' correction of at least the minimum. Duplicates are not counted." ;
+  p:parameter ls:SignalDetection-minimumCases, ls:SignalDetection-minimumPRR, ls:SignalDetection-minimumChiSquare .
+ls:SignalDetection-minimumCases a p:Parameter ;
+  rdfs:label "Minimum cases" ;
+  p:parameterValue 3 .
+ls:SignalDetection-minimumPRR a p:Parameter ;
+  rdfs:label "Minimum proportional reporting ratio" ;
+  p:parameterValue 2 .
+ls:SignalDetection-minimumChiSquare a p:Parameter ;
+  rdfs:label "Minimum chi-squared statistic" ;
+  p:parameterValue 4 .
+
+# Shapes the rules use
+
+lsh:ArmHidden a sh:NodeShape ;
+  rdfs:label "Arm hidden" ;
+  sh:class ls:Patient ;
+  sh:property lsh:ArmHidden-visibility .
+lsh:ArmHidden-visibility a sh:PropertyShape ;
+  sh:path ls:patientArmVisibility ;
+  sh:hasValue lst:PatientArmVisibility-hidden .
+
+lsh:SignedExperiment a sh:NodeShape ;
+  rdfs:label "Signed experiment" ;
+  sh:class ls:Experiment ;
+  sh:property lsh:SignedExperiment-signOff .
+lsh:SignedExperiment-signOff a sh:PropertyShape ;
+  sh:path ls:experimentSignOff ;
+  sh:in ( lst:ExperimentSignOff-signed lst:ExperimentSignOff-witnessed ) ;
+  sh:minCount 1 .
+
+lsh:VerifiedDataRecord a sh:NodeShape ;
+  rdfs:label "Verified data record" ;
+  sh:class ls:DataRecord ;
+  sh:property lsh:VerifiedDataRecord-entry .
+lsh:VerifiedDataRecord-entry a sh:PropertyShape ;
+  sh:path ls:dataRecordEntry ;
+  sh:hasValue lst:DataRecordEntry-verified .
+
+lsh:VerifiedAdverseEvent a sh:NodeShape ;
+  rdfs:label "Verified adverse event" ;
+  sh:class ls:AdverseEvent ;
+  sh:property lsh:VerifiedAdverseEvent-entry .
+lsh:VerifiedAdverseEvent-entry a sh:PropertyShape ;
+  sh:path ls:adverseEventEntry ;
+  sh:hasValue lst:AdverseEventEntry-verified .
+
+lsh:ApprovedProtocol a sh:NodeShape ;
+  rdfs:label "Approved protocol version" ;
+  sh:class ls:Protocol ;
+  sh:property lsh:ApprovedProtocol-status .
+lsh:ApprovedProtocol-status a sh:PropertyShape ;
+  sh:path ls:protocolStatus ;
+  sh:in ( lst:ProtocolStatus-approved lst:ProtocolStatus-superseded ) ;
+  sh:minCount 1 .
+
+lsh:LockedStudy a sh:NodeShape ;
+  rdfs:label "Locked study" ;
+  sh:class ls:Study ;
+  sh:property lsh:LockedStudy-status .
+lsh:LockedStudy-status a sh:PropertyShape ;
+  sh:path ls:studyStatus ;
+  sh:hasValue lst:StudyStatus-locked .
+
+lsh:ClosedSafetyCase a sh:NodeShape ;
+  rdfs:label "Closed safety case" ;
+  sh:class ls:SafetyCase ;
+  sh:property lsh:ClosedSafetyCase-workflow .
+lsh:ClosedSafetyCase-workflow a sh:PropertyShape ;
+  sh:path ls:safetyCaseWorkflow ;
+  sh:hasValue lst:SafetyCaseWorkflow-closed .

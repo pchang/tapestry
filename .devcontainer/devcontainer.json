@@ -1,0 +1,22 @@
+{
+  // Tapestry's dev container (product spec section 7): Node 22 with this checkout, beside the compose stack's Postgres.
+  // Open the folder in VS Code (Dev Containers) or GitHub Codespaces; then run `npm run gateway` and `npm run dev`.
+  "name": "Tapestry",
+  "dockerComposeFile": ["../compose.yaml", "compose.devcontainer.yaml"],
+  "service": "dev",
+  "runServices": ["postgres", "dev"],
+  "workspaceFolder": "/workspace",
+  "shutdownAction": "stopCompose",
+  "forwardPorts": [5173, 8787, 5432],
+  "portsAttributes": {
+    "5173": { "label": "Web app" },
+    "8787": { "label": "Gateway" },
+    "5432": { "label": "Postgres" }
+  },
+  "postCreateCommand": "npm ci && npx playwright install --with-deps chromium",
+  "customizations": {
+    "vscode": {
+      "extensions": ["dbaeumer.vscode-eslint", "esbenp.prettier-vscode", "vitest.explorer", "ms-playwright.playwright", "stardog-union.vscode-langserver-turtle"]
+    }
+  }
+}

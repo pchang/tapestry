@@ -1,0 +1,75 @@
+# Every pull request and every push to main (product spec section 7): type checks, unit tests, browser tests, the
+# container image, and the development stack starting as a developer would start it.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Type check and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test
+
+  browser:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-results
+          path: packages/*/test-results
+          retention-days: 7
+
+  image:
+    name: Container image
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t tapestry:ci .
+
+  stack:
+    name: Development stack
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up -d --wait gateway postgres
+      - name: The gateway answers from the life sciences template
+        run: |
+          curl -sf -H 'x-lsh-person: person-ben' -H 'x-lsh-role: ClinicalDataManager' http://127.0.0.1:8787/api/navigation | grep -q 'Clinical Development'
+      - name: Postgres answers
+        run: docker compose exec -T postgres psql -U tapestry -d tapestry -c 'select 1'
+      - if: failure()
+        run: docker compose logs
+      - if: always()
+        run: docker compose down -v

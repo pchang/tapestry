@@ -1,0 +1,6350 @@
+{
+  "$schema": "./schema/components.schema.json",
+  "version": "0.16",
+  "components": [
+    {
+      "id": "Button",
+      "level": "atom",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "Button"
+      },
+      "purpose": "Triggers an action, usually an ontology method.",
+      "useWhen": [
+        "The person runs a method or confirms a step"
+      ],
+      "avoidWhen": [
+        "Navigating to another place: use a link"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Visible text"
+          },
+          "variant": {
+            "enum": [
+              "primary",
+              "secondary",
+              "tertiary",
+              "danger",
+              "link",
+              "plain",
+              "control"
+            ],
+            "description": "Emphasis. One primary per view"
+          },
+          "size": {
+            "enum": [
+              "default",
+              "sm",
+              "lg"
+            ],
+            "description": "Size"
+          },
+          "isBlock": {
+            "type": "boolean",
+            "description": "Full width of its container"
+          },
+          "isDisabled": {
+            "type": "boolean",
+            "description": "Not available. Prefer hiding methods that are not valid"
+          },
+          "isAriaDisabled": {
+            "type": "boolean",
+            "description": "Not available, but still focusable, so a Tooltip around it can say why"
+          },
+          "icon": {
+            "enum": [
+              "check-circle",
+              "exclamation-triangle",
+              "exclamation-circle",
+              "info-circle",
+              "bell",
+              "cog",
+              "user",
+              "minus",
+              "th-large",
+              "list",
+              "outlined-check-square",
+              "times",
+              "comments",
+              "arrow-left"
+            ],
+            "description": "An icon from the catalog's Icon names, shown before the label, or alone in a plain button"
+          },
+          "aria-label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The button's name when it shows only an icon"
+          },
+          "isInline": {
+            "type": "boolean",
+            "description": "Sits in a line of text, for a link button such as a linked object"
+          }
+        },
+        "anyOf": [
+          {
+            "properties": {
+              "label": true
+            },
+            "required": [
+              "label"
+            ]
+          },
+          {
+            "properties": {
+              "aria-label": true,
+              "icon": true
+            },
+            "required": [
+              "aria-label",
+              "icon"
+            ]
+          }
+        ]
+      },
+      "children": null,
+      "responsive": "Inline at every width. Use isBlock for a full-width action in narrow containers.",
+      "accessibility": [
+        "Always has a visible label",
+        "Disabled buttons must say why elsewhere in the view",
+        "A button that shows only an icon has an aria-label, and a Tooltip with the same words"
+      ],
+      "examples": [
+        {
+          "component": "Button",
+          "props": {
+            "label": "Assess",
+            "variant": "primary"
+          },
+          "action": {
+            "method": "Assess",
+            "target": "case:SC-0007"
+          },
+          "because": "Assess is valid: workflow is triaged"
+        },
+        {
+          "component": "Tooltip",
+          "props": {
+            "content": "Minimize"
+          },
+          "children": [
+            {
+              "component": "Button",
+              "props": {
+                "variant": "plain",
+                "icon": "minus",
+                "aria-label": "Minimize"
+              },
+              "intent": "minimize"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Label",
+      "level": "atom",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "Label"
+      },
+      "purpose": "Shows a short category or status.",
+      "useWhen": [
+        "Showing an object's state or category"
+      ],
+      "avoidWhen": [
+        "Long text",
+        "Counts: use Badge"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Text"
+          },
+          "color": {
+            "enum": [
+              "blue",
+              "teal",
+              "green",
+              "orange",
+              "purple",
+              "red",
+              "orangered",
+              "grey",
+              "yellow"
+            ],
+            "description": "Category color"
+          },
+          "status": {
+            "enum": [
+              "success",
+              "warning",
+              "danger",
+              "info",
+              "custom"
+            ],
+            "description": "Status, adds an icon"
+          },
+          "variant": {
+            "enum": [
+              "outline",
+              "filled"
+            ],
+            "description": "Style"
+          },
+          "isCompact": {
+            "type": "boolean",
+            "description": "Smaller size"
+          }
+        },
+        "required": [
+          "label"
+        ]
+      },
+      "children": null,
+      "responsive": "Fixed size. Several labels wrap onto new lines.",
+      "accessibility": [
+        "Status is shown with status, which adds an icon, never color alone (rule 4)"
+      ],
+      "examples": [
+        {
+          "component": "Label",
+          "props": {
+            "label": "Serious",
+            "status": "danger"
+          }
+        },
+        {
+          "component": "Label",
+          "props": {
+            "label": "Phase II",
+            "color": "blue"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Badge",
+      "level": "atom",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "Badge"
+      },
+      "purpose": "Shows a count.",
+      "useWhen": [
+        "A number of items, such as unread notifications"
+      ],
+      "avoidWhen": [
+        "Status: use Label"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The count, as text"
+          },
+          "isRead": {
+            "type": "boolean",
+            "description": "Muted style when already seen"
+          },
+          "screenReaderText": {
+            "type": "string",
+            "minLength": 1,
+            "description": "What the count means, for screen readers"
+          }
+        },
+        "required": [
+          "label"
+        ]
+      },
+      "children": null,
+      "responsive": "Fixed size at every width.",
+      "accessibility": [
+        "Give screenReaderText when the number alone is unclear"
+      ],
+      "examples": [
+        {
+          "component": "Badge",
+          "props": {
+            "label": "4",
+            "screenReaderText": "open queries"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Icon",
+      "level": "atom",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "Icon"
+      },
+      "purpose": "Shows a PatternFly icon, sized and colored by status.",
+      "useWhen": [
+        "Reinforcing a status or action"
+      ],
+      "avoidWhen": [
+        "As the only carrier of meaning without a label"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "enum": [
+              "check-circle",
+              "exclamation-triangle",
+              "exclamation-circle",
+              "info-circle",
+              "bell",
+              "cog",
+              "user",
+              "minus",
+              "th-large",
+              "list",
+              "outlined-check-square",
+              "times",
+              "comments",
+              "arrow-left"
+            ],
+            "description": "Icon from @patternfly/react-icons"
+          },
+          "status": {
+            "enum": [
+              "success",
+              "warning",
+              "danger",
+              "info",
+              "custom"
+            ],
+            "description": "Status color"
+          },
+          "size": {
+            "enum": [
+              "sm",
+              "md",
+              "lg",
+              "xl",
+              "2xl",
+              "3xl"
+            ],
+            "description": "Size"
+          },
+          "aria-label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Name it when the icon carries meaning"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "children": null,
+      "responsive": "Fixed size at every width.",
+      "accessibility": [
+        "Decorative unless aria-label is set",
+        "Never the only signal of status (rule 4)"
+      ],
+      "examples": [
+        {
+          "component": "Icon",
+          "props": {
+            "name": "exclamation-triangle",
+            "status": "warning",
+            "aria-label": "Warning"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TextInput",
+      "level": "atom",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "TextInput"
+      },
+      "purpose": "Single-line text entry.",
+      "useWhen": [
+        "A method needs a short text input"
+      ],
+      "avoidWhen": [
+        "Long text"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "aria-label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Name of the field. Required until the Form group molecule is in the catalog"
+          },
+          "type": {
+            "enum": [
+              "text",
+              "email",
+              "number",
+              "search",
+              "tel",
+              "url",
+              "date",
+              "time"
+            ],
+            "description": "Kind of input"
+          },
+          "isRequired": {
+            "type": "boolean",
+            "description": "Must be filled"
+          },
+          "isDisabled": {
+            "type": "boolean",
+            "description": "Not editable"
+          },
+          "validated": {
+            "enum": [
+              "default",
+              "success",
+              "warning",
+              "error"
+            ],
+            "description": "Validation state"
+          }
+        },
+        "required": [
+          "aria-label"
+        ]
+      },
+      "children": null,
+      "responsive": "Fills the width of its container.",
+      "accessibility": [
+        "Always has a name",
+        "Error state is explained in text, not color alone"
+      ],
+      "examples": [
+        {
+          "component": "TextInput",
+          "props": {
+            "aria-label": "Rationale",
+            "isRequired": true
+          },
+          "bind": "signal:SG-0001"
+        }
+      ]
+    },
+    {
+      "id": "Checkbox",
+      "level": "atom",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "Checkbox"
+      },
+      "purpose": "Turns one option on or off, often one of several.",
+      "useWhen": [
+        "Selecting any number of options"
+      ],
+      "avoidWhen": [
+        "A setting that applies at once: use Switch"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Visible text"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Extra detail under the label"
+          },
+          "isDisabled": {
+            "type": "boolean",
+            "description": "Not available"
+          },
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The value this option adds to its field when checked, such as an IRI"
+          }
+        },
+        "required": [
+          "label"
+        ]
+      },
+      "children": null,
+      "responsive": "Label wraps at narrow widths.",
+      "accessibility": [
+        "Always has a visible label",
+        "Options in a set sit in a FormGroup with role group, whose label names the set"
+      ],
+      "examples": [
+        {
+          "component": "Checkbox",
+          "props": {
+            "label": "Include resolved events"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Radio",
+      "level": "atom",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "Radio"
+      },
+      "purpose": "Picks one option from a set.",
+      "useWhen": [
+        "Picking exactly one of a few options"
+      ],
+      "avoidWhen": [
+        "More than about six options"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Visible text"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Group name shared by the set"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Extra detail"
+          },
+          "isDisabled": {
+            "type": "boolean",
+            "description": "Not available"
+          },
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The value this option sets, such as an IRI"
+          }
+        },
+        "required": [
+          "label",
+          "name"
+        ]
+      },
+      "children": null,
+      "responsive": "Label wraps at narrow widths.",
+      "accessibility": [
+        "Always has a visible label",
+        "Options in a set share a name"
+      ],
+      "examples": [
+        {
+          "component": "Radio",
+          "props": {
+            "label": "Possible",
+            "name": "causality"
+          }
+        },
+        {
+          "component": "Radio",
+          "props": {
+            "label": "Probable",
+            "name": "causality"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Switch",
+      "level": "atom",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "Switch"
+      },
+      "purpose": "Turns a setting on or off with immediate effect.",
+      "useWhen": [
+        "A setting that applies at once"
+      ],
+      "avoidWhen": [
+        "Choices submitted with a form: use Checkbox"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Visible text"
+          },
+          "isDisabled": {
+            "type": "boolean",
+            "description": "Not available"
+          },
+          "isReversed": {
+            "type": "boolean",
+            "description": "Label before the switch"
+          }
+        },
+        "required": [
+          "label"
+        ]
+      },
+      "children": null,
+      "responsive": "Label wraps at narrow widths.",
+      "accessibility": [
+        "Always has a visible label"
+      ],
+      "examples": [
+        {
+          "component": "Switch",
+          "props": {
+            "label": "Show unblinded data"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Spinner",
+      "level": "atom",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "Spinner"
+      },
+      "purpose": "Shows that something is loading.",
+      "useWhen": [
+        "Waiting for a gateway read or method"
+      ],
+      "avoidWhen": [
+        "Waits with known progress"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "size": {
+            "enum": [
+              "sm",
+              "md",
+              "lg",
+              "xl"
+            ],
+            "description": "Size"
+          },
+          "aria-valuetext": {
+            "type": "string",
+            "minLength": 1,
+            "description": "What is loading"
+          }
+        }
+      },
+      "children": null,
+      "responsive": "Fixed size at every width.",
+      "accessibility": [
+        "Announces what is loading"
+      ],
+      "examples": [
+        {
+          "component": "Spinner",
+          "props": {
+            "size": "lg",
+            "aria-valuetext": "Loading safety cases"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Tooltip",
+      "level": "atom",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "Tooltip"
+      },
+      "purpose": "Shows a short hint for the element it wraps.",
+      "useWhen": [
+        "Naming an icon-only control or adding a hint"
+      ],
+      "avoidWhen": [
+        "Essential information: hard to reach on touch screens"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Hint text"
+          },
+          "position": {
+            "enum": [
+              "auto",
+              "top",
+              "bottom",
+              "left",
+              "right"
+            ],
+            "description": "Where it appears"
+          }
+        },
+        "required": [
+          "content"
+        ]
+      },
+      "children": {
+        "accepts": [
+          "level:atom"
+        ],
+        "minItems": 1,
+        "maxItems": 1
+      },
+      "responsive": "On touch screens it shows on tap or focus. Never the only place for essential information.",
+      "accessibility": [
+        "Opens on keyboard focus as well as hover, so its trigger must be focusable, such as a Button"
+      ],
+      "examples": [
+        {
+          "component": "Tooltip",
+          "props": {
+            "content": "Expedited report due in 3 days"
+          },
+          "children": [
+            {
+              "component": "Button",
+              "props": {
+                "label": "Deadline",
+                "variant": "link"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Divider",
+      "level": "atom",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "Divider"
+      },
+      "purpose": "Separates groups of content.",
+      "useWhen": [
+        "Separating related groups"
+      ],
+      "avoidWhen": [
+        "Decoration"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "orientation": {
+            "$ref": "common.schema.json#/$defs/orientation"
+          }
+        }
+      },
+      "children": null,
+      "responsive": "Can change orientation per breakpoint, for example horizontal when stacked on phones and vertical side by side.",
+      "accessibility": [
+        "Presentational: separates visually, not semantically"
+      ],
+      "examples": [
+        {
+          "component": "Flex",
+          "props": {
+            "direction": {
+              "default": "column",
+              "md": "row"
+            },
+            "gap": {
+              "default": "gapMd"
+            }
+          },
+          "children": [
+            {
+              "component": "Content",
+              "props": {
+                "label": "Before"
+              }
+            },
+            {
+              "component": "Divider",
+              "props": {
+                "orientation": {
+                  "default": "horizontal",
+                  "md": "vertical"
+                }
+              }
+            },
+            {
+              "component": "Content",
+              "props": {
+                "label": "After"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Avatar",
+      "level": "atom",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "Avatar"
+      },
+      "purpose": "Shows a person's picture.",
+      "useWhen": [
+        "Identifying a person"
+      ],
+      "avoidWhen": [
+        "Decoration"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "src": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Image address, read through the gateway"
+          },
+          "alt": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Who it shows"
+          },
+          "size": {
+            "enum": [
+              "sm",
+              "md",
+              "lg",
+              "xl"
+            ],
+            "description": "Size"
+          }
+        },
+        "required": [
+          "src",
+          "alt"
+        ]
+      },
+      "children": null,
+      "responsive": "Fixed size at every width.",
+      "accessibility": [
+        "Always has alt text naming the person"
+      ],
+      "examples": [
+        {
+          "component": "Avatar",
+          "props": {
+            "src": "avatars/default.svg",
+            "alt": "Drug Safety Physician"
+          },
+          "bind": "person:P-0003"
+        }
+      ]
+    },
+    {
+      "id": "Title",
+      "level": "atom",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "Title"
+      },
+      "purpose": "A heading.",
+      "useWhen": [
+        "Naming a view or section"
+      ],
+      "avoidWhen": [
+        "Body text: use Content"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Heading text"
+          },
+          "headingLevel": {
+            "enum": [
+              "h1",
+              "h2",
+              "h3",
+              "h4",
+              "h5",
+              "h6"
+            ],
+            "description": "Level in the outline"
+          },
+          "size": {
+            "enum": [
+              "md",
+              "lg",
+              "xl",
+              "2xl",
+              "3xl",
+              "4xl"
+            ],
+            "description": "Visual size"
+          }
+        },
+        "required": [
+          "label",
+          "headingLevel"
+        ]
+      },
+      "children": null,
+      "responsive": "Wraps at narrow widths.",
+      "accessibility": [
+        "Heading levels follow the outline, never skipped for looks"
+      ],
+      "examples": [
+        {
+          "component": "Title",
+          "props": {
+            "label": "Safety case SC-0007",
+            "headingLevel": "h2"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Content",
+      "level": "atom",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "Content"
+      },
+      "purpose": "Body text.",
+      "useWhen": [
+        "Paragraphs and short text"
+      ],
+      "avoidWhen": [
+        "Headings: use Title"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Text"
+          },
+          "component": {
+            "enum": [
+              "p",
+              "small",
+              "blockquote"
+            ],
+            "description": "Kind of text"
+          },
+          "isEditorial": {
+            "type": "boolean",
+            "description": "Larger, editorial style"
+          },
+          "isSubtle": {
+            "type": "boolean",
+            "description": "Quieter text, in the subtle text color: for a secondary fact such as an object's identifier beside its title (design system 4.3)"
+          }
+        },
+        "required": [
+          "label"
+        ]
+      },
+      "children": {
+        "accepts": [
+          "Button"
+        ],
+        "minItems": 0,
+        "maxItems": 1
+      },
+      "responsive": "Wraps at every width.",
+      "accessibility": [
+        "Headings use Title, not Content",
+        "A Button child is an inline link that leads the text, such as the greeting's count of items linking to Your work (design system 4.3, The greeting)"
+      ],
+      "examples": [
+        {
+          "component": "Content",
+          "props": {
+            "label": "Reported by the site on day 12 of treatment."
+          }
+        }
+      ]
+    },
+    {
+      "id": "Card",
+      "level": "organism",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "Card"
+      },
+      "purpose": "A self-contained surface for one object or topic.",
+      "useWhen": [
+        "Showing several objects of the same kind side by side",
+        "Grouping everything about one item"
+      ],
+      "avoidWhen": [
+        "Wrapping a whole page",
+        "Nesting cards inside cards"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "isCompact": {
+            "type": "boolean",
+            "description": "Less padding"
+          },
+          "isPlain": {
+            "type": "boolean",
+            "description": "No border or background"
+          },
+          "isFullHeight": {
+            "type": "boolean",
+            "description": "Fills the height of its container, so cards in a row line up"
+          },
+          "variant": {
+            "enum": [
+              "default",
+              "secondary"
+            ],
+            "description": "Surface style"
+          },
+          "isHighlighted": {
+            "type": "boolean",
+            "description": "Outlined in the brand color, so it stands out in a row of cards without hiding the others, such as the one a skill recommends"
+          },
+          "isSelectable": {
+            "type": "boolean",
+            "description": "Chosen like a radio button, with a field and a value"
+          },
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The value a selectable card sets its field to when chosen"
+          }
+        }
+      },
+      "children": {
+        "accepts": [
+          "CardHeader",
+          "CardTitle",
+          "CardBody"
+        ],
+        "minItems": 1
+      },
+      "responsive": "Full width on phones. In a Gallery or Grid, cards sit side by side as space allows.",
+      "accessibility": [
+        "Give it a CardTitle so the card has a heading",
+        "A selectable card is a radio button named by its title; the renderer connects them"
+      ],
+      "examples": [
+        {
+          "component": "Card",
+          "children": [
+            {
+              "component": "CardTitle",
+              "props": {
+                "label": "Batch B-0002",
+                "component": "h3"
+              }
+            },
+            {
+              "component": "CardBody",
+              "children": [
+                {
+                  "component": "Content",
+                  "props": {
+                    "label": "Deviation risk is high."
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "component": "Card",
+          "props": {
+            "isSelectable": true,
+            "value": "urgent"
+          },
+          "field": "filter",
+          "children": [
+            {
+              "component": "CardTitle",
+              "props": {
+                "label": "Urgent",
+                "component": "h3"
+              }
+            },
+            {
+              "component": "CardBody",
+              "children": [
+                {
+                  "component": "Title",
+                  "props": {
+                    "label": "2",
+                    "headingLevel": "h4",
+                    "size": "2xl"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CardHeader",
+      "level": "molecule",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "CardHeader"
+      },
+      "purpose": "The top of a card: its title, and for a selectable card, the radio button that chooses it.",
+      "useWhen": [
+        "A selectable card: the renderer puts its title in a header with the radio button",
+        "An object card: its identifier and type in small text, then its title. Its Ask button is not here: it follows the method buttons in the card's body (design system spec 4.1, Ask about this)"
+      ],
+      "avoidWhen": [
+        "Plain cards: use CardTitle alone"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "children": {
+        "accepts": [
+          "Content",
+          "CardTitle",
+          "Flex"
+        ]
+      },
+      "responsive": "Full width of its card.",
+      "accessibility": [
+        "Holds the card's title, which names the radio button of a selectable card"
+      ],
+      "examples": [
+        {
+          "component": "Card",
+          "children": [
+            {
+              "component": "CardHeader",
+              "children": [
+                {
+                  "component": "CardTitle",
+                  "props": {
+                    "label": "Due within 7 days",
+                    "component": "h3"
+                  }
+                }
+              ]
+            },
+            {
+              "component": "CardBody",
+              "children": [
+                {
+                  "component": "Content",
+                  "props": {
+                    "label": "1"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "component": "Card",
+          "children": [
+            {
+              "component": "CardHeader",
+              "children": [
+                {
+                  "component": "Content",
+                  "props": {
+                    "label": "AE-005 · Adverse Event",
+                    "component": "small"
+                  }
+                },
+                {
+                  "component": "CardTitle",
+                  "props": {
+                    "label": "Fever and cough; admitted to hospital with pneumonia",
+                    "component": "h2"
+                  }
+                }
+              ]
+            },
+            {
+              "component": "CardBody",
+              "children": [
+                {
+                  "component": "Content",
+                  "props": {
+                    "label": "Seriousness: serious"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CardTitle",
+      "level": "organism",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "CardTitle"
+      },
+      "purpose": "The heading of a Card.",
+      "useWhen": [
+        "Every Card"
+      ],
+      "avoidWhen": [],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "label",
+          "component"
+        ],
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Heading text"
+          },
+          "component": {
+            "enum": [
+              "h2",
+              "h3",
+              "h4",
+              "h5",
+              "h6"
+            ],
+            "description": "Heading level in the page outline"
+          }
+        }
+      },
+      "children": null,
+      "responsive": "Wraps at narrow widths.",
+      "accessibility": [
+        "Always a heading, at the right level for the page outline"
+      ],
+      "examples": [
+        {
+          "component": "Card",
+          "children": [
+            {
+              "component": "CardTitle",
+              "props": {
+                "label": "Safety case SC-0007",
+                "component": "h3"
+              }
+            },
+            {
+              "component": "CardBody",
+              "children": [
+                {
+                  "component": "Content",
+                  "props": {
+                    "label": "Serious, unexpected, triaged."
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CardBody",
+      "level": "organism",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "CardBody"
+      },
+      "purpose": "The content of a Card.",
+      "useWhen": [
+        "Every Card with content"
+      ],
+      "avoidWhen": [],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "isFilled": {
+            "type": "boolean",
+            "description": "Takes the remaining height of the card"
+          }
+        }
+      },
+      "children": {
+        "accepts": [
+          "level:atom",
+          "level:molecule",
+          "level:organism",
+          "level:layout"
+        ]
+      },
+      "responsive": "Full width of its card.",
+      "accessibility": [
+        "Purely a container"
+      ],
+      "examples": [
+        {
+          "component": "Card",
+          "children": [
+            {
+              "component": "CardTitle",
+              "props": {
+                "label": "Study ST-0001",
+                "component": "h3"
+              }
+            },
+            {
+              "component": "CardBody",
+              "children": [
+                {
+                  "component": "Content",
+                  "props": {
+                    "label": "Phase II, enrolling at 3 sites."
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Modal",
+      "level": "organism",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "Modal"
+      },
+      "purpose": "A dialog over the page for one focused interaction, such as running a method.",
+      "useWhen": [
+        "Running a Confirm, Fill in or Review and sign method (design system 5.1)"
+      ],
+      "avoidWhen": [
+        "Content people need to compare with the page behind it"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "variant": {
+            "enum": [
+              "small",
+              "medium",
+              "large"
+            ],
+            "description": "Small for Confirm, medium for Fill in, large to compare a set side by side"
+          },
+          "aria-label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "What the dialog is for, such as the method and the object"
+          }
+        },
+        "required": [
+          "aria-label"
+        ]
+      },
+      "children": {
+        "accepts": [
+          "ModalHeader",
+          "ModalBody",
+          "ModalFooter",
+          "Wizard"
+        ],
+        "minItems": 1
+      },
+      "responsive": "Centered on wide screens; on phones, the full width less PatternFly's standard margin, scrolling inside itself when tall.",
+      "accessibility": [
+        "Traps focus while open and returns it on close",
+        "Escape and Cancel close it without changing anything"
+      ],
+      "examples": [
+        {
+          "component": "Modal",
+          "props": {
+            "variant": "medium",
+            "aria-label": "Triage SC-004"
+          },
+          "children": [
+            {
+              "component": "ModalHeader",
+              "props": {
+                "title": "Triage SC-004",
+                "description": "Safety Case"
+              }
+            },
+            {
+              "component": "ModalBody",
+              "children": [
+                {
+                  "component": "Form",
+                  "children": [
+                    {
+                      "component": "FormGroup",
+                      "props": {
+                        "label": "Seriousness",
+                        "isRequired": true,
+                        "role": "radiogroup"
+                      },
+                      "children": [
+                        {
+                          "component": "Radio",
+                          "props": {
+                            "label": "non-serious",
+                            "name": "seriousness",
+                            "value": "https://w3id.org/lsh-platform/life-sciences/term#SafetyCaseSeriousness-nonSerious"
+                          },
+                          "field": "seriousness"
+                        },
+                        {
+                          "component": "Radio",
+                          "props": {
+                            "label": "serious",
+                            "name": "seriousness",
+                            "value": "https://w3id.org/lsh-platform/life-sciences/term#SafetyCaseSeriousness-serious"
+                          },
+                          "field": "seriousness"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "component": "DescriptionList",
+                  "props": {
+                    "isCompact": true
+                  },
+                  "children": [
+                    {
+                      "component": "DescriptionListGroup",
+                      "children": [
+                        {
+                          "component": "DescriptionListTerm",
+                          "props": {
+                            "label": "Workflow"
+                          }
+                        },
+                        {
+                          "component": "DescriptionListDescription",
+                          "children": [
+                            {
+                              "component": "Content",
+                              "props": {
+                                "label": "received → triaged"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "component": "ModalFooter",
+              "children": [
+                {
+                  "component": "Button",
+                  "props": {
+                    "label": "Triage",
+                    "variant": "primary"
+                  },
+                  "intent": "submit"
+                },
+                {
+                  "component": "Button",
+                  "props": {
+                    "label": "Cancel",
+                    "variant": "link"
+                  },
+                  "intent": "cancel"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "overlay": true
+    },
+    {
+      "id": "ModalHeader",
+      "level": "organism",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "ModalHeader"
+      },
+      "purpose": "The title of a Modal. An action given as its child, such as Minimize, sits beside the close button.",
+      "useWhen": [
+        "Every Modal"
+      ],
+      "avoidWhen": [],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The method and the object"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The object's type, or a short explanation"
+          }
+        },
+        "required": [
+          "title"
+        ]
+      },
+      "children": {
+        "accepts": [
+          "Tooltip",
+          "Button"
+        ],
+        "maxItems": 1
+      },
+      "responsive": "Wraps at narrow widths.",
+      "accessibility": [
+        "The title names the dialog"
+      ],
+      "examples": [
+        {
+          "component": "Modal",
+          "props": {
+            "variant": "medium",
+            "aria-label": "Triage SC-004"
+          },
+          "children": [
+            {
+              "component": "ModalHeader",
+              "props": {
+                "title": "Triage SC-004",
+                "description": "Safety Case"
+              }
+            },
+            {
+              "component": "ModalBody",
+              "children": [
+                {
+                  "component": "Form",
+                  "children": [
+                    {
+                      "component": "FormGroup",
+                      "props": {
+                        "label": "Seriousness",
+                        "isRequired": true,
+                        "role": "radiogroup"
+                      },
+                      "children": [
+                        {
+                          "component": "Radio",
+                          "props": {
+                            "label": "non-serious",
+                            "name": "seriousness",
+                            "value": "https://w3id.org/lsh-platform/life-sciences/term#SafetyCaseSeriousness-nonSerious"
+                          },
+                          "field": "seriousness"
+                        },
+                        {
+                          "component": "Radio",
+                          "props": {
+                            "label": "serious",
+                            "name": "seriousness",
+                            "value": "https://w3id.org/lsh-platform/life-sciences/term#SafetyCaseSeriousness-serious"
+                          },
+                          "field": "seriousness"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "component": "DescriptionList",
+                  "props": {
+                    "isCompact": true
+                  },
+                  "children": [
+                    {
+                      "component": "DescriptionListGroup",
+                      "children": [
+                        {
+                          "component": "DescriptionListTerm",
+                          "props": {
+                            "label": "Workflow"
+                          }
+                        },
+                        {
+                          "component": "DescriptionListDescription",
+                          "children": [
+                            {
+                              "component": "Content",
+                              "props": {
+                                "label": "received → triaged"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "component": "ModalFooter",
+              "children": [
+                {
+                  "component": "Button",
+                  "props": {
+                    "label": "Triage",
+                    "variant": "primary"
+                  },
+                  "intent": "submit"
+                },
+                {
+                  "component": "Button",
+                  "props": {
+                    "label": "Cancel",
+                    "variant": "link"
+                  },
+                  "intent": "cancel"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "component": "Modal",
+          "props": {
+            "variant": "small",
+            "aria-label": "Triage SC-004"
+          },
+          "children": [
+            {
+              "component": "ModalHeader",
+              "props": {
+                "title": "Triage SC-004",
+                "description": "Safety Case"
+              },
+              "children": [
+                {
+                  "component": "Tooltip",
+                  "props": {
+                    "content": "Minimize"
+                  },
+                  "children": [
+                    {
+                      "component": "Button",
+                      "props": {
+                        "variant": "plain",
+                        "icon": "minus",
+                        "aria-label": "Minimize"
+                      },
+                      "intent": "minimize"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "component": "ModalBody",
+              "children": [
+                {
+                  "component": "Content",
+                  "props": {
+                    "label": "What will change"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ModalBody",
+      "level": "organism",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "ModalBody"
+      },
+      "purpose": "The content of a Modal.",
+      "useWhen": [
+        "Every Modal with content"
+      ],
+      "avoidWhen": [],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "children": {
+        "accepts": [
+          "level:atom",
+          "level:molecule",
+          "level:organism",
+          "level:layout"
+        ]
+      },
+      "responsive": "Scrolls inside the dialog when tall.",
+      "accessibility": [
+        "Purely a container"
+      ],
+      "examples": [
+        {
+          "component": "Modal",
+          "props": {
+            "variant": "medium",
+            "aria-label": "Triage SC-004"
+          },
+          "children": [
+            {
+              "component": "ModalHeader",
+              "props": {
+                "title": "Triage SC-004",
+                "description": "Safety Case"
+              }
+            },
+            {
+              "component": "ModalBody",
+              "children": [
+                {
+                  "component": "Form",
+                  "children": [
+                    {
+                      "component": "FormGroup",
+                      "props": {
+                        "label": "Seriousness",
+                        "isRequired": true,
+                        "role": "radiogroup"
+                      },
+                      "children": [
+                        {
+                          "component": "Radio",
+                          "props": {
+                            "label": "non-serious",
+                            "name": "seriousness",
+                            "value": "https://w3id.org/lsh-platform/life-sciences/term#SafetyCaseSeriousness-nonSerious"
+                          },
+                          "field": "seriousness"
+                        },
+                        {
+                          "component": "Radio",
+                          "props": {
+                            "label": "serious",
+                            "name": "seriousness",
+                            "value": "https://w3id.org/lsh-platform/life-sciences/term#SafetyCaseSeriousness-serious"
+                          },
+                          "field": "seriousness"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "component": "DescriptionList",
+                  "props": {
+                    "isCompact": true
+                  },
+                  "children": [
+                    {
+                      "component": "DescriptionListGroup",
+                      "children": [
+                        {
+                          "component": "DescriptionListTerm",
+                          "props": {
+                            "label": "Workflow"
+                          }
+                        },
+                        {
+                          "component": "DescriptionListDescription",
+                          "children": [
+                            {
+                              "component": "Content",
+                              "props": {
+                                "label": "received → triaged"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "component": "ModalFooter",
+              "children": [
+                {
+                  "component": "Button",
+                  "props": {
+                    "label": "Triage",
+                    "variant": "primary"
+                  },
+                  "intent": "submit"
+                },
+                {
+                  "component": "Button",
+                  "props": {
+                    "label": "Cancel",
+                    "variant": "link"
+                  },
+                  "intent": "cancel"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ModalFooter",
+      "level": "organism",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "ModalFooter"
+      },
+      "purpose": "The actions of a Modal.",
+      "useWhen": [
+        "Every Modal"
+      ],
+      "avoidWhen": [],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "children": {
+        "accepts": [
+          "Button"
+        ]
+      },
+      "responsive": "Buttons wrap at narrow widths.",
+      "accessibility": [
+        "The primary action comes first"
+      ],
+      "examples": [
+        {
+          "component": "Modal",
+          "props": {
+            "variant": "medium",
+            "aria-label": "Triage SC-004"
+          },
+          "children": [
+            {
+              "component": "ModalHeader",
+              "props": {
+                "title": "Triage SC-004",
+                "description": "Safety Case"
+              }
+            },
+            {
+              "component": "ModalBody",
+              "children": [
+                {
+                  "component": "Form",
+                  "children": [
+                    {
+                      "component": "FormGroup",
+                      "props": {
+                        "label": "Seriousness",
+                        "isRequired": true,
+                        "role": "radiogroup"
+                      },
+                      "children": [
+                        {
+                          "component": "Radio",
+                          "props": {
+                            "label": "non-serious",
+                            "name": "seriousness",
+                            "value": "https://w3id.org/lsh-platform/life-sciences/term#SafetyCaseSeriousness-nonSerious"
+                          },
+                          "field": "seriousness"
+                        },
+                        {
+                          "component": "Radio",
+                          "props": {
+                            "label": "serious",
+                            "name": "seriousness",
+                            "value": "https://w3id.org/lsh-platform/life-sciences/term#SafetyCaseSeriousness-serious"
+                          },
+                          "field": "seriousness"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "component": "DescriptionList",
+                  "props": {
+                    "isCompact": true
+                  },
+                  "children": [
+                    {
+                      "component": "DescriptionListGroup",
+                      "children": [
+                        {
+                          "component": "DescriptionListTerm",
+                          "props": {
+                            "label": "Workflow"
+                          }
+                        },
+                        {
+                          "component": "DescriptionListDescription",
+                          "children": [
+                            {
+                              "component": "Content",
+                              "props": {
+                                "label": "received → triaged"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "component": "ModalFooter",
+              "children": [
+                {
+                  "component": "Button",
+                  "props": {
+                    "label": "Triage",
+                    "variant": "primary"
+                  },
+                  "intent": "submit"
+                },
+                {
+                  "component": "Button",
+                  "props": {
+                    "label": "Cancel",
+                    "variant": "link"
+                  },
+                  "intent": "cancel"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Form",
+      "level": "organism",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "Form"
+      },
+      "purpose": "Groups the fields of an interaction.",
+      "useWhen": [
+        "Collecting a method's inputs"
+      ],
+      "avoidWhen": [
+        "Showing read-only facts: use Description list"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "children": {
+        "accepts": [
+          "FormGroup",
+          "Alert"
+        ]
+      },
+      "responsive": "Fields stack at every width.",
+      "accessibility": [
+        "Every field has a visible label"
+      ],
+      "examples": [
+        {
+          "component": "Form",
+          "children": [
+            {
+              "component": "FormGroup",
+              "props": {
+                "label": "Answer",
+                "isRequired": true
+              },
+              "children": [
+                {
+                  "component": "TextArea",
+                  "props": {
+                    "aria-label": "Answer",
+                    "isRequired": true
+                  },
+                  "field": "answer"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "FormGroup",
+      "level": "molecule",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "FormGroup"
+      },
+      "purpose": "One labeled field: a control with its label.",
+      "useWhen": [
+        "Each input of a method"
+      ],
+      "avoidWhen": [],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The input's name"
+          },
+          "isRequired": {
+            "type": "boolean",
+            "description": "The field must be filled"
+          },
+          "role": {
+            "enum": [
+              "radiogroup",
+              "group"
+            ],
+            "description": "Set for a group of radio buttons, or group for a set of checkboxes"
+          },
+          "isInline": {
+            "type": "boolean",
+            "description": "Places radio buttons side by side, wrapping as needed, so each has room to be tapped (WCAG 2.2 target size)"
+          }
+        },
+        "required": [
+          "label"
+        ]
+      },
+      "children": {
+        "accepts": [
+          "TextArea",
+          "FormSelect",
+          "Radio",
+          "Checkbox",
+          "TextInput"
+        ],
+        "minItems": 1
+      },
+      "responsive": "Full width of its form. Inline radio buttons wrap onto new lines at narrow widths.",
+      "accessibility": [
+        "The label names the control, the group of radio buttons, or the set of checkboxes"
+      ],
+      "examples": [
+        {
+          "component": "FormGroup",
+          "props": {
+            "label": "Reason",
+            "isRequired": true
+          },
+          "children": [
+            {
+              "component": "TextArea",
+              "props": {
+                "aria-label": "Reason",
+                "isRequired": true
+              },
+              "field": "reason"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "TextArea",
+      "level": "atom",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "TextArea"
+      },
+      "purpose": "Multi-line text entry.",
+      "useWhen": [
+        "A text input of a method"
+      ],
+      "avoidWhen": [
+        "Short identifiers"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "aria-label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The field's name"
+          },
+          "isRequired": {
+            "type": "boolean",
+            "description": "Must be filled"
+          },
+          "autoResize": {
+            "type": "boolean",
+            "description": "Grows with its text, so long text such as a narrative can be read and edited whole"
+          }
+        },
+        "required": [
+          "aria-label"
+        ]
+      },
+      "children": null,
+      "responsive": "Fills the width of its form group and grows vertically.",
+      "accessibility": [
+        "Named by its form group's label and aria-label"
+      ],
+      "examples": [
+        {
+          "component": "TextArea",
+          "props": {
+            "aria-label": "Rationale"
+          },
+          "field": "rationale"
+        }
+      ]
+    },
+    {
+      "id": "FormSelect",
+      "level": "atom",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "FormSelect"
+      },
+      "purpose": "Picks one value from a list.",
+      "useWhen": [
+        "A choice with more than five values, a person or an object"
+      ],
+      "avoidWhen": [
+        "Five values or fewer: use Radio"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "aria-label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The field's name"
+          },
+          "isRequired": {
+            "type": "boolean",
+            "description": "Must be chosen"
+          }
+        },
+        "required": [
+          "aria-label"
+        ]
+      },
+      "children": {
+        "accepts": [
+          "FormSelectOption"
+        ],
+        "minItems": 1
+      },
+      "responsive": "Fills the width of its form group.",
+      "accessibility": [
+        "Uses the platform's native select, so it works with every assistive technology"
+      ],
+      "examples": [
+        {
+          "component": "FormSelect",
+          "props": {
+            "aria-label": "Reviewer"
+          },
+          "field": "reviewer",
+          "children": [
+            {
+              "component": "FormSelectOption",
+              "props": {
+                "value": "",
+                "label": "Choose a person"
+              }
+            },
+            {
+              "component": "FormSelectOption",
+              "props": {
+                "value": "https://example.org/lsh-data/person-dev",
+                "label": "Dev Raman"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "FormSelectOption",
+      "level": "atom",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "FormSelectOption"
+      },
+      "purpose": "One value of a FormSelect.",
+      "useWhen": [
+        "Each value of a FormSelect"
+      ],
+      "avoidWhen": [],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "type": "string",
+            "description": "The value, such as an IRI; empty for the placeholder"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "What the person sees"
+          }
+        },
+        "required": [
+          "value",
+          "label"
+        ]
+      },
+      "children": null,
+      "responsive": "Fixed.",
+      "accessibility": [
+        "The label describes the value"
+      ],
+      "examples": [
+        {
+          "component": "FormSelect",
+          "props": {
+            "aria-label": "Owner"
+          },
+          "field": "owner",
+          "children": [
+            {
+              "component": "FormSelectOption",
+              "props": {
+                "value": "https://example.org/lsh-data/person-elena",
+                "label": "Elena Kovacs"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "DescriptionList",
+      "level": "molecule",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "DescriptionList"
+      },
+      "purpose": "Shows facts as terms and their values.",
+      "useWhen": [
+        "The preview of what a method will change"
+      ],
+      "avoidWhen": [
+        "Collecting input: use Form"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "isCompact": {
+            "type": "boolean",
+            "description": "Less space between groups"
+          },
+          "isHorizontal": {
+            "type": "boolean",
+            "description": "Terms beside their values"
+          },
+          "termWidth": {
+            "enum": [
+              "12ch",
+              "16ch",
+              "20ch"
+            ],
+            "description": "The width of the terms, beside their values, so a term such as Expectedness fits on one line"
+          }
+        }
+      },
+      "children": {
+        "accepts": [
+          "DescriptionListGroup"
+        ],
+        "minItems": 1
+      },
+      "responsive": "Terms stack above their values on phones.",
+      "accessibility": [
+        "Reads as a list of term and value pairs"
+      ],
+      "examples": [
+        {
+          "component": "DescriptionList",
+          "props": {
+            "isCompact": true
+          },
+          "children": [
+            {
+              "component": "DescriptionListGroup",
+              "children": [
+                {
+                  "component": "DescriptionListTerm",
+                  "props": {
+                    "label": "Workflow"
+                  }
+                },
+                {
+                  "component": "DescriptionListDescription",
+                  "children": [
+                    {
+                      "component": "Content",
+                      "props": {
+                        "label": "received → triaged"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "DescriptionListGroup",
+      "level": "molecule",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "DescriptionListGroup"
+      },
+      "purpose": "One term and its value.",
+      "useWhen": [
+        "Each fact"
+      ],
+      "avoidWhen": [],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "children": {
+        "accepts": [
+          "DescriptionListTerm",
+          "DescriptionListDescription"
+        ],
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "responsive": "Stacks on phones.",
+      "accessibility": [
+        "Purely a container"
+      ],
+      "examples": [
+        {
+          "component": "DescriptionList",
+          "props": {
+            "isCompact": true
+          },
+          "children": [
+            {
+              "component": "DescriptionListGroup",
+              "children": [
+                {
+                  "component": "DescriptionListTerm",
+                  "props": {
+                    "label": "Workflow"
+                  }
+                },
+                {
+                  "component": "DescriptionListDescription",
+                  "children": [
+                    {
+                      "component": "Content",
+                      "props": {
+                        "label": "received → triaged"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "DescriptionListTerm",
+      "level": "molecule",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "DescriptionListTerm"
+      },
+      "purpose": "The term of a fact.",
+      "useWhen": [
+        "Each fact"
+      ],
+      "avoidWhen": [],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The term"
+          }
+        },
+        "required": [
+          "label"
+        ]
+      },
+      "children": null,
+      "responsive": "Wraps.",
+      "accessibility": [
+        "Announced as a term"
+      ],
+      "examples": [
+        {
+          "component": "DescriptionList",
+          "props": {
+            "isCompact": true
+          },
+          "children": [
+            {
+              "component": "DescriptionListGroup",
+              "children": [
+                {
+                  "component": "DescriptionListTerm",
+                  "props": {
+                    "label": "Workflow"
+                  }
+                },
+                {
+                  "component": "DescriptionListDescription",
+                  "children": [
+                    {
+                      "component": "Content",
+                      "props": {
+                        "label": "received → triaged"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "DescriptionListDescription",
+      "level": "molecule",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "DescriptionListDescription"
+      },
+      "purpose": "The value of a fact.",
+      "useWhen": [
+        "Each fact"
+      ],
+      "avoidWhen": [],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "children": {
+        "accepts": [
+          "level:atom",
+          "level:layout"
+        ]
+      },
+      "responsive": "Wraps.",
+      "accessibility": [
+        "Announced as the term's value"
+      ],
+      "examples": [
+        {
+          "component": "DescriptionList",
+          "props": {
+            "isCompact": true
+          },
+          "children": [
+            {
+              "component": "DescriptionListGroup",
+              "children": [
+                {
+                  "component": "DescriptionListTerm",
+                  "props": {
+                    "label": "Workflow"
+                  }
+                },
+                {
+                  "component": "DescriptionListDescription",
+                  "children": [
+                    {
+                      "component": "Content",
+                      "props": {
+                        "label": "received → triaged"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Alert",
+      "level": "molecule",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "Alert"
+      },
+      "purpose": "A message about the outcome of an action, or why it cannot run.",
+      "useWhen": [
+        "After a commit, or when the gateway refuses one"
+      ],
+      "avoidWhen": [
+        "Permanent page content"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "variant": {
+            "enum": [
+              "success",
+              "danger",
+              "warning",
+              "info"
+            ],
+            "description": "Kind of message, shown by icon and color"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The message"
+          },
+          "isInline": {
+            "type": "boolean",
+            "description": "Inside a form or page section"
+          },
+          "component": {
+            "enum": [
+              "h2",
+              "h3",
+              "h4",
+              "h5",
+              "h6",
+              "p"
+            ],
+            "description": "The title's element: a heading at the level that fits the page outline, or p where no heading fits"
+          }
+        },
+        "required": [
+          "variant",
+          "title"
+        ]
+      },
+      "children": {
+        "accepts": [
+          "Content"
+        ]
+      },
+      "responsive": "Full width of its container; wraps.",
+      "accessibility": [
+        "Variant is shown by an icon as well as color (rule 4)",
+        "Announced to screen readers",
+        "Its title is a heading at the right level for where it appears, or a paragraph above the page's main heading"
+      ],
+      "examples": [
+        {
+          "component": "Alert",
+          "props": {
+            "variant": "success",
+            "title": "Triage done on SC-004"
+          },
+          "children": [
+            {
+              "component": "Content",
+              "props": {
+                "label": "Workflow: received → triaged"
+              }
+            }
+          ]
+        },
+        {
+          "component": "Alert",
+          "props": {
+            "variant": "danger",
+            "title": "Release batch cannot run",
+            "isInline": true
+          },
+          "children": [
+            {
+              "component": "Content",
+              "props": {
+                "label": "An open quality event is raised on this batch"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Progress",
+      "level": "molecule",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "Progress"
+      },
+      "purpose": "Shows how far a background run has got, and how it ended.",
+      "useWhen": [
+        "Following a background run (archetype Start and track)"
+      ],
+      "avoidWhen": [
+        "Waits with unknown progress: use Spinner"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Percent done"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "description": "What is in progress, and its status"
+          },
+          "valueText": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The progress in words, for screen readers"
+          },
+          "measureLocation": {
+            "enum": [
+              "outside",
+              "inside",
+              "top",
+              "none"
+            ],
+            "description": "Where the percentage is shown"
+          },
+          "variant": {
+            "enum": [
+              "success",
+              "danger",
+              "warning"
+            ],
+            "description": "How it ended, shown by icon and color"
+          },
+          "size": {
+            "enum": [
+              "sm",
+              "md",
+              "lg"
+            ],
+            "description": "Bar height"
+          }
+        },
+        "required": [
+          "value",
+          "title"
+        ]
+      },
+      "children": null,
+      "responsive": "Full width of its container. The title wraps above the bar; the percentage stays beside it.",
+      "accessibility": [
+        "A progressbar with its title as its name and the progress in words",
+        "How it ended is shown by an icon as well as color (rule 4)"
+      ],
+      "examples": [
+        {
+          "component": "Progress",
+          "props": {
+            "value": 40,
+            "title": "Run signal detection on P-101: running",
+            "valueText": "40 percent done",
+            "measureLocation": "top"
+          }
+        },
+        {
+          "component": "Progress",
+          "props": {
+            "value": 100,
+            "title": "Run signal detection on P-101: finished",
+            "variant": "success",
+            "measureLocation": "top"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ProgressStepper",
+      "level": "molecule",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "ProgressStepper"
+      },
+      "purpose": "An object's journey along its lifecycle: each stage as a step, passed, current, to come, skipped or an exit (platform spec 5.1, Journey; design system 4.4).",
+      "useWhen": [
+        "Showing where an object is along its lifecycle, under its header in the object panel"
+      ],
+      "avoidWhen": [
+        "Steps a person fills in, one after another: use Wizard",
+        "Progress of a background run: use Progress"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "aria-label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Names the journey and says where the object is, such as \"Journey: Workflow, now assessed, stage 3 of 5\""
+          },
+          "horizontalFrom": {
+            "enum": [
+              "sm",
+              "md",
+              "lg",
+              "xl"
+            ],
+            "description": "Vertical below this breakpoint, horizontal from it"
+          }
+        },
+        "required": [
+          "aria-label"
+        ]
+      },
+      "children": {
+        "accepts": [
+          "ProgressStep"
+        ]
+      },
+      "responsive": "Vertical below its horizontalFrom breakpoint, where the stages side by side would not fit; horizontal from it.",
+      "accessibility": [
+        "Named for the journey, with where the object is now, so a screen reader hears the whole before the steps",
+        "Each step's own aria-label says its stage and status, never the icon or color alone (rule 4)"
+      ],
+      "examples": [
+        {
+          "component": "ProgressStepper",
+          "props": {
+            "aria-label": "Journey: Status, now under evaluation, stage 2 of 3",
+            "horizontalFrom": "md"
+          },
+          "children": [
+            {
+              "component": "ProgressStep",
+              "props": {
+                "label": "detected",
+                "variant": "success",
+                "aria-label": "detected, passed"
+              }
+            },
+            {
+              "component": "ProgressStep",
+              "props": {
+                "label": "under evaluation",
+                "variant": "info",
+                "isCurrent": true,
+                "description": "Now",
+                "aria-label": "under evaluation, now"
+              }
+            },
+            {
+              "component": "ProgressStep",
+              "props": {
+                "label": "confirmed",
+                "variant": "pending",
+                "aria-label": "confirmed, to come"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ProgressStep",
+      "level": "atom",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "ProgressStep"
+      },
+      "purpose": "One stage in a journey.",
+      "useWhen": [
+        "Inside a ProgressStepper"
+      ],
+      "avoidWhen": [
+        "Anywhere else"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The stage"
+          },
+          "variant": {
+            "enum": [
+              "success",
+              "info",
+              "pending",
+              "danger"
+            ],
+            "description": "Passed is success; the current stage is info, or danger at an exit; to come, skipped or not known is pending"
+          },
+          "isCurrent": {
+            "type": "boolean",
+            "description": "The stage the object is at now"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Now, Skipped or Not known"
+          },
+          "aria-label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The stage and its status in words"
+          }
+        },
+        "required": [
+          "label",
+          "variant",
+          "aria-label"
+        ]
+      },
+      "children": null,
+      "responsive": "Follows its stepper.",
+      "accessibility": [
+        "Its aria-label says the stage and its status, such as \"reported, skipped\""
+      ],
+      "examples": [
+        {
+          "component": "ProgressStepper",
+          "props": {
+            "aria-label": "Journey: Status, now refuted"
+          },
+          "children": [
+            {
+              "component": "ProgressStep",
+              "props": {
+                "label": "under evaluation",
+                "variant": "success",
+                "aria-label": "under evaluation, passed"
+              }
+            },
+            {
+              "component": "ProgressStep",
+              "props": {
+                "label": "refuted",
+                "variant": "danger",
+                "isCurrent": true,
+                "description": "Now",
+                "aria-label": "refuted, now, an exit"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Wizard",
+      "level": "organism",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "Wizard"
+      },
+      "purpose": "Takes the person through an interaction in steps, with Back, Next and Cancel.",
+      "useWhen": [
+        "Review and sign",
+        "Step by step"
+      ],
+      "avoidWhen": [
+        "Interactions that fit on one screen"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "navAriaLabel": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Names the list of steps"
+          },
+          "isVisitRequired": {
+            "type": "boolean",
+            "description": "A step in the list can be chosen only once it has been reached, so no step is skipped"
+          }
+        },
+        "required": [
+          "navAriaLabel"
+        ]
+      },
+      "children": {
+        "accepts": [
+          "WizardHeader",
+          "WizardStep"
+        ],
+        "minItems": 2
+      },
+      "responsive": "The list of steps sits beside the content from md up and collapses into a toggle on phones.",
+      "accessibility": [
+        "The current step is announced",
+        "Focus moves to the step's content on Next and Back",
+        "On phones, the step toggle is named by its visible text: the renderer removes PatternFly 6.7's fixed name for it, which does not match what it shows"
+      ],
+      "examples": [
+        {
+          "component": "Modal",
+          "props": {
+            "variant": "medium",
+            "aria-label": "Submit SUB-1"
+          },
+          "children": [
+            {
+              "component": "Wizard",
+              "props": {
+                "navAriaLabel": "Submit SUB-1 steps"
+              },
+              "children": [
+                {
+                  "component": "WizardHeader",
+                  "props": {
+                    "title": "Submit SUB-1",
+                    "description": "Submission",
+                    "closeButtonAriaLabel": "Close"
+                  }
+                },
+                {
+                  "component": "WizardStep",
+                  "props": {
+                    "name": "Review",
+                    "id": "review",
+                    "footer": {
+                      "isNextDisabled": false
+                    }
+                  },
+                  "children": [
+                    {
+                      "component": "Content",
+                      "props": {
+                        "label": "Status: in review → submitted"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "component": "WizardStep",
+                  "props": {
+                    "name": "Sign",
+                    "id": "sign",
+                    "footer": {
+                      "nextButtonText": "Submit",
+                      "isNextDisabled": true
+                    }
+                  },
+                  "children": [
+                    {
+                      "component": "Form",
+                      "children": [
+                        {
+                          "component": "FormGroup",
+                          "props": {
+                            "label": "Type your full name to sign",
+                            "isRequired": true
+                          },
+                          "children": [
+                            {
+                              "component": "TextInput",
+                              "props": {
+                                "aria-label": "Type your full name to sign",
+                                "isRequired": true
+                              },
+                              "field": "signatureName"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "WizardHeader",
+      "level": "organism",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "WizardHeader"
+      },
+      "purpose": "The title of a Wizard, with its close button.",
+      "useWhen": [
+        "Every Wizard"
+      ],
+      "avoidWhen": [],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The method and the object"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The object's type"
+          },
+          "closeButtonAriaLabel": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Names the close button"
+          }
+        },
+        "required": [
+          "title",
+          "closeButtonAriaLabel"
+        ]
+      },
+      "children": null,
+      "responsive": "Wraps at narrow widths.",
+      "accessibility": [
+        "The close button cancels and changes nothing"
+      ],
+      "examples": [
+        {
+          "component": "Modal",
+          "props": {
+            "variant": "medium",
+            "aria-label": "Submit SUB-1"
+          },
+          "children": [
+            {
+              "component": "Wizard",
+              "props": {
+                "navAriaLabel": "Submit SUB-1 steps"
+              },
+              "children": [
+                {
+                  "component": "WizardHeader",
+                  "props": {
+                    "title": "Submit SUB-1",
+                    "description": "Submission",
+                    "closeButtonAriaLabel": "Close"
+                  }
+                },
+                {
+                  "component": "WizardStep",
+                  "props": {
+                    "name": "Review",
+                    "id": "review",
+                    "footer": {
+                      "isNextDisabled": false
+                    }
+                  },
+                  "children": [
+                    {
+                      "component": "Content",
+                      "props": {
+                        "label": "Status: in review → submitted"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "component": "WizardStep",
+                  "props": {
+                    "name": "Sign",
+                    "id": "sign",
+                    "footer": {
+                      "nextButtonText": "Submit",
+                      "isNextDisabled": true
+                    }
+                  },
+                  "children": [
+                    {
+                      "component": "Form",
+                      "children": [
+                        {
+                          "component": "FormGroup",
+                          "props": {
+                            "label": "Type your full name to sign",
+                            "isRequired": true
+                          },
+                          "children": [
+                            {
+                              "component": "TextInput",
+                              "props": {
+                                "aria-label": "Type your full name to sign",
+                                "isRequired": true
+                              },
+                              "field": "signatureName"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "WizardStep",
+      "level": "organism",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "WizardStep"
+      },
+      "purpose": "One step of a Wizard.",
+      "useWhen": [
+        "Each step of a Wizard"
+      ],
+      "avoidWhen": [],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The step's name in the list of steps"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "A stable id for the step"
+          },
+          "footer": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "The step's footer: the Next button's text and whether it is disabled",
+            "properties": {
+              "nextButtonText": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Names the Next button, such as the method on the last step"
+              },
+              "isNextDisabled": {
+                "type": "boolean",
+                "description": "Next is disabled until the step is complete"
+              }
+            }
+          }
+        },
+        "required": [
+          "name",
+          "id"
+        ]
+      },
+      "children": {
+        "accepts": [
+          "level:atom",
+          "level:molecule",
+          "level:organism",
+          "level:layout"
+        ]
+      },
+      "responsive": "Full width of the Wizard's content area.",
+      "accessibility": [
+        "The step's name says what it is for"
+      ],
+      "examples": [
+        {
+          "component": "Modal",
+          "props": {
+            "variant": "medium",
+            "aria-label": "Submit SUB-1"
+          },
+          "children": [
+            {
+              "component": "Wizard",
+              "props": {
+                "navAriaLabel": "Submit SUB-1 steps"
+              },
+              "children": [
+                {
+                  "component": "WizardHeader",
+                  "props": {
+                    "title": "Submit SUB-1",
+                    "description": "Submission",
+                    "closeButtonAriaLabel": "Close"
+                  }
+                },
+                {
+                  "component": "WizardStep",
+                  "props": {
+                    "name": "Review",
+                    "id": "review",
+                    "footer": {
+                      "isNextDisabled": false
+                    }
+                  },
+                  "children": [
+                    {
+                      "component": "Content",
+                      "props": {
+                        "label": "Status: in review → submitted"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "component": "WizardStep",
+                  "props": {
+                    "name": "Sign",
+                    "id": "sign",
+                    "footer": {
+                      "nextButtonText": "Submit",
+                      "isNextDisabled": true
+                    }
+                  },
+                  "children": [
+                    {
+                      "component": "Form",
+                      "children": [
+                        {
+                          "component": "FormGroup",
+                          "props": {
+                            "label": "Type your full name to sign",
+                            "isRequired": true
+                          },
+                          "children": [
+                            {
+                              "component": "TextInput",
+                              "props": {
+                                "aria-label": "Type your full name to sign",
+                                "isRequired": true
+                              },
+                              "field": "signatureName"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Bullseye",
+      "level": "layout",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "Bullseye"
+      },
+      "purpose": "Centers one item horizontally and vertically.",
+      "useWhen": [
+        "Empty states and single centered content"
+      ],
+      "avoidWhen": [
+        "Lists of items"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "children": {
+        "accepts": [
+          "level:atom",
+          "level:molecule",
+          "level:organism",
+          "level:layout"
+        ],
+        "maxItems": 1
+      },
+      "responsive": "Centers at every width.",
+      "accessibility": [
+        "Purely visual; reading order is the source order"
+      ],
+      "examples": [
+        {
+          "component": "Bullseye",
+          "children": [
+            {
+              "component": "Spinner",
+              "props": {
+                "aria-valuetext": "Loading"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Flex",
+      "level": "layout",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "Flex"
+      },
+      "purpose": "Arranges items in a row or column, with per-breakpoint direction, gap and alignment.",
+      "useWhen": [
+        "Most one-dimensional arrangements"
+      ],
+      "avoidWhen": [
+        "Two-dimensional grids: use Grid or Gallery"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "direction": {
+            "$ref": "common.schema.json#/$defs/flexDirection"
+          },
+          "gap": {
+            "$ref": "common.schema.json#/$defs/flexGap"
+          },
+          "flexWrap": {
+            "$ref": "common.schema.json#/$defs/flexWrap"
+          },
+          "alignItems": {
+            "$ref": "common.schema.json#/$defs/flexAlignItems"
+          },
+          "justifyContent": {
+            "$ref": "common.schema.json#/$defs/flexJustifyContent"
+          }
+        }
+      },
+      "children": {
+        "accepts": [
+          "level:atom",
+          "level:molecule",
+          "level:organism",
+          "level:layout"
+        ]
+      },
+      "responsive": "Mobile first: default is the phone layout, for example a column, and larger breakpoints change it, for example to a row.",
+      "accessibility": [
+        "Reverse directions change only the visual order; keep the source order meaningful"
+      ],
+      "examples": [
+        {
+          "component": "Flex",
+          "props": {
+            "direction": {
+              "default": "column",
+              "md": "row"
+            },
+            "gap": {
+              "default": "gapMd"
+            }
+          },
+          "children": [
+            {
+              "component": "Button",
+              "props": {
+                "label": "Assess",
+                "variant": "primary"
+              }
+            },
+            {
+              "component": "Button",
+              "props": {
+                "label": "Generate narrative",
+                "variant": "secondary"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "FlexItem",
+      "level": "layout",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "FlexItem"
+      },
+      "purpose": "An item in a Flex with its own grow behavior.",
+      "useWhen": [
+        "One item needs to grow or shrink differently"
+      ],
+      "avoidWhen": [
+        "Plain items: put them in Flex directly"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "flex": {
+            "$ref": "common.schema.json#/$defs/flexItemFlex"
+          }
+        }
+      },
+      "children": {
+        "accepts": [
+          "level:atom",
+          "level:molecule",
+          "level:organism",
+          "level:layout"
+        ]
+      },
+      "responsive": "Grow behavior can change per breakpoint.",
+      "accessibility": [
+        "Purely visual"
+      ],
+      "examples": [
+        {
+          "component": "Flex",
+          "props": {
+            "gap": {
+              "default": "gapMd"
+            }
+          },
+          "children": [
+            {
+              "component": "FlexItem",
+              "props": {
+                "flex": {
+                  "default": "flex_1"
+                }
+              },
+              "children": [
+                {
+                  "component": "Content",
+                  "props": {
+                    "label": "Fills the remaining space"
+                  }
+                }
+              ]
+            },
+            {
+              "component": "FlexItem",
+              "children": [
+                {
+                  "component": "Button",
+                  "props": {
+                    "label": "Act",
+                    "variant": "secondary"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Gallery",
+      "level": "layout",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "Gallery"
+      },
+      "purpose": "A grid of equal-width items that wrap to fit.",
+      "useWhen": [
+        "Collections of similar items, such as cards"
+      ],
+      "avoidWhen": [
+        "Items of different importance"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "hasGutter": {
+            "type": "boolean",
+            "description": "Space between items"
+          },
+          "minWidths": {
+            "$ref": "common.schema.json#/$defs/galleryMinWidths"
+          }
+        }
+      },
+      "children": {
+        "accepts": [
+          "GalleryItem"
+        ]
+      },
+      "responsive": "Items wrap to fit the width: one column on phones, more as space allows.",
+      "accessibility": [
+        "Reading order is row by row in source order"
+      ],
+      "examples": [
+        {
+          "component": "Gallery",
+          "props": {
+            "hasGutter": true,
+            "minWidths": {
+              "default": "100%",
+              "md": "16rem"
+            }
+          },
+          "children": [
+            {
+              "component": "GalleryItem",
+              "children": [
+                {
+                  "component": "Content",
+                  "props": {
+                    "label": "Item one"
+                  }
+                }
+              ]
+            },
+            {
+              "component": "GalleryItem",
+              "children": [
+                {
+                  "component": "Content",
+                  "props": {
+                    "label": "Item two"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "GalleryItem",
+      "level": "layout",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "GalleryItem"
+      },
+      "purpose": "An item in a Gallery.",
+      "useWhen": [
+        "Each item of a Gallery"
+      ],
+      "avoidWhen": [],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "children": {
+        "accepts": [
+          "level:atom",
+          "level:molecule",
+          "level:organism",
+          "level:layout"
+        ],
+        "maxItems": 1
+      },
+      "responsive": "Width set by its Gallery.",
+      "accessibility": [
+        "Purely visual"
+      ],
+      "examples": [
+        {
+          "component": "Gallery",
+          "props": {
+            "hasGutter": true,
+            "minWidths": {
+              "default": "100%",
+              "md": "16rem"
+            }
+          },
+          "children": [
+            {
+              "component": "GalleryItem",
+              "children": [
+                {
+                  "component": "Content",
+                  "props": {
+                    "label": "Item one"
+                  }
+                }
+              ]
+            },
+            {
+              "component": "GalleryItem",
+              "children": [
+                {
+                  "component": "Content",
+                  "props": {
+                    "label": "Item two"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Grid",
+      "level": "layout",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "Grid"
+      },
+      "purpose": "A 12-column grid.",
+      "useWhen": [
+        "Two-dimensional layouts with items of set widths"
+      ],
+      "avoidWhen": [
+        "Equal items that wrap: use Gallery"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "hasGutter": {
+            "type": "boolean",
+            "description": "Space between items"
+          }
+        }
+      },
+      "children": {
+        "accepts": [
+          "GridItem"
+        ]
+      },
+      "responsive": "Items are full width on phones unless a span says otherwise; spans change per breakpoint.",
+      "accessibility": [
+        "Reading order is source order"
+      ],
+      "examples": [
+        {
+          "component": "Grid",
+          "props": {
+            "hasGutter": true
+          },
+          "children": [
+            {
+              "component": "GridItem",
+              "props": {
+                "span": 12,
+                "md": 8
+              },
+              "children": [
+                {
+                  "component": "Content",
+                  "props": {
+                    "label": "Two thirds from md up"
+                  }
+                }
+              ]
+            },
+            {
+              "component": "GridItem",
+              "props": {
+                "span": 12,
+                "md": 4
+              },
+              "children": [
+                {
+                  "component": "Content",
+                  "props": {
+                    "label": "One third from md up"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "GridItem",
+      "level": "layout",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "GridItem"
+      },
+      "purpose": "An item in a Grid, spanning columns per breakpoint.",
+      "useWhen": [
+        "Each item of a Grid"
+      ],
+      "avoidWhen": [],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "span": {
+            "$ref": "common.schema.json#/$defs/gridSpan"
+          },
+          "sm": {
+            "$ref": "common.schema.json#/$defs/gridSpan"
+          },
+          "md": {
+            "$ref": "common.schema.json#/$defs/gridSpan"
+          },
+          "lg": {
+            "$ref": "common.schema.json#/$defs/gridSpan"
+          },
+          "xl": {
+            "$ref": "common.schema.json#/$defs/gridSpan"
+          },
+          "xl2": {
+            "$ref": "common.schema.json#/$defs/gridSpan"
+          }
+        }
+      },
+      "children": {
+        "accepts": [
+          "level:atom",
+          "level:molecule",
+          "level:organism",
+          "level:layout"
+        ]
+      },
+      "responsive": "Set span for phones (usually 12) and narrower spans at larger breakpoints.",
+      "accessibility": [
+        "Purely visual"
+      ],
+      "examples": [
+        {
+          "component": "Grid",
+          "props": {
+            "hasGutter": true
+          },
+          "children": [
+            {
+              "component": "GridItem",
+              "props": {
+                "span": 12,
+                "md": 6
+              },
+              "children": [
+                {
+                  "component": "Content",
+                  "props": {
+                    "label": "Half width from md up"
+                  }
+                }
+              ]
+            },
+            {
+              "component": "GridItem",
+              "props": {
+                "span": 12,
+                "md": 6
+              },
+              "children": [
+                {
+                  "component": "Content",
+                  "props": {
+                    "label": "Half width from md up"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Level",
+      "level": "layout",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "Level"
+      },
+      "purpose": "Spreads items across a row, such as a heading and its actions.",
+      "useWhen": [
+        "A title on one side and actions on the other"
+      ],
+      "avoidWhen": [
+        "More than a few items"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "hasGutter": {
+            "type": "boolean",
+            "description": "Space between items"
+          }
+        }
+      },
+      "children": {
+        "accepts": [
+          "LevelItem"
+        ]
+      },
+      "responsive": "Stacks vertically on phones and becomes a row from md up.",
+      "accessibility": [
+        "Reading order is source order"
+      ],
+      "examples": [
+        {
+          "component": "Level",
+          "children": [
+            {
+              "component": "LevelItem",
+              "children": [
+                {
+                  "component": "Title",
+                  "props": {
+                    "label": "Open queries",
+                    "headingLevel": "h2"
+                  }
+                }
+              ]
+            },
+            {
+              "component": "LevelItem",
+              "children": [
+                {
+                  "component": "Button",
+                  "props": {
+                    "label": "Raise query",
+                    "variant": "secondary"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "LevelItem",
+      "level": "layout",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "LevelItem"
+      },
+      "purpose": "An item in a Level.",
+      "useWhen": [
+        "Each item of a Level"
+      ],
+      "avoidWhen": [],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "children": {
+        "accepts": [
+          "level:atom",
+          "level:molecule",
+          "level:organism",
+          "level:layout"
+        ]
+      },
+      "responsive": "Position set by its Level.",
+      "accessibility": [
+        "Purely visual"
+      ],
+      "examples": [
+        {
+          "component": "Level",
+          "children": [
+            {
+              "component": "LevelItem",
+              "children": [
+                {
+                  "component": "Title",
+                  "props": {
+                    "label": "Open queries",
+                    "headingLevel": "h2"
+                  }
+                }
+              ]
+            },
+            {
+              "component": "LevelItem",
+              "children": [
+                {
+                  "component": "Button",
+                  "props": {
+                    "label": "Raise query",
+                    "variant": "secondary"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Split",
+      "level": "layout",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "Split"
+      },
+      "purpose": "Places items side by side, one of which can fill the rest.",
+      "useWhen": [
+        "An item beside a growing item, such as an icon beside text"
+      ],
+      "avoidWhen": [
+        "Layouts that must stack on phones: use Flex"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "hasGutter": {
+            "type": "boolean",
+            "description": "Space between items"
+          },
+          "isWrappable": {
+            "type": "boolean",
+            "description": "Wrap onto new lines when space runs out"
+          }
+        }
+      },
+      "children": {
+        "accepts": [
+          "SplitItem"
+        ]
+      },
+      "responsive": "Set isWrappable unless the items always fit at 320px.",
+      "accessibility": [
+        "Reading order is source order"
+      ],
+      "examples": [
+        {
+          "component": "Split",
+          "props": {
+            "hasGutter": true,
+            "isWrappable": true
+          },
+          "children": [
+            {
+              "component": "SplitItem",
+              "children": [
+                {
+                  "component": "Icon",
+                  "props": {
+                    "name": "info-circle"
+                  }
+                }
+              ]
+            },
+            {
+              "component": "SplitItem",
+              "props": {
+                "isFilled": true
+              },
+              "children": [
+                {
+                  "component": "Content",
+                  "props": {
+                    "label": "Text fills the rest"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SplitItem",
+      "level": "layout",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "SplitItem"
+      },
+      "purpose": "An item in a Split.",
+      "useWhen": [
+        "Each item of a Split"
+      ],
+      "avoidWhen": [],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "isFilled": {
+            "type": "boolean",
+            "description": "Takes the remaining space"
+          }
+        }
+      },
+      "children": {
+        "accepts": [
+          "level:atom",
+          "level:molecule",
+          "level:organism",
+          "level:layout"
+        ]
+      },
+      "responsive": "Width set by its content or isFilled.",
+      "accessibility": [
+        "Purely visual"
+      ],
+      "examples": [
+        {
+          "component": "Split",
+          "props": {
+            "hasGutter": true,
+            "isWrappable": true
+          },
+          "children": [
+            {
+              "component": "SplitItem",
+              "children": [
+                {
+                  "component": "Icon",
+                  "props": {
+                    "name": "info-circle"
+                  }
+                }
+              ]
+            },
+            {
+              "component": "SplitItem",
+              "props": {
+                "isFilled": true
+              },
+              "children": [
+                {
+                  "component": "Content",
+                  "props": {
+                    "label": "Text fills the rest"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Stack",
+      "level": "layout",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "Stack"
+      },
+      "purpose": "Places items in a column.",
+      "useWhen": [
+        "Vertical sections of a view"
+      ],
+      "avoidWhen": [
+        "Rows: use Flex or Split"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "hasGutter": {
+            "type": "boolean",
+            "description": "Space between items"
+          }
+        }
+      },
+      "children": {
+        "accepts": [
+          "StackItem"
+        ]
+      },
+      "responsive": "A column at every width.",
+      "accessibility": [
+        "Reading order is source order"
+      ],
+      "examples": [
+        {
+          "component": "Stack",
+          "props": {
+            "hasGutter": true
+          },
+          "children": [
+            {
+              "component": "StackItem",
+              "children": [
+                {
+                  "component": "Title",
+                  "props": {
+                    "label": "Batch B-0002",
+                    "headingLevel": "h2"
+                  }
+                }
+              ]
+            },
+            {
+              "component": "StackItem",
+              "props": {
+                "isFilled": true
+              },
+              "children": [
+                {
+                  "component": "Content",
+                  "props": {
+                    "label": "Deviation risk is high."
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "StackItem",
+      "level": "layout",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "StackItem"
+      },
+      "purpose": "An item in a Stack.",
+      "useWhen": [
+        "Each item of a Stack"
+      ],
+      "avoidWhen": [],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "isFilled": {
+            "type": "boolean",
+            "description": "Takes the remaining height"
+          }
+        }
+      },
+      "children": {
+        "accepts": [
+          "level:atom",
+          "level:molecule",
+          "level:organism",
+          "level:layout"
+        ]
+      },
+      "responsive": "Full width at every width.",
+      "accessibility": [
+        "Purely visual"
+      ],
+      "examples": [
+        {
+          "component": "Stack",
+          "props": {
+            "hasGutter": true
+          },
+          "children": [
+            {
+              "component": "StackItem",
+              "children": [
+                {
+                  "component": "Title",
+                  "props": {
+                    "label": "Batch B-0002",
+                    "headingLevel": "h2"
+                  }
+                }
+              ]
+            },
+            {
+              "component": "StackItem",
+              "props": {
+                "isFilled": true
+              },
+              "children": [
+                {
+                  "component": "Content",
+                  "props": {
+                    "label": "Deviation risk is high."
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Chart",
+      "level": "organism",
+      "import": {
+        "package": "@patternfly/react-charts/victory",
+        "export": "Chart"
+      },
+      "purpose": "A PatternFly chart. The renderer sizes it to its container's width, so it is drawn at true size at every width.",
+      "useWhen": [
+        "Summaries whose shape matters, such as work by lifecycle stage, with the figures also given as text"
+      ],
+      "avoidWhen": [
+        "A single number: use a stat tile",
+        "Where a table of figures says it better"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ariaTitle",
+          "ariaDesc"
+        ],
+        "properties": {
+          "ariaTitle": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The chart's accessible name"
+          },
+          "ariaDesc": {
+            "type": "string",
+            "minLength": 1,
+            "description": "What the chart shows, in words, with its figures"
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 8,
+            "maximum": 600,
+            "description": "Height in pixels"
+          },
+          "horizontal": {
+            "type": "boolean",
+            "description": "Bars run left to right"
+          },
+          "showAxis": {
+            "type": "boolean",
+            "description": "Draw the axes"
+          },
+          "padding": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "top": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "bottom": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "left": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "right": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "domain": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "y": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            },
+            "description": "The value range, so several charts share one scale"
+          },
+          "legendData": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "symbol": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "fill": {
+                      "type": "string",
+                      "pattern": "^var\\(--pf-t--chart--color--blue--[1-5]00\\)$"
+                    },
+                    "type": {
+                      "enum": [
+                        "square",
+                        "circle"
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Legend entries, each a name and the swatch of its color, in mark order"
+          },
+          "legendPosition": {
+            "enum": [
+              "bottom",
+              "bottom-left",
+              "right"
+            ],
+            "description": "Where the legend sits"
+          },
+          "legendAllowWrap": {
+            "type": "boolean",
+            "description": "Legend entries wrap onto more rows; the renderer grows the chart's height to fit them"
+          }
+        }
+      },
+      "children": {
+        "accepts": [
+          "ChartStack",
+          "ChartBar"
+        ]
+      },
+      "responsive": "As wide as its container at every width, re-measured when the container changes; text is never scaled down.",
+      "accessibility": [
+        "An SVG with a title and description",
+        "Never the only way to read a value: the figures are also given as text beside it (rule 4)"
+      ],
+      "examples": [
+        {
+          "component": "Chart",
+          "props": {
+            "ariaTitle": "Safety cases by stage",
+            "ariaDesc": "6 safety cases: 3 received, 1 triaged, 2 assessed",
+            "height": 40,
+            "horizontal": true,
+            "showAxis": false,
+            "padding": {
+              "top": 0,
+              "bottom": 32,
+              "left": 0,
+              "right": 0
+            },
+            "domain": {
+              "y": [
+                0,
+                6
+              ]
+            },
+            "legendData": [
+              {
+                "name": "received 3",
+                "symbol": {
+                  "fill": "var(--pf-t--chart--color--blue--100)",
+                  "type": "square"
+                }
+              },
+              {
+                "name": "triaged 1",
+                "symbol": {
+                  "fill": "var(--pf-t--chart--color--blue--200)",
+                  "type": "square"
+                }
+              },
+              {
+                "name": "assessed 2",
+                "symbol": {
+                  "fill": "var(--pf-t--chart--color--blue--300)",
+                  "type": "square"
+                }
+              }
+            ],
+            "legendPosition": "bottom-left",
+            "legendAllowWrap": true
+          },
+          "children": [
+            {
+              "component": "ChartStack",
+              "children": [
+                {
+                  "component": "ChartBar",
+                  "props": {
+                    "data": [
+                      {
+                        "x": "Safety cases",
+                        "y": 3,
+                        "name": "received"
+                      }
+                    ],
+                    "barWidth": 8,
+                    "style": {
+                      "data": {
+                        "fill": "var(--pf-t--chart--color--blue--100)",
+                        "stroke": "var(--pf-t--global--background--color--primary--default)",
+                        "strokeWidth": 2
+                      }
+                    }
+                  }
+                },
+                {
+                  "component": "ChartBar",
+                  "props": {
+                    "data": [
+                      {
+                        "x": "Safety cases",
+                        "y": 1,
+                        "name": "triaged"
+                      }
+                    ],
+                    "barWidth": 8,
+                    "style": {
+                      "data": {
+                        "fill": "var(--pf-t--chart--color--blue--200)",
+                        "stroke": "var(--pf-t--global--background--color--primary--default)",
+                        "strokeWidth": 2
+                      }
+                    }
+                  }
+                },
+                {
+                  "component": "ChartBar",
+                  "props": {
+                    "data": [
+                      {
+                        "x": "Safety cases",
+                        "y": 2,
+                        "name": "assessed"
+                      }
+                    ],
+                    "barWidth": 8,
+                    "style": {
+                      "data": {
+                        "fill": "var(--pf-t--chart--color--blue--300)",
+                        "stroke": "var(--pf-t--global--background--color--primary--default)",
+                        "strokeWidth": 2
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ChartStack",
+      "level": "molecule",
+      "import": {
+        "package": "@patternfly/react-charts/victory",
+        "export": "ChartStack"
+      },
+      "purpose": "Stacks bars end to end, such as the parts of one whole.",
+      "useWhen": [
+        "A segmented bar: one whole split into parts"
+      ],
+      "avoidWhen": [
+        "Comparing parts with each other: use bars on one baseline"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "children": {
+        "accepts": [
+          "ChartBar"
+        ],
+        "minItems": 1
+      },
+      "responsive": "As its chart.",
+      "accessibility": [
+        "Its parts are described by the chart's description"
+      ],
+      "examples": [
+        {
+          "component": "Chart",
+          "props": {
+            "ariaTitle": "Safety cases by stage",
+            "ariaDesc": "6 safety cases: 3 received, 1 triaged, 2 assessed",
+            "height": 8,
+            "horizontal": true,
+            "showAxis": false,
+            "padding": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0
+            },
+            "domain": {
+              "y": [
+                0,
+                6
+              ]
+            }
+          },
+          "children": [
+            {
+              "component": "ChartStack",
+              "children": [
+                {
+                  "component": "ChartBar",
+                  "props": {
+                    "data": [
+                      {
+                        "x": "Safety cases",
+                        "y": 3,
+                        "name": "received"
+                      }
+                    ],
+                    "barWidth": 8,
+                    "style": {
+                      "data": {
+                        "fill": "var(--pf-t--chart--color--blue--100)",
+                        "stroke": "var(--pf-t--global--background--color--primary--default)",
+                        "strokeWidth": 2
+                      }
+                    }
+                  }
+                },
+                {
+                  "component": "ChartBar",
+                  "props": {
+                    "data": [
+                      {
+                        "x": "Safety cases",
+                        "y": 1,
+                        "name": "triaged"
+                      }
+                    ],
+                    "barWidth": 8,
+                    "style": {
+                      "data": {
+                        "fill": "var(--pf-t--chart--color--blue--200)",
+                        "stroke": "var(--pf-t--global--background--color--primary--default)",
+                        "strokeWidth": 2
+                      }
+                    }
+                  }
+                },
+                {
+                  "component": "ChartBar",
+                  "props": {
+                    "data": [
+                      {
+                        "x": "Safety cases",
+                        "y": 2,
+                        "name": "assessed"
+                      }
+                    ],
+                    "barWidth": 8,
+                    "style": {
+                      "data": {
+                        "fill": "var(--pf-t--chart--color--blue--300)",
+                        "stroke": "var(--pf-t--global--background--color--primary--default)",
+                        "strokeWidth": 2
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ChartBar",
+      "level": "atom",
+      "import": {
+        "package": "@patternfly/react-charts/victory",
+        "export": "ChartBar"
+      },
+      "purpose": "Bars from data, in a chart.",
+      "useWhen": [
+        "A part of a segmented bar, or bars on one baseline"
+      ],
+      "avoidWhen": [
+        "Outside a Chart"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "x",
+                "y"
+              ],
+              "properties": {
+                "x": {
+                  "type": "string"
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "name": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "barWidth": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 24,
+            "description": "Thickness, at most 24px"
+          },
+          "cornerRadius": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "top": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "bottom": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "description": "Rounding of the data end (top) and the baseline end (bottom)"
+          },
+          "style": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "data": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "fill"
+                ],
+                "properties": {
+                  "fill": {
+                    "type": "string",
+                    "pattern": "^var\\(--pf-t--chart--color--blue--[1-5]00\\)$",
+                    "description": "A chart color token, as var(--pf-t--chart--color--blue--100) to 500"
+                  },
+                  "stroke": {
+                    "const": "var(--pf-t--global--background--color--primary--default)",
+                    "description": "The card surface, so a 2px stroke reads as a gap between segments"
+                  },
+                  "strokeWidth": {
+                    "const": 2
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "children": null,
+      "responsive": "As its chart.",
+      "accessibility": [
+        "Colors come only from chart tokens, and identity is never color alone"
+      ],
+      "examples": [
+        {
+          "component": "Chart",
+          "props": {
+            "ariaTitle": "Safety cases by stage",
+            "ariaDesc": "6 safety cases: 3 received, 1 triaged, 2 assessed",
+            "height": 8,
+            "horizontal": true,
+            "showAxis": false,
+            "padding": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0
+            },
+            "domain": {
+              "y": [
+                0,
+                6
+              ]
+            }
+          },
+          "children": [
+            {
+              "component": "ChartStack",
+              "children": [
+                {
+                  "component": "ChartBar",
+                  "props": {
+                    "data": [
+                      {
+                        "x": "Safety cases",
+                        "y": 3,
+                        "name": "received"
+                      }
+                    ],
+                    "barWidth": 8,
+                    "style": {
+                      "data": {
+                        "fill": "var(--pf-t--chart--color--blue--100)",
+                        "stroke": "var(--pf-t--global--background--color--primary--default)",
+                        "strokeWidth": 2
+                      }
+                    }
+                  }
+                },
+                {
+                  "component": "ChartBar",
+                  "props": {
+                    "data": [
+                      {
+                        "x": "Safety cases",
+                        "y": 1,
+                        "name": "triaged"
+                      }
+                    ],
+                    "barWidth": 8,
+                    "style": {
+                      "data": {
+                        "fill": "var(--pf-t--chart--color--blue--200)",
+                        "stroke": "var(--pf-t--global--background--color--primary--default)",
+                        "strokeWidth": 2
+                      }
+                    }
+                  }
+                },
+                {
+                  "component": "ChartBar",
+                  "props": {
+                    "data": [
+                      {
+                        "x": "Safety cases",
+                        "y": 2,
+                        "name": "assessed"
+                      }
+                    ],
+                    "barWidth": 8,
+                    "style": {
+                      "data": {
+                        "fill": "var(--pf-t--chart--color--blue--300)",
+                        "stroke": "var(--pf-t--global--background--color--primary--default)",
+                        "strokeWidth": 2
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Tabs",
+      "level": "molecule",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "Tabs"
+      },
+      "purpose": "Switches between sections of one object, such as its overview and each kind of related object.",
+      "useWhen": [
+        "An object panel's overview and its relationship ends (design system 4.4)"
+      ],
+      "avoidWhen": [
+        "Steps a person must go through in order: use Wizard",
+        "Moving to another place: use navigation"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "aria-label"
+        ],
+        "properties": {
+          "aria-label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "What the tabs switch between, such as the object they belong to"
+          }
+        }
+      },
+      "children": {
+        "accepts": [
+          "Tab"
+        ],
+        "minItems": 1
+      },
+      "responsive": "One row at every width; on phones the tabs scroll sideways inside the row, so the page never does.",
+      "accessibility": [
+        "A tab list: arrow keys move between tabs, and each tab's panel is labeled by its tab",
+        "Bind it to a field so the chosen tab is kept; with no value the first tab is shown"
+      ],
+      "examples": [
+        {
+          "component": "Tabs",
+          "props": {
+            "aria-label": "ST-01"
+          },
+          "field": "objectTab",
+          "children": [
+            {
+              "component": "Tab",
+              "props": {
+                "eventKey": "overview",
+                "label": "Overview"
+              },
+              "children": [
+                {
+                  "component": "Content",
+                  "props": {
+                    "label": "Phase II, enrolling."
+                  }
+                }
+              ]
+            },
+            {
+              "component": "Tab",
+              "props": {
+                "eventKey": "patients",
+                "label": "Patients",
+                "count": 12
+              },
+              "children": [
+                {
+                  "component": "Content",
+                  "props": {
+                    "label": "This study enrolls these patients."
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Tab",
+      "level": "molecule",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "Tab"
+      },
+      "purpose": "One section of Tabs: its title, with a count when it lists objects, and its content.",
+      "useWhen": [
+        "Every section of Tabs"
+      ],
+      "avoidWhen": [],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "eventKey",
+          "label"
+        ],
+        "properties": {
+          "eventKey": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The tab's key, the value its Tabs field takes when it is chosen"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Visible title"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many objects the tab lists, shown as a badge after the title"
+          }
+        }
+      },
+      "children": {
+        "accepts": [
+          "level:atom",
+          "level:molecule",
+          "level:organism",
+          "level:layout"
+        ],
+        "minItems": 1
+      },
+      "responsive": "Its content takes the full width under the tabs.",
+      "accessibility": [
+        "The title and the count are both in the tab's name, such as \"Patients 12\""
+      ],
+      "examples": [
+        {
+          "component": "Tabs",
+          "props": {
+            "aria-label": "PT-03"
+          },
+          "children": [
+            {
+              "component": "Tab",
+              "props": {
+                "eventKey": "visits",
+                "label": "Visits",
+                "count": 4
+              },
+              "children": [
+                {
+                  "component": "Content",
+                  "props": {
+                    "label": "This patient has these visits."
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Toolbar",
+      "level": "organism",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "Toolbar"
+      },
+      "purpose": "A low bar of controls above a list: how it is shown, what is chosen and what can be done to it.",
+      "useWhen": [
+        "The list bar above object lists (design system 4.3)"
+      ],
+      "avoidWhen": [
+        "The masthead's own toolbar, which is chrome"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "isSticky": {
+            "type": "boolean",
+            "description": "Stays at the top of its scrolling area, so what is chosen and what can be done stay in view"
+          }
+        }
+      },
+      "children": {
+        "accepts": [
+          "ToolbarContent"
+        ],
+        "minItems": 1,
+        "maxItems": 1
+      },
+      "responsive": "One row that wraps onto more as space runs out.",
+      "accessibility": [
+        "Its controls keep their own names; group related ones in ToolbarGroup"
+      ],
+      "examples": [
+        {
+          "component": "Toolbar",
+          "children": [
+            {
+              "component": "ToolbarContent",
+              "children": [
+                {
+                  "component": "ToolbarItem",
+                  "children": [
+                    {
+                      "component": "Button",
+                      "props": {
+                        "label": "Select",
+                        "variant": "link",
+                        "isInline": true
+                      },
+                      "intent": "select"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ToolbarContent",
+      "level": "organism",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "ToolbarContent"
+      },
+      "purpose": "The row of a Toolbar.",
+      "useWhen": [
+        "Every Toolbar"
+      ],
+      "avoidWhen": [],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "children": {
+        "accepts": [
+          "ToolbarGroup",
+          "ToolbarItem"
+        ],
+        "minItems": 1
+      },
+      "responsive": "Wraps at narrow widths.",
+      "accessibility": [
+        "Holds the toolbar's groups and items in reading order"
+      ],
+      "examples": [
+        {
+          "component": "Toolbar",
+          "children": [
+            {
+              "component": "ToolbarContent",
+              "children": [
+                {
+                  "component": "ToolbarItem",
+                  "children": [
+                    {
+                      "component": "Content",
+                      "props": {
+                        "label": "2 selected"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ToolbarGroup",
+      "level": "organism",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "ToolbarGroup"
+      },
+      "purpose": "Related items of a Toolbar, kept together.",
+      "useWhen": [
+        "Batch actions together, or the view toggle at the end"
+      ],
+      "avoidWhen": [],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "align": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "default": {
+                "enum": [
+                  "alignStart",
+                  "alignEnd"
+                ]
+              }
+            },
+            "description": "Where the group sits; alignEnd pushes it to the end of the row"
+          },
+          "variant": {
+            "enum": [
+              "action-group",
+              "action-group-plain"
+            ],
+            "description": "A group of buttons"
+          }
+        }
+      },
+      "children": {
+        "accepts": [
+          "ToolbarItem"
+        ],
+        "minItems": 1
+      },
+      "responsive": "Its items wrap together.",
+      "accessibility": [
+        "Order follows reading order, whatever the alignment"
+      ],
+      "examples": [
+        {
+          "component": "Toolbar",
+          "children": [
+            {
+              "component": "ToolbarContent",
+              "children": [
+                {
+                  "component": "ToolbarGroup",
+                  "props": {
+                    "align": {
+                      "default": "alignEnd"
+                    }
+                  },
+                  "children": [
+                    {
+                      "component": "ToolbarItem",
+                      "children": [
+                        {
+                          "component": "Content",
+                          "props": {
+                            "label": "Cards"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ToolbarItem",
+      "level": "organism",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "ToolbarItem"
+      },
+      "purpose": "One control or piece of text in a Toolbar.",
+      "useWhen": [
+        "Every control in a Toolbar"
+      ],
+      "avoidWhen": [],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "variant": {
+            "enum": [
+              "separator"
+            ],
+            "description": "A thin divider between groups of controls"
+          }
+        }
+      },
+      "children": {
+        "accepts": [
+          "level:atom",
+          "level:molecule",
+          "level:organism",
+          "level:layout"
+        ],
+        "minItems": 0
+      },
+      "responsive": "Keeps its size; the row wraps around it.",
+      "accessibility": [
+        "The control inside it is named on its own"
+      ],
+      "examples": [
+        {
+          "component": "Toolbar",
+          "children": [
+            {
+              "component": "ToolbarContent",
+              "children": [
+                {
+                  "component": "ToolbarItem",
+                  "children": [
+                    {
+                      "component": "Button",
+                      "props": {
+                        "label": "Clear",
+                        "variant": "link",
+                        "isInline": true
+                      },
+                      "intent": "clear-selection"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ToggleGroup",
+      "level": "molecule",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "ToggleGroup"
+      },
+      "purpose": "Chooses one of a few ways to show the same thing, such as cards or a list.",
+      "useWhen": [
+        "Switching an object list between Cards and List"
+      ],
+      "avoidWhen": [
+        "Choosing a value for a method: use Radio"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "aria-label"
+        ],
+        "properties": {
+          "aria-label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "What the group chooses, such as how objects are shown"
+          },
+          "isCompact": {
+            "type": "boolean",
+            "description": "Smaller buttons, for a low bar"
+          }
+        }
+      },
+      "children": {
+        "accepts": [
+          "ToggleGroupItem"
+        ],
+        "minItems": 2
+      },
+      "responsive": "Stays on one line.",
+      "accessibility": [
+        "Each item is a toggle button that says whether it is chosen"
+      ],
+      "examples": [
+        {
+          "component": "ToggleGroup",
+          "props": {
+            "aria-label": "Show objects as",
+            "isCompact": true
+          },
+          "children": [
+            {
+              "component": "ToggleGroupItem",
+              "props": {
+                "value": "cards",
+                "icon": "th-large",
+                "aria-label": "Cards"
+              },
+              "field": "listMode"
+            },
+            {
+              "component": "ToggleGroupItem",
+              "props": {
+                "value": "list",
+                "icon": "list",
+                "aria-label": "List"
+              },
+              "field": "listMode"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ToggleGroupItem",
+      "level": "atom",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "ToggleGroupItem"
+      },
+      "purpose": "One choice in a ToggleGroup. Bound to a field, it is chosen while the field has its value.",
+      "useWhen": [
+        "Every choice in a ToggleGroup"
+      ],
+      "avoidWhen": [],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "value"
+        ],
+        "properties": {
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The value its field takes when it is chosen"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Visible text"
+          },
+          "icon": {
+            "enum": [
+              "th-large",
+              "list"
+            ],
+            "description": "An icon from the catalog's Icon names"
+          },
+          "aria-label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Its name when it shows only an icon"
+          }
+        },
+        "anyOf": [
+          {
+            "properties": {
+              "text": true
+            },
+            "required": [
+              "text"
+            ]
+          },
+          {
+            "properties": {
+              "icon": true,
+              "aria-label": true
+            },
+            "required": [
+              "icon",
+              "aria-label"
+            ]
+          }
+        ]
+      },
+      "children": null,
+      "responsive": "Keeps its size.",
+      "accessibility": [
+        "An icon-only item is named by aria-label, and says whether it is chosen"
+      ],
+      "examples": [
+        {
+          "component": "ToggleGroup",
+          "props": {
+            "aria-label": "Show objects as"
+          },
+          "children": [
+            {
+              "component": "ToggleGroupItem",
+              "props": {
+                "value": "cards",
+                "text": "Cards"
+              },
+              "field": "listMode"
+            },
+            {
+              "component": "ToggleGroupItem",
+              "props": {
+                "value": "list",
+                "text": "List"
+              },
+              "field": "listMode"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Dropdown",
+      "level": "molecule",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "Dropdown"
+      },
+      "purpose": "A menu behind a toggle: more actions behind a … button, or PatternFly's bulk select, a checkbox split with a menu, for choosing the objects of a list.",
+      "useWhen": [
+        "A list row's methods beyond the one raised",
+        "The list bar's batch actions beyond the first three",
+        "The list bar's selection control (design system 4.3)"
+      ],
+      "avoidWhen": [
+        "One or two actions: show them as buttons"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "aria-label"
+        ],
+        "properties": {
+          "aria-label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The … button's name, such as More actions for SC-004"
+          },
+          "toggle": {
+            "enum": [
+              "actions",
+              "bulk-select"
+            ],
+            "description": "The toggle PatternFly draws: a plain … button (actions, the default), or the bulk select checkbox with a count"
+          },
+          "checked": {
+            "enum": [
+              "none",
+              "some",
+              "all"
+            ],
+            "description": "Bulk select: how many of the listed objects are chosen. Choosing the checkbox chooses all when none are, and none otherwise"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Bulk select: how many are chosen, shown beside the checkbox when more than none"
+          }
+        }
+      },
+      "children": {
+        "accepts": [
+          "DropdownItem"
+        ],
+        "minItems": 1
+      },
+      "responsive": "The menu opens toward the space available.",
+      "accessibility": [
+        "The … button says whether its menu is open; arrow keys move through the items and Escape closes it",
+        "The bulk select checkbox is named for what choosing it does: Select all, or Select none"
+      ],
+      "examples": [
+        {
+          "component": "Dropdown",
+          "props": {
+            "aria-label": "More actions for SC-004"
+          },
+          "children": [
+            {
+              "component": "DropdownItem",
+              "props": {
+                "label": "Flag duplicate"
+              }
+            }
+          ]
+        },
+        {
+          "component": "Dropdown",
+          "props": {
+            "aria-label": "Select objects",
+            "toggle": "bulk-select",
+            "checked": "some",
+            "count": 2
+          },
+          "children": [
+            {
+              "component": "DropdownItem",
+              "props": {
+                "label": "Select all (8)"
+              },
+              "intent": "select-all"
+            },
+            {
+              "component": "DropdownItem",
+              "props": {
+                "label": "Select none"
+              },
+              "intent": "clear-selection"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "DropdownItem",
+      "level": "molecule",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "DropdownItem"
+      },
+      "purpose": "One item in a Dropdown: an ontology method, a batch action on the chosen objects, or a selection intent.",
+      "useWhen": [
+        "Every action in a Dropdown"
+      ],
+      "avoidWhen": [],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "label"
+        ],
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Visible text"
+          }
+        }
+      },
+      "children": null,
+      "responsive": "Wraps in narrow menus.",
+      "accessibility": [
+        "A menu item named by its text"
+      ],
+      "examples": [
+        {
+          "component": "Dropdown",
+          "props": {
+            "aria-label": "More actions for Q-04"
+          },
+          "children": [
+            {
+              "component": "DropdownItem",
+              "props": {
+                "label": "Close query"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Table",
+      "level": "organism",
+      "import": {
+        "package": "@patternfly/react-table",
+        "export": "Table"
+      },
+      "purpose": "Objects as rows and their facts as columns, such as an object list in List view.",
+      "useWhen": [
+        "An object list in List view (design system 4.3)"
+      ],
+      "avoidWhen": [
+        "One object's facts: use DescriptionList"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "aria-label"
+        ],
+        "properties": {
+          "aria-label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "What the table holds, such as the objects of a type"
+          },
+          "variant": {
+            "enum": [
+              "compact"
+            ],
+            "description": "Less padding; the default padding reads better for object lists"
+          }
+        }
+      },
+      "children": {
+        "accepts": [
+          "Thead",
+          "Tbody"
+        ],
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "responsive": "Stays a table at every width. When wider than its container it scrolls sideways inside itself, so the page never does.",
+      "accessibility": [
+        "A real table: headers name their columns",
+        "A row that chooses its object starts with a checkbox named \"Select\" and the row's first cell"
+      ],
+      "examples": [
+        {
+          "component": "Table",
+          "props": {
+            "aria-label": "Safety Cases"
+          },
+          "children": [
+            {
+              "component": "Thead",
+              "children": [
+                {
+                  "component": "Tr",
+                  "children": [
+                    {
+                      "component": "Th",
+                      "props": {
+                        "label": "Identifier"
+                      }
+                    },
+                    {
+                      "component": "Th",
+                      "props": {
+                        "label": "Workflow"
+                      }
+                    },
+                    {
+                      "component": "Th",
+                      "props": {
+                        "screenReaderText": "Actions"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "component": "Tbody",
+              "children": [
+                {
+                  "component": "Tr",
+                  "selects": "urn:SC-004",
+                  "children": [
+                    {
+                      "component": "Td",
+                      "props": {
+                        "dataLabel": "Identifier"
+                      },
+                      "children": [
+                        {
+                          "component": "Content",
+                          "props": {
+                            "label": "SC-004"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "component": "Td",
+                      "props": {
+                        "dataLabel": "Workflow"
+                      },
+                      "children": [
+                        {
+                          "component": "Content",
+                          "props": {
+                            "label": "received"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "component": "Td",
+                      "props": {
+                        "isActionCell": true
+                      },
+                      "children": [
+                        {
+                          "component": "Button",
+                          "props": {
+                            "label": "Triage",
+                            "variant": "secondary",
+                            "size": "sm"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Thead",
+      "level": "organism",
+      "import": {
+        "package": "@patternfly/react-table",
+        "export": "Thead"
+      },
+      "purpose": "A Table's header row.",
+      "useWhen": [
+        "Every Table"
+      ],
+      "avoidWhen": [],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "children": {
+        "accepts": [
+          "Tr"
+        ],
+        "minItems": 1,
+        "maxItems": 1
+      },
+      "responsive": "Scrolls sideways with its table.",
+      "accessibility": [
+        "Holds the column headers"
+      ],
+      "examples": [
+        {
+          "component": "Table",
+          "props": {
+            "aria-label": "Safety Cases"
+          },
+          "children": [
+            {
+              "component": "Thead",
+              "children": [
+                {
+                  "component": "Tr",
+                  "children": [
+                    {
+                      "component": "Th",
+                      "props": {
+                        "label": "Identifier"
+                      }
+                    },
+                    {
+                      "component": "Th",
+                      "props": {
+                        "label": "Workflow"
+                      }
+                    },
+                    {
+                      "component": "Th",
+                      "props": {
+                        "screenReaderText": "Actions"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "component": "Tbody",
+              "children": [
+                {
+                  "component": "Tr",
+                  "selects": "urn:SC-004",
+                  "children": [
+                    {
+                      "component": "Td",
+                      "props": {
+                        "dataLabel": "Identifier"
+                      },
+                      "children": [
+                        {
+                          "component": "Content",
+                          "props": {
+                            "label": "SC-004"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "component": "Td",
+                      "props": {
+                        "dataLabel": "Workflow"
+                      },
+                      "children": [
+                        {
+                          "component": "Content",
+                          "props": {
+                            "label": "received"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "component": "Td",
+                      "props": {
+                        "isActionCell": true
+                      },
+                      "children": [
+                        {
+                          "component": "Button",
+                          "props": {
+                            "label": "Triage",
+                            "variant": "secondary",
+                            "size": "sm"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Tbody",
+      "level": "organism",
+      "import": {
+        "package": "@patternfly/react-table",
+        "export": "Tbody"
+      },
+      "purpose": "A Table's rows.",
+      "useWhen": [
+        "Every Table"
+      ],
+      "avoidWhen": [],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "children": {
+        "accepts": [
+          "Tr"
+        ],
+        "minItems": 1
+      },
+      "responsive": "Scrolls sideways with its table.",
+      "accessibility": [
+        "One row per object"
+      ],
+      "examples": [
+        {
+          "component": "Table",
+          "props": {
+            "aria-label": "Safety Cases"
+          },
+          "children": [
+            {
+              "component": "Thead",
+              "children": [
+                {
+                  "component": "Tr",
+                  "children": [
+                    {
+                      "component": "Th",
+                      "props": {
+                        "label": "Identifier"
+                      }
+                    },
+                    {
+                      "component": "Th",
+                      "props": {
+                        "label": "Workflow"
+                      }
+                    },
+                    {
+                      "component": "Th",
+                      "props": {
+                        "screenReaderText": "Actions"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "component": "Tbody",
+              "children": [
+                {
+                  "component": "Tr",
+                  "selects": "urn:SC-004",
+                  "children": [
+                    {
+                      "component": "Td",
+                      "props": {
+                        "dataLabel": "Identifier"
+                      },
+                      "children": [
+                        {
+                          "component": "Content",
+                          "props": {
+                            "label": "SC-004"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "component": "Td",
+                      "props": {
+                        "dataLabel": "Workflow"
+                      },
+                      "children": [
+                        {
+                          "component": "Content",
+                          "props": {
+                            "label": "received"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "component": "Td",
+                      "props": {
+                        "isActionCell": true
+                      },
+                      "children": [
+                        {
+                          "component": "Button",
+                          "props": {
+                            "label": "Triage",
+                            "variant": "secondary",
+                            "size": "sm"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Tr",
+      "level": "organism",
+      "import": {
+        "package": "@patternfly/react-table",
+        "export": "Tr"
+      },
+      "purpose": "One row of a Table. With selects, a checkbox at its start chooses its object.",
+      "useWhen": [
+        "Every row of a Table"
+      ],
+      "avoidWhen": [],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "children": {
+        "accepts": [
+          "Th",
+          "Td"
+        ],
+        "minItems": 1
+      },
+      "responsive": "Keeps its cells on one line.",
+      "accessibility": [
+        "Its checkbox is named \"Select\" and its first cell"
+      ],
+      "examples": [
+        {
+          "component": "Table",
+          "props": {
+            "aria-label": "Safety Cases"
+          },
+          "children": [
+            {
+              "component": "Thead",
+              "children": [
+                {
+                  "component": "Tr",
+                  "children": [
+                    {
+                      "component": "Th",
+                      "props": {
+                        "label": "Identifier"
+                      }
+                    },
+                    {
+                      "component": "Th",
+                      "props": {
+                        "label": "Workflow"
+                      }
+                    },
+                    {
+                      "component": "Th",
+                      "props": {
+                        "screenReaderText": "Actions"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "component": "Tbody",
+              "children": [
+                {
+                  "component": "Tr",
+                  "selects": "urn:SC-004",
+                  "children": [
+                    {
+                      "component": "Td",
+                      "props": {
+                        "dataLabel": "Identifier"
+                      },
+                      "children": [
+                        {
+                          "component": "Content",
+                          "props": {
+                            "label": "SC-004"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "component": "Td",
+                      "props": {
+                        "dataLabel": "Workflow"
+                      },
+                      "children": [
+                        {
+                          "component": "Content",
+                          "props": {
+                            "label": "received"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "component": "Td",
+                      "props": {
+                        "isActionCell": true
+                      },
+                      "children": [
+                        {
+                          "component": "Button",
+                          "props": {
+                            "label": "Triage",
+                            "variant": "secondary",
+                            "size": "sm"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Th",
+      "level": "organism",
+      "import": {
+        "package": "@patternfly/react-table",
+        "export": "Th"
+      },
+      "purpose": "A column header.",
+      "useWhen": [
+        "Every column of a Table"
+      ],
+      "avoidWhen": [],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The column's name"
+          },
+          "screenReaderText": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name of a column with no visible header, such as Actions"
+          },
+          "modifier": {
+            "enum": [
+              "nowrap",
+              "fitContent",
+              "wrap",
+              "truncate"
+            ],
+            "description": "How the cell's content fits: nowrap keeps it on one line, so a wide table scrolls; fitContent sizes the column to it"
+          },
+          "isStickyColumn": {
+            "type": "boolean",
+            "description": "Stays in view while the table scrolls sideways, such as the row's actions"
+          },
+          "stickyRightOffset": {
+            "enum": [
+              "0"
+            ],
+            "description": "A sticky column at the end of the row"
+          },
+          "hasLeftBorder": {
+            "type": "boolean",
+            "description": "A thin border before a sticky end column, so it reads as apart from what scrolls under it"
+          }
+        },
+        "anyOf": [
+          {
+            "properties": {
+              "label": true
+            },
+            "required": [
+              "label"
+            ]
+          },
+          {
+            "properties": {
+              "screenReaderText": true
+            },
+            "required": [
+              "screenReaderText"
+            ]
+          }
+        ]
+      },
+      "children": null,
+      "responsive": "Stays on one line.",
+      "accessibility": [
+        "Every column has a name, visible or for screen readers"
+      ],
+      "examples": [
+        {
+          "component": "Table",
+          "props": {
+            "aria-label": "Safety Cases"
+          },
+          "children": [
+            {
+              "component": "Thead",
+              "children": [
+                {
+                  "component": "Tr",
+                  "children": [
+                    {
+                      "component": "Th",
+                      "props": {
+                        "label": "Identifier"
+                      }
+                    },
+                    {
+                      "component": "Th",
+                      "props": {
+                        "label": "Workflow"
+                      }
+                    },
+                    {
+                      "component": "Th",
+                      "props": {
+                        "screenReaderText": "Actions"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "component": "Tbody",
+              "children": [
+                {
+                  "component": "Tr",
+                  "selects": "urn:SC-004",
+                  "children": [
+                    {
+                      "component": "Td",
+                      "props": {
+                        "dataLabel": "Identifier"
+                      },
+                      "children": [
+                        {
+                          "component": "Content",
+                          "props": {
+                            "label": "SC-004"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "component": "Td",
+                      "props": {
+                        "dataLabel": "Workflow"
+                      },
+                      "children": [
+                        {
+                          "component": "Content",
+                          "props": {
+                            "label": "received"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "component": "Td",
+                      "props": {
+                        "isActionCell": true
+                      },
+                      "children": [
+                        {
+                          "component": "Button",
+                          "props": {
+                            "label": "Triage",
+                            "variant": "secondary",
+                            "size": "sm"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Td",
+      "level": "organism",
+      "import": {
+        "package": "@patternfly/react-table",
+        "export": "Td"
+      },
+      "purpose": "A cell of a Table row.",
+      "useWhen": [
+        "Every cell of a Table row"
+      ],
+      "avoidWhen": [],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "dataLabel": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The column the cell belongs to"
+          },
+          "isActionCell": {
+            "type": "boolean",
+            "description": "The row's actions, at the end"
+          },
+          "modifier": {
+            "enum": [
+              "nowrap",
+              "fitContent",
+              "wrap",
+              "truncate"
+            ],
+            "description": "How the cell's content fits: nowrap keeps it on one line, so a wide table scrolls; fitContent sizes the column to it"
+          },
+          "isStickyColumn": {
+            "type": "boolean",
+            "description": "Stays in view while the table scrolls sideways, such as the row's actions"
+          },
+          "stickyRightOffset": {
+            "enum": [
+              "0"
+            ],
+            "description": "A sticky column at the end of the row"
+          },
+          "hasLeftBorder": {
+            "type": "boolean",
+            "description": "A thin border before a sticky end column, so it reads as apart from what scrolls under it"
+          }
+        }
+      },
+      "children": {
+        "accepts": [
+          "level:atom",
+          "level:molecule",
+          "level:organism",
+          "level:layout"
+        ],
+        "minItems": 0
+      },
+      "responsive": "Keeps its content on one line.",
+      "accessibility": [
+        "An empty cell means the object has no such value"
+      ],
+      "examples": [
+        {
+          "component": "Table",
+          "props": {
+            "aria-label": "Safety Cases"
+          },
+          "children": [
+            {
+              "component": "Thead",
+              "children": [
+                {
+                  "component": "Tr",
+                  "children": [
+                    {
+                      "component": "Th",
+                      "props": {
+                        "label": "Identifier"
+                      }
+                    },
+                    {
+                      "component": "Th",
+                      "props": {
+                        "label": "Workflow"
+                      }
+                    },
+                    {
+                      "component": "Th",
+                      "props": {
+                        "screenReaderText": "Actions"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "component": "Tbody",
+              "children": [
+                {
+                  "component": "Tr",
+                  "selects": "urn:SC-004",
+                  "children": [
+                    {
+                      "component": "Td",
+                      "props": {
+                        "dataLabel": "Identifier"
+                      },
+                      "children": [
+                        {
+                          "component": "Content",
+                          "props": {
+                            "label": "SC-004"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "component": "Td",
+                      "props": {
+                        "dataLabel": "Workflow"
+                      },
+                      "children": [
+                        {
+                          "component": "Content",
+                          "props": {
+                            "label": "received"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "component": "Td",
+                      "props": {
+                        "isActionCell": true
+                      },
+                      "children": [
+                        {
+                          "component": "Button",
+                          "props": {
+                            "label": "Triage",
+                            "variant": "secondary",
+                            "size": "sm"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

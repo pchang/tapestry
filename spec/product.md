@@ -1,6 +1,6 @@
 # Product Spec: Tapestry
 
-Version 0.2. December 12, 2026. Builds on: Ontology-Driven AI Platform Prompt Specification v0.46 (`spec/ai-native-platform-spec.md`).
+Version 0.3. December 12, 2026. Builds on: Ontology-Driven AI Platform Prompt Specification v0.46 (`spec/ai-native-platform-spec.md`).
 
 The platform spec describes how one ontology becomes a working, AI-native application: object types, methods, roles and journeys, all generated from the ontology, never hand-coded. The life sciences thread proved it on real work.
 
@@ -18,6 +18,10 @@ A company describes how its work fits together: the things it manages, what happ
 - **Gentle modeling.** People start from words, examples and templates, not from RDF. AI drafts the structure; people review it as change sets; nothing applies without approval (platform spec 3.7).
 - **Out of the box, or your own.** Proven patterns, a default design system and a default model work on day one. A company can attach its own design system and connect its own model.
 - **Safe to run real work.** Tenants are isolated. Every change is attributable and audited. Regulated customers get the controls the life sciences thread already needs.
+
+### Who it is for
+
+Tapestry is domain-agnostic. It is aimed at companies that manage complexity: many kinds of objects, linked to each other, moving through states, worked on by many roles under rules, often regulated. It works for projects of any size, but for a basic application, such as a single list with a form, it may be more than the job needs. Templates, starting with life sciences, show what a mature world model looks like.
 
 ## 2. Who Uses It
 
@@ -102,7 +106,6 @@ The platform spec's quality requirements (section 7) apply to every project. The
 
 ## 9. Open Questions
 
-- Who is the first paying customer type: regulated industries such as life sciences, or any operations-heavy business?
 - Is the product sold as a hosted service only, or also run in a customer's own cloud?
 - How are templates versioned and upgraded in projects that started from an older version?
 - Which second model connection and second design system make the demo most convincing?
@@ -114,3 +117,4 @@ The platform spec's quality requirements (section 7) apply to every project. The
 |---|---|---|
 | 0.1 | 2026-12-12 | First draft: the promise, roles, concepts, gentle modeling, architecture, investor demo, development environment, quality and open questions. |
 | 0.2 | 2026-12-12 | Named Tapestry. The monorepo starts with the platform whole and splits into its target layout one package at a time. |
+| 0.3 | 2026-12-12 | Who it is for: domain-agnostic, aimed at companies that manage complexity; any size of project, though more than a basic application needs. |

@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "view.schema.json",
+  "title": "View spec",
+  "description": "The only thing the Compose agent may output (design system spec, section 5.2). Structural rules live here. That each component exists in components.json and its props validate is checked by the view validator against the catalog.",
+  "type": "object",
+  "required": [
+    "pattern",
+    "because",
+    "root"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "pattern": {
+      "type": "string",
+      "description": "Id of a pattern in patterns.json."
+    },
+    "because": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Why this view was composed."
+    },
+    "root": {
+      "$ref": "#/$defs/node"
+    }
+  },
+  "$defs": {
+    "objectRef": {
+      "type": "string",
+      "pattern": "^([a-z][a-z0-9-]*:[A-Za-z0-9._-]+|https?://[^\\s]+)$"
+    },
+    "node": {
+      "type": "object",
+      "required": [
+        "component"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "component": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Za-z0-9]*$",
+          "description": "Id of a component in components.json."
+        },
+        "props": {
+          "type": "object",
+          "description": "Validated against the component's props schema."
+        },
+        "bind": {
+          "type": "string",
+          "pattern": "^([a-z][a-z0-9-]*:[A-Za-z0-9._-]+|https?://[^\\s]+)$",
+          "description": "A graph object, as type:id. Data is read through the gateway, never embedded."
+        },
+        "action": {
+          "type": "object",
+          "required": [
+            "method",
+            "target"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "method": {
+              "type": "string",
+              "minLength": 1
+            },
+            "target": {
+              "type": "string",
+              "pattern": "^([a-z][a-z0-9-]*:[A-Za-z0-9._-]+|https?://[^\\s]+)$"
+            }
+          },
+          "description": "An ontology method. The gateway checks it again on commit."
+        },
+        "because": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Why this node is here. Powers \"why am I seeing this\"."
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/node"
+          }
+        },
+        "field": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+          "description": "Binds a form control to one input of the method being composed, by the input's name. The renderer keeps the value."
+        },
+        "intent": {
+          "enum": [
+            "submit",
+            "cancel",
+            "edit",
+            "discard",
+            "minimize",
+            "select",
+            "select-all",
+            "clear-selection"
+          ],
+          "description": "A button's role in an interaction: submit commits, cancel closes without changing anything, edit makes generated text editable, discard records a draft as discarded, and minimize sets the process aside in the dock. Select starts or ends select mode on an object list, select-all chooses every object listed, and clear-selection chooses none."
+        },
+        "opens": {
+          "type": "string",
+          "pattern": "^([a-z][a-z0-9-]*:[A-Za-z0-9._-]+|https?://[^\\s]+)$",
+          "description": "A graph object the node opens in the object panel when chosen (design system 4.4). Only a Card, anywhere but its buttons, or a Button."
+        },
+        "asks": {
+          "oneOf": [
+            { "$ref": "#/$defs/objectRef" },
+            { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/objectRef" } }
+          ],
+          "description": "A graph object, or the chosen objects, a Button starts a conversation about in the chat (design system 4.1, Ask about this and About the chosen). On a card or a list row it comes after the method buttons; in a list bar, after the set and batch actions."
+        },
+        "selects": {
+          "type": "string",
+          "pattern": "^([a-z][a-z0-9-]*:[A-Za-z0-9._-]+|https?://[^\\s]+)$",
+          "description": "A graph object the node chooses for a batch action (design system 4.3): a Card in select mode, or a table row's checkbox."
+        },
+        "batch": {
+          "type": "string",
+          "minLength": 1,
+          "description": "An ontology method a Button or a DropdownItem runs on every chosen object (design system 4.3). The gateway checks each object again."
+        },
+        "creates": {
+          "type": "string",
+          "pattern": "^([a-z][a-z0-9-]*:[A-Za-z0-9._-]+|https?://[^\\s]+)$",
+          "description": "An object type a Button opens the create form for (platform spec 5.3, Creating and editing objects; design system 4.3)."
+        },
+        "within": {
+          "type": "string",
+          "pattern": "^([a-z][a-z0-9-]*:[A-Za-z0-9._-]+|https?://[^\\s]+)$",
+          "description": "With creates: the object the new one is created inside, such as the object whose tab lists it."
+        },
+        "edits": {
+          "type": "string",
+          "pattern": "^([a-z][a-z0-9-]*:[A-Za-z0-9._-]+|https?://[^\\s]+)$",
+          "description": "A graph object a Button opens the edit form for (platform spec 5.3; design system 4.4)."
+        },
+        "lists": {
+          "type": "string",
+          "pattern": "^([a-z][a-z0-9-]*:[A-Za-z0-9._-]+|https?://[^\\s]+)$",
+          "description": "A type whose objects a Title or Button lists on a page of their own; a Title's text is the link, a Button is a link (design system 4.3, Home)."
+        },
+        "anchor": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "description": "A place on the page a Title marks, which a Button may jump to, such as your-work (design system 4.3, The greeting)."
+        },
+        "jumpsTo": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "description": "The anchor a Button jumps to on the same page: it scrolls there and moves focus to the heading (design system 4.3, The greeting)."
+        },
+        "goes": {
+          "enum": ["home"],
+          "description": "A place in the app a Button goes to, as a link: Home. Used for Back (design system 4.3, Home)."
+        },
+        "shows": {
+          "type": "string",
+          "pattern": "^([a-z][a-z0-9-]*:[A-Za-z0-9._-]+|https?://[^\\s]+)$",
+          "description": "A metric whose objects a Card or Button shows on a page of their own: a Card is chosen anywhere to go there, its title the link; a Button is a link (platform spec 5.1, Home; design system 4.3)."
+        }
+      }
+    }
+  }
+}

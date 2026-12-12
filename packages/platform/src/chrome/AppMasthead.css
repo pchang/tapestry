@@ -1,0 +1,119 @@
+/* Text-based logo. Tokens only, no raw values (design system spec, rule 2). */
+
+/* The actions keep their width at every width; the product name takes what is left and shrinks to an ellipsis. */
+.app-masthead {
+  --pf-v6-c-masthead--m-display-inline--GridTemplateColumns: minmax(0, 1fr) auto;
+}
+
+.app-masthead__brand {
+  flex-shrink: 1;
+  min-width: 0;
+}
+.app-masthead__main {
+  align-items: center; /* the logo on the menu button's center line (design system spec 4.1) */
+  min-width: 0; /* lets a long product name shrink instead of pushing the actions off-screen */
+}
+
+.app-masthead__logo {
+  /* PatternFly sizes the logo for an image. A text logo is as wide as its text. */
+  --pf-v6-c-masthead__logo--Width: auto;
+  /* PatternFly stretches the logo to the menu button's height; its text sits on that button's center line. */
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  font-family: var(--pf-t--global--font--family--heading);
+  font-size: var(--pf-t--global--font--size--heading--h3);
+  font-weight: var(--pf-t--global--font--weight--heading--default);
+  color: var(--pf-t--global--text--color--regular);
+  text-decoration: none;
+  line-height: var(--pf-t--global--font--line-height--heading);
+}
+
+/*
+ * A long product name wraps onto a second line before it shrinks to an ellipsis, so on a small phone it reads
+ * "LS&H / Ecosystem", not "LS…". Either way it never pushes the actions off-screen.
+ */
+.app-masthead__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  line-height: 1.15;
+}
+@media (max-width: 575px) {
+  /* The masthead keeps the page's 16px gutter, so its menu button lines up with the content below, and gives the name the room. */
+  .pf-v6-c-masthead.app-masthead {
+    padding-inline: var(--pf-t--global--spacer--md);
+  }
+  .app-masthead__main {
+    column-gap: var(--pf-t--global--spacer--sm);
+    margin-inline-end: var(--pf-t--global--spacer--sm);
+  }
+  .app-masthead__logo {
+    font-size: var(--pf-t--global--font--size--body--lg);
+  }
+}
+
+/*
+ * The menu button's two lines, which turn into an X while the sidebar is open (design system spec 4.1). Each line moves
+ * to the middle, then turns about the icon's center. Timed by PatternFly's motion tokens for icons.
+ */
+.app-menu-icon__line {
+  stroke: currentcolor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  transform-origin: 8px 8px;
+  transition: transform var(--pf-t--global--motion--duration--icon--long) var(--pf-t--global--motion--timing-function--default);
+}
+
+.app-menu-toggle[aria-expanded='true'] .app-menu-icon__line--top {
+  transform: rotate(45deg) translateY(3px);
+}
+
+.app-menu-toggle[aria-expanded='true'] .app-menu-icon__line--bottom {
+  transform: rotate(-45deg) translateY(-3px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-menu-icon__line {
+    transition: none;
+  }
+}
+
+/*
+ * The brand's logo (design system spec 4.1, Brand logo): the brand's own image file, sized by height so its proportions
+ * never change, centered on the menu button's line.
+ */
+.app-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--pf-t--global--spacer--sm);
+  min-width: 0;
+}
+.app-brand__logo {
+  /* Sized by height so its proportions never change: smaller on phones, where it also scales down to the room it is given. */
+  block-size: calc(var(--pf-t--global--spacer--lg));
+  inline-size: auto;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  object-fit: contain;
+  object-position: left center;
+}
+@media (min-width: 768px) {
+  .app-brand__logo {
+    block-size: var(--pf-t--global--spacer--xl);
+  }
+}
+/* The dark variant of each file shows in dark mode, the light one otherwise. */
+.app-brand__dark {
+  display: none;
+}
+.pf-v6-theme-dark .app-brand__light {
+  display: none;
+}
+.pf-v6-theme-dark .app-brand__dark {
+  display: block;
+}

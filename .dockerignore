@@ -1,0 +1,10 @@
+**/node_modules
+**/dist
+**/var
+**/test-results
+**/playwright-report
+**/*.tsbuildinfo
+.git
+.claude
+.devcontainer
+packages/*/e2e

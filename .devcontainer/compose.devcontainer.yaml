@@ -1,0 +1,13 @@
+# The dev container itself, added to compose.yaml's stack: a Node 22 workspace that reaches Postgres by its service name.
+# Paths resolve from the first compose file's folder, the repository root, so the checkout is "."
+services:
+  dev:
+    image: mcr.microsoft.com/devcontainers/typescript-node:1-22-bookworm
+    volumes:
+      - .:/workspace:cached
+    environment:
+      DATABASE_URL: postgres://tapestry:tapestry-dev-only@postgres:5432/tapestry
+    command: sleep infinity
+    depends_on:
+      postgres:
+        condition: service_healthy

@@ -1,0 +1,1474 @@
+@prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix sh:      <http://www.w3.org/ns/shacl#> .
+@prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix prov:    <http://www.w3.org/ns/prov#> .
+@prefix p:       <https://w3id.org/lsh-platform/platform#> .
+@prefix ls:      <https://w3id.org/lsh-platform/life-sciences#> .
+@prefix lst:     <https://w3id.org/lsh-platform/life-sciences/term#> .
+@prefix lsh:     <https://w3id.org/lsh-platform/life-sciences/shape#> .
+@prefix ncit:    <http://purl.obolibrary.org/obo/NCIT_> .
+<https://w3id.org/lsh-platform/life-sciences/term> a owl:Ontology ;
+  dcterms:title "LS&H life sciences terms" ;
+  rdfs:comment "The values of every state dimension, as SKOS concepts. NCIt mappings were checked against the NCI Thesaurus service on 2026-11-08; the Design and Plan mappings on 2026-11-20." ;
+  owl:versionInfo "0.3.0" ;
+  owl:versionIRI <https://w3id.org/lsh-platform/life-sciences/term/0.3.0> ;
+  dcterms:created "2026-11-08"^^xsd:date .
+
+lst:CompoundStage a skos:ConceptScheme ;
+  skos:prefLabel "Compound stage" ;
+  skos:definition "The values of the stage dimension of a compound." .
+
+lst:CompoundStage-designed a skos:Concept ;
+  skos:inScheme lst:CompoundStage ;
+  skos:prefLabel "designed" ;
+  p:order 1 .
+
+lst:CompoundStage-synthesized a skos:Concept ;
+  skos:inScheme lst:CompoundStage ;
+  skos:prefLabel "synthesized" ;
+  p:order 2 .
+
+lst:CompoundStage-tested a skos:Concept ;
+  skos:inScheme lst:CompoundStage ;
+  skos:prefLabel "tested" ;
+  p:order 3 .
+
+lst:CompoundStage-candidate a skos:Concept ;
+  skos:inScheme lst:CompoundStage ;
+  skos:prefLabel "candidate" ;
+  p:order 4 .
+
+lst:CompoundStage-retired a skos:Concept ;
+  skos:inScheme lst:CompoundStage ;
+  skos:prefLabel "retired" ;
+  p:order 5 ;
+  p:exit true .
+
+lst:CompoundRegistration a skos:ConceptScheme ;
+  skos:prefLabel "Compound registration" ;
+  skos:definition "The values of the registration dimension of a compound." .
+
+lst:CompoundRegistration-unregistered a skos:Concept ;
+  skos:inScheme lst:CompoundRegistration ;
+  skos:prefLabel "unregistered" ;
+  p:order 1 .
+
+lst:CompoundRegistration-registered a skos:Concept ;
+  skos:inScheme lst:CompoundRegistration ;
+  skos:prefLabel "registered" ;
+  p:order 2 .
+
+lst:SimulationRun a skos:ConceptScheme ;
+  skos:prefLabel "Simulation run" ;
+  skos:definition "The values of the run dimension of a simulation." .
+
+lst:SimulationRun-queued a skos:Concept ;
+  skos:inScheme lst:SimulationRun ;
+  skos:prefLabel "queued" ;
+  p:order 1 .
+
+lst:SimulationRun-running a skos:Concept ;
+  skos:inScheme lst:SimulationRun ;
+  skos:prefLabel "running" ;
+  p:order 2 .
+
+lst:SimulationRun-complete a skos:Concept ;
+  skos:inScheme lst:SimulationRun ;
+  skos:prefLabel "complete" ;
+  p:order 3 .
+
+lst:SimulationRun-failed a skos:Concept ;
+  skos:inScheme lst:SimulationRun ;
+  skos:prefLabel "failed" ;
+  p:order 4 ;
+  p:exit true ;
+  p:exitFrom lst:SimulationRun-running .
+
+lst:SimulationReview a skos:ConceptScheme ;
+  skos:prefLabel "Simulation review" ;
+  skos:definition "The values of the review dimension of a simulation." .
+
+lst:SimulationReview-unreviewed a skos:Concept ;
+  skos:inScheme lst:SimulationReview ;
+  skos:prefLabel "unreviewed" ;
+  p:order 1 .
+
+lst:SimulationReview-accepted a skos:Concept ;
+  skos:inScheme lst:SimulationReview ;
+  skos:prefLabel "accepted" ;
+  p:order 2 .
+
+lst:SimulationReview-rejected a skos:Concept ;
+  skos:inScheme lst:SimulationReview ;
+  skos:prefLabel "rejected" ;
+  p:order 3 .
+
+lst:ExperimentRecord a skos:ConceptScheme ;
+  skos:prefLabel "Experiment record" ;
+  skos:definition "The values of the record dimension of a experiment." .
+
+lst:ExperimentRecord-planned a skos:Concept ;
+  skos:inScheme lst:ExperimentRecord ;
+  skos:prefLabel "planned" ;
+  p:order 1 .
+
+lst:ExperimentRecord-inProgress a skos:Concept ;
+  skos:inScheme lst:ExperimentRecord ;
+  skos:prefLabel "in progress" ;
+  p:order 2 .
+
+lst:ExperimentRecord-complete a skos:Concept ;
+  skos:inScheme lst:ExperimentRecord ;
+  skos:prefLabel "complete" ;
+  p:order 3 .
+
+lst:ExperimentSignOff a skos:ConceptScheme ;
+  skos:prefLabel "Experiment sign-off" ;
+  skos:definition "The values of the sign-off dimension of a experiment." .
+
+lst:ExperimentSignOff-unsigned a skos:Concept ;
+  skos:inScheme lst:ExperimentSignOff ;
+  skos:prefLabel "unsigned" ;
+  p:order 1 .
+
+lst:ExperimentSignOff-signed a skos:Concept ;
+  skos:inScheme lst:ExperimentSignOff ;
+  skos:prefLabel "signed" ;
+  p:order 2 .
+
+lst:ExperimentSignOff-witnessed a skos:Concept ;
+  skos:inScheme lst:ExperimentSignOff ;
+  skos:prefLabel "witnessed" ;
+  p:order 3 .
+
+lst:AssayResultValidity a skos:ConceptScheme ;
+  skos:prefLabel "Assay Result validity" ;
+  skos:definition "The values of the validity dimension of a assay result." .
+
+lst:AssayResultValidity-valid a skos:Concept ;
+  skos:inScheme lst:AssayResultValidity ;
+  skos:prefLabel "valid" ;
+  p:order 1 .
+
+lst:AssayResultValidity-invalidated a skos:Concept ;
+  skos:inScheme lst:AssayResultValidity ;
+  skos:prefLabel "invalidated" ;
+  p:order 2 ;
+  p:exit true ;
+  p:exitFrom lst:AssayResultValidity-valid .
+
+lst:FormulationStage a skos:ConceptScheme ;
+  skos:prefLabel "Formulation stage" ;
+  skos:definition "The values of the stage dimension of a formulation." .
+
+lst:FormulationStage-draft a skos:Concept ;
+  skos:inScheme lst:FormulationStage ;
+  skos:prefLabel "draft" ;
+  p:order 1 .
+
+lst:FormulationStage-underTest a skos:Concept ;
+  skos:inScheme lst:FormulationStage ;
+  skos:prefLabel "under test" ;
+  p:order 2 .
+
+lst:FormulationStage-approved a skos:Concept ;
+  skos:inScheme lst:FormulationStage ;
+  skos:prefLabel "approved" ;
+  p:order 3 .
+
+lst:FormulationStage-obsolete a skos:Concept ;
+  skos:inScheme lst:FormulationStage ;
+  skos:prefLabel "obsolete" ;
+  p:order 4 .
+
+lst:ProcessStatus a skos:ConceptScheme ;
+  skos:prefLabel "Process status" ;
+  skos:definition "The values of the status dimension of a process." .
+
+lst:ProcessStatus-draft a skos:Concept ;
+  skos:inScheme lst:ProcessStatus ;
+  skos:prefLabel "draft" ;
+  p:order 1 .
+
+lst:ProcessStatus-validated a skos:Concept ;
+  skos:inScheme lst:ProcessStatus ;
+  skos:prefLabel "validated" ;
+  p:order 2 .
+
+lst:ProcessStatus-superseded a skos:Concept ;
+  skos:inScheme lst:ProcessStatus ;
+  skos:prefLabel "superseded" ;
+  p:order 3 .
+
+lst:BatchProduction a skos:ConceptScheme ;
+  skos:prefLabel "Batch production" ;
+  skos:definition "The values of the production dimension of a batch." .
+
+lst:BatchProduction-planned a skos:Concept ;
+  skos:inScheme lst:BatchProduction ;
+  skos:prefLabel "planned" ;
+  p:order 1 .
+
+lst:BatchProduction-inProduction a skos:Concept ;
+  skos:inScheme lst:BatchProduction ;
+  skos:prefLabel "in production" ;
+  p:order 2 .
+
+lst:BatchProduction-complete a skos:Concept ;
+  skos:inScheme lst:BatchProduction ;
+  skos:prefLabel "complete" ;
+  p:order 3 .
+
+lst:BatchQuality a skos:ConceptScheme ;
+  skos:prefLabel "Batch quality" ;
+  skos:definition "The values of the quality dimension of a batch." .
+
+lst:BatchQuality-pending a skos:Concept ;
+  skos:inScheme lst:BatchQuality ;
+  skos:prefLabel "pending" ;
+  p:order 1 .
+
+lst:BatchQuality-released a skos:Concept ;
+  skos:inScheme lst:BatchQuality ;
+  skos:prefLabel "released" ;
+  p:order 2 .
+
+lst:BatchQuality-quarantined a skos:Concept ;
+  skos:inScheme lst:BatchQuality ;
+  skos:prefLabel "quarantined" ;
+  p:order 3 .
+
+lst:BatchQuality-rejected a skos:Concept ;
+  skos:inScheme lst:BatchQuality ;
+  skos:prefLabel "rejected" ;
+  p:order 4 .
+
+lst:BatchDeviationRisk a skos:ConceptScheme ;
+  skos:prefLabel "Batch deviation risk" ;
+  skos:definition "The values of the deviation risk dimension of a batch." .
+
+lst:BatchDeviationRisk-low a skos:Concept ;
+  skos:inScheme lst:BatchDeviationRisk ;
+  skos:prefLabel "low" ;
+  p:order 1 .
+
+lst:BatchDeviationRisk-elevated a skos:Concept ;
+  skos:inScheme lst:BatchDeviationRisk ;
+  skos:prefLabel "elevated" ;
+  p:order 2 ;
+  p:urgency 2 .
+
+lst:BatchDeviationRisk-high a skos:Concept ;
+  skos:inScheme lst:BatchDeviationRisk ;
+  skos:prefLabel "high" ;
+  p:order 3 ;
+  p:urgency 3 .
+
+lst:StudyPhase a skos:ConceptScheme ;
+  skos:prefLabel "Study phase" ;
+  skos:definition "The values of the phase dimension of a study." .
+
+lst:StudyPhase-i a skos:Concept ;
+  skos:inScheme lst:StudyPhase ;
+  skos:prefLabel "I" ;
+  p:order 1 ;
+  skos:closeMatch ncit:C15600 .
+
+lst:StudyPhase-ii a skos:Concept ;
+  skos:inScheme lst:StudyPhase ;
+  skos:prefLabel "II" ;
+  p:order 2 ;
+  skos:closeMatch ncit:C15601 .
+
+lst:StudyPhase-iii a skos:Concept ;
+  skos:inScheme lst:StudyPhase ;
+  skos:prefLabel "III" ;
+  p:order 3 ;
+  skos:closeMatch ncit:C15602 .
+
+lst:StudyStatus a skos:ConceptScheme ;
+  skos:prefLabel "Study status" ;
+  skos:definition "The values of the status dimension of a study." .
+
+lst:StudyStatus-planned a skos:Concept ;
+  skos:inScheme lst:StudyStatus ;
+  skos:prefLabel "planned" ;
+  p:order 1 .
+
+lst:StudyStatus-enrolling a skos:Concept ;
+  skos:inScheme lst:StudyStatus ;
+  skos:prefLabel "enrolling" ;
+  p:order 2 .
+
+lst:StudyStatus-active a skos:Concept ;
+  skos:inScheme lst:StudyStatus ;
+  skos:prefLabel "active" ;
+  p:order 3 .
+
+lst:StudyStatus-closed a skos:Concept ;
+  skos:inScheme lst:StudyStatus ;
+  skos:prefLabel "closed" ;
+  p:order 4 .
+
+lst:StudyStatus-locked a skos:Concept ;
+  skos:inScheme lst:StudyStatus ;
+  skos:prefLabel "locked" ;
+  p:order 5 .
+
+lst:StudyBlinding a skos:ConceptScheme ;
+  skos:prefLabel "Study blinding" ;
+  skos:definition "The values of the blinding dimension of a study." .
+
+lst:StudyBlinding-blinded a skos:Concept ;
+  skos:inScheme lst:StudyBlinding ;
+  skos:prefLabel "blinded" ;
+  p:order 1 ;
+  skos:closeMatch ncit:C49068 .
+
+lst:StudyBlinding-unblinded a skos:Concept ;
+  skos:inScheme lst:StudyBlinding ;
+  skos:prefLabel "unblinded" ;
+  p:order 2 .
+
+lst:ProtocolStatus a skos:ConceptScheme ;
+  skos:prefLabel "Protocol status" ;
+  skos:definition "The values of the status dimension of a protocol." .
+
+lst:ProtocolStatus-draft a skos:Concept ;
+  skos:inScheme lst:ProtocolStatus ;
+  skos:prefLabel "draft" ;
+  p:order 1 .
+
+lst:ProtocolStatus-inReview a skos:Concept ;
+  skos:inScheme lst:ProtocolStatus ;
+  skos:prefLabel "in review" ;
+  p:order 2 .
+
+lst:ProtocolStatus-approved a skos:Concept ;
+  skos:inScheme lst:ProtocolStatus ;
+  skos:prefLabel "approved" ;
+  p:order 3 .
+
+lst:ProtocolStatus-superseded a skos:Concept ;
+  skos:inScheme lst:ProtocolStatus ;
+  skos:prefLabel "superseded" ;
+  p:order 4 .
+
+lst:SiteStatus a skos:ConceptScheme ;
+  skos:prefLabel "Site status" ;
+  skos:definition "The values of the status dimension of a site." .
+
+lst:SiteStatus-selected a skos:Concept ;
+  skos:inScheme lst:SiteStatus ;
+  skos:prefLabel "selected" ;
+  p:order 1 .
+
+lst:SiteStatus-activated a skos:Concept ;
+  skos:inScheme lst:SiteStatus ;
+  skos:prefLabel "activated" ;
+  p:order 2 .
+
+lst:SiteStatus-closed a skos:Concept ;
+  skos:inScheme lst:SiteStatus ;
+  skos:prefLabel "closed" ;
+  p:order 3 .
+
+lst:SitePayment a skos:ConceptScheme ;
+  skos:prefLabel "Site payment" ;
+  skos:definition "The values of the payment dimension of a site." .
+
+lst:SitePayment-current a skos:Concept ;
+  skos:inScheme lst:SitePayment ;
+  skos:prefLabel "current" ;
+  p:order 1 .
+
+lst:SitePayment-overdue a skos:Concept ;
+  skos:inScheme lst:SitePayment ;
+  skos:prefLabel "overdue" ;
+  p:order 2 .
+
+lst:PatientEnrollment a skos:ConceptScheme ;
+  skos:prefLabel "Patient enrollment" ;
+  skos:definition "The values of the enrollment dimension of a patient." .
+
+lst:PatientEnrollment-screened a skos:Concept ;
+  skos:inScheme lst:PatientEnrollment ;
+  skos:prefLabel "screened" ;
+  p:order 1 .
+
+lst:PatientEnrollment-consented a skos:Concept ;
+  skos:inScheme lst:PatientEnrollment ;
+  skos:prefLabel "consented" ;
+  p:order 2 ;
+  skos:closeMatch ncit:C16735 .
+
+lst:PatientEnrollment-randomized a skos:Concept ;
+  skos:inScheme lst:PatientEnrollment ;
+  skos:prefLabel "randomized" ;
+  p:order 3 ;
+  skos:closeMatch ncit:C25196 .
+
+lst:PatientEnrollment-completed a skos:Concept ;
+  skos:inScheme lst:PatientEnrollment ;
+  skos:prefLabel "completed" ;
+  p:order 4 .
+
+lst:PatientEnrollment-withdrawn a skos:Concept ;
+  skos:inScheme lst:PatientEnrollment ;
+  skos:prefLabel "withdrawn" ;
+  p:order 5 ;
+  p:exit true .
+
+lst:PatientArm a skos:ConceptScheme ;
+  skos:prefLabel "Patient arm" ;
+  skos:definition "The values of the arm dimension of a patient." .
+
+lst:PatientArm-unassigned a skos:Concept ;
+  skos:inScheme lst:PatientArm ;
+  skos:prefLabel "unassigned" ;
+  p:order 1 .
+
+lst:PatientArm-assigned a skos:Concept ;
+  skos:inScheme lst:PatientArm ;
+  skos:prefLabel "assigned" ;
+  p:order 2 .
+
+lst:PatientArmVisibility a skos:ConceptScheme ;
+  skos:prefLabel "Patient arm visibility" ;
+  skos:definition "The values of the arm visibility dimension of a patient." .
+
+lst:PatientArmVisibility-hidden a skos:Concept ;
+  skos:inScheme lst:PatientArmVisibility ;
+  skos:prefLabel "hidden" ;
+  p:order 1 .
+
+lst:PatientArmVisibility-revealed a skos:Concept ;
+  skos:inScheme lst:PatientArmVisibility ;
+  skos:prefLabel "revealed" ;
+  p:order 2 .
+
+lst:VisitStatus a skos:ConceptScheme ;
+  skos:prefLabel "Visit status" ;
+  skos:definition "The values of the status dimension of a visit." .
+
+lst:VisitStatus-scheduled a skos:Concept ;
+  skos:inScheme lst:VisitStatus ;
+  skos:prefLabel "scheduled" ;
+  p:order 1 .
+
+lst:VisitStatus-completed a skos:Concept ;
+  skos:inScheme lst:VisitStatus ;
+  skos:prefLabel "completed" ;
+  p:order 2 .
+
+lst:VisitStatus-missed a skos:Concept ;
+  skos:inScheme lst:VisitStatus ;
+  skos:prefLabel "missed" ;
+  p:order 3 ;
+  p:exit true ;
+  p:exitFrom lst:VisitStatus-scheduled .
+
+lst:DataRecordEntry a skos:ConceptScheme ;
+  skos:prefLabel "Data Record entry" ;
+  skos:definition "The values of the entry dimension of a data record." .
+
+lst:DataRecordEntry-entered a skos:Concept ;
+  skos:inScheme lst:DataRecordEntry ;
+  skos:prefLabel "entered" ;
+  p:order 1 .
+
+lst:DataRecordEntry-verified a skos:Concept ;
+  skos:inScheme lst:DataRecordEntry ;
+  skos:prefLabel "verified" ;
+  p:order 2 .
+
+lst:DataRecordSource a skos:ConceptScheme ;
+  skos:prefLabel "Data Record source" ;
+  skos:definition "The values of the source dimension of a data record." .
+
+lst:DataRecordSource-site a skos:Concept ;
+  skos:inScheme lst:DataRecordSource ;
+  skos:prefLabel "site" ;
+  p:order 1 .
+
+lst:DataRecordSource-patient a skos:Concept ;
+  skos:inScheme lst:DataRecordSource ;
+  skos:prefLabel "patient" ;
+  p:order 2 .
+
+lst:DataRecordSource-device a skos:Concept ;
+  skos:inScheme lst:DataRecordSource ;
+  skos:prefLabel "device" ;
+  p:order 3 .
+
+lst:DataRecordSource-healthRecord a skos:Concept ;
+  skos:inScheme lst:DataRecordSource ;
+  skos:prefLabel "health record" ;
+  p:order 4 .
+
+lst:DataQueryStatus a skos:ConceptScheme ;
+  skos:prefLabel "Data Query status" ;
+  skos:definition "The values of the status dimension of a data query." .
+
+lst:DataQueryStatus-open a skos:Concept ;
+  skos:inScheme lst:DataQueryStatus ;
+  skos:prefLabel "open" ;
+  p:order 1 .
+
+lst:DataQueryStatus-answered a skos:Concept ;
+  skos:inScheme lst:DataQueryStatus ;
+  skos:prefLabel "answered" ;
+  p:order 2 .
+
+lst:DataQueryStatus-closed a skos:Concept ;
+  skos:inScheme lst:DataQueryStatus ;
+  skos:prefLabel "closed" ;
+  p:order 3 .
+
+lst:AdverseEventEntry a skos:ConceptScheme ;
+  skos:prefLabel "Adverse Event entry" ;
+  skos:definition "The values of the entry dimension of a adverse event." .
+
+lst:AdverseEventEntry-entered a skos:Concept ;
+  skos:inScheme lst:AdverseEventEntry ;
+  skos:prefLabel "entered" ;
+  p:order 1 .
+
+lst:AdverseEventEntry-verified a skos:Concept ;
+  skos:inScheme lst:AdverseEventEntry ;
+  skos:prefLabel "verified" ;
+  p:order 2 .
+
+lst:AdverseEventSeriousness a skos:ConceptScheme ;
+  skos:prefLabel "Adverse Event seriousness" ;
+  skos:definition "The values of the seriousness dimension of a adverse event." .
+
+lst:AdverseEventSeriousness-nonSerious a skos:Concept ;
+  skos:inScheme lst:AdverseEventSeriousness ;
+  skos:prefLabel "non-serious" ;
+  p:order 1 ;
+  skos:closeMatch ncit:C41336 .
+
+lst:AdverseEventSeriousness-serious a skos:Concept ;
+  skos:inScheme lst:AdverseEventSeriousness ;
+  skos:prefLabel "serious" ;
+  p:order 2 ;
+  skos:closeMatch ncit:C41335 ;
+  p:urgency 3 .
+
+lst:AdverseEventOutcome a skos:ConceptScheme ;
+  skos:prefLabel "Adverse Event outcome" ;
+  skos:definition "The values of the outcome dimension of a adverse event." .
+
+lst:AdverseEventOutcome-ongoing a skos:Concept ;
+  skos:inScheme lst:AdverseEventOutcome ;
+  skos:prefLabel "ongoing" ;
+  p:order 1 ;
+  skos:closeMatch ncit:C49494 .
+
+lst:AdverseEventOutcome-resolved a skos:Concept ;
+  skos:inScheme lst:AdverseEventOutcome ;
+  skos:prefLabel "resolved" ;
+  p:order 2 ;
+  skos:closeMatch ncit:C49498 .
+
+lst:AdverseEventReporting a skos:ConceptScheme ;
+  skos:prefLabel "Adverse Event reporting" ;
+  skos:definition "The values of the reporting dimension of a adverse event." .
+
+lst:AdverseEventReporting-notReported a skos:Concept ;
+  skos:inScheme lst:AdverseEventReporting ;
+  skos:prefLabel "not reported" ;
+  p:order 1 .
+
+lst:AdverseEventReporting-reportedToSafety a skos:Concept ;
+  skos:inScheme lst:AdverseEventReporting ;
+  skos:prefLabel "reported to safety" ;
+  p:order 2 .
+
+lst:AdverseEventReporting-reconciled a skos:Concept ;
+  skos:inScheme lst:AdverseEventReporting ;
+  skos:prefLabel "reconciled" ;
+  p:order 3 .
+
+lst:SafetyCaseWorkflow a skos:ConceptScheme ;
+  skos:prefLabel "Safety Case workflow" ;
+  skos:definition "The values of the workflow dimension of a safety case." .
+
+lst:SafetyCaseWorkflow-received a skos:Concept ;
+  skos:inScheme lst:SafetyCaseWorkflow ;
+  skos:prefLabel "received" ;
+  p:order 1 .
+
+lst:SafetyCaseWorkflow-triaged a skos:Concept ;
+  skos:inScheme lst:SafetyCaseWorkflow ;
+  skos:prefLabel "triaged" ;
+  p:order 2 .
+
+lst:SafetyCaseWorkflow-assessed a skos:Concept ;
+  skos:inScheme lst:SafetyCaseWorkflow ;
+  skos:prefLabel "assessed" ;
+  p:order 3 .
+
+lst:SafetyCaseWorkflow-reported a skos:Concept ;
+  skos:inScheme lst:SafetyCaseWorkflow ;
+  skos:prefLabel "reported" ;
+  p:order 4 .
+
+lst:SafetyCaseWorkflow-closed a skos:Concept ;
+  skos:inScheme lst:SafetyCaseWorkflow ;
+  skos:prefLabel "closed" ;
+  p:order 5 .
+
+lst:SafetyCaseSeriousness a skos:ConceptScheme ;
+  skos:prefLabel "Safety Case seriousness" ;
+  skos:definition "The values of the seriousness dimension of a safety case." .
+
+lst:SafetyCaseSeriousness-nonSerious a skos:Concept ;
+  skos:inScheme lst:SafetyCaseSeriousness ;
+  skos:prefLabel "non-serious" ;
+  p:order 1 ;
+  skos:closeMatch ncit:C41336 .
+
+lst:SafetyCaseSeriousness-serious a skos:Concept ;
+  skos:inScheme lst:SafetyCaseSeriousness ;
+  skos:prefLabel "serious" ;
+  p:order 2 ;
+  skos:closeMatch ncit:C41335 ;
+  p:urgency 3 .
+
+lst:SafetyCaseExpectedness a skos:ConceptScheme ;
+  skos:prefLabel "Safety Case expectedness" ;
+  skos:definition "The values of the expectedness dimension of a safety case." .
+
+lst:SafetyCaseExpectedness-expected a skos:Concept ;
+  skos:inScheme lst:SafetyCaseExpectedness ;
+  skos:prefLabel "expected" ;
+  p:order 1 ;
+  skos:closeMatch ncit:C41333 .
+
+lst:SafetyCaseExpectedness-unexpected a skos:Concept ;
+  skos:inScheme lst:SafetyCaseExpectedness ;
+  skos:prefLabel "unexpected" ;
+  p:order 2 ;
+  skos:closeMatch ncit:C41334 .
+
+lst:SafetyCaseCausality a skos:ConceptScheme ;
+  skos:prefLabel "Safety Case causality" ;
+  skos:definition "The values of the causality dimension of a safety case." .
+
+lst:SafetyCaseCausality-unassessed a skos:Concept ;
+  skos:inScheme lst:SafetyCaseCausality ;
+  skos:prefLabel "unassessed" ;
+  p:order 1 .
+
+lst:SafetyCaseCausality-unrelated a skos:Concept ;
+  skos:inScheme lst:SafetyCaseCausality ;
+  skos:prefLabel "unrelated" ;
+  p:order 2 ;
+  skos:closeMatch ncit:C53256 .
+
+lst:SafetyCaseCausality-possible a skos:Concept ;
+  skos:inScheme lst:SafetyCaseCausality ;
+  skos:prefLabel "possible" ;
+  p:order 3 ;
+  skos:closeMatch ncit:C53258 .
+
+lst:SafetyCaseCausality-probable a skos:Concept ;
+  skos:inScheme lst:SafetyCaseCausality ;
+  skos:prefLabel "probable" ;
+  p:order 4 ;
+  skos:closeMatch ncit:C53259 .
+
+lst:ProductStatus a skos:ConceptScheme ;
+  skos:prefLabel "Product status" ;
+  skos:definition "The values of the status dimension of a product." .
+
+lst:ProductStatus-investigational a skos:Concept ;
+  skos:inScheme lst:ProductStatus ;
+  skos:prefLabel "investigational" ;
+  p:order 1 .
+
+lst:ProductStatus-approved a skos:Concept ;
+  skos:inScheme lst:ProductStatus ;
+  skos:prefLabel "approved" ;
+  p:order 2 .
+
+lst:ProductStatus-withdrawn a skos:Concept ;
+  skos:inScheme lst:ProductStatus ;
+  skos:prefLabel "withdrawn" ;
+  p:order 3 ;
+  p:exit true .
+
+lst:SignalStatus a skos:ConceptScheme ;
+  skos:prefLabel "Signal status" ;
+  skos:definition "The values of the status dimension of a signal." .
+
+lst:SignalStatus-detected a skos:Concept ;
+  skos:inScheme lst:SignalStatus ;
+  skos:prefLabel "detected" ;
+  p:order 1 .
+
+lst:SignalStatus-underEvaluation a skos:Concept ;
+  skos:inScheme lst:SignalStatus ;
+  skos:prefLabel "under evaluation" ;
+  p:order 2 .
+
+lst:SignalStatus-confirmed a skos:Concept ;
+  skos:inScheme lst:SignalStatus ;
+  skos:prefLabel "confirmed" ;
+  p:order 3 .
+
+lst:SignalStatus-refuted a skos:Concept ;
+  skos:inScheme lst:SignalStatus ;
+  skos:prefLabel "refuted" ;
+  p:order 4 ;
+  p:exit true ;
+  p:exitFrom lst:SignalStatus-underEvaluation .
+
+lst:SubmissionStatus a skos:ConceptScheme ;
+  skos:prefLabel "Submission status" ;
+  skos:definition "The values of the status dimension of a submission." .
+
+lst:SubmissionStatus-draft a skos:Concept ;
+  skos:inScheme lst:SubmissionStatus ;
+  skos:prefLabel "draft" ;
+  p:order 1 .
+
+lst:SubmissionStatus-inReview a skos:Concept ;
+  skos:inScheme lst:SubmissionStatus ;
+  skos:prefLabel "in review" ;
+  p:order 2 .
+
+lst:SubmissionStatus-submitted a skos:Concept ;
+  skos:inScheme lst:SubmissionStatus ;
+  skos:prefLabel "submitted" ;
+  p:order 3 .
+
+lst:SubmissionStatus-acknowledged a skos:Concept ;
+  skos:inScheme lst:SubmissionStatus ;
+  skos:prefLabel "acknowledged" ;
+  p:order 4 .
+
+lst:SubmissionDeadline a skos:ConceptScheme ;
+  skos:prefLabel "Submission deadline" ;
+  skos:definition "The values of the deadline dimension of a submission." .
+
+lst:SubmissionDeadline-onTrack a skos:Concept ;
+  skos:inScheme lst:SubmissionDeadline ;
+  skos:prefLabel "on track" ;
+  p:order 1 .
+
+lst:SubmissionDeadline-dueSoon a skos:Concept ;
+  skos:inScheme lst:SubmissionDeadline ;
+  skos:prefLabel "due soon" ;
+  p:order 2 ;
+  p:urgency 3 .
+
+lst:SubmissionDeadline-overdue a skos:Concept ;
+  skos:inScheme lst:SubmissionDeadline ;
+  skos:prefLabel "overdue" ;
+  p:order 3 ;
+  p:urgency 4 .
+
+lst:QualityEventStatus a skos:ConceptScheme ;
+  skos:prefLabel "Quality Event status" ;
+  skos:definition "The values of the status dimension of a quality event." .
+
+lst:QualityEventStatus-open a skos:Concept ;
+  skos:inScheme lst:QualityEventStatus ;
+  skos:prefLabel "open" ;
+  p:order 1 .
+
+lst:QualityEventStatus-investigating a skos:Concept ;
+  skos:inScheme lst:QualityEventStatus ;
+  skos:prefLabel "investigating" ;
+  p:order 2 .
+
+lst:QualityEventStatus-capaAssigned a skos:Concept ;
+  skos:inScheme lst:QualityEventStatus ;
+  skos:prefLabel "CAPA assigned" ;
+  p:order 3 .
+
+lst:QualityEventStatus-closed a skos:Concept ;
+  skos:inScheme lst:QualityEventStatus ;
+  skos:prefLabel "closed" ;
+  p:order 4 .
+
+lst:QualityEventSeverity a skos:ConceptScheme ;
+  skos:prefLabel "Quality Event severity" ;
+  skos:definition "The values of the severity dimension of a quality event." .
+
+lst:QualityEventSeverity-minor a skos:Concept ;
+  skos:inScheme lst:QualityEventSeverity ;
+  skos:prefLabel "minor" ;
+  p:order 1 .
+
+lst:QualityEventSeverity-major a skos:Concept ;
+  skos:inScheme lst:QualityEventSeverity ;
+  skos:prefLabel "major" ;
+  p:order 2 ;
+  p:urgency 2 .
+
+lst:QualityEventSeverity-critical a skos:Concept ;
+  skos:inScheme lst:QualityEventSeverity ;
+  skos:prefLabel "critical" ;
+  p:order 3 ;
+  p:urgency 3 .
+
+lst:CAPAStatus a skos:ConceptScheme ;
+  skos:prefLabel "CAPA status" ;
+  skos:definition "The values of the status dimension of a capa." .
+
+lst:CAPAStatus-planned a skos:Concept ;
+  skos:inScheme lst:CAPAStatus ;
+  skos:prefLabel "planned" ;
+  p:order 1 .
+
+lst:CAPAStatus-inProgress a skos:Concept ;
+  skos:inScheme lst:CAPAStatus ;
+  skos:prefLabel "in progress" ;
+  p:order 2 .
+
+lst:CAPAStatus-effective a skos:Concept ;
+  skos:inScheme lst:CAPAStatus ;
+  skos:prefLabel "effective" ;
+  p:order 3 .
+
+lst:CAPAStatus-ineffective a skos:Concept ;
+  skos:inScheme lst:CAPAStatus ;
+  skos:prefLabel "ineffective" ;
+  p:order 4 ;
+  p:exit true ;
+  p:exitFrom lst:CAPAStatus-inProgress .
+
+lst:MedicalInquiryStatus a skos:ConceptScheme ;
+  skos:prefLabel "Medical Inquiry status" ;
+  skos:definition "The values of the status dimension of a medical inquiry." .
+
+lst:MedicalInquiryStatus-received a skos:Concept ;
+  skos:inScheme lst:MedicalInquiryStatus ;
+  skos:prefLabel "received" ;
+  p:order 1 .
+
+lst:MedicalInquiryStatus-answered a skos:Concept ;
+  skos:inScheme lst:MedicalInquiryStatus ;
+  skos:prefLabel "answered" ;
+  p:order 2 .
+
+lst:MedicalInquiryStatus-closed a skos:Concept ;
+  skos:inScheme lst:MedicalInquiryStatus ;
+  skos:prefLabel "closed" ;
+  p:order 3 .
+
+lst:Reaction a skos:ConceptScheme ;
+  skos:prefLabel "Reaction" ;
+  skos:definition "Adverse reactions, coded. They stand in for MedDRA preferred terms until MedDRA is licensed." .
+
+lst:Reaction-drugInducedLiverInjury a skos:Concept ;
+  skos:inScheme lst:Reaction ;
+  skos:prefLabel "drug-induced liver injury" ;
+  p:order 1 ;
+  skos:closeMatch ncit:C84427 .
+
+lst:Reaction-skinRash a skos:Concept ;
+  skos:inScheme lst:Reaction ;
+  skos:prefLabel "skin rash" ;
+  p:order 2 ;
+  skos:closeMatch ncit:C39594 .
+
+lst:Reaction-nausea a skos:Concept ;
+  skos:inScheme lst:Reaction ;
+  skos:prefLabel "nausea" ;
+  p:order 3 ;
+  skos:closeMatch ncit:C3258 .
+
+lst:Reaction-headache a skos:Concept ;
+  skos:inScheme lst:Reaction ;
+  skos:prefLabel "headache" ;
+  p:order 4 ;
+  skos:closeMatch ncit:C34661 .
+
+lst:Reaction-fatigue a skos:Concept ;
+  skos:inScheme lst:Reaction ;
+  skos:prefLabel "fatigue" ;
+  p:order 5 ;
+  skos:closeMatch ncit:C3036 .
+
+lst:Reaction-dizziness a skos:Concept ;
+  skos:inScheme lst:Reaction ;
+  skos:prefLabel "dizziness" ;
+  p:order 6 ;
+  skos:closeMatch ncit:C37943 .
+
+lst:Reaction-diarrhea a skos:Concept ;
+  skos:inScheme lst:Reaction ;
+  skos:prefLabel "diarrhea" ;
+  p:order 7 ;
+  skos:closeMatch ncit:C2987 .
+
+
+
+# Design and Plan (domain spec section 3.4)
+
+lst:ProgramStatus a skos:ConceptScheme ;
+  skos:prefLabel "Program status" ;
+  skos:definition "The values of the status dimension of a program." .
+
+lst:ProgramStatus-active a skos:Concept ;
+  skos:inScheme lst:ProgramStatus ;
+  skos:prefLabel "active" ;
+  p:order 1 .
+
+lst:ProgramStatus-onHold a skos:Concept ;
+  skos:inScheme lst:ProgramStatus ;
+  skos:prefLabel "on hold" ;
+  p:order 2 .
+
+lst:ProgramStatus-discontinued a skos:Concept ;
+  skos:inScheme lst:ProgramStatus ;
+  skos:prefLabel "discontinued" ;
+  p:order 3 .
+
+lst:TargetProductProfileStatus a skos:ConceptScheme ;
+  skos:prefLabel "Target Product Profile status" ;
+  skos:definition "The values of the status dimension of a target product profile." .
+
+lst:TargetProductProfileStatus-draft a skos:Concept ;
+  skos:inScheme lst:TargetProductProfileStatus ;
+  skos:prefLabel "draft" ;
+  p:order 1 .
+
+lst:TargetProductProfileStatus-endorsed a skos:Concept ;
+  skos:inScheme lst:TargetProductProfileStatus ;
+  skos:prefLabel "endorsed" ;
+  p:order 2 .
+
+lst:TargetProductProfileStatus-superseded a skos:Concept ;
+  skos:inScheme lst:TargetProductProfileStatus ;
+  skos:prefLabel "superseded" ;
+  p:order 3 .
+
+lst:OpportunityStatus a skos:ConceptScheme ;
+  skos:prefLabel "Opportunity status" ;
+  skos:definition "The values of the status dimension of an opportunity." .
+
+lst:OpportunityStatus-exploring a skos:Concept ;
+  skos:inScheme lst:OpportunityStatus ;
+  skos:prefLabel "exploring" ;
+  p:order 1 .
+
+lst:OpportunityStatus-recommended a skos:Concept ;
+  skos:inScheme lst:OpportunityStatus ;
+  skos:prefLabel "recommended" ;
+  p:order 2 .
+
+lst:OpportunityStatus-pursued a skos:Concept ;
+  skos:inScheme lst:OpportunityStatus ;
+  skos:prefLabel "pursued" ;
+  p:order 3 .
+
+lst:OpportunityStatus-parked a skos:Concept ;
+  skos:inScheme lst:OpportunityStatus ;
+  skos:prefLabel "parked" ;
+  p:order 4 .
+
+lst:OpportunityStatus-notPursued a skos:Concept ;
+  skos:inScheme lst:OpportunityStatus ;
+  skos:prefLabel "not pursued" ;
+  p:order 5 .
+
+lst:OpportunityKind a skos:ConceptScheme ;
+  skos:prefLabel "Opportunity kind" ;
+  skos:definition "The values of the kind dimension of an opportunity." .
+
+lst:OpportunityKind-newAsset a skos:Concept ;
+  skos:inScheme lst:OpportunityKind ;
+  skos:prefLabel "new asset" ;
+  p:order 1 .
+
+lst:OpportunityKind-newIndication a skos:Concept ;
+  skos:inScheme lst:OpportunityKind ;
+  skos:prefLabel "new indication" ;
+  p:order 2 .
+
+lst:OpportunityKind-scientificQuestion a skos:Concept ;
+  skos:inScheme lst:OpportunityKind ;
+  skos:prefLabel "scientific question" ;
+  p:order 3 .
+
+lst:DevelopmentOptionStatus a skos:ConceptScheme ;
+  skos:prefLabel "Development Option status" ;
+  skos:definition "The values of the status dimension of a development option." .
+
+lst:DevelopmentOptionStatus-draft a skos:Concept ;
+  skos:inScheme lst:DevelopmentOptionStatus ;
+  skos:prefLabel "draft" ;
+  p:order 1 .
+
+lst:DevelopmentOptionStatus-selected a skos:Concept ;
+  skos:inScheme lst:DevelopmentOptionStatus ;
+  skos:prefLabel "selected" ;
+  p:order 2 .
+
+lst:DevelopmentOptionStatus-setAside a skos:Concept ;
+  skos:inScheme lst:DevelopmentOptionStatus ;
+  skos:prefLabel "set aside" ;
+  p:order 3 .
+
+lst:StudyConceptStatus a skos:ConceptScheme ;
+  skos:prefLabel "Study Concept status" ;
+  skos:definition "The values of the status dimension of a study concept." .
+
+lst:StudyConceptStatus-draft a skos:Concept ;
+  skos:inScheme lst:StudyConceptStatus ;
+  skos:prefLabel "draft" ;
+  p:order 1 .
+
+lst:StudyConceptStatus-inReview a skos:Concept ;
+  skos:inScheme lst:StudyConceptStatus ;
+  skos:prefLabel "in review" ;
+  p:order 2 .
+
+lst:StudyConceptStatus-approved a skos:Concept ;
+  skos:inScheme lst:StudyConceptStatus ;
+  skos:prefLabel "approved" ;
+  p:order 3 .
+
+lst:StudyConceptStatus-parked a skos:Concept ;
+  skos:inScheme lst:StudyConceptStatus ;
+  skos:prefLabel "parked" ;
+  p:order 4 .
+
+lst:StudyConceptStatus-rejected a skos:Concept ;
+  skos:inScheme lst:StudyConceptStatus ;
+  skos:prefLabel "rejected" ;
+  p:order 5 .
+
+lst:StudyScenarioStatus a skos:ConceptScheme ;
+  skos:prefLabel "Study Scenario status" ;
+  skos:definition "The values of the status dimension of a study scenario." .
+
+lst:StudyScenarioStatus-draft a skos:Concept ;
+  skos:inScheme lst:StudyScenarioStatus ;
+  skos:prefLabel "draft" ;
+  p:order 1 .
+
+lst:StudyScenarioStatus-selected a skos:Concept ;
+  skos:inScheme lst:StudyScenarioStatus ;
+  skos:prefLabel "selected" ;
+  p:order 2 .
+
+lst:StudyScenarioStatus-setAside a skos:Concept ;
+  skos:inScheme lst:StudyScenarioStatus ;
+  skos:prefLabel "set aside" ;
+  p:order 3 .
+
+lst:ObjectiveLevel a skos:ConceptScheme ;
+  skos:prefLabel "Objective level" ;
+  skos:definition "The values of the level dimension of an objective." .
+
+lst:ObjectiveLevel-primary a skos:Concept ;
+  skos:inScheme lst:ObjectiveLevel ;
+  skos:prefLabel "primary" ;
+  p:order 1 ;
+  skos:closeMatch ncit:C85826 .
+
+lst:ObjectiveLevel-secondary a skos:Concept ;
+  skos:inScheme lst:ObjectiveLevel ;
+  skos:prefLabel "secondary" ;
+  p:order 2 ;
+  skos:closeMatch ncit:C85827 .
+
+lst:ObjectiveLevel-exploratory a skos:Concept ;
+  skos:inScheme lst:ObjectiveLevel ;
+  skos:prefLabel "exploratory" ;
+  p:order 3 ;
+  skos:closeMatch ncit:C163559 .
+
+lst:EstimandCompleteness a skos:ConceptScheme ;
+  skos:prefLabel "Estimand completeness" ;
+  skos:definition "The values of the completeness dimension of an estimand." .
+
+lst:EstimandCompleteness-incomplete a skos:Concept ;
+  skos:inScheme lst:EstimandCompleteness ;
+  skos:prefLabel "incomplete" ;
+  p:order 1 .
+
+lst:EstimandCompleteness-complete a skos:Concept ;
+  skos:inScheme lst:EstimandCompleteness ;
+  skos:prefLabel "complete" ;
+  p:order 2 .
+
+lst:EndpointType a skos:ConceptScheme ;
+  skos:prefLabel "Endpoint type" ;
+  skos:definition "The values of the type dimension of an endpoint." .
+
+lst:EndpointType-efficacy a skos:Concept ;
+  skos:inScheme lst:EndpointType ;
+  skos:prefLabel "efficacy" ;
+  p:order 1 .
+
+lst:EndpointType-safety a skos:Concept ;
+  skos:inScheme lst:EndpointType ;
+  skos:prefLabel "safety" ;
+  p:order 2 .
+
+lst:EndpointType-pharmacokinetic a skos:Concept ;
+  skos:inScheme lst:EndpointType ;
+  skos:prefLabel "pharmacokinetic" ;
+  p:order 3 .
+
+lst:EndpointType-patientReported a skos:Concept ;
+  skos:inScheme lst:EndpointType ;
+  skos:prefLabel "patient-reported" ;
+  p:order 4 ;
+  skos:closeMatch ncit:C95401 .
+
+lst:EligibilityCriterionKind a skos:ConceptScheme ;
+  skos:prefLabel "Eligibility Criterion kind" ;
+  skos:definition "The values of the kind dimension of an eligibility criterion." .
+
+lst:EligibilityCriterionKind-inclusion a skos:Concept ;
+  skos:inScheme lst:EligibilityCriterionKind ;
+  skos:prefLabel "inclusion" ;
+  p:order 1 ;
+  skos:closeMatch ncit:C25532 .
+
+lst:EligibilityCriterionKind-exclusion a skos:Concept ;
+  skos:inScheme lst:EligibilityCriterionKind ;
+  skos:prefLabel "exclusion" ;
+  p:order 2 ;
+  skos:closeMatch ncit:C25370 .
+
+lst:EligibilityCriterionTestability a skos:ConceptScheme ;
+  skos:prefLabel "Eligibility Criterion testability" ;
+  skos:definition "The values of the testability dimension of an eligibility criterion." .
+
+lst:EligibilityCriterionTestability-testable a skos:Concept ;
+  skos:inScheme lst:EligibilityCriterionTestability ;
+  skos:prefLabel "testable" ;
+  p:order 1 .
+
+lst:EligibilityCriterionTestability-needsData a skos:Concept ;
+  skos:inScheme lst:EligibilityCriterionTestability ;
+  skos:prefLabel "needs data" ;
+  p:order 2 .
+
+lst:ArmRole a skos:ConceptScheme ;
+  skos:prefLabel "Arm role" ;
+  skos:definition "The values of the role dimension of an arm." .
+
+lst:ArmRole-experimental a skos:Concept ;
+  skos:inScheme lst:ArmRole ;
+  skos:prefLabel "experimental" ;
+  p:order 1 ;
+  skos:closeMatch ncit:C174266 .
+
+lst:ArmRole-activeControl a skos:Concept ;
+  skos:inScheme lst:ArmRole ;
+  skos:prefLabel "active control" ;
+  p:order 2 ;
+  skos:closeMatch ncit:C174267 .
+
+lst:ArmRole-placeboControl a skos:Concept ;
+  skos:inScheme lst:ArmRole ;
+  skos:prefLabel "placebo control" ;
+  p:order 3 ;
+  skos:closeMatch ncit:C174268 .
+
+lst:AssessmentPurpose a skos:ConceptScheme ;
+  skos:prefLabel "Assessment purpose" ;
+  skos:definition "The values of the purpose dimension of an assessment." .
+
+lst:AssessmentPurpose-endpoint a skos:Concept ;
+  skos:inScheme lst:AssessmentPurpose ;
+  skos:prefLabel "endpoint" ;
+  p:order 1 .
+
+lst:AssessmentPurpose-eligibility a skos:Concept ;
+  skos:inScheme lst:AssessmentPurpose ;
+  skos:prefLabel "eligibility" ;
+  p:order 2 .
+
+lst:AssessmentPurpose-safety a skos:Concept ;
+  skos:inScheme lst:AssessmentPurpose ;
+  skos:prefLabel "safety" ;
+  p:order 3 .
+
+lst:AssessmentPurpose-regulatory a skos:Concept ;
+  skos:inScheme lst:AssessmentPurpose ;
+  skos:prefLabel "regulatory" ;
+  p:order 4 .
+
+lst:AssessmentPurpose-noneRecorded a skos:Concept ;
+  skos:inScheme lst:AssessmentPurpose ;
+  skos:prefLabel "none recorded" ;
+  p:order 5 .
+
+lst:AssessmentBurden a skos:ConceptScheme ;
+  skos:prefLabel "Assessment burden" ;
+  skos:definition "The values of the burden dimension of an assessment." .
+
+lst:AssessmentBurden-low a skos:Concept ;
+  skos:inScheme lst:AssessmentBurden ;
+  skos:prefLabel "low" ;
+  p:order 1 .
+
+lst:AssessmentBurden-moderate a skos:Concept ;
+  skos:inScheme lst:AssessmentBurden ;
+  skos:prefLabel "moderate" ;
+  p:order 2 .
+
+lst:AssessmentBurden-high a skos:Concept ;
+  skos:inScheme lst:AssessmentBurden ;
+  skos:prefLabel "high" ;
+  p:order 3 .
+
+lst:StudyBudgetStatus a skos:ConceptScheme ;
+  skos:prefLabel "Study Budget status" ;
+  skos:definition "The values of the status dimension of a study budget." .
+
+lst:StudyBudgetStatus-draft a skos:Concept ;
+  skos:inScheme lst:StudyBudgetStatus ;
+  skos:prefLabel "draft" ;
+  p:order 1 .
+
+lst:StudyBudgetStatus-approved a skos:Concept ;
+  skos:inScheme lst:StudyBudgetStatus ;
+  skos:prefLabel "approved" ;
+  p:order 2 .
+
+lst:StudyBudgetFit a skos:ConceptScheme ;
+  skos:prefLabel "Study Budget fit" ;
+  skos:definition "The values of the fit dimension of a study budget." .
+
+lst:StudyBudgetFit-withinCeiling a skos:Concept ;
+  skos:inScheme lst:StudyBudgetFit ;
+  skos:prefLabel "within ceiling" ;
+  p:order 1 .
+
+lst:StudyBudgetFit-overCeiling a skos:Concept ;
+  skos:inScheme lst:StudyBudgetFit ;
+  skos:prefLabel "over ceiling" ;
+  p:order 2 .
+
+lst:SiteSelectionStatus a skos:ConceptScheme ;
+  skos:prefLabel "Site Selection status" ;
+  skos:definition "The values of the status dimension of a site selection." .
+
+lst:SiteSelectionStatus-draft a skos:Concept ;
+  skos:inScheme lst:SiteSelectionStatus ;
+  skos:prefLabel "draft" ;
+  p:order 1 .
+
+lst:SiteSelectionStatus-approved a skos:Concept ;
+  skos:inScheme lst:SiteSelectionStatus ;
+  skos:prefLabel "approved" ;
+  p:order 2 .
+
+lst:ProposedSiteStatus a skos:ConceptScheme ;
+  skos:prefLabel "Proposed Site status" ;
+  skos:definition "The values of the status dimension of a proposed site." .
+
+lst:ProposedSiteStatus-proposed a skos:Concept ;
+  skos:inScheme lst:ProposedSiteStatus ;
+  skos:prefLabel "proposed" ;
+  p:order 1 .
+
+lst:ProposedSiteStatus-shortlisted a skos:Concept ;
+  skos:inScheme lst:ProposedSiteStatus ;
+  skos:prefLabel "shortlisted" ;
+  p:order 2 .
+
+lst:ProposedSiteStatus-rejected a skos:Concept ;
+  skos:inScheme lst:ProposedSiteStatus ;
+  skos:prefLabel "rejected" ;
+  p:order 3 .
+
+lst:TrialSimulationRun a skos:ConceptScheme ;
+  skos:prefLabel "Trial Simulation run" ;
+  skos:definition "The values of the run dimension of a trial simulation." .
+
+lst:TrialSimulationRun-queued a skos:Concept ;
+  skos:inScheme lst:TrialSimulationRun ;
+  skos:prefLabel "queued" ;
+  p:order 1 .
+
+lst:TrialSimulationRun-running a skos:Concept ;
+  skos:inScheme lst:TrialSimulationRun ;
+  skos:prefLabel "running" ;
+  p:order 2 .
+
+lst:TrialSimulationRun-complete a skos:Concept ;
+  skos:inScheme lst:TrialSimulationRun ;
+  skos:prefLabel "complete" ;
+  p:order 3 .
+
+lst:TrialSimulationRun-failed a skos:Concept ;
+  skos:inScheme lst:TrialSimulationRun ;
+  skos:prefLabel "failed" ;
+  p:order 4 .
+
+lst:ForecastCurrency a skos:ConceptScheme ;
+  skos:prefLabel "Forecast currency" ;
+  skos:definition "The values of the currency dimension of a forecast." .
+
+lst:ForecastCurrency-current a skos:Concept ;
+  skos:inScheme lst:ForecastCurrency ;
+  skos:prefLabel "current" ;
+  p:order 1 .
+
+lst:ForecastCurrency-outOfDate a skos:Concept ;
+  skos:inScheme lst:ForecastCurrency ;
+  skos:prefLabel "out of date" ;
+  p:order 2 .
+
+lst:OutcomeMeasure a skos:ConceptScheme ;
+  skos:prefLabel "Outcome measure" ;
+  skos:definition "The measures an outcome can be forecast and targeted on." .
+
+lst:OutcomeMeasure-lastPatientIn a skos:Concept ;
+  skos:inScheme lst:OutcomeMeasure ;
+  skos:prefLabel "last patient in" ;
+  p:order 1 .
+
+lst:OutcomeMeasure-probabilityOfSuccess a skos:Concept ;
+  skos:inScheme lst:OutcomeMeasure ;
+  skos:prefLabel "probability of success" ;
+  p:order 2 .
+
+lst:OutcomeMeasure-totalCost a skos:Concept ;
+  skos:inScheme lst:OutcomeMeasure ;
+  skos:prefLabel "total cost" ;
+  p:order 3 .
+
+lst:OutcomeMeasure-seriousAdverseEvents a skos:Concept ;
+  skos:inScheme lst:OutcomeMeasure ;
+  skos:prefLabel "serious adverse events" ;
+  p:order 4 .
+
+lst:OutcomeMeasure-patientBurden a skos:Concept ;
+  skos:inScheme lst:OutcomeMeasure ;
+  skos:prefLabel "patient burden" ;
+  p:order 5 .
+
+lst:OutcomeMeasure-siteBurden a skos:Concept ;
+  skos:inScheme lst:OutcomeMeasure ;
+  skos:prefLabel "site burden" ;
+  p:order 6 .
+
+lst:OutcomeMeasure-probabilityOfTechnicalAndRegulatorySuccess a skos:Concept ;
+  skos:inScheme lst:OutcomeMeasure ;
+  skos:prefLabel "probability of technical and regulatory success" ;
+  p:order 7 .
+
+lst:OutcomeMeasure-timeToSubmission a skos:Concept ;
+  skos:inScheme lst:OutcomeMeasure ;
+  skos:prefLabel "time to submission" ;
+  p:order 8 .
+
+lst:OutcomeMeasure-developmentCost a skos:Concept ;
+  skos:inScheme lst:OutcomeMeasure ;
+  skos:prefLabel "development cost" ;
+  p:order 9 .
+
+lst:ForecastAgainstTarget a skos:ConceptScheme ;
+  skos:prefLabel "Forecast against target" ;
+  skos:definition "The values of the against target dimension of a forecast." .
+
+lst:ForecastAgainstTarget-met a skos:Concept ;
+  skos:inScheme lst:ForecastAgainstTarget ;
+  skos:prefLabel "met" ;
+  p:order 1 .
+
+lst:ForecastAgainstTarget-missed a skos:Concept ;
+  skos:inScheme lst:ForecastAgainstTarget ;
+  skos:prefLabel "missed" ;
+  p:order 2 ;
+  p:urgency 2 .
+
+lst:ForecastAgainstTarget-noTarget a skos:Concept ;
+  skos:inScheme lst:ForecastAgainstTarget ;
+  skos:prefLabel "no target" ;
+  p:order 3 .
+
+lst:OutcomeTargetStatus a skos:ConceptScheme ;
+  skos:prefLabel "Outcome Target status" ;
+  skos:definition "The values of the status dimension of an outcome target." .
+
+lst:OutcomeTargetStatus-proposed a skos:Concept ;
+  skos:inScheme lst:OutcomeTargetStatus ;
+  skos:prefLabel "proposed" ;
+  p:order 1 .
+
+lst:OutcomeTargetStatus-agreed a skos:Concept ;
+  skos:inScheme lst:OutcomeTargetStatus ;
+  skos:prefLabel "agreed" ;
+  p:order 2 .
+
+lst:ContributionMapping a skos:ConceptScheme ;
+  skos:prefLabel "Contribution mapping" ;
+  skos:definition "The values of the mapping dimension of a contribution." .
+
+lst:ContributionMapping-proposed a skos:Concept ;
+  skos:inScheme lst:ContributionMapping ;
+  skos:prefLabel "proposed" ;
+  p:order 1 .
+
+lst:ContributionMapping-confirmed a skos:Concept ;
+  skos:inScheme lst:ContributionMapping ;
+  skos:prefLabel "confirmed" ;
+  p:order 2 .
+
+lst:DesignSignalStatus a skos:ConceptScheme ;
+  skos:prefLabel "Design Signal status" ;
+  skos:definition "The values of the status dimension of a design signal." .
+
+lst:DesignSignalStatus-raised a skos:Concept ;
+  skos:inScheme lst:DesignSignalStatus ;
+  skos:prefLabel "raised" ;
+  p:order 1 .
+
+lst:DesignSignalStatus-acknowledged a skos:Concept ;
+  skos:inScheme lst:DesignSignalStatus ;
+  skos:prefLabel "acknowledged" ;
+  p:order 2 .
+
+lst:DesignSignalStatus-dismissed a skos:Concept ;
+  skos:inScheme lst:DesignSignalStatus ;
+  skos:prefLabel "dismissed" ;
+  p:order 3 .
+
+lst:DecisionKind a skos:ConceptScheme ;
+  skos:prefLabel "Decision kind" ;
+  skos:definition "The values of the kind dimension of a decision." .
+
+lst:DecisionKind-pursue a skos:Concept ;
+  skos:inScheme lst:DecisionKind ;
+  skos:prefLabel "pursue" ;
+  p:order 1 .
+
+lst:DecisionKind-park a skos:Concept ;
+  skos:inScheme lst:DecisionKind ;
+  skos:prefLabel "park" ;
+  p:order 2 .
+
+lst:DecisionKind-stop a skos:Concept ;
+  skos:inScheme lst:DecisionKind ;
+  skos:prefLabel "stop" ;
+  p:order 3 .
+
+lst:DecisionKind-select a skos:Concept ;
+  skos:inScheme lst:DecisionKind ;
+  skos:prefLabel "select" ;
+  p:order 4 .
+
+lst:DecisionKind-approveBaseline a skos:Concept ;
+  skos:inScheme lst:DecisionKind ;
+  skos:prefLabel "approve baseline" ;
+  p:order 5 .

@@ -1,0 +1,260 @@
+{
+  "$schema": "./schema/patterns.schema.json",
+  "version": "0.8",
+  "patterns": [
+    {
+      "id": "card-view",
+      "purpose": "Shows a set of items as cards that wrap to fit the screen.",
+      "template": "page",
+      "coreLoopSteps": [
+        "find",
+        "continue"
+      ],
+      "fitsWhen": [
+        "A small set of items, each worth a summary",
+        "Items people scan and compare"
+      ],
+      "slots": [
+        {
+          "name": "main",
+          "accepts": [
+            "Stack",
+            "Gallery",
+            "Card"
+          ]
+        }
+      ],
+      "responsive": "One card per row on phones. More per row as width allows, through a Gallery."
+    },
+    {
+      "id": "confirm",
+      "purpose": "Runs a method with no inputs after the person confirms it (archetype Confirm).",
+      "template": "modal",
+      "coreLoopSteps": [
+        "compose",
+        "commit"
+      ],
+      "fitsWhen": [
+        "The method's archetype is Confirm"
+      ],
+      "slots": [
+        {
+          "name": "body",
+          "accepts": [
+            "Stack"
+          ]
+        },
+        {
+          "name": "footer",
+          "accepts": [
+            "Button"
+          ]
+        }
+      ],
+      "responsive": "A small modal on wide screens; on phones, the full width less the standard margin."
+    },
+    {
+      "id": "fill-in",
+      "purpose": "Collects a method's inputs in a short form, previews the change, then runs it (archetype Fill in).",
+      "template": "modal",
+      "coreLoopSteps": [
+        "compose",
+        "commit"
+      ],
+      "fitsWhen": [
+        "The method's archetype is Fill in"
+      ],
+      "slots": [
+        {
+          "name": "body",
+          "accepts": [
+            "Stack"
+          ]
+        },
+        {
+          "name": "footer",
+          "accepts": [
+            "Button"
+          ]
+        }
+      ],
+      "responsive": "A medium modal on wide screens; on phones, the full width less the standard margin."
+    },
+    {
+      "id": "choose-an-object",
+      "purpose": "Chooses an object of another type from those that qualify, with a search field that narrows the list, then previews the change and runs it (archetype Choose an object).",
+      "template": "modal",
+      "coreLoopSteps": [
+        "compose",
+        "commit"
+      ],
+      "fitsWhen": [
+        "The method's archetype is Choose an object"
+      ],
+      "slots": [
+        {
+          "name": "body",
+          "accepts": [
+            "Stack"
+          ]
+        },
+        {
+          "name": "footer",
+          "accepts": [
+            "Button"
+          ]
+        }
+      ],
+      "responsive": "A medium modal on wide screens; on phones, the full width less the standard margin."
+    },
+    {
+      "id": "choose-a-starting-point",
+      "purpose": "Offers the ways a skill names to begin creating an object, one card each, those not yet available marked Coming soon with why; Continue opens what the chosen one begins (platform spec 3.3, Starting points).",
+      "template": "modal",
+      "coreLoopSteps": [
+        "compose"
+      ],
+      "fitsWhen": [
+        "A skill names starting points for creating the type"
+      ],
+      "slots": [
+        {
+          "name": "body",
+          "accepts": [
+            "Stack"
+          ]
+        },
+        {
+          "name": "footer",
+          "accepts": [
+            "Button"
+          ]
+        }
+      ],
+      "responsive": "A medium modal on wide screens; on phones, the full width less the standard margin."
+    },
+    {
+      "id": "compare-and-decide",
+      "purpose": "Shows the object and another of the same type side by side, or a chosen set of them, differences marked, then previews and runs the method (archetype Compare and decide). For a set it opens as a modal, with the comparison's rows first.",
+      "template": "page",
+      "coreLoopSteps": [
+        "compose",
+        "commit"
+      ],
+      "fitsWhen": [
+        "The method's archetype is Compare and decide"
+      ],
+      "slots": [
+        {
+          "name": "main",
+          "accepts": [
+            "Stack"
+          ]
+        }
+      ],
+      "responsive": "The cards sit side by side from md up, two or more to a row for a set, and stack on phones."
+    },
+    {
+      "id": "review-and-sign",
+      "purpose": "Reviews a method's change, then signs it with the signature's meaning (archetype Review and sign).",
+      "template": "modal",
+      "coreLoopSteps": [
+        "compose",
+        "commit"
+      ],
+      "fitsWhen": [
+        "The method's archetype is Review and sign"
+      ],
+      "slots": [
+        {
+          "name": "steps",
+          "accepts": [
+            "WizardStep"
+          ]
+        }
+      ],
+      "responsive": "A medium modal on wide screens; on phones, the full width less the standard margin, with the steps behind a toggle."
+    },
+    {
+      "id": "start-and-track",
+      "purpose": "Starts a method that runs in the background, then follows its progress until it ends (archetype Start and track).",
+      "template": "modal",
+      "coreLoopSteps": [
+        "compose",
+        "commit"
+      ],
+      "fitsWhen": [
+        "The method's archetype is Start and track"
+      ],
+      "slots": [
+        {
+          "name": "body",
+          "accepts": [
+            "Stack"
+          ]
+        },
+        {
+          "name": "footer",
+          "accepts": [
+            "Button"
+          ]
+        }
+      ],
+      "responsive": "A small modal on wide screens; on phones, the full width less the standard margin. The progress bar takes the modal's width."
+    },
+    {
+      "id": "review-a-draft",
+      "purpose": "Shows text a connected model drafted, marked as generated, for a person to accept, edit or discard (archetype Review a draft).",
+      "template": "page",
+      "coreLoopSteps": [
+        "compose",
+        "commit"
+      ],
+      "fitsWhen": [
+        "The method's archetype is Review a draft"
+      ],
+      "slots": [
+        {
+          "name": "draft",
+          "accepts": [
+            "Stack"
+          ]
+        },
+        {
+          "name": "actions",
+          "accepts": [
+            "Button"
+          ]
+        }
+      ],
+      "responsive": "Takes the place of the view at every width. The draft's text wraps; on phones the actions wrap onto as many rows as they need."
+    },
+    {
+      "id": "object",
+      "purpose": "One object in the object panel: its identity, state and methods, then tabs for its overview and each relationship end that holds many objects (design system 4.4).",
+      "template": "panel",
+      "coreLoopSteps": [
+        "find",
+        "choose"
+      ],
+      "fitsWhen": [
+        "A person opens an object from a card, a link or a search result"
+      ],
+      "slots": [
+        {
+          "name": "header",
+          "accepts": [
+            "Stack"
+          ]
+        },
+        {
+          "name": "sections",
+          "accepts": [
+            "Tabs"
+          ]
+        }
+      ],
+      "responsive": "Three quarters of the content area from lg up and all of it below, or all of it when expanded. Tabs scroll sideways on phones; cards in a tab stack."
+    }
+  ]
+}

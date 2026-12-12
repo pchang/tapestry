@@ -1,0 +1,116 @@
+# Product Spec: Tapestry
+
+Version 0.2. December 12, 2026. Builds on: Ontology-Driven AI Platform Prompt Specification v0.46 (`spec/ai-native-platform-spec.md`).
+
+The platform spec describes how one ontology becomes a working, AI-native application: object types, methods, roles and journeys, all generated from the ontology, never hand-coded. The life sciences thread proved it on real work.
+
+This spec turns that pattern into a product that many companies use. Each company describes its own world, in words first. The product helps turn that description into an ontology. It then runs the same generated application on it, with the company's own design system and AI model if it brings them. The platform spec stays the runtime contract. This spec adds everything around it.
+
+The product is **Tapestry**: a company's world model, woven from its objects, their states and the work that moves them, and the application that follows from it.
+
+---
+
+## 1. The Promise
+
+A company describes how its work fits together: the things it manages, what happens to them, who does what, and the rules. It gets a working application where those things are navigable, actionable and searchable, with AI that understands them. It owns its model of the world and can change it safely as the business changes.
+
+- **Described, not coded.** The ontology, methods, roles and journeys are data. A new kind of work needs a new description, not new screens.
+- **Gentle modeling.** People start from words, examples and templates, not from RDF. AI drafts the structure; people review it as change sets; nothing applies without approval (platform spec 3.7).
+- **Out of the box, or your own.** Proven patterns, a default design system and a default model work on day one. A company can attach its own design system and connect its own model.
+- **Safe to run real work.** Tenants are isolated. Every change is attributable and audited. Regulated customers get the controls the life sciences thread already needs.
+
+## 2. Who Uses It
+
+| Role | What they do |
+|---|---|
+| **Organization admin** | Sets up the organization: members, sign-in, billing, connected models and design systems |
+| **Modeler** | Describes the company's world and shapes the ontology with AI's help; the Structure Steward of platform spec 3.7, with authoring added |
+| **Designer** | Chooses or attaches the design system, and checks the generated application against it |
+| **Builder** | Connects systems of record and outside agents, and adds skills and methods the patterns lack |
+| **End user** | Does the work in the generated application, in one of the project's roles |
+
+One person may hold several of these roles, as in a small company.
+
+## 3. Concepts
+
+- **Organization.** A customer: its members, its sign-in (its own identity provider), its connected models and design systems, and its billing. The unit of tenancy. Nothing crosses between organizations.
+- **Project.** One world model and its application: an ontology, a graph, a context layer, a design system choice, a model choice, roles and members. An organization has many projects, such as one per business unit or one per product line.
+- **Environment.** Each project has a **draft** and a **live** environment. Modelers change the draft; change sets move tested changes to live. A sandbox can be copied from live for trials and demos.
+- **Template.** A starting point for a project: a domain pack with ontology, seed graph, roles, skills and journeys. Life sciences is the first. Templates are versioned, and a project records the version it started from.
+- **Pattern.** A domain-free behavior the platform implements once for every domain: navigation, To do, Home, the object panel, the interaction archetypes, set methods, skills, measures and observations, outside agents. Customers use patterns; they do not code them.
+- **Design system pack.** A catalog of components, tokens and patterns the renderer validates every view against (design system spec). PatternFly is the default. A customer pack maps the catalog contract to its own components.
+- **Model connection.** An AI model reached through an adapter for each job: drafting, search, ask, skills, and ontology authoring. Claude is the default. A customer may connect its own account, another provider, or a model it hosts. The gateway's model interfaces already isolate this (platform spec 3.4).
+
+## 4. Gentle Modeling
+
+The hardest part for a customer is the first ontology. The product makes it a conversation, not a modeling exercise.
+
+1. **Describe.** The modeler writes, or pastes, how the work goes: a process document, a spreadsheet's columns, a few example records, or plain sentences.
+2. **Draft.** A model proposes object types, states, relationships, methods and roles. It explains each one in the company's own words and cites the sentence it came from.
+3. **See it working.** The draft runs at once, as a preview application with a few generated example objects, so the modeler judges it by using it, not by reading a diagram.
+4. **Refine.** The modeler changes the draft in words ("a claim can be reopened after it is closed"), or directly, field by field. Every change is a change set with its impact shown.
+5. **Approve and go live.** The owners approve. The change set is applied to live as a new ontology version.
+
+Templates shorten step 1: start from life sciences, then describe what is different.
+
+## 5. Architecture
+
+- **Control plane.** Organizations, members, projects, environments, templates, packs, model connections, keys and billing, in **Postgres**. It also holds each project's **journal**, durably, which closes deployment spec section 4's open item.
+- **Data plane.** Each project environment's ontology and graph in **Oxigraph**, loaded from its journal. RDF and SHACL stay the model's language. The gateway serves one project environment per request, chosen by the signed-in member and the URL.
+- **One gateway, many tenants.** Every request names its organization, project and environment. The gateway checks the member's access, then applies the project's own roles, scope and policy (platform spec 3.3 and 3.4). Tenant isolation is tested on every release.
+- **Studio and application.** Two web apps on the same design system contract: the **Studio** for admins, modelers, designers and builders; and the **generated application** for end users.
+- **Secrets.** Model keys and identity provider secrets live in a secret manager, never in Postgres or the repository.
+- **Stack.** TypeScript end to end. Node for the gateway, React for the web apps. Postgres and Oxigraph. Containers, deployable to any cloud; Google Cloud Run first, as the deployment spec says.
+
+## 6. The Investor Demo (minimum viable product)
+
+What the first release must show, end to end, in about ten minutes:
+
+1. Sign in to an organization and create a project.
+2. Start from words: paste a short description of a business, such as an insurance claims process, and see a drafted ontology with its reasons.
+3. Open the preview application and use it: navigation, To do, an object panel, a method run.
+4. Refine in words, see the impact, approve, and go live.
+5. Switch the design system to a second pack and see the same application in it.
+6. Switch the model, from Claude to a second connection, and ask the same question.
+7. Open the life sciences template as the showcase of a mature world model.
+
+Out of scope for this release: billing, a marketplace of templates and packs, single sign-on beyond OpenID Connect, data residency, and migrating customer data in.
+
+## 7. Development Environment
+
+- **One repository, a monorepo** of npm workspaces. Its target layout:
+  - `packages/core`: the ontology, graph and gateway;
+  - `apps/studio` and `apps/app`: the two web apps;
+  - `packs/`: design systems, PatternFly first;
+  - `templates/`: domain packs, life sciences first;
+  - `adapters/`: model connections, Claude first.
+
+  It starts with the platform carried in whole, as `packages/platform`, with every test passing, and is split into that layout one package at a time, each split keeping the tests green.
+- **The specs lead,** at the root, in `spec/`: this spec, the platform spec, the design system spec, the deployment spec, and each template's domain spec.
+- **One way to run it everywhere.** A dev container with Docker Compose (Postgres, gateway, Studio, app) for local work, and the same setup as the Claude Code cloud environment's setup script.
+- **Continuous integration on GitHub Actions** for every pull request: type checks, unit tests, browser tests, and a tenant-isolation suite.
+- **Spec first,** as now: the platform spec, the design system spec and this spec lead the code, each with a version log.
+- **Secrets never in the repository.** Development uses local or test credentials; model keys come from the environment's secret store.
+
+## 8. Quality
+
+The platform spec's quality requirements (section 7) apply to every project. The product adds:
+
+- **Tenant isolation.** No request can read or change another organization's data, proven by tests that try.
+- **Upgrades never break a project.** A platform release runs every project's ontology and journeys in a test before it ships.
+- **Auditable administration.** Changes to members, connections, packs and environments are journaled, like changes to objects.
+
+## 9. Open Questions
+
+- Who is the first paying customer type: regulated industries such as life sciences, or any operations-heavy business?
+- Is the product sold as a hosted service only, or also run in a customer's own cloud?
+- How are templates versioned and upgraded in projects that started from an older version?
+- Which second model connection and second design system make the demo most convincing?
+- How is usage measured for pricing: by project, by member, by AI usage, or a mix?
+
+## 10. Version Log
+
+| Version | Date | Change |
+|---|---|---|
+| 0.1 | 2026-12-12 | First draft: the promise, roles, concepts, gentle modeling, architecture, investor demo, development environment, quality and open questions. |
+| 0.2 | 2026-12-12 | Named Tapestry. The monorepo starts with the platform whole and splits into its target layout one package at a time. |

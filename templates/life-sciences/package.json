@@ -1,0 +1,24 @@
+{
+  "name": "@tapestry/template-life-sciences",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "The life sciences template: ontology, seed graph, datasets and the Northbridge example agent (spec/domain-life-sciences.md).",
+  "exports": {
+    ".": "./index.ts",
+    "./examples/*": "./examples/*.ts",
+    "./*": "./*"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.8.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "jose": "6.2.16"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "typescript": "7.0.2"
+  }
+}

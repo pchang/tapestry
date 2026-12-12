@@ -1,0 +1,32 @@
+{
+  "name": "@tapestry/core",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "The Tapestry engine: the platform ontology, the ontology engine, and the intelligence gateway with its HTTP and MCP transports.",
+  "exports": {
+    "./ontology/*": "./src/ontology/*.ts",
+    "./gateway/*": "./src/gateway/*.ts",
+    "./test/*": "./src/test/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "jose": "6.2.16",
+    "oxigraph": "0.5.13",
+    "rdf-ext": "2.6.0",
+    "shacl-engine": "1.1.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@rdfjs/types": "2.0.1",
+    "@tapestry/template-life-sciences": "0.1.0",
+    "@types/node": "26.6.6",
+    "@types/rdf-ext": "2.5.2",
+    "typescript": "7.0.2",
+    "vitest": "5.1.0"
+  }
+}

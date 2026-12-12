@@ -21,7 +21,12 @@ When the product falls short, close the gap in the spec first, then in the code.
 | Path | Purpose |
 |---|---|
 | `spec/` | The specs: product, platform, design system, deployment, and each template's domain spec. Versioned and kept. |
-| `packages/platform` | The platform, carried in whole from the life sciences reference: gateway, ontology engine, web app, the PatternFly catalog and the life sciences template. It is split into `packages/core`, `apps/`, `packs/`, `templates/` and `adapters/` one package at a time (product spec section 7). |
+| `packages/core` | The engine: the platform vocabulary, the ontology engine, and the intelligence gateway with its HTTP and MCP transports. Provider-free, and domain-free apart from what product spec section 9 lists. |
+| `packs/patternfly` | The PatternFly design system pack: the catalog (tokens, components, patterns, view schema), the validator every view passes, and the renderer. |
+| `templates/life-sciences` | The first template: the life sciences ontology, seed graph, datasets and an example outside agent. |
+| `adapters/anthropic` | The Claude model connection: asking, drafting, search and skills behind the gateway's model interfaces. |
+| `apps/server` | The deployable service: core, a template and a model adapter, over HTTP and MCP. `npm run gateway` runs it. |
+| `apps/app` | The web app. It renders through the pack, and can run the gateway inside the page for previews. |
 | `compose.yaml` | The development stack: Postgres, the gateway and the web app. |
 | `.devcontainer/` | The dev container, for VS Code or GitHub Codespaces. |
 | `Dockerfile`, `deploy/` | The container image and its Cloud Run deployment (spec/deployment.md). |

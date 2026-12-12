@@ -1,0 +1,96 @@
+// @vitest-environment node
+import { describe, expect, it, vi } from 'vitest';
+import { NS } from '../ontology/ontology';
+import { GatewayError } from './gateway';
+import { withSeed } from '../test/lifeSciences';
+
+vi.setConfig({ testTimeout: 20_000 });
+
+const ls = (n: string) => `${NS.ls}${n}`;
+const lst = (n: string) => `${NS.lst}${n}`;
+const chloe = { person: `${NS.d}person-chloe`, role: ls('DrugSafetyPhysician') };
+const elena = { person: `${NS.d}person-elena`, role: ls('QualityLead') };
+
+describe('Compose a method (spec 3.4 and 5.4)', () => {
+  const gateway = withSeed();
+
+  it('offers a scheme’s values for a choice, in the scheme’s order', async () => {
+    const triage = await gateway.compose(chloe, 'SC-004', ls('Triage'));
+    expect(triage).toMatchObject({ label: 'Triage', archetype: { label: 'Fill in' }, object: { identifier: 'SC-004' } });
+    expect(triage.inputs.map((i) => [i.name, i.kind, i.choices?.map((c) => c.label).sort()])).toEqual([
+      ['seriousness', 'choice', ['non-serious', 'serious']],
+      ['expectedness', 'choice', ['expected', 'unexpected']],
+    ]);
+  });
+
+  it('narrows a choice by the input’s shape: causality without unassessed', async () => {
+    const assess = await gateway.compose(chloe, 'SC-002', ls('Assess'));
+    expect(assess.inputs[0].choices?.map((c) => c.label)).toEqual(['unrelated', 'possible', 'probable']);
+  });
+
+  it('offers the people who may act, defaulting to the principal', async () => {
+    const review = await gateway.compose(chloe, 'SUB-1', ls('SendForReview'));
+    expect(review.inputs[0]).toMatchObject({ kind: 'person', default: chloe.person });
+    expect(review.inputs[0].choices?.map((c) => c.label)).toEqual(['Chloé Martin', 'Dev Raman']);
+  });
+
+  it('marks an input about each object, such as a note to safety, and leaves choices shared (spec 5.4)', async () => {
+    const ben = { person: `${NS.d}person-ben`, role: ls('ClinicalDataManager') };
+    const report = await gateway.compose(ben, 'AE-003', ls('ReportToSafety'));
+    expect(report).toMatchObject({ archetype: { label: 'Fill in' }, inputs: [{ name: 'note', label: 'Note to safety', kind: 'text', perObject: true }] });
+    const triage = await gateway.compose(chloe, 'SC-004', ls('Triage'));
+    expect(triage.inputs.every((i) => !i.perObject)).toBe(true);
+  });
+
+  it('describes a method with no inputs as Confirm', async () => {
+    expect(await gateway.compose(chloe, 'SIG-1', ls('EvaluateSignal'))).toMatchObject({ archetype: { label: 'Confirm' }, inputs: [] });
+  });
+
+  it('offers only the objects that qualify, such as cases that are not closed', async () => {
+    const fresh = withSeed();
+    await fresh.commit(chloe, 'SC-001', ls('CloseCase'));
+    const flag = await fresh.compose(chloe, 'SC-003', ls('FlagDuplicate'));
+    expect(flag).toMatchObject({ archetype: { label: 'Compare and decide' } });
+    // Each by its identifier, then its title.
+    expect(flag.inputs[0].choices?.map((c) => c.label.split(' · ')[0])).toEqual(['SC-002', 'SC-004', 'SC-005', 'SC-006']);
+    expect(flag.inputs[0].choices?.[0].label).toMatch(/^SC-002 · .+/);
+  });
+
+  it('refuses a method the role may not run', async () => {
+    await expect(gateway.compose(elena, 'SC-004', ls('Triage'))).rejects.toBeInstanceOf(GatewayError);
+  });
+});
+
+describe('Preview a method (spec 3.4)', () => {
+  it('returns what would change, and saves nothing', async () => {
+    const gateway = withSeed();
+    const preview = await gateway.preview(chloe, 'SC-004', ls('Triage'), {
+      seriousness: lst('SafetyCaseSeriousness-serious'),
+      expectedness: lst('SafetyCaseExpectedness-unexpected'),
+    });
+    expect(preview.changes).toContainEqual(expect.objectContaining({ subject: `${NS.d}SC-004`, property: ls('safetyCaseWorkflow'), oldValue: lst('SafetyCaseWorkflow-received'), newValue: lst('SafetyCaseWorkflow-triaged'), subjectLabel: 'SC-004', propertyLabel: 'Workflow', oldLabel: 'received', newLabel: 'triaged' }));
+    expect(preview.changes).toContainEqual(expect.objectContaining({ subject: `${NS.d}SC-004`, propertyLabel: 'Seriousness', newLabel: 'serious' }));
+    expect(gateway.read(chloe, 'SC-004').state.Workflow).toBe('received');
+    expect(gateway.commits()).toEqual([]);
+  });
+
+  it('returns the reasons a commit would fail', async () => {
+    const gateway = withSeed();
+    await expect(gateway.preview(chloe, 'SC-004', ls('Triage'), {})).rejects.toMatchObject({ reasons: ['Seriousness is required', 'Expectedness is required'] });
+  });
+
+  it('names the work a commit would record as pending, in words', async () => {
+    const gateway = withSeed();
+    await gateway.commit(chloe, 'SC-005', ls('FlagDuplicate'), { candidateCase: `${NS.d}SC-002` });
+    const preview = await gateway.preview(chloe, 'SC-005', ls('MergeDuplicate'), { targetCase: `${NS.d}SC-002` });
+    expect(preview.pendingDescriptions).toEqual(["Moves this case's information into the target case and links them."]);
+    expect(preview.changes).toContainEqual(expect.objectContaining({ subjectLabel: 'SC-005', propertyLabel: 'Workflow', newLabel: 'closed' }));
+  });
+
+  it('shows new objects a commit would create', async () => {
+    const preview = await withSeed().preview(elena, 'QE-1', ls('StartInvestigation'), { investigator: elena.person });
+    expect(preview.created).toEqual([]);
+    const ben = { person: `${NS.d}person-ben`, role: ls('ClinicalDataManager') };
+    expect((await withSeed().preview(ben, 'AE-003', ls('ReportToSafety'), { note: 'Seen at the week 4 visit.' })).created).toEqual([`${NS.d}SafetyCase-27`]);
+  });
+});

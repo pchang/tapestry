@@ -1,6 +1,6 @@
 # Domain Spec: Life Sciences Thread
 
-Version 0.43. December 12, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.50.
+Version 0.44. December 12, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.51.
 
 This spec applies the abstract platform pattern to three related life sciences domains. It defines the domains, their object types, the links between them, the personas, the journeys the platform must support and the regulatory obligations it must meet. It is the first domain applied under section 6 of the platform spec.
 
@@ -519,6 +519,7 @@ These are the domain's canonical roles (platform spec section 3.3). Each Can and
 | CRO Data Manager | Clinical Development and Partners | Clean data at the contract research organization's sites, and an agent it can answer for | Answer and close data queries at its organization's sites; register its organization's agents and decide their proposals | See unblinded arms. See anything outside its organization's sites. Approve its own agents |
 | Quality Lead | Scientific Innovation and Safety and Regulatory | Keep every batch compliant | Release and quarantine batches, open, investigate and close quality events, assign CAPAs and record their outcomes | Assess safety cases, or see a patient's assigned arm |
 | Structure Steward | Structure (the platform's own domain) | A structure that keeps up with the work and stays healthy | Draft, propose, withdraw, apply and roll back change sets; approve those for parts nobody else owns, when someone else drafted them | See any type that holds personal health data. Approve a change set alone that they drafted |
+| Access Steward | Access (the platform's own domain) | The right people holding the right roles, for as long as their work needs them | Grant and end holdings; approve or decline grants that widen someone's access to personal health data, when another Access Steward made them | See any of the domain's records. Grant, approve or end a holding of their own. Approve a grant they made |
 
 Each role's navigation lists the entry types of its work domains (platform spec section 5.1). A role also works across some contained types, which stay in its navigation: the clinical roles across patients, visits, data records, data queries and adverse events; the external agent across data queries; the Quality Lead across quality events and CAPAs; the Drug Safety Physician across quality events; the Computational Chemist across assay results. The Clinical Scientist and Program Leader work across study concepts. The other Design and Plan personas work across none: they start from opportunities, programs, studies and protocols.
 
@@ -537,7 +538,7 @@ The six Design and Plan personas run Run trial simulation (Clinical Scientist, B
   | CRO Data Manager | Patients, visits, data records, data queries | Answers data queries at their organization's sites, as the agents they answer for do |
   | Drug Safety Physician | Patients, visits, data records, adverse events, safety cases, medical inquiries | Triages and assesses cases against the patient's events and data, unblinds under rule 2 (J1), and answers medical inquiries and flags duplicates among them |
   | Quality Lead | Patients, safety cases | Finds every patient who received a deviating batch and every case that may involve it (J3) |
-  | Every other persona, and the Structure Steward | None | Their work is research, design, planning, operations, portfolio or the structure, which needs no patient's record. The Steward also says it reads no personal data, so a grant of any is refused |
+  | Every other persona, and the Structure and Access Stewards | None | Their work is research, design, planning, operations, portfolio, the structure or who holds which role, which needs no patient's record. Both Stewards also say they read no personal data, so a grant of any is refused |
 
   A persona's metrics, lists, search, chat and To do therefore never show what it does not reach, not even as a count.
 - **Sensitive properties**, hidden from every role not granted them:
@@ -556,6 +557,8 @@ The six Design and Plan personas run Run trial simulation (Clinical Scientist, B
 **Assignments** are made by the Clinical Operations Lead, from the signed contract for an organization (by reference and date) and from staffing for the sponsor's monitors and the sites' coordinators. An assignment starts with whom it assigns and when; Cover a study and Cover a site widen it, one root at a time; End assignment sets its last day, with why. Narrowing an assignment is ending it and making a new one, so every change of access is a recorded decision. Sites will assign their own coordinators, from their delegation logs, once sites are modeled as organizations with their own people (section 12).
 
 The Structure Steward is the platform's own canonical role (platform spec section 3.7), not one of this domain's: every domain has one. This domain gives it its metrics, below, and a person in the seed. **Who owns what** follows the platform's rule: the roles that create and edit a type own it and its parts, as the Creating and editing table below says, so a change to study scenarios is approved by a Clinical Scientist or a Clinical Operations Lead; a skill's owner is named in section 3.9; the types nobody creates or edits, from adverse events to forecasts, are owned by the Structure Steward until the domain names their owners (section 12).
+
+The Access Steward is the platform's own role for access (platform spec section 3.3, Who changes access), not one of this domain's. It grants each person's holdings, dated and with why, and ends them. In this domain a grant waits for a second Access Steward when it reaches a type in the personal health data table above, or the assigned arm or the reporter's note, that none of the person's holdings in force already does. Assignments stay with the Clinical Operations Lead (Assignments, above), since they follow contracts and staffing. This domain gives the Access Steward its metric, below, and two people in the seed, so a grant can always be approved by someone other than the one who made it.
 
 The same object must look different to each persona. A Batch is a production record to the Quality Lead, a supply item to the Clinical Data Manager and a possible cause to the Drug Safety Physician. The platform must explain why each persona sees what it sees.
 
@@ -624,6 +627,7 @@ The metrics each persona watches on Home (platform spec 5.1, Home), declared in 
 | Structure Steward | Change sets awaiting approval | Change sets proposed | 1, 3 |
 | | Deprecated values | Values deprecated | 1, 3 |
 | | Change sets applied | Change sets applied | Information |
+| Access Steward | Grants awaiting approval | Holdings proposed | 1, 3 |
 
 ### To do
 
@@ -942,6 +946,13 @@ In any journey, any persona can ask "why am I seeing this?" on any view or eleme
 ### J7. Evolving the structure
 Structure Steward, then Clinical Operations Lead. Study scenarios sometimes wait on a budget decision, and teams have been writing "on hold" in the scenario's change. The Steward asks the chat to add an on hold status to study scenarios. The model drafts a change set with one operation, add a value to the Study Scenario status value set, and its impact shows: no object moves, nothing stops conforming, and Compare study scenarios' precondition names the statuses it allows, so a scenario on hold cannot be compared. The Steward proposes it. It waits on To do for the owners of study scenarios; the Clinical Operations Lead reads the impact and approves. The Steward applies it, and the new status appears at once wherever study scenarios' statuses are shown or chosen, such as each scenario's lifecycle stages. The Steward then rolls it back, which is allowed because no scenario holds it yet. Without a connected model, the Steward makes the same change set through forms.
 
+### J8. Granting access
+Access Steward, then a second Access Steward. Marcus Bell, the Clinical Operations Lead, is to cover data management for the Phase II study through its lock.
+
+1. **The grant.** Kai grants Marcus the Clinical Data Manager role, from November 1 until June 30, with why. The role reaches patients, visits, data records, data queries, adverse events and safety cases, which none of Marcus's holdings do, so the grant waits: it gives Marcus nothing yet, and it is on the other Access Steward's Home. Kai cannot approve it, and could not have granted a role to himself.
+2. **Approval.** Amara reads the grant, its reason and what it would let Marcus reach, and approves it. Marcus's Home now greets him as Clinical Operations Lead and Clinical Data Manager, with the data management work beside his own; every act records the role it used.
+3. **Ending.** The study locks early. Kai ends the holding with its last day and why; it needs no approval. After that day Marcus reaches no patient data again, and the holding stays on record, so who held what on any day can be read back.
+
 ### External agent
 CRO Data Manager, Clinical Operations Lead, then the agent. Northbridge CRO runs data management for the Phase II study at two of its three sites.
 
@@ -980,6 +991,7 @@ Small and fictional. Used for development and automated testing, and enough to r
 - Six more people, one for each Design and Plan persona.
 - **Many hats and a variant** (platform spec 3.3). Rosa Ferreira holds two roles, Clinical Scientist and Medical Writer, as one person often does in a small team: she shapes a study and writes its protocol, with the union of both roles' permissions and both roles' metrics on her Home. Dev Raman, the second Drug Safety Physician, holds the role as a variant that does not unblind: the sponsor lets only one physician per study unblind, so the variant removes Unblind patient. The variant is named "Drug Safety Physician who does not unblind" and is identified by that one difference.
 - One Structure Steward, Noor Rahman, and no change sets: the structure starts as the repository's files publish it (J7).
+- **Holdings** (platform spec 3.3, Who changes access). Two Access Stewards, Kai Nakamura and Amara Osei, work in the sponsor's IT. Every person's roles are written as holdings granted from the deployment's start, January 5, 2026, with why. One grant waits (J8): Kai has granted Marcus Bell, the Clinical Operations Lead, the Clinical Data Manager role from November 1, 2026 until June 30, 2027, to cover data management for the Phase II study through its lock. It reaches patient data that none of Marcus's holdings do, so it waits for Amara.
 - **Vital signs for the Phase II study.** Its protocol in force (PROT-2) plans three visits, at weeks 4, 8 and 12, each with a vital signs assessment that measures blood pressure; each patient's visit is scheduled from one. One vital signs dataset in SDTM VS, with one version cut on November 20, 2026, as a Dataset-JSON file: blood pressures for the twenty completed visits, one diastolic pressure not sent and one systolic pressure of 310 mmHg, so a check finds one of each.
 
 All names, compounds, products, sites, lots, studies and people are invented. Product names, such as Velcorin and Duxalate, belong to no real medicine.
@@ -993,6 +1005,7 @@ The seed graph is `data/life-sciences/seed.ttl`, under `https://example.org/lsh-
 | J3 | The batch with high deviation risk, complete, pending quality, with the open quality event raised on it |
 | Duplicate edge case | Two cases for the same event, one from the trial and one from a medical inquiry |
 | External agent | The agent's proposal to close Q-04, waiting on its CRO Data Manager's Home and To do |
+| J8 | Kai's grant of the Clinical Data Manager role to Marcus Bell, waiting for a second Access Steward |
 | Signal detection | Run signal detection on the investigational product finds one new signal, for skin rash, in 4 cases. Drug-induced liver injury already has SIG-1, so it is not detected again |
 
 Patients, visits, data records, data queries, adverse events, safety cases and medical inquiries hold personal health data, as do the platform's data points. A data query is a question and its answer about one patient's record. The ontology marks them, and the gateway records every read of them. No property in this ontology identifies a person directly: patients are known by study codes, such as PT-03, and staff by their names as users of the platform. So nothing is marked `p:identifiesPerson` yet; free text, such as a reporter's note or a medical inquiry, may still name someone (platform spec section 9).
@@ -1083,3 +1096,4 @@ Patients, visits, data records, data queries, adverse events, safety cases and m
 | 0.41 | 2026-12-12 | The Quality Lead is no longer granted a patient's assigned arm, which it could see once a patient was unblinded: under HIPAA's minimum necessary standard its quality work never needs a patient's treatment. Only the Drug Safety Physician, who alone may unblind, is granted it. |
 | 0.42 | 2026-12-12 | Minimum necessary for personal health data (platform spec 0.49), under HIPAA (45 CFR 164.502(b)): each persona reaches only the types of personal health data its methods, metrics and journeys need, listed by name with the reason, and the design, planning, operations, portfolio and research personas reach none. Data queries hold personal health data. The reporter's note is granted to the Clinical Data Manager and the Drug Safety Physician only. |
 | 0.43 | 2026-12-12 | Many hats in the seed (platform spec 0.50): Rosa Ferreira holds Clinical Scientist and Medical Writer; Dev Raman holds Drug Safety Physician as a variant that does not unblind. |
+| 0.44 | 2026-12-12 | The Access Steward (platform spec 0.51) joins the personas, reaching no personal health data, with a metric for grants awaiting approval. A grant waits for a second Access Steward when it widens a person's access to personal health data or its sensitive properties. Assignments stay with the Clinical Operations Lead. Seed: two Access Stewards, every person's roles as dated holdings, and one grant waiting. Journey J8, Granting access. |

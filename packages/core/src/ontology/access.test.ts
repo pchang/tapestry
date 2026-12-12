@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { loadLifeSciences, withSeed } from '../test/lifeSciences';
+import { holdingOf, loadLifeSciences, withSeed } from '../test/lifeSciences';
 import { accessErrors, accessibleTypes, unseenProperties } from './access';
 import { NS, select } from './ontology';
 
@@ -78,7 +78,7 @@ describe('the properties a role sees', () => {
   });
 
   it('are what the gateway shows: a new role does not see a reporter’s note until granted it', { timeout: 30_000 }, () => {
-    const tester = `${prefixes} ls:Tester a p:Role ; rdfs:label "Tester" ; p:mayAccessAllTypes true ; p:mayAccess ls:SafetyCase . <${NS.d}person-tess> a p:Person ; rdfs:label "Tess" ; p:actsAs ls:Tester .
+    const tester = `${prefixes} ls:Tester a p:Role ; rdfs:label "Tester" ; p:mayAccessAllTypes true ; p:mayAccess ls:SafetyCase . <${NS.d}person-tess> a p:Person ; rdfs:label "Tess" . ${holdingOf(`${NS.d}person-tess`, ls('Tester'))}
       <${NS.d}SC-001> ls:reporterNote "Seen at the week 4 visit." .`;
     const as = { person: `${NS.d}person-tess` };
     expect(withSeed([tester]).read(as, 'SC-001').properties).not.toHaveProperty('note from the reporter');

@@ -184,7 +184,7 @@ export async function handle(gateway: Gateway, options: HttpOptions, req: Incomi
       // The people to act as: in development, or for a signed-in account in a demo deployment.
       const allowed = options.signIn ? options.demoPersonas && (await options.signIn.account(req)) : options.developmentMode;
       if (!allowed) throw new GatewayError(404, ['Not found']);
-      return send(res, 200, gateway.people());
+      return send(res, 200, gateway.people().filter((p) => p.roles.length));
     }
     const principal = await principalFrom(gateway, req, options);
     const route = `${req.method} ${parts.slice(1).map((p, i) => (i % 2 === 1 ? ':' : p)).join('/')}`;

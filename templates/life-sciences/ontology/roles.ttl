@@ -388,6 +388,17 @@ ls:Metric-SitesStillProposed a p:Metric ;
 
 p:StructureSteward p:watches ls:Metric-ChangeSetsAwaitingApproval, ls:Metric-DeprecatedValues, ls:Metric-ChangeSetsApplied .
 
+# The Access Steward, the platform's own role for access (platform spec 3.3, Who changes access; domain spec section 6).
+p:AccessSteward p:watches ls:Metric-GrantsAwaitingApproval .
+
+ls:Metric-GrantsAwaitingApproval a p:Metric ;
+  rdfs:label "Grants awaiting approval" ;
+  rdfs:comment "Grants of a role that widen someone's access to personal health data, waiting for a second Access Steward." ;
+  p:metricOf p:Holding ;
+  p:inState p:HoldingStatus-proposed ;
+  p:watchAt 1 ;
+  p:riskAt 3 .
+
 ls:Metric-ChangeSetsAwaitingApproval a p:Metric ;
   rdfs:label "Change sets awaiting approval" ;
   rdfs:comment "Change sets proposed and not yet approved or rejected." ;

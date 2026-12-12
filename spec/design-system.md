@@ -1,6 +1,6 @@
 # Design System Spec
 
-Version 0.81. December 12, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.50, sections 3.6, 3.7, 5.1, 5.4 and 7.
+Version 0.82. December 12, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.51, sections 3.6, 3.7, 5.1, 5.4 and 7.
 
 This spec chooses the design system for the platform and defines how agents read it. It is platform-level and domain-free.
 
@@ -149,7 +149,7 @@ Settings opens a menu. For now it holds one setting, Appearance (section 4.2).
 
 Notifications opens the notification drawer, PatternFly's Notification drawer over the content. Its button is a plain icon button like Settings and Profile, with no frame; a badge on it shows the number of unread notifications, and its accessible name says how many are unread. The drawer lists the person's notifications, newest first, each with its status icon, title, what it is about and when it came. Choosing one marks it read, and Mark all read clears the count. On phones the drawer takes the full width. New notifications appear without a reload.
 
-Profile opens a menu showing who the person is and every role they hold, each as its role or variant (platform spec 3.3, Many hats), and, where people sign in, the signed-in account and Sign out. A person acts with all their roles at once, so there is no role to choose. In development, in previews and in a demo deployment it also lists the graph's people, to act as any of them, labeled as a development or demo tool. The list is grouped by the work domain each person's first role is mainly in (platform spec 3.3), a group heading per domain, in alphabetical order with the platform's own Structure last, and within a group by name, each person with their roles beneath, so a long list is scanned by domain. A divider separates the groups. Choosing another person opens their Home, whatever page was showing, since it may not apply to them; choosing the one already acted as changes nothing.
+Profile opens a menu showing who the person is and every role they hold today, from their holdings in force (platform spec 3.3, Who changes access), each as its role or variant (platform spec 3.3, Many hats), and, where people sign in, the signed-in account and Sign out. A person acts with all their roles at once, so there is no role to choose. In development, in previews and in a demo deployment it also lists the graph's people, to act as any of them, labeled as a development or demo tool. The list is grouped by the work domain each person's first role is mainly in (platform spec 3.3), a group heading per domain, in alphabetical order with the platform's own domains, Access and Structure, last, and within a group by name, each person with their roles beneath, so a long list is scanned by domain. A divider separates the groups. Choosing another person opens their Home, whatever page was showing, since it may not apply to them; choosing the one already acted as changes nothing.
 
 **Signing in.** Where the deployment connects sign-in (platform spec 3.4, Identity), a person who is not signed in sees PatternFly's Login page instead of the chrome: the product name, "Sign in to continue", and a primary button, "Sign in with Google", which goes to the provider. A refusal after signing in, such as an account the deployment does not allow, is an inline danger alert on the same page with the gateway's reason, and a Sign out link. When a session ends, the next request brings the person back to it.
 
@@ -560,3 +560,4 @@ A page at `#/catalog` shows the whole catalog so people can review it on any dev
 | 0.79 | 2026-11-28 | Previous and Next in the object panel's top bar step through the list the object was opened from, in its order as seen, without closing the panel. |
 | 0.80 | 2026-12-12 | The catalog moves with the PatternFly pack, to `packs/patternfly/catalog/`; the pack also holds the validator and the renderer. |
 | 0.81 | 2026-12-12 | Many hats (platform spec 0.50): Profile shows every role the person holds, as role or variant, with no role to choose; the people list shows each person's roles; the greeting names all the person's roles. |
+| 0.82 | 2026-12-12 | Who changes access (platform spec 0.51): Profile shows the roles a person holds today, from their holdings in force; the people list ends with the platform's own domains, Access and Structure. |

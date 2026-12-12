@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { loadLifeSciences, SEED_FILE } from '../test/lifeSciences';
+import { holdingOf, loadLifeSciences, SEED_FILE } from '../test/lifeSciences';
 import { accessErrors } from './access';
 import { Effective, holdingsOf, variantKey } from './holdings';
 import { NS } from './ontology';
@@ -69,7 +69,7 @@ describe('many hats', () => {
   });
 
   it('keep each holding’s scope: a scoped role’s permissions never apply outside the person’s assignments', () => {
-    const store = seeded([`${prefixes} d:person-sam p:actsAs ls:QualityLead .`]);
+    const store = seeded([holdingOf(d('person-sam'), ls('QualityLead'))]);
     const sam = Effective.of(store, d('person-sam'));
     // Sam is a site coordinator (scoped) and now a Quality Lead (not scoped): patients are reached everywhere through the
     // Quality Lead, but recording data on a patient's visit stays the coordinator's, within Sam's sites.
@@ -80,7 +80,7 @@ describe('many hats', () => {
   });
 
   it('hide a property only when every holding that applies leaves it unseen', () => {
-    const store = seeded([`${prefixes} d:person-elena p:actsAs ls:DrugSafetyPhysician .`]);
+    const store = seeded([holdingOf(d('person-elena'), ls('DrugSafetyPhysician'))]);
     const elena = Effective.of(store, d('person-elena'));
     expect(holdingsOf(store, d('person-elena')).find((h) => h.role === ls('QualityLead'))?.unseen.has(ls('assignedArm'))).toBe(true);
     expect(elena.hidden(true, ls('Patient')).has(ls('assignedArm'))).toBe(false);

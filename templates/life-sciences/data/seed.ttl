@@ -13,39 +13,33 @@
 # organization's data manager with its agent.
 
 d:person-ada a p:Person ;
-  rdfs:label "Ada Moreno" ;
-  p:actsAs ls:ComputationalChemist .
+  rdfs:label "Ada Moreno" .
 
 d:person-ben a p:Person ;
-  rdfs:label "Ben Okafor" ;
-  p:actsAs ls:ClinicalDataManager .
+  rdfs:label "Ben Okafor" .
 
 d:person-chloe a p:Person ;
-  rdfs:label "Chloé Martin" ;
-  p:actsAs ls:DrugSafetyPhysician .
+  rdfs:label "Chloé Martin" .
 
 d:person-dev a p:Person ;
-  rdfs:label "Dev Raman" ;
-  p:actsAs d:variant-dsp-no-unblinding .
+  rdfs:label "Dev Raman" .
 
 # A variant (platform spec 3.3; domain spec section 11, Many hats and a variant): the sponsor lets one physician per study
 # unblind, so Dev holds the Drug Safety Physician role without Unblind patient.
 d:variant-dsp-no-unblinding a p:Variant ;
+  ls:identifier "Variant-1" ;
   rdfs:label "Drug Safety Physician who does not unblind" ;
   p:variantOf ls:DrugSafetyPhysician ;
   p:removes [ p:mayRun ls:UnblindPatient ] .
 
 d:person-elena a p:Person ;
-  rdfs:label "Elena Kovacs" ;
-  p:actsAs ls:QualityLead .
+  rdfs:label "Elena Kovacs" .
 
 d:person-priya a p:Person ;
-  rdfs:label "Priya Natarajan" ;
-  p:actsAs ls:ClinicalResearchAssociate .
+  rdfs:label "Priya Natarajan" .
 
 d:person-sam a p:Person ;
-  rdfs:label "Sam Whitfield" ;
-  p:actsAs ls:ClinicalResearchCoordinator .
+  rdfs:label "Sam Whitfield" .
 
 # Outside agent (domain spec sections 6 and 11): Northbridge CRO runs data management at the first two sites. Its CRO Data
 # Manager registered its query agent, and the Clinical Operations Lead approved it.
@@ -56,7 +50,6 @@ d:ORG-1 a p:Organization ;
 
 d:person-mira a p:Person ;
   rdfs:label "Mira Castellanos" ;
-  p:actsAs ls:CRODataManager ;
   p:memberOf d:ORG-1 .
 
 d:agent-northbridge a p:Agent ;
@@ -1347,38 +1340,30 @@ d:QE-1 a ls:QualityEvent ;
 # ---------------------------------------------------------------------------
 
 d:person-nadia a p:Person ;
-  rdfs:label "Nadia Haddad" ;
-  p:actsAs ls:ClinicalScientist .
+  rdfs:label "Nadia Haddad" .
 
 d:person-tomas a p:Person ;
-  rdfs:label "Tomás Lindqvist" ;
-  p:actsAs ls:Biostatistician .
+  rdfs:label "Tomás Lindqvist" .
 
 d:person-grace a p:Person ;
-  rdfs:label "Grace Oyelaran" ;
-  p:actsAs ls:MedicalWriter .
+  rdfs:label "Grace Oyelaran" .
 
 d:person-marcus a p:Person ;
-  rdfs:label "Marcus Bell" ;
-  p:actsAs ls:ClinicalOperationsLead .
+  rdfs:label "Marcus Bell" .
 
 # The Structure Steward (platform spec 3.7; domain spec section 11). No change sets: the structure starts as the files publish it.
 d:person-noor a p:Person ;
-  rdfs:label "Noor Rahman" ;
-  p:actsAs p:StructureSteward .
+  rdfs:label "Noor Rahman" .
 
 d:person-ingrid a p:Person ;
-  rdfs:label "Ingrid Solberg" ;
-  p:actsAs ls:PortfolioStrategist .
+  rdfs:label "Ingrid Solberg" .
 
 d:person-kwame a p:Person ;
-  rdfs:label "Kwame Asante" ;
-  p:actsAs ls:ProgramLeader .
+  rdfs:label "Kwame Asante" .
 
 # Many hats (platform spec 3.3): in a small team, one person shapes a study and writes its protocol.
 d:person-rosa a p:Person ;
-  rdfs:label "Rosa Ferreira" ;
-  p:actsAs ls:ClinicalScientist, ls:MedicalWriter .
+  rdfs:label "Rosa Ferreira" .
 
 d:PRG-1 a ls:Program ;
   ls:identifier "PRG-1" ;
@@ -2902,3 +2887,176 @@ d:MB-2 a p:MeasureBinding ;
   p:whereValue "DIABP" ;
   p:valueColumn "VSSTRESN" ;
   p:unitColumn "VSSTRESU" .
+
+# Access (platform spec 3.3, Who changes access; domain spec section 11, Holdings). Two Access Stewards in the sponsor's IT,
+# so a grant can always be approved by someone other than the one who made it. Every person's roles are holdings, granted
+# from the deployment's start with why; the first holdings come with the deployment, granted by nobody.
+d:person-kai a p:Person ;
+  rdfs:label "Kai Nakamura" .
+
+d:person-amara a p:Person ;
+  rdfs:label "Amara Osei" .
+
+d:Holding-1 a p:Holding ;
+  ls:identifier "Holding-1" ;
+  p:holder d:person-ada ;
+  p:holds ls:ComputationalChemist ;
+  p:heldFrom "2026-01-05"^^xsd:date ;
+  p:grantReason "Their work needs it" ;
+  p:holdingStatus p:HoldingStatus-granted .
+
+d:Holding-2 a p:Holding ;
+  ls:identifier "Holding-2" ;
+  p:holder d:person-ben ;
+  p:holds ls:ClinicalDataManager ;
+  p:heldFrom "2026-01-05"^^xsd:date ;
+  p:grantReason "Their work needs it" ;
+  p:holdingStatus p:HoldingStatus-granted .
+
+d:Holding-3 a p:Holding ;
+  ls:identifier "Holding-3" ;
+  p:holder d:person-chloe ;
+  p:holds ls:DrugSafetyPhysician ;
+  p:heldFrom "2026-01-05"^^xsd:date ;
+  p:grantReason "Their work needs it" ;
+  p:holdingStatus p:HoldingStatus-granted .
+
+d:Holding-4 a p:Holding ;
+  ls:identifier "Holding-4" ;
+  p:holder d:person-dev ;
+  p:holds d:variant-dsp-no-unblinding ;
+  p:heldFrom "2026-01-05"^^xsd:date ;
+  p:grantReason "Assesses safety cases; the sponsor lets one physician per study unblind" ;
+  p:holdingStatus p:HoldingStatus-granted .
+
+d:Holding-5 a p:Holding ;
+  ls:identifier "Holding-5" ;
+  p:holder d:person-elena ;
+  p:holds ls:QualityLead ;
+  p:heldFrom "2026-01-05"^^xsd:date ;
+  p:grantReason "Their work needs it" ;
+  p:holdingStatus p:HoldingStatus-granted .
+
+d:Holding-6 a p:Holding ;
+  ls:identifier "Holding-6" ;
+  p:holder d:person-priya ;
+  p:holds ls:ClinicalResearchAssociate ;
+  p:heldFrom "2026-01-05"^^xsd:date ;
+  p:grantReason "Their work needs it" ;
+  p:holdingStatus p:HoldingStatus-granted .
+
+d:Holding-7 a p:Holding ;
+  ls:identifier "Holding-7" ;
+  p:holder d:person-sam ;
+  p:holds ls:ClinicalResearchCoordinator ;
+  p:heldFrom "2026-01-05"^^xsd:date ;
+  p:grantReason "Their work needs it" ;
+  p:holdingStatus p:HoldingStatus-granted .
+
+d:Holding-8 a p:Holding ;
+  ls:identifier "Holding-8" ;
+  p:holder d:person-mira ;
+  p:holds ls:CRODataManager ;
+  p:heldFrom "2026-01-05"^^xsd:date ;
+  p:grantReason "Their work needs it" ;
+  p:holdingStatus p:HoldingStatus-granted .
+
+d:Holding-9 a p:Holding ;
+  ls:identifier "Holding-9" ;
+  p:holder d:person-nadia ;
+  p:holds ls:ClinicalScientist ;
+  p:heldFrom "2026-01-05"^^xsd:date ;
+  p:grantReason "Their work needs it" ;
+  p:holdingStatus p:HoldingStatus-granted .
+
+d:Holding-10 a p:Holding ;
+  ls:identifier "Holding-10" ;
+  p:holder d:person-tomas ;
+  p:holds ls:Biostatistician ;
+  p:heldFrom "2026-01-05"^^xsd:date ;
+  p:grantReason "Their work needs it" ;
+  p:holdingStatus p:HoldingStatus-granted .
+
+d:Holding-11 a p:Holding ;
+  ls:identifier "Holding-11" ;
+  p:holder d:person-grace ;
+  p:holds ls:MedicalWriter ;
+  p:heldFrom "2026-01-05"^^xsd:date ;
+  p:grantReason "Their work needs it" ;
+  p:holdingStatus p:HoldingStatus-granted .
+
+d:Holding-12 a p:Holding ;
+  ls:identifier "Holding-12" ;
+  p:holder d:person-marcus ;
+  p:holds ls:ClinicalOperationsLead ;
+  p:heldFrom "2026-01-05"^^xsd:date ;
+  p:grantReason "Their work needs it" ;
+  p:holdingStatus p:HoldingStatus-granted .
+
+d:Holding-13 a p:Holding ;
+  ls:identifier "Holding-13" ;
+  p:holder d:person-noor ;
+  p:holds p:StructureSteward ;
+  p:heldFrom "2026-01-05"^^xsd:date ;
+  p:grantReason "Tends the structure" ;
+  p:holdingStatus p:HoldingStatus-granted .
+
+d:Holding-14 a p:Holding ;
+  ls:identifier "Holding-14" ;
+  p:holder d:person-ingrid ;
+  p:holds ls:PortfolioStrategist ;
+  p:heldFrom "2026-01-05"^^xsd:date ;
+  p:grantReason "Their work needs it" ;
+  p:holdingStatus p:HoldingStatus-granted .
+
+d:Holding-15 a p:Holding ;
+  ls:identifier "Holding-15" ;
+  p:holder d:person-kwame ;
+  p:holds ls:ProgramLeader ;
+  p:heldFrom "2026-01-05"^^xsd:date ;
+  p:grantReason "Their work needs it" ;
+  p:holdingStatus p:HoldingStatus-granted .
+
+d:Holding-16 a p:Holding ;
+  ls:identifier "Holding-16" ;
+  p:holder d:person-rosa ;
+  p:holds ls:ClinicalScientist ;
+  p:heldFrom "2026-01-05"^^xsd:date ;
+  p:grantReason "Their work needs it" ;
+  p:holdingStatus p:HoldingStatus-granted .
+
+d:Holding-17 a p:Holding ;
+  ls:identifier "Holding-17" ;
+  p:holder d:person-rosa ;
+  p:holds ls:MedicalWriter ;
+  p:heldFrom "2026-01-05"^^xsd:date ;
+  p:grantReason "Their work needs it" ;
+  p:holdingStatus p:HoldingStatus-granted .
+
+d:Holding-18 a p:Holding ;
+  ls:identifier "Holding-18" ;
+  p:holder d:person-kai ;
+  p:holds p:AccessSteward ;
+  p:heldFrom "2026-01-05"^^xsd:date ;
+  p:grantReason "Tends who holds which role, in the sponsor's IT" ;
+  p:holdingStatus p:HoldingStatus-granted .
+
+d:Holding-19 a p:Holding ;
+  ls:identifier "Holding-19" ;
+  p:holder d:person-amara ;
+  p:holds p:AccessSteward ;
+  p:heldFrom "2026-01-05"^^xsd:date ;
+  p:grantReason "Tends who holds which role, in the sponsor's IT" ;
+  p:holdingStatus p:HoldingStatus-granted .
+
+# J8 starts here: Kai's grant of the Clinical Data Manager role to Marcus reaches patient data none of his holdings do,
+# so it waits for the other Access Steward.
+d:Holding-20 a p:Holding ;
+  ls:identifier "Holding-20" ;
+  p:holder d:person-marcus ;
+  p:holds ls:ClinicalDataManager ;
+  p:heldFrom "2026-11-01"^^xsd:date ;
+  p:heldUntil "2027-06-30"^^xsd:date ;
+  p:grantReason "Covers data management for the Phase II study through its lock" ;
+  p:grantedBy d:person-kai ;
+  p:holdingStatus p:HoldingStatus-proposed .

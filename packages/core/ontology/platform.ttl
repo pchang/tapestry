@@ -563,7 +563,7 @@ p:holdsPersonalData a rdf:Property ;
 
 p:actsAs a rdf:Property ;
   rdfs:label "acts as" ;
-  rdfs:comment "A holding: a role the principal holds, as the role itself or as one of its variants (p:Variant). A person may hold any number and acts with all of them at once, each permission within its own holding's scope; an agent holds exactly one (platform spec 3.3, Many hats)." ;
+  rdfs:comment "An agent's one role, part of its registration and approval (platform spec 3.4, Outside agents). A person's roles are holdings instead (p:Holding), each dated and granted by an Access Steward (platform spec 3.3, Who changes access)." ;
   rdfs:domain p:Principal .
 
 p:method a rdf:Property ;
@@ -1025,9 +1025,16 @@ p:mayNotSee a rdf:Property ;
 # variants of one role with the same difference are an error, as is a difference that adds what the role already grants,
 # removes what it does not, or changes nothing. Shorthands are never added: a variant names each type it adds.
 
-p:Variant a rdfs:Class ;
+p:Variant a p:ObjectType, rdfs:Class ;
   rdfs:label "Variant" ;
-  rdfs:comment "A canonical role together with permissions added and removed. Everyone who holds a role holds it as the role or as exactly one of its variants, so every holder is counted in the role's class." .
+  p:pluralLabel "Variants" ;
+  rdfs:comment "A canonical role together with permissions added and removed. Everyone who holds a role holds it as the role or as exactly one of its variants, so every holder is counted in the role's class." ;
+  p:inDomain p:Access ;
+  p:titleTemplate "{rdfs:label}" .
+
+p:Shape-Variant a sh:NodeShape ; sh:targetClass p:Variant ;
+  sh:property [ sh:path rdfs:label ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "name" ] ,
+    [ sh:path p:variantOf ; sh:class p:Role ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "variant of" ] .
 
 p:variantOf a rdf:Property ;
   rdfs:label "variant of" ;
@@ -2293,7 +2300,7 @@ p:assignedFrom a rdf:Property ; rdfs:label "from" ; rdfs:comment "The day the as
 p:assignedUntil a rdf:Property ; rdfs:label "until" ; rdfs:comment "The last day of the assignment. Without one, it has no end yet." ; rdfs:range xsd:date .
 p:contractReference a rdf:Property ; rdfs:label "contract" ; rdfs:comment "The contract an organization's assignment comes from, by its reference: the authority for the access it grants." ; rdfs:range xsd:string .
 p:contractDate a rdf:Property ; rdfs:label "contract date" ; rdfs:comment "The date of the contract an organization's assignment comes from." ; rdfs:range xsd:date .
-p:endReason a rdf:Property ; rdfs:label "why it ended" ; p:setOnlyByMethods true ; rdfs:comment "Why the assignment was ended." ; rdfs:range xsd:string .
+p:endReason a rdf:Property ; rdfs:label "why it ended" ; p:setOnlyByMethods true ; rdfs:comment "Why the assignment or holding was ended." ; rdfs:range xsd:string .
 p:operatedBy a p:Relationship, rdf:Property ; rdfs:label "is run by" ; p:inverseLabel "runs" ; p:order 133 ; p:setOnCreateFrom p:memberOf ;
   rdfs:comment "The organization that runs the agent." .
 p:accountablePerson a rdf:Property ; rdfs:label "accountable person" ; p:setOnCreateFrom p:Principal ;
@@ -2489,3 +2496,117 @@ p:EndAssignment a p:Method ;
   p:onDemand true ;
   p:agentAutonomy p:Never ;
   p:input p:EndAssignment-lastDay, p:EndAssignment-reason .
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Access (platform spec 3.3, Who changes access). The Access Steward is the platform's own role for access, as the
+# Structure Steward is for the structure: every deployment has it, whatever its domains. It grants and ends holdings,
+# dated objects saying who holds which role or variant, from when, until when and why. A grant that widens a person's
+# access to personal data waits for a second Access Steward; nobody grants, approves or ends a holding of their own.
+
+p:Access a p:Domain ;
+  rdfs:label "Access" ;
+  rdfs:comment "The platform's own domain for who holds which role: holdings and variants (platform spec 3.3, Who changes access)." .
+
+p:Holding a p:ObjectType, rdfs:Class ;
+  rdfs:label "Holding" ;
+  p:pluralLabel "Holdings" ;
+  rdfs:comment "A person holding a role, as the role itself or one of its variants, from one date and, optionally, until another, with why. A holding not yet begun, ended, waiting for approval or declined grants nothing (platform spec 3.3, Who changes access)." ;
+  p:inDomain p:Access ;
+  p:titleTemplate "{p:holder} as {p:holds}" .
+
+p:holder a p:Relationship, rdf:Property ; rdfs:label "held by" ; p:inverseLabel "holds" ; p:order 140 ;
+  rdfs:comment "The person who holds the role." .
+p:holds a p:Relationship, rdf:Property ; rdfs:label "role" ; p:inverseLabel "is held through" ; p:order 141 ;
+  rdfs:comment "The role held, or the variant of it." .
+p:heldFrom a rdf:Property ; rdfs:label "from" ; rdfs:comment "The first day of the holding." ; rdfs:range xsd:date .
+p:heldUntil a rdf:Property ; rdfs:label "until" ; rdfs:comment "The last day of the holding. Without one, it has no end yet." ; rdfs:range xsd:date .
+p:grantReason a rdf:Property ; rdfs:label "why" ; rdfs:comment "Why the person holds the role: the work that needs it." ; rdfs:range xsd:string .
+p:grantedBy a rdf:Property ; rdfs:label "granted by" ; p:setOnCreateFrom p:Principal ;
+  rdfs:comment "The Access Steward who granted the holding. They may not approve it." .
+p:declineReason a rdf:Property ; rdfs:label "why it was declined" ; p:setOnlyByMethods true ; rdfs:comment "Why the grant was declined." ; rdfs:range xsd:string .
+
+p:holdingStatus a p:StateDimension, rdf:Property ;
+  rdfs:label "Status" ;
+  rdfs:comment "Whether the grant is in force: proposed while it waits for a second Access Steward, then granted or declined." ;
+  p:dimensionOf p:Holding ;
+  p:valuesFrom p:HoldingStatus ;
+  p:order 1 .
+p:HoldingStatus a skos:ConceptScheme ;
+  skos:prefLabel "Holding status" ;
+  skos:definition "Whether a grant of a role is in force (platform spec 3.3, Who changes access). Only a granted holding grants anything, and only from its first day to its last." .
+p:HoldingStatus-proposed a skos:Concept ; skos:inScheme p:HoldingStatus ; skos:prefLabel "proposed" ; p:order 1 ;
+  skos:definition "Granted by one Access Steward, widening the person's access to personal data, so it waits for another. It grants nothing yet." .
+p:HoldingStatus-granted a skos:Concept ; skos:inScheme p:HoldingStatus ; skos:prefLabel "granted" ; p:order 2 ;
+  skos:definition "In force from its first day to its last." .
+p:HoldingStatus-declined a skos:Concept ; skos:inScheme p:HoldingStatus ; skos:prefLabel "declined" ; p:order 3 ; p:exit true ; p:exitFrom p:HoldingStatus-proposed ;
+  skos:definition "Declined by a second Access Steward, with why. It never grants anything." .
+
+p:Shape-Holding a sh:NodeShape ; sh:targetClass p:Holding ;
+  sh:property p:Shape-Holding-holder, p:Shape-Holding-notOwn, p:Shape-Holding-endsAfterStart, p:Shape-Holding-holds, p:Shape-Holding-from, p:Shape-Holding-until, p:Shape-Holding-reason,
+    p:Shape-Holding-grantedBy, p:Shape-Holding-status, p:Shape-Holding-endReason, p:Shape-Holding-declineReason .
+
+p:Shape-Holding-holder a sh:PropertyShape ; sh:order 1 ; sh:path p:holder ; sh:class p:Person ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "held by" .
+# Core constraints rather than SPARQL ones, which the validator runs once for each holding: nobody grants their own, and a
+# holding ends on or after it begins.
+p:Shape-Holding-notOwn a sh:PropertyShape ; sh:path p:holder ; sh:disjoint p:grantedBy ; sh:message "Nobody grants a holding of their own (separation of duties)" .
+p:Shape-Holding-endsAfterStart a sh:PropertyShape ; sh:path p:heldFrom ; sh:lessThanOrEquals p:heldUntil ; sh:message "A holding's last day is on or after its first" .
+p:Shape-Holding-holds a sh:PropertyShape ; sh:order 2 ; sh:path p:holds ; sh:or ( [ sh:class p:Role ] [ sh:class p:Variant ] ) ; sh:node p:Shape-RoleForPeople ;
+  sh:minCount 1 ; sh:maxCount 1 ; sh:name "role" .
+p:Shape-RoleForPeople a sh:NodeShape ; rdfs:label "A role for people" ; sh:not p:Shape-RoleForAgents ;
+  sh:message "A role for agents is held only by an agent" .
+p:Shape-Holding-from a sh:PropertyShape ; sh:order 3 ; sh:path p:heldFrom ; sh:datatype xsd:date ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "from" .
+p:Shape-Holding-until a sh:PropertyShape ; sh:order 4 ; sh:path p:heldUntil ; sh:datatype xsd:date ; sh:maxCount 1 ; sh:name "until" .
+p:Shape-Holding-reason a sh:PropertyShape ; sh:order 5 ; sh:path p:grantReason ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "why" .
+p:Shape-Holding-grantedBy a sh:PropertyShape ; sh:path p:grantedBy ; sh:class p:Person ; sh:maxCount 1 ; sh:name "granted by" .
+p:Shape-Holding-status a sh:PropertyShape ; sh:path p:holdingStatus ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "Status" ;
+  sh:in ( p:HoldingStatus-proposed p:HoldingStatus-granted p:HoldingStatus-declined ) .
+p:Shape-Holding-endReason a sh:PropertyShape ; sh:path p:endReason ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:name "why it ended" .
+p:Shape-Holding-declineReason a sh:PropertyShape ; sh:path p:declineReason ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:name "why it was declined" .
+p:Shape-Holding-isProposed a sh:NodeShape ; rdfs:label "The grant is waiting for approval" ;
+  sh:property [ sh:path p:holdingStatus ; sh:hasValue p:HoldingStatus-proposed ; sh:message "The grant is not waiting for approval" ] .
+p:Shape-Holding-isGranted a sh:NodeShape ; rdfs:label "The holding is granted" ;
+  sh:property [ sh:path p:holdingStatus ; sh:hasValue p:HoldingStatus-granted ; sh:message "The holding is not granted" ] .
+
+p:ApproveHolding-effect1 a p:StateChange ; p:dimension p:holdingStatus ; p:value p:HoldingStatus-granted .
+p:ApproveHolding a p:Method ;
+  rdfs:label "Approve" ;
+  rdfs:comment "Approves a grant that widens a person's access to personal data, as a second Access Steward, so it is in force from its first day. Nobody approves a grant they made, or one of their own." ;
+  p:appliesTo p:Holding ;
+  p:notBy p:grantedBy, p:holder ;
+  p:agentAutonomy p:Never ;
+  p:precondition p:Shape-Holding-isProposed ;
+  p:effect p:ApproveHolding-effect1 .
+
+p:DeclineHolding-reason a p:Input ; p:inputName "reason" ; rdfs:label "Why" ; p:order 1 ; p:datatype xsd:string ; p:recordedAs p:declineReason .
+p:DeclineHolding-effect1 a p:StateChange ; p:dimension p:holdingStatus ; p:value p:HoldingStatus-declined .
+p:DeclineHolding a p:Method ;
+  rdfs:label "Decline" ;
+  rdfs:comment "Declines a grant waiting for approval, with why. It never grants anything." ;
+  p:appliesTo p:Holding ;
+  p:notBy p:grantedBy, p:holder ;
+  p:agentAutonomy p:Never ;
+  p:input p:DeclineHolding-reason ;
+  p:precondition p:Shape-Holding-isProposed ;
+  p:effect p:DeclineHolding-effect1 .
+
+p:EndHolding-lastDay a p:Input ; p:inputName "lastDay" ; rdfs:label "Last day" ; p:order 1 ; p:datatype xsd:date ; p:recordedAs p:heldUntil .
+p:EndHolding-reason a p:Input ; p:inputName "reason" ; rdfs:label "Why" ; p:order 2 ; p:datatype xsd:string ; p:recordedAs p:endReason .
+p:EndHolding a p:Method ;
+  rdfs:label "End holding" ;
+  rdfs:comment "Sets the holding's last day, with why. After it, the person no longer holds the role; the holding stays on record. Ending never waits for approval." ;
+  p:appliesTo p:Holding ;
+  p:onDemand true ;
+  p:notBy p:holder ;
+  p:agentAutonomy p:Never ;
+  p:input p:EndHolding-lastDay, p:EndHolding-reason ;
+  p:precondition p:Shape-Holding-isGranted .
+
+p:AccessSteward a p:Role ;
+  rdfs:label "Access Steward" ;
+  rdfs:comment "Tends who holds which role: grants and ends holdings, and approves or declines grants another Access Steward made that widen someone's access to personal data. Does none of the work it grants, and reads no personal data." ;
+  p:worksIn p:Access ;
+  p:mainlyIn p:Access ;
+  p:mayAccess p:Holding, p:Variant, p:Role ;
+  p:mayCreate p:Holding ;
+  p:mayRun p:ApproveHolding, p:DeclineHolding, p:EndHolding ;
+  p:readsNoPersonalData true .

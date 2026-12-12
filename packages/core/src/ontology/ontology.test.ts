@@ -113,7 +113,7 @@ describe('methods', () => {
   it('give every input a name and exactly one kind', () => {
     const inputs = q(`SELECT ?i (COUNT(?k) AS ?kinds) WHERE {
       ?m p:input ?i . ?i p:inputName ?n .
-      OPTIONAL { VALUES ?kp { p:datatype p:valuesFrom p:objectOf p:isActor } ?i ?kp ?k }
+      OPTIONAL { VALUES ?kp { p:datatype p:valuesFrom p:objectOf p:isActor p:permissionsAlong } ?i ?kp ?k }
     } GROUP BY ?i`);
     expect(inputs.length).toBeGreaterThan(20);
     for (const { i, kinds } of inputs) expect(Number(kinds), i).toBe(1);

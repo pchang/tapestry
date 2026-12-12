@@ -2056,7 +2056,7 @@
           },
           "isInline": {
             "type": "boolean",
-            "description": "Places radio buttons side by side, wrapping as needed, so each has room to be tapped (WCAG 2.2 target size)"
+            "description": "Places radio buttons, or a group of checkboxes, side by side, wrapping as needed, so each has room to be tapped (WCAG 2.2 target size)"
           }
         },
         "required": [

@@ -1,5 +1,6 @@
 // The Anthropic model adapter (product spec, Model connection): Claude behind the gateway's model interfaces.
 export { AnthropicAskModel, askModelFromEnvironment } from './ask';
 export { AnthropicDrafter, DEFAULT_DRAFTING_MODEL, drafterFromEnvironment } from './drafter';
+export { AnthropicNextStepModel, nextStepModelFromEnvironment } from './nextSteps';
 export { AnthropicSearchModel, searchModelFromEnvironment } from './search';
 export { AnthropicSkillModel, skillModelFromEnvironment } from './skill';

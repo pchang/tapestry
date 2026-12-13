@@ -5,6 +5,7 @@ import { templateProperties } from '../ontology/titles';
 import { DraftingError, sha256, type Drafter } from './drafting';
 import { containsWords, interpret, normalize, type Interpretation, type SearchModel, type SearchPlan } from './search';
 import { PROPOSAL_TOOL, type SkillModel } from './skills';
+import { MAX_NEXT_STEPS, NEXT_STEPS_TOOL, type NextStepCandidate, type NextStepModel } from './nextSteps';
 import { ANSWER_TOOL, DRAFT_CHANGE_TOOL, checkTurns, MAX_ABOUT, type AnswerStatus, type AskModel, type AskTool, type AskToolOutput, type AskTurn } from './ask';
 import { archetypeOf, type Archetype } from '../ontology/archetypes';
 import { titleOf } from '../ontology/titles';
@@ -356,6 +357,25 @@ export interface AskResult {
   searched?: string;
 }
 
+/** One next step (spec 5.4, Next steps): a method the principal can run now on one object, and why it comes next. */
+export interface NextStepView {
+  object: ObjectSummary;
+  method: string;
+  label: string;
+  archetype: Archetype;
+  why: string;
+}
+
+/** The next steps a change opened to the principal, and how they were chosen: by a connected model, or by To do's order. */
+export interface NextStepsResult {
+  steps: NextStepView[];
+  chosenBy: 'model' | 'ontology';
+  /** The model that chose them, as the provider reports it. */
+  model?: string;
+  /** Why no model chose them, when one is connected but failed or declined. */
+  reason?: string;
+}
+
 export type DraftStatus = 'undecided' | 'accepted' | 'discarded';
 
 /** A generated draft (spec 3.4, Generated drafts), as the person deciding on it sees it. */
@@ -502,6 +522,8 @@ export interface GatewayOptions {
   askModel?: AskModel;
   /** The model connected to run skills (spec 3.3, Skills). Without one, skills run their reference procedures. */
   skillModel?: SkillModel;
+  /** The model connected to choose next steps (spec 5.4, Next steps). Without one, they come in To do's order. */
+  nextStepModel?: NextStepModel;
   /**
    * The adapter that reads a dataset version's file by its location (spec 3.2, Measures and observations): its text, or
    * undefined when there is no such file. Without one, dataset versions cannot be read.
@@ -1280,6 +1302,11 @@ export class Gateway {
 
   // ---------------------------------------------------------------- reads
 
+  /** Whether a node is an object of an object type with an identifier, rather than a value or a record. */
+  private isObjectNode(node: string): boolean {
+    return ask(this.graph.store, `ASK { <${node}> ls:identifier ?id ; a ?t . ?t a p:ObjectType }`);
+  }
+
   /** Resolves an object IRI or identifier, such as SC-003, to its IRI. */
   resolve(idOrIri: string): string {
     if (idOrIri.includes('://')) return idOrIri;
@@ -1678,6 +1705,196 @@ export class Gateway {
       console.warn('The ask model could not answer; searching the question instead.', error instanceof Error ? error.message : error);
       return searched('The model could not answer, so the question was searched.');
     }
+  }
+
+  // ---------------------------------------------------------------- next steps (spec 5.4)
+
+  static readonly NEXT_STEP_STEPS = 8;
+  /** How many objects' methods are looked at for one change: those it touched first, then those linked to them. */
+  static readonly NEXT_STEP_OBJECTS = 40;
+
+  /**
+   * Next steps (spec 5.4): after commits the principal made, up to three methods they can run now that the change opened,
+   * on the objects it changed or created or those linked to them. A connected model chooses and explains them, and may
+   * reach further through the read-only tools; the gateway keeps only steps available to the principal now. Without a
+   * model, or when it fails, the candidates that are tasks come in To do's order. A read: nothing is committed or kept.
+   */
+  async nextSteps(principal: Principal, commitIds: string[]): Promise<NextStepsResult> {
+    this.authorize(principal);
+    const commits = [...new Set(commitIds)].slice(0, 100).map((id) => {
+      const commit = id.includes('/') ? id : `${this.dataNamespace}commit/${id}`;
+      // Only the principal's own commits: next steps follow what they did, never what someone else did.
+      if (!ask(this.graph.store, `ASK { GRAPH <${commit}> { <${commit}> a p:Commit ; prov:wasAssociatedWith <${principal.person}> } }`)) {
+        throw new GatewayError(404, [`No commit ${id} of yours`]);
+      }
+      return commit;
+    });
+    if (!commits.length) return { steps: [], chosenBy: 'ontology' };
+
+    // What the change touched, each with why it is where it is now, read from the commits themselves.
+    type Why = { kind: 'created' | 'state' | 'changed'; text: string; identifier: string };
+    const touched = new Map<string, Why>();
+    const describes = (o: string) => this.isObjectNode(o) && this.visible(principal, o) && this.canRead(principal, this.typeOf(o).type);
+    for (const commit of commits) {
+      const g = `GRAPH <${commit}>`;
+      for (const { o } of this.q(`SELECT ?o WHERE { ${g} { <${commit}> prov:generated ?o } }`)) {
+        if (describes(o)) touched.set(o, { kind: 'created', text: `${this.identifierOf(o)} was just created`, identifier: this.identifierOf(o) });
+      }
+      const changed = this.q(`SELECT DISTINCT ?o WHERE { ${g} { { <${commit}> p:target ?o } UNION { <${commit}> p:alongWith ?o } UNION { <${commit}> p:change/p:changedSubject ?o } } }`);
+      for (const { o } of changed) {
+        if (touched.has(o) || !describes(o)) continue;
+        const hidden = this.hidden(principal, o);
+        // The lifecycle a commit moved, first by the type's order: what the object is now.
+        const state = this.q(`SELECT ?d ?dl ?vl WHERE { ${g} { <${commit}> p:change ?c . ?c p:changedSubject <${o}> ; p:changedProperty ?d ; p:newValue ?v }
+            ?d a p:StateDimension ; rdfs:label ?dl ; p:order ?order . ?v skos:prefLabel ?vl } ORDER BY ?order`).filter((r) => !hidden.has(r.d));
+        const identifier = this.identifierOf(o);
+        touched.set(o, state.length ? { kind: 'state', text: `${state[0].dl[0].toUpperCase()}${state[0].dl.slice(1)} is now ${state[0].vl}`, identifier } : { kind: 'changed', text: `${identifier} just changed`, identifier });
+      }
+    }
+
+    // Then the objects one relationship away from those, in either direction, that the principal may read.
+    const linked = new Map<string, string>();
+    for (const [o, why] of touched) {
+      for (const end of this.ends(this.typeOf(o).type)) {
+        if (!this.canRead(principal, end.type)) continue;
+        const pattern = end.direction === 'out' ? `<${o}> <${end.relationship}> ?x` : `?x <${end.relationship}> <${o}>`;
+        for (const { x } of this.q(`SELECT DISTINCT ?x WHERE { ${pattern} . ?x a <${end.type}> ; ls:identifier ?id } ORDER BY ?id`)) {
+          if (touched.has(x) || linked.has(x) || !this.visible(principal, x)) continue;
+          const text = why.kind === 'created' ? `Linked to ${why.identifier}, just created` : why.kind === 'state' ? `Linked to ${why.identifier}, whose ${why.text[0].toLowerCase()}${why.text.slice(1)}` : `Linked to ${why.identifier}, which just changed`;
+          linked.set(x, text);
+        }
+      }
+    }
+
+    // The candidates: every method available to the principal now on those objects, as Offer methods answers, each marked
+    // with whether the change opened it: its object is new, or its precondition did not hold before the change.
+    type Candidate = { object: string; option: MethodOption; why: string; near: number; opened: boolean };
+    const candidates: Candidate[] = [];
+    const objects: [string, string, number][] = [...[...touched].map(([o, w]): [string, string, number] => [o, w.text, 0]), ...[...linked].map(([o, w]): [string, string, number] => [o, w, 1])];
+    const before = this.beforeCommits(commits);
+    const beforeValidator = validatorFor(before);
+    try {
+      for (const [object, why, near] of objects.slice(0, Gateway.NEXT_STEP_OBJECTS)) {
+        for (const option of await this.methods(principal, object)) {
+          if (!option.available) continue;
+          const preconditions = this.q(`SELECT ?pre WHERE { <${option.method}> p:precondition ?pre }`).map((r) => r.pre);
+          const opened = touched.get(object)?.kind === 'created' || (preconditions.length > 0 && (await conformanceProblems(before, object, preconditions, beforeValidator)).length > 0);
+          candidates.push({ object, option, why, near, opened });
+        }
+      }
+    } finally {
+      freeStore(before.store);
+    }
+    const view = (c: Candidate, why: string): NextStepView => ({ object: this.summary(c.object), method: c.option.method, label: c.option.label, archetype: c.option.archetype, why });
+
+    // Without a model: the tasks, in To do's order (spec 5.1), the objects the change touched before those linked to them.
+    const byOntology = (reason?: string): NextStepsResult => {
+      const tasks = candidates
+        .filter((c) => c.opened && !c.option.onDemand)
+        .map((c) => ({ c, deadline: this.deadlineOf(c.object) ?? '9999', urgency: this.urgencyOf(c.object), id: this.identifierOf(c.object) }))
+        .sort((a, b) => a.deadline.localeCompare(b.deadline) || b.urgency - a.urgency || a.c.near - b.c.near || a.id.localeCompare(b.id, undefined, { numeric: true }) || a.c.option.label.localeCompare(b.c.option.label));
+      return { steps: tasks.slice(0, MAX_NEXT_STEPS).map((t) => view(t.c, t.c.why)), chosenBy: 'ontology', ...(reason ? { reason } : {}) };
+    };
+    const model = this.options.nextStepModel;
+    if (!model) return byOntology();
+
+    const seen = new Map<string, string>();
+    const toolbox = { tools: [...ASK_TOOLS, NEXT_STEPS_TOOL], run: (name: string, input: unknown) => this.runAskTool(principal, name, input, seen) };
+    const comment = (iri: string) => this.q(`SELECT ?c WHERE { <${iri}> rdfs:comment ?c }`)[0]?.c;
+    const brief: NextStepCandidate[] = candidates.map((c) => {
+      const s = this.summary(c.object);
+      const description = comment(c.option.method);
+      return {
+        method: c.option.label,
+        ...(description ? { methodDescription: description } : {}),
+        identifier: s.identifier,
+        type: s.typeLabel,
+        title: s.title,
+        state: s.state,
+        relation: c.why,
+        opened: c.opened,
+        onDemand: Boolean(c.option.onDemand),
+      };
+    });
+    for (const c of candidates) seen.set(normalize(this.identifierOf(c.object)), c.object);
+    try {
+      const chosen = await model.choose({
+        change: this.changeInWords(principal, commits),
+        candidates: brief,
+        context: this.nextStepContext(principal, [...new Set([...touched.keys(), ...candidates.map((c) => c.object)])]),
+        toolbox,
+        maxSteps: Gateway.NEXT_STEP_STEPS,
+      });
+      // Every step is checked: an object the model met, which the principal may read, and a method available to them now.
+      const steps: NextStepView[] = [];
+      for (const step of chosen.steps) {
+        if (steps.length >= MAX_NEXT_STEPS) break;
+        const object = seen.get(normalize(step.identifier));
+        if (!object || !this.visible(principal, object) || !this.canRead(principal, this.typeOf(object).type)) continue;
+        const option = (await this.methods(principal, object)).find((m) => m.available && normalize(m.label) === normalize(step.method));
+        if (!option || steps.some((s) => s.object.iri === object && s.method === option.method)) continue;
+        steps.push(view({ object, option, why: step.why, near: 0, opened: true }, step.why.slice(0, 400)));
+      }
+      return { steps, chosenBy: 'model', model: chosen.model };
+    } catch (error) {
+      console.warn('The next step model could not choose; offering next steps in To do order instead.', error instanceof Error ? error.message : error);
+      return byOntology('The model could not choose next steps, so they come in To do order.');
+    }
+  }
+
+  /** The graph as it was before these commits: their changes undone on a working copy, the latest commit first. */
+  private beforeCommits(commits: string[]): Graph {
+    const store = this.workingCopy();
+    const one = (s: oxigraph.Quad['object'], p: string, g: oxigraph.NamedNode) => this.graph.store.match(s as oxigraph.NamedNode, namedNode(`${NS.p}${p}`), null, g)[0]?.object;
+    for (const commit of [...commits].sort((a, b) => Number(b.split('/').pop()) - Number(a.split('/').pop()))) {
+      const g = namedNode(commit);
+      const changes = this.graph.store.match(g, namedNode(`${NS.p}change`), null, g).map((q) => ({
+        subject: one(q.object, 'changedSubject', g) as oxigraph.NamedNode,
+        property: one(q.object, 'changedProperty', g) as oxigraph.NamedNode,
+        oldValue: one(q.object, 'oldValue', g),
+        newValue: one(q.object, 'newValue', g),
+      }));
+      // Additions undone before removals are restored, as a commit replays removals before additions.
+      for (const c of changes) if (c.newValue) store.delete(quad(c.subject, c.property, c.newValue as oxigraph.NamedNode, defaultGraph()));
+      for (const c of changes) if (c.oldValue) store.add(quad(c.subject, c.property, c.oldValue as oxigraph.NamedNode, defaultGraph()));
+    }
+    return { store, dataset: defaultGraphDataset(store) };
+  }
+
+  /** What the commits did, in words, as the principal may see it: never a value they may not read, nor one naming a person. */
+  private changeInWords(principal: Principal, commits: string[]): string {
+    const personal = new Set(this.q(`SELECT ?prop WHERE { ?prop p:identifiesPerson true }`).map((r) => r.prop));
+    // A value's label first, then a term's, then an object's identifier: values and terms of the structure have identifiers too.
+    const label = (term: string) =>
+      this.q(`SELECT (COALESCE(?pref, ?name, ?id) AS ?l) WHERE { OPTIONAL { <${term}> skos:prefLabel ?pref } OPTIONAL { <${term}> rdfs:label ?name } OPTIONAL { <${term}> ls:identifier ?id } } LIMIT 1`)[0]?.l;
+    const lines: string[] = [];
+    for (const commit of commits) {
+      const head = this.q(`SELECT ?method ?ml ?target WHERE { GRAPH <${commit}> { <${commit}> p:method ?method ; p:target ?target } OPTIONAL { ?method rdfs:label ?ml } }`)[0];
+      if (!head) continue;
+      const target = this.isObjectNode(head.target) ? this.identifierOf(head.target) : 'an object';
+      lines.push(`${head.ml ?? 'A change'} on ${target}:`);
+      const changes = this.q(`SELECT ?s ?prop ?old ?new WHERE { GRAPH <${commit}> { <${commit}> p:change ?c . ?c p:changedSubject ?s ; p:changedProperty ?prop OPTIONAL { ?c p:oldValue ?old } OPTIONAL { ?c p:newValue ?new } } }`);
+      for (const c of changes) {
+        if (!this.isObjectNode(c.s) || !this.visible(principal, c.s) || !this.canRead(principal, this.typeOf(c.s).type) || this.hidden(principal, c.s).has(c.prop)) continue;
+        const propLabel = label(c.prop) ?? c.prop;
+        const shown = (v?: string) => (v === undefined ? 'none' : personal.has(c.prop) ? 'withheld' : v.includes('://') ? (label(v) ?? 'another object') : v);
+        lines.push(`- ${this.identifierOf(c.s)} ${propLabel}: ${shown(c.old)} -> ${shown(c.new)}`);
+      }
+      for (const { o } of this.q(`SELECT ?o WHERE { GRAPH <${commit}> { <${commit}> prov:generated ?o } }`)) {
+        if (this.isObjectNode(o) && this.visible(principal, o) && this.canRead(principal, this.typeOf(o).type)) lines.push(`- created ${this.typeOf(o).typeLabel} ${this.identifierOf(o)}`);
+      }
+    }
+    return lines.join('\n');
+  }
+
+  /** The context for choosing next steps: who acted, today and the vocabulary, then what the types involved are for. */
+  private nextStepContext(principal: Principal, objects: string[]): string {
+    const lines = [this.askContext(principal), 'What the types involved are for:'];
+    for (const type of new Set(objects.map((o) => this.typeOf(o).type))) {
+      const row = this.q(`SELECT ?l ?c WHERE { <${type}> rdfs:label ?l OPTIONAL { <${type}> rdfs:comment ?c } }`)[0];
+      if (row) lines.push(`- ${row.l}${row.c ? `: ${row.c}` : ''}`);
+    }
+    return lines.join('\n');
   }
 
   /** Who is asking, today, and the vocabulary they may read, as text for the model. Never a record (spec 5.2). */
@@ -3520,6 +3737,13 @@ export class Gateway {
     }
     for (const { property, propertyLabel } of this.q(`SELECT ?property ?propertyLabel WHERE { <${method}> p:notBy ?property . ?property rdfs:label ?propertyLabel }`)) {
       if (ask(this.graph.store, `ASK { <${object}> <${property}> <${principal.person}> }`)) blocks.push(`${propertyLabel[0].toUpperCase()}${propertyLabel.slice(1)} you, so someone else must ${doing} it`);
+    }
+    // A signed method's actor is the signer (spec 3.4): when it must be someone other than a person the object names, such
+    // as a submission's preparer approving it (separation of duties), that person cannot run it at all.
+    if (ask(this.graph.store, `ASK { <${method}> p:requiresSignature true }`)) {
+      for (const { property, propertyLabel } of this.q(`SELECT DISTINCT ?property ?propertyLabel WHERE { <${method}> p:input ?i . ?i p:isActor true ; p:distinctFrom ?property . ?property rdfs:label ?propertyLabel }`)) {
+        if (ask(this.graph.store, `ASK { <${object}> <${property}> <${principal.person}> }`)) blocks.push(`${propertyLabel[0].toUpperCase()}${propertyLabel.slice(1)} you, so someone else must ${doing} it`);
+      }
     }
     return blocks;
   }

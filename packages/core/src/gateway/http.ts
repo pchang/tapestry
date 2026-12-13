@@ -44,6 +44,7 @@ import { createMcpServer } from './mcp';
  *   GET  /api/notifications                  the principal's notifications, newest first
  *   POST /api/notifications/read             mark notifications read; body { "notifications": [...] }, or {} for all
  *   GET  /api/commits                        the history of commits
+ *   POST /api/next-steps                     the next steps commits opened to the principal; body { "commits": ["<commit>", ...] }
  *   GET  /api/dev/people                     the seed graph's people and roles (development mode only)
  *   POST /mcp                                the same requests over the Model Context Protocol, for agents
  *   GET  /.well-known/oauth-protected-resource   where an outside agent gets a token for this gateway (RFC 9728)
@@ -209,6 +210,12 @@ export async function handle(gateway: Gateway, options: HttpOptions, req: Incomi
       case 'POST ask': {
         const { question, earlier, about } = (await body(req)) as { question?: unknown; earlier?: unknown; about?: unknown };
         return send(res, 200, await gateway.ask(principal, typeof question === 'string' ? question : '', checkTurns(earlier), checkAbout(about)));
+      }
+      case 'POST next-steps': {
+        const { commits } = (await body(req)) as { commits?: unknown };
+        const ids = Array.isArray(commits) ? commits.filter((c): c is string => typeof c === 'string' && Boolean(c.trim())) : [];
+        if (!ids.length) throw new GatewayError(400, ['Name the commits to find next steps for']);
+        return send(res, 200, await gateway.nextSteps(principal, ids));
       }
       case 'GET search':
         return send(res, 200, await gateway.search(principal, url.searchParams.get('q') ?? '', { understand: url.searchParams.get('understand') === 'ontology' ? 'ontology' : 'model' }));

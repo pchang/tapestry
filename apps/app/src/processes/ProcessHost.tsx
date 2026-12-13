@@ -27,7 +27,8 @@ export function ProcessHost() {
       onMinimize={minimize}
       onCancel={(notice) => close(front.id, notice)}
       onDone={(composition, result) => {
-        finish(front.id, successNotice(composition, result));
+        // A background run's outcome comes later, in Notifications: only a change made now offers next steps (platform spec 5.4).
+        finish(front.id, successNotice(composition, result), result.run ? [] : [result.commit]);
         if (result.run) refreshNotifications();
       }}
     />

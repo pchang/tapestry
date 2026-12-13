@@ -58,7 +58,7 @@ describe('electronic signatures', () => {
 
   it('still applies rule 5: the preparer cannot approve, even signing as themselves', async () => {
     await expect((await inReview()).preview(chloe, 'SUB-1', ls('Submit'), { approver: chloe.person })).rejects.toMatchObject({
-      reasons: ['Approver must be someone else (rule 5: separation of duties)'],
+      reasons: ['Prepared by you, so someone else must submit it'],
     });
   });
 

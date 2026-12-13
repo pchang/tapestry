@@ -185,9 +185,9 @@ describe('J1 through the gateway: from trial adverse event to expedited report',
 
     // Rule 5: the preparer cannot approve; a second physician can.
     await gateway.commit(chloe, submission, ls('SendForReview'), { reviewer: person('dev') });
-    expect(await rejected(gateway.commit(chloe, submission, ls('Submit'), { approver: person('chloe') }))).toEqual([
-      'Approver must be someone else (rule 5: separation of duties)',
-    ]);
+    expect(await rejected(gateway.commit(chloe, submission, ls('Submit'), { approver: person('chloe') }))).toEqual(['Prepared by you, so someone else must submit it']);
+    // Nor is it offered to them, so it is never on their To do or among their next steps (spec 5.4).
+    expect((await gateway.methods(chloe, submission)).find((m) => m.label === 'Submit')).toMatchObject({ available: false, blocks: ['Prepared by you, so someone else must submit it'] });
     const submitted = await gateway.commit(dev, submission, ls('Submit'), { approver: person('dev') }, { typedName: 'Dev Raman' });
     expect(submitted.signature).toMatchObject({ signerName: 'Dev Raman', development: true, meaning: 'Approval: I approve this report for submission to the regulatory authority.' });
     expect(gateway.read(dev, caseId).state.Workflow).toBe('reported');

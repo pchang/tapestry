@@ -1,6 +1,6 @@
 # Ontology-Driven AI Platform: Prompt Specification
 
-Version 0.56. December 13, 2026. Author: Paul Chang.
+Version 0.57. December 13, 2026. Author: Paul Chang.
 
 This is a living prompt. It drives the development of the platform. The spec leads and the code follows: every change starts here and is then built. When the platform falls short, the gap is closed in the spec first, then in the code. The spec is the asset.
 
@@ -199,7 +199,7 @@ The single contract through which anything, human interface or agent, reads and 
 
 #### Gateway contract
 
-Every request carries a **principal**: the person or agent making it, who acts with every role they hold (section 3.3, Many hats). The gateway answers fifteen kinds of request.
+Every request carries a **principal**: the person or agent making it, who acts with every role they hold (section 3.3, Many hats). The gateway answers sixteen kinds of request.
 
 | Request | Answer |
 |---|---|
@@ -218,6 +218,7 @@ Every request carries a **principal**: the person or agent making it, who acts w
 | Ask | A connected model answers a question, in a conversation, from what the principal may read, citing the objects the answer rests on; without one, the question is searched (section 5.2) |
 | Drafts | A connected model writes a method's draft from what the principal may read, recorded and marked as generated; or a draft is discarded |
 | Propose with skills | The approved skills that serve a method on an object or a set, each run as the principal, with a connected model or by its reference procedure, and recorded before it is shown (section 3.3, Skills) |
+| Next steps | After commits the principal made, up to three methods they can run now that the change opened, each on one object with why it comes next: chosen by a connected model and checked, or else in To do's order (section 5.4, Next steps) |
 
 **Reads.** A role never sees what it may not read, and a scoped principal never sees what is outside its scope (section 3.3). A rule that hides a property, such as an arm while a study is blinded, hides it from everyone until the rule allows it. Reads of object types marked as personal data are recorded in the audit trail; so is every read by an outside agent.
 
@@ -385,7 +386,7 @@ Every interaction follows the same loop. The platform supports it end to end, fo
 4. **Declare.** The person says what outcome they want. They can pick a method or describe the outcome in their own words.
 5. **Compose.** The platform generates the UI needed to get from the current state to the target state.
 6. **Commit.** The change is validated, executed, recorded and explained.
-7. **Continue.** The platform suggests what is likely next, based on the new state.
+7. **Continue.** Where the person is, the platform offers the next steps the new state opens to them (section 5.4, Next steps).
 
 ---
 
@@ -503,7 +504,7 @@ Running a method always follows the same sequence:
 4. **Assemble** the method's interaction from its archetype.
 5. **Traverse** the interaction until it is complete or the person cancels.
 6. **Show** what changed on the object: a preview before commit, then the outcome.
-7. **Return** to where the person came from, ready for the next thing.
+7. **Return** to where the person came from, with the next steps the change opened to them, if any (Next steps, below).
 
 Every method has exactly one **interaction archetype**, derived from what the ontology says about it. The rules are checked in this order, and the first that matches decides:
 
@@ -538,6 +539,18 @@ Every method has exactly one **interaction archetype**, derived from what the on
 - Agents use AI to fill the pattern, never to choose it: the wording, sensible defaults, the context worth showing, and the explanation of a block.
 - **Several at once.** A person can set a method they are running aside and come back to it: the process is minimized, keeping everything given so far, and another can be started. One process is in front at a time; restoring one sets the one in front aside. Each set-aside process shows how far along it is, in terms of its archetype, so the measure is the same for every method of that archetype. Nothing is committed until the person finishes the process.
 - **Choices come from the ontology.** A value from a concept scheme offers the scheme's values, narrowed by the input's shape. A person offers the people who may act. An object offers the objects that qualify. A person input defaults to the principal.
+
+#### Next steps
+
+Work moves across objects: a case triaged is then assessed, an assessed case may need a report, and a report goes for review. The platform never stitches these into a screen, a workflow or a place of their own. Each object keeps its own lifecycle, and the journey across objects is what people's actions add up to. What the platform adds is anticipation: once a commit moves an object on, it offers the person the next steps that change opened to them, where they are, so they can take one without going to find it. Home's To do is where all of a person's work waits (section 5.1); next steps are the part of it a change just opened, offered at the moment it matters.
+
+- **A next step is a method the person can run now.** It is one method on one object, available to the principal now as Offer methods would answer: their roles may run it, its preconditions hold and nothing blocks it. Nothing else is offered: not a screen, not work described in words, not a method that is blocked or someone else's.
+- **They come from the change.** The candidates are the methods available to the person on the objects the commit changed or created, and on the objects one relationship away from those, in either direction, that the person may read. Each is marked with whether the change **opened** it: its object is new, or its method's precondition did not hold before the change, read from the graph with the commits undone. A method that was already available, such as one with no precondition, was not opened by the change. The ontology's relationships and preconditions are what make a step follow from a change. No next step is declared for a method or designed for a domain.
+- **Chosen with domain knowledge.** Where the deployment connects a model, the gateway asks it to choose up to three steps, most useful first, and to say in one sentence why each comes next. It is given what the commit did, the candidates and which of them the change opened, the ontology's descriptions of the types, states and methods involved, the person's roles and today's date. It may look further along the graph through the read-only tools Ask uses, as the principal, and propose a step on an object it read there, such as following a confirmed signal from its product back to the compound behind it. The gateway checks that every step proposed is a method available to the person now, on an object they may read, and drops any that is not. A model ranks, explains and reaches further, but never invents a step. Records reach it as data, personal data is withheld, its reads of personal data are recorded in the audit trail as the principal's, and it is bounded in steps, all as for Ask (section 5.2).
+- **Without a model.** When none is connected, or it fails or declines, the candidates the change opened that are tasks (section 5.1, To do), not on-demand methods, are offered in To do's order: nearest deadline, then urgency, then the objects the commit changed or created before those linked to them, at most three. Each says why it is possible now, read from what the commit changed, such as "Workflow is now triaged". The answer says which it was, and for a model, which model.
+- **None is an answer.** When the change opens nothing to the person, no next step is shown. Work that now falls to someone else reaches them on their own To do, not as a step offered to the person who acted.
+- **Never in the way.** The outcome is shown first and never waits for next steps; they follow when they are ready. Asking for them is a read: nothing is committed and nothing is kept. Choosing one opens that method on that object through its archetype, from where the person is, as if chosen on the object itself, with its own preview and commit. Carrying on with anything else leaves them, and To do still holds the work.
+- **After every kind of commit.** A method run as a process, a batch (from every object committed), a set method, and creating or editing an object all offer next steps the same way, in every domain. An agent may ask for them through the same request, within its scope.
 
 ### 5.5 Interoperability
 - **Internal.** Any agent inside the platform can act on any object through the gateway.
@@ -617,7 +630,10 @@ To resolve in future versions of this spec.
 - Which providers, regions and retention terms may a model reading records to answer questions use, for each domain's privacy obligations?
 - How is free text that may identify a person, such as a reporter's note, withheld from a model, when it is not a property the ontology can mark?
 - Should answers stream as the model works, and how long should a conversation be kept, if at all, beyond the session it was held in?
-- How should the platform show a journey across objects, such as an adverse event to its safety case to its submission, so a person sees the larger goal their work advances, beyond one object's lifecycle?
+- Should the people a change hands work to be named with its outcome, such as "now with the Drug Safety Physician", where the person may know who holds that work, and how does a follow-up in another domain, such as a confirmed signal's for discovery, reach the people whose work it is?
+- Should a next step a person takes be recorded with its commit, so history shows that it was suggested and by which model?
+- Should adding an object inside another, such as a visit to a patient, be offered as a next step, as well as methods?
+- Should a background run that ends offer next steps to the person who started it, with its outcome in Notifications?
 - How should search read dates and deadlines, such as "overdue" or "due this week", which depend on an object's state as well as its date?
 - Should a measure component's shape be run by the SHACL engine itself on each observation, rather than applied by the gateway as its datatype, unit and range?
 - Which further adapters read dataset versions beyond Dataset-JSON files, such as Parquet in a lakehouse, and how is a version's checksum verified on read?
@@ -701,3 +717,4 @@ To resolve in future versions of this spec.
 | 0.54 | 2026-12-13 | From permissions to roles (section 3.3, Both directions): a role match, an Access object for one person, takes the permissions the Steward enters, starting from every type that holds no personal data, and proposes holdings that grant exactly them, each a role or its variant, found or made. Closeness is the difference, with personal data counting twice; a second role is added only while it makes the difference smaller; the template sets how close is close enough. Each proposal is granted by a person under the usual rules, or set aside; a role is held at most once. Answers the open question on measuring a match; two new ones. |
 | 0.55 | 2026-12-13 | Importing from another system (section 3.3, Both directions): an outside system is an Access object read through an adapter, a file export first; each of its grants is mapped to permissions by a change set operation, map an outside grant (section 3.7); an import reads one export, finds people by email or adds them, and makes one role match per person, naming anyone with a grant not mapped; nothing is granted by an import. Answers the open question on reading permissions from another system; two new ones. |
 | 0.56 | 2026-12-13 | Who left (section 3.3, Both directions): an import names the people the system's last import listed and this one does not, proposes ending each holding that came from the system, and sets aside their proposals not yet granted; a person listed again with the same grants is unchanged and skipped; the Access Steward ends or keeps each, under the usual rules, so an ending never waits; holdings granted any other way are shown, never proposed for ending; an export that leaves out more than the template's share asks for confirmation first. Answers the open question on ending holdings; two new ones. |
+| 0.57 | 2026-12-13 | Next steps (section 5.4): the journey across objects is never stitched into a place of its own. After a commit, the platform offers where the person is up to three methods they can run now that the change opened, on the objects it changed or created or those linked to them, each marked with whether the change opened it (its precondition did not hold before); a connected model chooses them with the domain's knowledge and says why, and may reach further along the graph, the gateway checking each, or else the tasks the change opened come in To do's order. Core loop step 7 and the method sequence's last step say so; the gateway answers sixteen requests. The open question on showing a journey across objects is replaced by four narrower ones. |

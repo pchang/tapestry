@@ -2673,7 +2673,8 @@
       },
       "purpose": "A message about the outcome of an action, or why it cannot run.",
       "useWhen": [
-        "After a commit, or when the gateway refuses one"
+        "After a commit, or when the gateway refuses one",
+        "After a commit, to offer the next steps it opened, under what changed (platform spec 5.4)"
       ],
       "avoidWhen": [
         "Permanent page content"
@@ -2719,7 +2720,8 @@
       },
       "children": {
         "accepts": [
-          "Content"
+          "Content",
+          "Flex"
         ]
       },
       "responsive": "Full width of its container; wraps.",
@@ -2757,6 +2759,87 @@
               "props": {
                 "label": "An open quality event is raised on this batch"
               }
+            }
+          ]
+        },
+        {
+          "component": "Alert",
+          "props": {
+            "variant": "success",
+            "title": "Triage done on SC-004",
+            "isInline": true,
+            "component": "p"
+          },
+          "children": [
+            {
+              "component": "Content",
+              "props": {
+                "label": "Workflow: received → triaged"
+              }
+            },
+            {
+              "component": "Flex",
+              "props": {
+                "direction": {
+                  "default": "column"
+                },
+                "gap": {
+                  "default": "gapSm"
+                }
+              },
+              "children": [
+                {
+                  "component": "Flex",
+                  "props": {
+                    "gap": {
+                      "default": "gapSm"
+                    },
+                    "alignItems": {
+                      "default": "alignItemsCenter"
+                    }
+                  },
+                  "children": [
+                    {
+                      "component": "Content",
+                      "props": {
+                        "label": "Next steps"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "component": "Flex",
+                  "props": {
+                    "direction": {
+                      "default": "column"
+                    },
+                    "gap": {
+                      "default": "gapNone"
+                    }
+                  },
+                  "children": [
+                    {
+                      "component": "Button",
+                      "props": {
+                        "label": "Assess SC-004",
+                        "variant": "link",
+                        "isInline": true
+                      },
+                      "action": {
+                        "method": "Assess",
+                        "target": "case:SC-004"
+                      }
+                    },
+                    {
+                      "component": "Content",
+                      "props": {
+                        "label": "Workflow is now triaged",
+                        "component": "small"
+                      }
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

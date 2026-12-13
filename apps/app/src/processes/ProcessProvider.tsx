@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ViewNode } from '@tapestry/pack-patternfly/catalog';
 import { usePrincipal } from '../principal/PrincipalProvider';
+import type { NextStepView } from '../data/client';
+import { withNextSteps, type NextStepsState } from '../views/nextStepsView';
 import {
   endProcess,
   loadProcesses,
@@ -28,13 +30,15 @@ interface ProcessesContext {
   restore: (id: string) => void;
   /** Ends a process without committing anything. A background run keeps running; an undecided draft stays undecided. */
   close: (id: string, notice?: ViewNode) => void;
-  /** Ends a process that committed, with its outcome. */
-  finish: (id: string, notice: ViewNode) => void;
+  /** Ends a process that committed, with its outcome and its commits, whose next steps follow (platform spec 5.4). */
+  finish: (id: string, notice: ViewNode, commits?: string[]) => void;
   update: (id: string, snapshot: Partial<ProcessSnapshot>) => void;
   /** Reports the outcome of work done outside a process, such as a batch action, so views show it and load again. */
-  report: (notice: ViewNode) => void;
-  /** The outcome of the last process to finish, for the view to show. */
+  report: (notice: ViewNode, commits?: string[]) => void;
+  /** The outcome of the last process to finish, for the view to show, with the next steps it opened once found. */
   notice?: ViewNode;
+  /** A next step offered with the outcome, so choosing it opens its method wherever its object is listed. */
+  nextStep: (object: string, method: string) => NextStepView | undefined;
   /** Goes up each time a process finishes, so views load again. */
   changes: number;
 }
@@ -48,8 +52,25 @@ const newId = () => `${Date.now().toString(36)}-${(counter++).toString(36)}`;
 export function ProcessProvider({ children }: { children: ReactNode }) {
   const { client, principal } = usePrincipal();
   const [state, setState] = useState<ProcessState>(() => loadProcesses(principal.person));
-  const [notice, setNotice] = useState<ViewNode>();
+  const [notice, setNoticeOnly] = useState<ViewNode>();
+  const [nextSteps, setNextSteps] = useState<NextStepsState>();
   const [changes, setChanges] = useState(0);
+  // Each outcome asks for its own next steps; an answer for an earlier outcome is dropped.
+  const asked = useRef(0);
+  const setNotice = useCallback(
+    (next: ViewNode | undefined, commits: string[] = []) => {
+      const ask = ++asked.current;
+      setNoticeOnly(next);
+      if (!next || !commits.length) return setNextSteps(undefined);
+      setNextSteps('finding');
+      // They follow the outcome and never hold it up; when they cannot be found, the outcome stands alone.
+      client.nextSteps(principal, commits).then(
+        (result) => ask === asked.current && setNextSteps(result),
+        () => ask === asked.current && setNextSteps(undefined),
+      );
+    },
+    [client, principal],
+  );
   const person = useRef(principal.person);
 
   // Each person has their own processes: switching person puts away one set and brings back the other.
@@ -58,33 +79,50 @@ export function ProcessProvider({ children }: { children: ReactNode }) {
     person.current = principal.person;
     setState(loadProcesses(principal.person));
     setNotice(undefined);
-  }, [principal.person]);
+  }, [principal.person, setNotice]);
   useEffect(() => saveProcesses(person.current, state), [state]);
 
-  const open = useCallback<ProcessesContext['open']>((start) => {
-    setNotice(undefined);
-    setState((s) => openProcess(s, start, newId));
-  }, []);
+  const open = useCallback<ProcessesContext['open']>(
+    (start) => {
+      setNotice(undefined);
+      setState((s) => openProcess(s, start, newId));
+    },
+    [setNotice],
+  );
   const minimize = useCallback(() => setState(minimizeProcess), []);
   const restore = useCallback((id: string) => setState((s) => restoreProcess(s, id)), []);
   const update = useCallback((id: string, snapshot: Partial<ProcessSnapshot>) => setState((s) => updateProcess(s, id, snapshot)), []);
-  const close = useCallback((id: string, closeNotice?: ViewNode) => {
-    setState((s) => endProcess(s, id));
-    if (closeNotice) {
-      setNotice(closeNotice);
+  const close = useCallback(
+    (id: string, closeNotice?: ViewNode) => {
+      setState((s) => endProcess(s, id));
+      if (closeNotice) {
+        setNotice(closeNotice);
+        setChanges((c) => c + 1);
+      }
+    },
+    [setNotice],
+  );
+  const finish = useCallback(
+    (id: string, finishNotice: ViewNode, commits?: string[]) => {
+      setState((s) => endProcess(s, id));
+      setNotice(finishNotice, commits);
       setChanges((c) => c + 1);
-    }
-  }, []);
-  const finish = useCallback((id: string, finishNotice: ViewNode) => {
-    setState((s) => endProcess(s, id));
-    setNotice(finishNotice);
-    setChanges((c) => c + 1);
-  }, []);
+    },
+    [setNotice],
+  );
 
-  const report = useCallback((reportNotice: ViewNode) => {
-    setNotice(reportNotice);
-    setChanges((c) => c + 1);
-  }, []);
+  const report = useCallback(
+    (reportNotice: ViewNode, commits?: string[]) => {
+      setNotice(reportNotice, commits);
+      setChanges((c) => c + 1);
+    },
+    [setNotice],
+  );
+  const nextStep = useCallback(
+    (object: string, method: string) => (nextSteps && nextSteps !== 'finding' ? nextSteps.steps.find((s) => s.object.iri === object && s.method === method) : undefined),
+    [nextSteps],
+  );
+  const shown = useMemo(() => notice && withNextSteps(notice, nextSteps), [notice, nextSteps]);
 
   // Runs keep going while their process waits in the dock: follow them so the dock shows how they are doing.
   const dockedRuns = state.docked.filter((p) => p.run && p.progress.status === undefined).map((p) => `${p.id} ${p.run}`).join('|');
@@ -117,8 +155,8 @@ export function ProcessProvider({ children }: { children: ReactNode }) {
   }, [client, principal, dockedRuns]);
 
   const value = useMemo(
-    () => ({ front: state.front, docked: state.docked, open, minimize, restore, close, finish, update, report, notice, changes }),
-    [state, open, minimize, restore, close, finish, update, report, notice, changes],
+    () => ({ front: state.front, docked: state.docked, open, minimize, restore, close, finish, update, report, notice: shown, nextStep, changes }),
+    [state, open, minimize, restore, close, finish, update, report, shown, nextStep, changes],
   );
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

@@ -109,20 +109,20 @@ export function useObjectList(listed: ObjectSummary[]) {
     }
     return true;
   };
-  const done = (notice: ViewNode) => {
+  const done = (notice: ViewNode, commits: string[]) => {
     setBatch(undefined);
     setSelected(new Set());
     setSelecting(false);
-    processes.report(notice);
+    processes.report(notice, commits);
   };
   const isSet = batch && setActions.some((m) => m.method === batch.method);
   const formDialog = form && (
     <ObjectFormDialog
       target={form}
       onCancel={() => setForm(undefined)}
-      onDone={(notice) => {
+      onDone={(notice, commits) => {
         setForm(undefined);
-        processes.report(notice);
+        processes.report(notice, commits);
       }}
     />
   );
@@ -133,12 +133,7 @@ export function useObjectList(listed: ObjectSummary[]) {
       objects={batch.objects}
       method={batch.method}
       onCancel={() => setBatch(undefined)}
-      onDone={(notice) => {
-        setBatch(undefined);
-        setSelected(new Set());
-        setSelecting(false);
-        processes.report(notice);
-      }}
+      onDone={done}
     />
   );
   return { controls, host, onIntent, onField, dialog: (<>{dialog}{formDialog}</>), values: { [LIST_MODE_FIELD]: mode } };
@@ -154,9 +149,11 @@ type Runnable = { method: string; label: string; archetype: { label: string } };
  * and the outcome comes back to whichever view is showing. Shared by To do and object lists.
  */
 export function useOpenMethod(find: (object: string, method: string) => { object: ObjectSummary; method: Runnable } | undefined) {
-  const { open } = useProcesses();
+  const { open, nextStep } = useProcesses();
   return (object: string, method: string) => {
-    const found = find(object, method);
+    // A next step offered with an outcome opens from there, whether or not its object is listed in this view (platform spec 5.4).
+    const step = nextStep(object, method);
+    const found = step ? { object: step.object, method: step } : find(object, method);
     if (!found) return;
     open({
       object,

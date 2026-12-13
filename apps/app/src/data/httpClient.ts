@@ -27,6 +27,7 @@ export function httpClient(base = '/api'): GatewayClient {
     metricObjects: (p, metric) => request(`/metrics/${encodeURIComponent(metric)}`, p),
     search: (p, query, options = {}) => request(`/search?q=${encodeURIComponent(query)}${options.understand === 'ontology' ? '&understand=ontology' : ''}`, p),
     ask: (p, question, earlier = [], about = []) => request('/ask', p, { question, earlier, about }),
+    nextSteps: (p, commits) => request('/next-steps', p, { commits }),
     find: (p, type) => request(`/objects?type=${encodeURIComponent(type)}`, p),
     read: (p, object) => request(`/objects/${encodeURIComponent(object)}`, p),
     compose: (p, object, method) => request(methodPath(object, method), p),

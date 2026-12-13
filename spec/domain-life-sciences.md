@@ -1,6 +1,6 @@
 # Domain Spec: Life Sciences Thread
 
-Version 0.44. December 12, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.51.
+Version 0.45. December 12, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.52.
 
 This spec applies the abstract platform pattern to three related life sciences domains. It defines the domains, their object types, the links between them, the personas, the journeys the platform must support and the regulatory obligations it must meet. It is the first domain applied under section 6 of the platform spec.
 
@@ -519,7 +519,7 @@ These are the domain's canonical roles (platform spec section 3.3). Each Can and
 | CRO Data Manager | Clinical Development and Partners | Clean data at the contract research organization's sites, and an agent it can answer for | Answer and close data queries at its organization's sites; register its organization's agents and decide their proposals | See unblinded arms. See anything outside its organization's sites. Approve its own agents |
 | Quality Lead | Scientific Innovation and Safety and Regulatory | Keep every batch compliant | Release and quarantine batches, open, investigate and close quality events, assign CAPAs and record their outcomes | Assess safety cases, or see a patient's assigned arm |
 | Structure Steward | Structure (the platform's own domain) | A structure that keeps up with the work and stays healthy | Draft, propose, withdraw, apply and roll back change sets; approve those for parts nobody else owns, when someone else drafted them | See any type that holds personal health data. Approve a change set alone that they drafted |
-| Access Steward | Access (the platform's own domain) | The right people holding the right roles, for as long as their work needs them | Grant and end holdings; approve or decline grants that widen someone's access to personal health data, when another Access Steward made them | See any of the domain's records. Grant, approve or end a holding of their own. Approve a grant they made |
+| Access Steward | Access (the platform's own domain) | The right people holding the right roles, for as long as their work needs them | Grant, change and end holdings; approve or decline grants and changes that widen someone's access to personal health data, when another Access Steward made them | See any of the domain's records. Grant, approve or end a holding of their own. Approve a grant they made |
 
 Each role's navigation lists the entry types of its work domains (platform spec section 5.1). A role also works across some contained types, which stay in its navigation: the clinical roles across patients, visits, data records, data queries and adverse events; the external agent across data queries; the Quality Lead across quality events and CAPAs; the Drug Safety Physician across quality events; the Computational Chemist across assay results. The Clinical Scientist and Program Leader work across study concepts. The other Design and Plan personas work across none: they start from opportunities, programs, studies and protocols.
 
@@ -558,7 +558,7 @@ The six Design and Plan personas run Run trial simulation (Clinical Scientist, B
 
 The Structure Steward is the platform's own canonical role (platform spec section 3.7), not one of this domain's: every domain has one. This domain gives it its metrics, below, and a person in the seed. **Who owns what** follows the platform's rule: the roles that create and edit a type own it and its parts, as the Creating and editing table below says, so a change to study scenarios is approved by a Clinical Scientist or a Clinical Operations Lead; a skill's owner is named in section 3.9; the types nobody creates or edits, from adverse events to forecasts, are owned by the Structure Steward until the domain names their owners (section 12).
 
-The Access Steward is the platform's own role for access (platform spec section 3.3, Who changes access), not one of this domain's. It grants each person's holdings, dated and with why, and ends them. In this domain a grant waits for a second Access Steward when it reaches a type in the personal health data table above, or the assigned arm or the reporter's note, that none of the person's holdings in force already does. Assignments stay with the Clinical Operations Lead (Assignments, above), since they follow contracts and staffing. This domain gives the Access Steward its metric, below, and two people in the seed, so a grant can always be approved by someone other than the one who made it.
+The Access Steward is the platform's own role for access (platform spec section 3.3, Who changes access), not one of this domain's. It grants each person's holdings, dated and with why, and ends them. In this domain a grant waits for a second Access Steward when it reaches a type in the personal health data table above, or the assigned arm or the reporter's note, that none of the person's holdings in force already does; so does a change to a holding that adds one. Assignments stay with the Clinical Operations Lead (Assignments, above), since they follow contracts and staffing. This domain gives the Access Steward its metric, below, and two people in the seed, so a grant can always be approved by someone other than the one who made it.
 
 The same object must look different to each persona. A Batch is a production record to the Quality Lead, a supply item to the Clinical Data Manager and a possible cause to the Drug Safety Physician. The platform must explain why each persona sees what it sees.
 
@@ -953,6 +953,14 @@ Access Steward, then a second Access Steward. Marcus Bell, the Clinical Operatio
 2. **Approval.** Amara reads the grant, its reason and what it would let Marcus reach, and approves it. Marcus's Home now greets him as Clinical Operations Lead and Clinical Data Manager, with the data management work beside his own; every act records the role it used.
 3. **Ending.** The study locks early. Kai ends the holding with its last day and why; it needs no approval. After that day Marcus reaches no patient data again, and the holding stays on record, so who held what on any day can be read back.
 
+### J9. Changing what a holding grants
+Access Steward, then a second Access Steward. The sponsor wants one person to lock each study, and one monitor unblinded to check drug accountability at the sites.
+
+1. **Narrowing.** Ben Okafor is a Clinical Data Manager, and the study's lock is to be another's. Kai changes Ben's holding: he unchecks Lock study, and says why. Nothing widens, so it takes effect at once. Ben now holds the variant "Clinical Data Manager without Lock study", made by the change; his old holding ended yesterday, and the new one replaces it from today, so the record still says what he held on any day. Lock study is no longer among Ben's methods.
+2. **The same difference.** Any other Clinical Data Manager changed the same way joins the same variant, not a new one: a variant is its difference, so its holders are counted together.
+3. **Widening, approved.** Priya Natarajan, a Clinical Research Associate, is to be the study's unblinded monitor, checking drug accountability at her sites. Kai checks See assigned arm on her holding, with why. The assigned arm is sensitive and none of her holdings sees it, so the change waits for Amara, and Priya keeps her current holding meanwhile. Amara approves it: Priya moves to the variant that also sees the assigned arm, and her old holding ends.
+4. **What cannot be.** Kai cannot leave Ben able to close data queries while reaching none; the change is refused, with why. Nobody changes their own holding.
+
 ### External agent
 CRO Data Manager, Clinical Operations Lead, then the agent. Northbridge CRO runs data management for the Phase II study at two of its three sites.
 
@@ -1006,6 +1014,7 @@ The seed graph is `data/life-sciences/seed.ttl`, under `https://example.org/lsh-
 | Duplicate edge case | Two cases for the same event, one from the trial and one from a medical inquiry |
 | External agent | The agent's proposal to close Q-04, waiting on its CRO Data Manager's Home and To do |
 | J8 | Kai's grant of the Clinical Data Manager role to Marcus Bell, waiting for a second Access Steward |
+| J9 | Ben Okafor's and Priya Natarajan's holdings as the canonical Clinical Data Manager and Clinical Research Associate, granted from January 5 |
 | Signal detection | Run signal detection on the investigational product finds one new signal, for skin rash, in 4 cases. Drug-induced liver injury already has SIG-1, so it is not detected again |
 
 Patients, visits, data records, data queries, adverse events, safety cases and medical inquiries hold personal health data, as do the platform's data points. A data query is a question and its answer about one patient's record. The ontology marks them, and the gateway records every read of them. No property in this ontology identifies a person directly: patients are known by study codes, such as PT-03, and staff by their names as users of the platform. So nothing is marked `p:identifiesPerson` yet; free text, such as a reporter's note or a medical inquiry, may still name someone (platform spec section 9).
@@ -1097,3 +1106,4 @@ Patients, visits, data records, data queries, adverse events, safety cases and m
 | 0.42 | 2026-12-12 | Minimum necessary for personal health data (platform spec 0.49), under HIPAA (45 CFR 164.502(b)): each persona reaches only the types of personal health data its methods, metrics and journeys need, listed by name with the reason, and the design, planning, operations, portfolio and research personas reach none. Data queries hold personal health data. The reporter's note is granted to the Clinical Data Manager and the Drug Safety Physician only. |
 | 0.43 | 2026-12-12 | Many hats in the seed (platform spec 0.50): Rosa Ferreira holds Clinical Scientist and Medical Writer; Dev Raman holds Drug Safety Physician as a variant that does not unblind. |
 | 0.44 | 2026-12-12 | The Access Steward (platform spec 0.51) joins the personas, reaching no personal health data, with a metric for grants awaiting approval. A grant waits for a second Access Steward when it widens a person's access to personal health data or its sensitive properties. Assignments stay with the Clinical Operations Lead. Seed: two Access Stewards, every person's roles as dated holdings, and one grant waiting. Journey J8, Granting access. |
+| 0.45 | 2026-12-12 | Changing what a holding grants (platform spec 0.52): the Access Steward changes a holding, moving its holder to a variant; a change that adds personal health data or a sensitive property waits for the second Access Steward. Journey J9, Changing what a holding grants. |

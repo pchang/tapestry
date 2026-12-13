@@ -1,6 +1,6 @@
 # Design System Spec
 
-Version 0.82. December 12, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.51, sections 3.6, 3.7, 5.1, 5.4 and 7.
+Version 0.84. December 12, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.52, sections 3.6, 3.7, 5.1, 5.4 and 7.
 
 This spec chooses the design system for the platform and defines how agents read it. It is platform-level and domain-free.
 
@@ -70,7 +70,7 @@ PatternFly does not use atomic design terms. The platform maps it to them so age
 |---|---|---|
 | Tokens | Color, spacing, type, radius, motion, light and dark | `@patternfly/react-tokens` |
 | Atoms | One element, one job | Button, Label, Badge, Icon, Text input, Checkbox, Radio, Switch, Spinner, Tooltip, Divider, Avatar, Title, Content |
-| Molecules | A few atoms working as one control | Form group, Search input, Select, Dropdown, Menu, Text input group, Alert, Description list, Progress, Breadcrumb, Label group, Popover, Clipboard copy |
+| Molecules | A few atoms working as one control | Form group, Expandable section, Search input, Select, Dropdown, Menu, Text input group, Alert, Description list, Progress, Breadcrumb, Label group, Popover, Clipboard copy |
 | Organisms | A self-contained section of a page | Card, Table, Toolbar, Form, Modal, Drawer, Wizard, Tabs, Data list, Navigation, Masthead, Empty state, Notification drawer, Charts, Chatbot |
 | Layouts | How organisms are arranged | Bullseye, Flex, Gallery, Grid, Level, Split, Stack |
 | Templates | A whole page frame | Page (masthead, sidebar navigation, main area, optional drawer) |
@@ -323,7 +323,7 @@ Each interaction archetype has one pattern. On phones, every surface below takes
 
 **Creating and editing** open as Fill in, a medium modal titled New and the type, or Edit and the object's identifier. The required fields come first, marked as required, then the optional ones under the heading Optional. Editing starts with the object's current values. The preview lists what will be created or what will change, and the button says Create or Save.
 
-**Fields come from the inputs.** Each input's kind decides its field: text gives a text area, a value from a concept scheme gives radio buttons side by side for up to five values, so each has room to be tapped, and a select beyond that, an input that takes many values from a scheme gives a group of checkboxes, one per value, stacked so each label reads in full, a person gives a select of people that defaults to the person acting, an object gives a searchable list, and a web address gives a URL field. A searchable list is a search field, named Search and the input, above a select of the objects that qualify; with more than eight, typing narrows the select to those whose identifier or title holds the words, and the one already chosen always stays in it.
+**Fields come from the inputs.** Each input's kind decides its field: text gives a text area, a value from a concept scheme gives radio buttons side by side for up to five values, so each has room to be tapped, and a select beyond that, an input that takes many values from a scheme gives a group of checkboxes, one per value, stacked so each label reads in full, an input of permissions (platform spec 3.3, Changing what a holding grants) gives the same checkboxes, checked for what the holding grants now, in one group per object type, headed by the type's name, side by side; the types the holding acts on are shown, and those it only reads, then those it does not reach, are each collapsed in an expandable section whose toggle says how many it holds, such as "Show 40 types it only reads", a person gives a select of people that defaults to the person acting, an object gives a searchable list, and a web address gives a URL field. A searchable list is a search field, named Search and the input, above a select of the objects that qualify; with more than eight, typing narrows the select to those whose identifier or title holds the words, and the one already chosen always stays in it.
 
 **After every commit**, a success Alert says what changed, and the person returns to where they came from, with the object updated and its next tasks, if any, shown.
 
@@ -561,3 +561,5 @@ A page at `#/catalog` shows the whole catalog so people can review it on any dev
 | 0.80 | 2026-12-12 | The catalog moves with the PatternFly pack, to `packs/patternfly/catalog/`; the pack also holds the validator and the renderer. |
 | 0.81 | 2026-12-12 | Many hats (platform spec 0.50): Profile shows every role the person holds, as role or variant, with no role to choose; the people list shows each person's roles; the greeting names all the person's roles. |
 | 0.82 | 2026-12-12 | Who changes access (platform spec 0.51): Profile shows the roles a person holds today, from their holdings in force; the people list ends with the platform's own domains, Access and Structure. |
+| 0.83 | 2026-12-12 | Changing what a holding grants (platform spec 0.52): an input of permissions gives checkboxes, checked for what the holding grants now, grouped by object type with the types it reaches first. |
+| 0.84 | 2026-12-12 | An input of permissions shows the types the holding acts on; those it only reads, and those it does not reach, are each collapsed in an expandable section, which joins the catalog. |

@@ -38,6 +38,44 @@ const stack = (items: ViewNode[][]): ViewNode => ({ component: 'Stack', props: {
 /** Up to this many values show as radio buttons; more as a select (design system spec 5.1). */
 const MAX_RADIOS = 5;
 
+/**
+ * The fields for an input: one for most, and for permissions (platform spec 3.3, Changing what a holding grants) one
+ * group of checkboxes per object type, headed by the type's name, side by side so each type reads as a row
+ * (design system spec 5.1). Every group's checkboxes share the input's field.
+ */
+export function fieldsFor(input: ComposedInput, values: Record<string, string> = {}): ViewNode[] {
+  if (!input.permissions) return [fieldFor(input, values)];
+  const groups = new Map<string, { value: string; label: string }[]>();
+  for (const c of input.choices ?? []) groups.set(c.group ?? input.label, [...(groups.get(c.group ?? input.label) ?? []), c]);
+  const asGroup = ([group, choices]: [string, { value: string; label: string }[]]): ViewNode => ({
+    component: 'FormGroup',
+    props: { label: group, role: 'group', isInline: true },
+    children: choices.map((c) => ({ component: 'Checkbox', props: { label: c.label, value: c.value }, field: input.name })),
+  });
+  // The types the holding acts on as it stands are shown: those where it may do more than read. The types it only reads,
+  // and those it does not reach, are collapsed, since most changes leave them as they are. A type stays where it started
+  // while the person checks and unchecks, so nothing moves under their pointer.
+  const granted = new Set((input.default ?? '').split(' ').filter(Boolean));
+  const reached = (choices: { value: string }[]) => choices.some((c) => c.value.startsWith('mayAccess@') && granted.has(c.value));
+  const actsOn = (choices: { value: string }[]) => choices.some((c) => !c.value.startsWith('mayAccess@') && granted.has(c.value));
+  const all = [...groups];
+  const shown = all.filter(([, c]) => reached(c) && actsOn(c));
+  const sections = [
+    { rest: all.filter(([, c]) => reached(c) && !actsOn(c)), what: 'it only reads' },
+    { rest: all.filter(([, c]) => !reached(c)), what: 'it does not reach' },
+  ];
+  return [
+    ...shown.map(asGroup),
+    ...sections
+      .filter(({ rest }) => rest.length)
+      .map(({ rest, what }): ViewNode => ({
+        component: 'ExpandableSection',
+        props: { toggleTextCollapsed: `Show ${rest.length} ${rest.length === 1 ? 'type' : 'types'} ${what}`, toggleTextExpanded: `Hide the types ${what}` },
+        children: rest.map(asGroup),
+      })),
+  ];
+}
+
 export function fieldFor(input: ComposedInput, values: Record<string, string> = {}): ViewNode {
   const group = (children: ViewNode[], role?: 'radiogroup' | 'group'): ViewNode => ({
     component: 'FormGroup',
@@ -176,7 +214,7 @@ export function buildComposeView(composition: MethodComposition, state: PreviewS
   // A skill's proposal leads the body, before the fields it pre-fills (design system spec 4.3, Proposals from skills).
   const proposed = proposedSection(proposal);
   if (proposed) body.push(proposed);
-  if (composition.inputs.length) body.push([{ component: 'Form', children: composition.inputs.map((i) => fieldFor(i, values)) }]);
+  if (composition.inputs.length) body.push([{ component: 'Form', children: composition.inputs.flatMap((i) => fieldsFor(i, values)) }]);
   body.push(previewSection(composition, state));
   // Deciding on a change to the structure: its impact follows what will change (design system spec 4.3, Change sets).
   const impact = state.status === 'ready' ? state.preview.impact : undefined;
@@ -250,7 +288,7 @@ export function buildStartView(composition: MethodComposition, state: PreviewSta
   else {
     const proposed = proposedSection(proposal);
     if (proposed) body.push(proposed);
-    if (composition.inputs.length) body.push([{ component: 'Form', children: composition.inputs.map((i) => fieldFor(i)) }]);
+    if (composition.inputs.length) body.push([{ component: 'Form', children: composition.inputs.flatMap((i) => fieldsFor(i)) }]);
     body.push(previewSection(composition, state));
   }
   // Closing never stops the run. While it runs, the button says the person can go on; once it ends, that they are done.
@@ -468,7 +506,7 @@ export function buildCompareView(
   const pick = composition.inputs.find((i) => i.kind === 'object');
   const items: ViewNode[][] = [
     pageTitle(title, composition.object.title, minimizable),
-    [{ component: 'Form', children: composition.inputs.map((i) => fieldFor(i)) }],
+    [{ component: 'Form', children: composition.inputs.flatMap((i) => fieldsFor(i)) }],
   ];
   if (other) {
     const selfRows = compareRows(self);
@@ -511,7 +549,7 @@ export function buildSignView(composition: MethodComposition, state: PreviewStat
   const review: ViewNode[][] = [];
   const proposed = proposedSection(proposal);
   if (proposed) review.push(proposed);
-  if (composition.inputs.length) review.push([{ component: 'Form', children: composition.inputs.map((i) => fieldFor(i)) }]);
+  if (composition.inputs.length) review.push([{ component: 'Form', children: composition.inputs.flatMap((i) => fieldsFor(i)) }]);
   review.push(previewSection(composition, state));
   const sign: ViewNode[][] = [
     [

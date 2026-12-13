@@ -369,6 +369,12 @@ p:choicesAlong a rdf:Property ;
   rdfs:domain p:Input ;
   rdfs:range rdf:Property .
 
+p:permissionsAlong a rdf:Property ;
+  rdfs:label "permissions along" ;
+  rdfs:comment "The input is a set of permissions, offered against the role or variant reached from the target along this relationship, and given as one token per permission, the grant's name and its term, such as mayRun@<method>, separated by spaces (platform spec 3.3, Changing what a holding grants)." ;
+  rdfs:domain p:Input ;
+  rdfs:range rdf:Property .
+
 p:inputShape a rdf:Property ;
   rdfs:label "input shape" ;
   rdfs:comment "A SHACL shape the input value must conform to." ;
@@ -1970,6 +1976,16 @@ p:Expectation a rdfs:Class ;
   rdfs:label "expectation" ;
   rdfs:comment "When an observation is expected: on which kind of occasion, in which state, and which measures, along a path through the graph." .
 
+p:MoveToVariant a rdfs:Class ;
+  rdfs:label "move to variant" ;
+  rdfs:comment "An effect that moves a holding's holder to the variant of its role with the permissions given, made if it does not exist yet, or back to the canonical role, through a new holding that replaces the old one (platform spec 3.3, Changing what a holding grants)." ;
+  rdfs:subClassOf p:Effect .
+
+p:EndReplaced a rdfs:Class ;
+  rdfs:label "end replaced" ;
+  rdfs:comment "An effect that ends the holding a newly granted holding replaces: yesterday, or, if it had not begun before today, by marking it replaced (platform spec 3.3, Changing what a holding grants)." ;
+  rdfs:subClassOf p:Effect .
+
 p:ObservationCheck a rdfs:Class ;
   rdfs:label "observation check" ;
   rdfs:comment "An effect that compares a dataset version with what is expected of it, records the counts and makes data points of values missing or not allowed (platform spec 3.2)." ;
@@ -2523,6 +2539,8 @@ p:heldUntil a rdf:Property ; rdfs:label "until" ; rdfs:comment "The last day of 
 p:grantReason a rdf:Property ; rdfs:label "why" ; rdfs:comment "Why the person holds the role: the work that needs it." ; rdfs:range xsd:string .
 p:grantedBy a rdf:Property ; rdfs:label "granted by" ; p:setOnCreateFrom p:Principal ;
   rdfs:comment "The Access Steward who granted the holding. They may not approve it." .
+p:replaces a p:Relationship, rdf:Property ; rdfs:label "replaces" ; p:inverseLabel "replaced by" ; p:order 142 ; p:setOnlyByMethods true ;
+  rdfs:comment "The holding this one replaces, when it came from a change to what that one grants. It ends when this one is granted." .
 p:declineReason a rdf:Property ; rdfs:label "why it was declined" ; p:setOnlyByMethods true ; rdfs:comment "Why the grant was declined." ; rdfs:range xsd:string .
 
 p:holdingStatus a p:StateDimension, rdf:Property ;
@@ -2540,10 +2558,12 @@ p:HoldingStatus-granted a skos:Concept ; skos:inScheme p:HoldingStatus ; skos:pr
   skos:definition "In force from its first day to its last." .
 p:HoldingStatus-declined a skos:Concept ; skos:inScheme p:HoldingStatus ; skos:prefLabel "declined" ; p:order 3 ; p:exit true ; p:exitFrom p:HoldingStatus-proposed ;
   skos:definition "Declined by a second Access Steward, with why. It never grants anything." .
+p:HoldingStatus-replaced a skos:Concept ; skos:inScheme p:HoldingStatus ; skos:prefLabel "replaced" ; p:order 4 ; p:exit true ; p:exitFrom p:HoldingStatus-granted ;
+  skos:definition "Replaced before its first day by a holding that changes what it grants. It never grants anything." .
 
 p:Shape-Holding a sh:NodeShape ; sh:targetClass p:Holding ;
   sh:property p:Shape-Holding-holder, p:Shape-Holding-notOwn, p:Shape-Holding-endsAfterStart, p:Shape-Holding-holds, p:Shape-Holding-from, p:Shape-Holding-until, p:Shape-Holding-reason,
-    p:Shape-Holding-grantedBy, p:Shape-Holding-status, p:Shape-Holding-endReason, p:Shape-Holding-declineReason .
+    p:Shape-Holding-grantedBy, p:Shape-Holding-status, p:Shape-Holding-endReason, p:Shape-Holding-declineReason, p:Shape-Holding-replaces .
 
 p:Shape-Holding-holder a sh:PropertyShape ; sh:order 1 ; sh:path p:holder ; sh:class p:Person ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "held by" .
 # Core constraints rather than SPARQL ones, which the validator runs once for each holding: nobody grants their own, and a
@@ -2559,8 +2579,9 @@ p:Shape-Holding-until a sh:PropertyShape ; sh:order 4 ; sh:path p:heldUntil ; sh
 p:Shape-Holding-reason a sh:PropertyShape ; sh:order 5 ; sh:path p:grantReason ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "why" .
 p:Shape-Holding-grantedBy a sh:PropertyShape ; sh:path p:grantedBy ; sh:class p:Person ; sh:maxCount 1 ; sh:name "granted by" .
 p:Shape-Holding-status a sh:PropertyShape ; sh:path p:holdingStatus ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "Status" ;
-  sh:in ( p:HoldingStatus-proposed p:HoldingStatus-granted p:HoldingStatus-declined ) .
+  sh:in ( p:HoldingStatus-proposed p:HoldingStatus-granted p:HoldingStatus-declined p:HoldingStatus-replaced ) .
 p:Shape-Holding-endReason a sh:PropertyShape ; sh:path p:endReason ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:name "why it ended" .
+p:Shape-Holding-replaces a sh:PropertyShape ; sh:path p:replaces ; sh:class p:Holding ; sh:maxCount 1 ; sh:name "replaces" .
 p:Shape-Holding-declineReason a sh:PropertyShape ; sh:path p:declineReason ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:name "why it was declined" .
 p:Shape-Holding-isProposed a sh:NodeShape ; rdfs:label "The grant is waiting for approval" ;
   sh:property [ sh:path p:holdingStatus ; sh:hasValue p:HoldingStatus-proposed ; sh:message "The grant is not waiting for approval" ] .
@@ -2568,14 +2589,15 @@ p:Shape-Holding-isGranted a sh:NodeShape ; rdfs:label "The holding is granted" ;
   sh:property [ sh:path p:holdingStatus ; sh:hasValue p:HoldingStatus-granted ; sh:message "The holding is not granted" ] .
 
 p:ApproveHolding-effect1 a p:StateChange ; p:dimension p:holdingStatus ; p:value p:HoldingStatus-granted .
+p:ApproveHolding-effect2 a p:EndReplaced .
 p:ApproveHolding a p:Method ;
   rdfs:label "Approve" ;
-  rdfs:comment "Approves a grant that widens a person's access to personal data, as a second Access Steward, so it is in force from its first day. Nobody approves a grant they made, or one of their own." ;
+  rdfs:comment "Approves a grant that widens a person's access to personal data, as a second Access Steward, so it is in force from its first day; a holding it replaces ends. Nobody approves a grant they made, or one of their own." ;
   p:appliesTo p:Holding ;
   p:notBy p:grantedBy, p:holder ;
   p:agentAutonomy p:Never ;
   p:precondition p:Shape-Holding-isProposed ;
-  p:effect p:ApproveHolding-effect1 .
+  p:effect p:ApproveHolding-effect1, p:ApproveHolding-effect2 .
 
 p:DeclineHolding-reason a p:Input ; p:inputName "reason" ; rdfs:label "Why" ; p:order 1 ; p:datatype xsd:string ; p:recordedAs p:declineReason .
 p:DeclineHolding-effect1 a p:StateChange ; p:dimension p:holdingStatus ; p:value p:HoldingStatus-declined .
@@ -2601,12 +2623,26 @@ p:EndHolding a p:Method ;
   p:input p:EndHolding-lastDay, p:EndHolding-reason ;
   p:precondition p:Shape-Holding-isGranted .
 
+p:ChangeHoldingPermissions-permissions a p:Input ; p:inputName "permissions" ; rdfs:label "Permissions" ; p:order 1 ; p:permissionsAlong p:holds .
+p:ChangeHoldingPermissions-reason a p:Input ; p:inputName "reason" ; rdfs:label "Why" ; p:order 2 ; p:datatype xsd:string ; p:recordedAs p:grantReason .
+p:ChangeHoldingPermissions-effect1 a p:MoveToVariant .
+p:ChangeHoldingPermissions a p:Method ;
+  rdfs:label "Change permissions" ;
+  rdfs:comment "Changes what the holding grants, with why. The holder moves to the variant of the role with that difference, or back to the role, through a new holding that replaces this one from today. A change that widens the holder's access to personal data waits for a second Access Steward, and this holding stays in force meanwhile." ;
+  p:appliesTo p:Holding ;
+  p:onDemand true ;
+  p:notBy p:holder ;
+  p:agentAutonomy p:Never ;
+  p:input p:ChangeHoldingPermissions-permissions, p:ChangeHoldingPermissions-reason ;
+  p:precondition p:Shape-Holding-isGranted ;
+  p:effect p:ChangeHoldingPermissions-effect1 .
+
 p:AccessSteward a p:Role ;
   rdfs:label "Access Steward" ;
-  rdfs:comment "Tends who holds which role: grants and ends holdings, and approves or declines grants another Access Steward made that widen someone's access to personal data. Does none of the work it grants, and reads no personal data." ;
+  rdfs:comment "Tends who holds which role: grants, changes and ends holdings, and approves or declines grants another Access Steward made that widen someone's access to personal data. Does none of the work it grants, and reads no personal data." ;
   p:worksIn p:Access ;
   p:mainlyIn p:Access ;
   p:mayAccess p:Holding, p:Variant, p:Role ;
   p:mayCreate p:Holding ;
-  p:mayRun p:ApproveHolding, p:DeclineHolding, p:EndHolding ;
+  p:mayRun p:ApproveHolding, p:DeclineHolding, p:EndHolding, p:ChangeHoldingPermissions ;
   p:readsNoPersonalData true .

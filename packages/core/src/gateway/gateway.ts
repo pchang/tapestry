@@ -9,8 +9,22 @@ import { ANSWER_TOOL, DRAFT_CHANGE_TOOL, checkTurns, MAX_ABOUT, type AnswerStatu
 import { archetypeOf, type Archetype } from '../ontology/archetypes';
 import { titleOf } from '../ontology/titles';
 import { conformanceProblems, methodsFor, validateData, validatorFor, type MethodOption } from '../ontology/methods';
-import { checkAccess } from '../ontology/access';
-import { Effective, heldOn, personalDataWidened, todayOf } from '../ontology/holdings';
+import { checkAccess, permissionErrors, variantProblems } from '../ontology/access';
+import {
+  changedPermissions,
+  differenceLabel,
+  differenceTo,
+  Effective,
+  grantStatements,
+  heldOn,
+  holding,
+  isEmpty,
+  permissionChoices,
+  permissionTokens,
+  personalDataWidened,
+  todayOf,
+  variantWith,
+} from '../ontology/holdings';
 import { ask, defaultGraphDataset, NS, select, type Graph } from '../ontology/ontology';
 
 /**
@@ -177,10 +191,12 @@ export interface ComposedInput {
   name: string;
   label: string;
   kind: 'line' | 'text' | 'number' | 'date' | 'url' | 'choice' | 'person' | 'object';
+  /** True for an input of permissions (spec 3.3, Changing what a holding grants): many choices, grouped by object type. */
+  permissions?: boolean;
   /** True when the field may be left empty, as optional fields of a create or edit form (spec 5.3). */
   optional?: boolean;
-  /** The values the person may choose from, with their labels. */
-  choices?: { value: string; label: string }[];
+  /** The values the person may choose from, with their labels, and for permissions the object type each is listed under. */
+  choices?: { value: string; label: string; group?: string }[];
   /** True when a choice takes any number of the values, sent separated by spaces (spec 3.1, Input). */
   many?: boolean;
   default?: string;
@@ -1037,10 +1053,18 @@ export class Gateway {
   }
 
   private inputs(method: string) {
-    return this.q(`SELECT ?input ?name ?label ?datatype ?valuesFrom ?objectOf ?isActor ?choicesAlong ?perObject ?manyValues WHERE {
+    return this.q(`SELECT ?input ?name ?label ?datatype ?valuesFrom ?objectOf ?isActor ?choicesAlong ?perObject ?manyValues ?permissionsAlong WHERE {
         <${method}> p:input ?input . ?input p:inputName ?name ; rdfs:label ?label ; p:order ?order .
         OPTIONAL { ?input p:datatype ?datatype } OPTIONAL { ?input p:valuesFrom ?valuesFrom } OPTIONAL { ?input p:manyValues ?manyValues }
-        OPTIONAL { ?input p:objectOf ?objectOf } OPTIONAL { ?input p:isActor ?isActor } OPTIONAL { ?input p:choicesAlong ?choicesAlong } OPTIONAL { ?input p:perObject ?perObject } } ORDER BY ?order`);
+        OPTIONAL { ?input p:objectOf ?objectOf } OPTIONAL { ?input p:isActor ?isActor } OPTIONAL { ?input p:choicesAlong ?choicesAlong } OPTIONAL { ?input p:perObject ?perObject }
+        OPTIONAL { ?input p:permissionsAlong ?permissionsAlong } } ORDER BY ?order`);
+  }
+
+  /** The role or variant an input of permissions is offered against: the one reached from the object along its path. */
+  private permissionsHeld(object: string, along: string, graph?: Graph): string {
+    const held = this.q(`SELECT ?h WHERE { <${object}> <${along}> ?h }`, graph)[0]?.h;
+    if (!held) throw new GatewayError(400, ['This object holds no role whose permissions can be changed']);
+    return held;
   }
 
   // ---------------------------------------------------------------- people (development)
@@ -2148,6 +2172,95 @@ export class Gateway {
     this.set(work, holding, status, namedNode(`${NS.p}HoldingStatus-granted`), changes, false);
   }
 
+  /** An object's identifier, such as Holding-21, read from the graph given or the live one. */
+  private identifierOf(iri: string, graph?: Graph): string {
+    return this.q(`SELECT ?id WHERE { <${iri}> ls:identifier ?id }`, graph)[0]?.id ?? iri;
+  }
+
+  /** The day before a date, as an ISO date. */
+  private static dayBefore(date: string): string {
+    const d = new Date(`${date}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() - 1);
+    return d.toISOString().slice(0, 10);
+  }
+
+  /**
+   * Changing what a holding grants (spec 3.3, Who changes access): the holder moves to the variant of the role with the
+   * permissions checked, made if it does not exist yet, or back to the role, through a new holding that replaces this one
+   * from today for the rest of its dates. It is granted at once, ending this one, unless it widens the holder's access to
+   * personal data; then it waits for a second Access Steward, and this one stays in force. Returns what it created.
+   */
+  private moveToVariant(work: Graph, object: string, method: string, inputs: Map<string, Term>, principal: Principal, changes: Change[]): string[] {
+    const today = this.today();
+    const h = this.q(`SELECT ?holder ?held ?from ?until WHERE { <${object}> p:holder ?holder ; p:holds ?held ; p:heldFrom ?from OPTIONAL { <${object}> p:heldUntil ?until } }`, work)[0];
+    if (!h || h.from > today || (h.until && h.until < today)) throw new GatewayError(400, ['Only a holding in force today can be changed']);
+    const waiting = this.q(`SELECT ?w WHERE { ?w p:replaces <${object}> ; p:holdingStatus p:HoldingStatus-proposed }`, work)[0]?.w;
+    if (waiting) throw new GatewayError(400, [`A change to this holding is already waiting for approval: ${this.identifierOf(waiting)}`]);
+    const input = this.q(`SELECT ?input WHERE { <${method}> p:input ?input . ?input p:permissionsAlong ?along }`)[0]?.input;
+    const checked = (inputs.get(input)?.value ?? '').split(/\s+/).filter(Boolean);
+    const role = this.q(`SELECT ?r WHERE { { <${h.held}> p:variantOf ?r } UNION { <${h.held}> a p:Role BIND(<${h.held}> AS ?r) } }`, work)[0]?.r;
+    if (!role) throw new GatewayError(400, ['This holding holds no role whose permissions can be changed']);
+    const permissions = changedPermissions(work.store, h.held, checked);
+    // What the change leaves must be consistent (spec 3.3, Grants stay consistent).
+    const inconsistent = permissionErrors(work.store, 'With this change, the holding', permissions);
+    if (inconsistent.length) throw new GatewayError(400, inconsistent);
+    const { adds, removes } = differenceTo(work.store, role, permissions);
+
+    // The role itself when nothing differs; else the variant with this difference, made if it does not exist yet.
+    const created: string[] = [];
+    let target = isEmpty(adds) && isEmpty(removes) ? role : variantWith(work.store, role, adds, removes);
+    if (!target) {
+      target = this.mint(work, `${NS.p}Variant`, changes);
+      created.push(target);
+      this.set(work, target, `${NS.rdfs}label`, literal(differenceLabel(work.store, role, adds, removes)), changes, false);
+      this.set(work, target, `${NS.p}variantOf`, namedNode(role), changes, false);
+      for (const [side, p] of [['adds', adds], ['removes', removes]] as const) {
+        if (isEmpty(p)) continue;
+        const node = `${target}-${side}`;
+        this.set(work, target, `${NS.p}${side}`, namedNode(node), changes, false);
+        for (const g of grantStatements(p)) this.set(work, node, `${NS.p}${g.predicate}`, namedNode(g.term), changes, false);
+      }
+      const problems = variantProblems(work.store, target);
+      if (problems.length) throw new GatewayError(400, problems);
+    }
+    if (target === h.held) throw new GatewayError(400, ['The change leaves the holding as it is']);
+
+    const next = this.mint(work, `${NS.p}Holding`, changes);
+    created.unshift(next);
+    this.set(work, next, `${NS.p}holder`, namedNode(h.holder), changes, false);
+    this.set(work, next, `${NS.p}holds`, namedNode(target), changes, false);
+    this.set(work, next, `${NS.p}heldFrom`, literal(h.from > today ? h.from : today, namedNode(`${NS.xsd}date`)), changes, false);
+    if (h.until) this.set(work, next, `${NS.p}heldUntil`, literal(h.until, namedNode(`${NS.xsd}date`)), changes, false);
+    this.set(work, next, `${NS.p}grantedBy`, namedNode(principal.person), changes, false);
+    this.set(work, next, `${NS.p}replaces`, namedNode(object), changes, false);
+    const widens = personalDataWidened(work.store, h.holder, target, today).length > 0;
+    this.set(work, next, `${NS.p}holdingStatus`, namedNode(`${NS.p}HoldingStatus-${widens ? 'proposed' : 'granted'}`), changes, false);
+    if (!widens) this.endReplaced(work, next, changes);
+    return created;
+  }
+
+  /**
+   * A holding granted in place of another ends that one (spec 3.3, Changing what a holding grants): yesterday, or, if it
+   * had not begun before today, by marking it replaced, so it never grants anything. The new one begins today at the
+   * earliest, so no day reads as held through both.
+   */
+  private endReplaced(work: Graph, holding: string, changes: Change[]): void {
+    const today = this.today();
+    const r = this.q(`SELECT ?old ?from ?until ?status ?nextFrom WHERE { <${holding}> p:replaces ?old ; p:heldFrom ?nextFrom . ?old p:heldFrom ?from ; p:holdingStatus ?status
+        OPTIONAL { ?old p:heldUntil ?until } }`, work)[0];
+    if (!r) return;
+    if (r.status !== `${NS.p}HoldingStatus-granted` || (r.until && r.until < today)) {
+      throw new GatewayError(400, ['The holding this change replaces is no longer in force, so the change cannot be granted']);
+    }
+    if (r.nextFrom < today) this.set(work, holding, `${NS.p}heldFrom`, literal(today, namedNode(`${NS.xsd}date`)), changes);
+    if (r.from < today) {
+      this.set(work, r.old, `${NS.p}heldUntil`, literal(Gateway.dayBefore(today), namedNode(`${NS.xsd}date`)), changes);
+      this.set(work, r.old, `${NS.p}endReason`, literal(`Replaced by ${this.identifierOf(holding, work)}, which changes what it grants`), changes);
+    } else {
+      this.set(work, r.old, `${NS.p}holdingStatus`, namedNode(`${NS.p}HoldingStatus-replaced`), changes);
+    }
+  }
+
   /** Why an object cannot be edited now: no permission, a type that comes only through methods, or a rule that freezes it. */
   async editBlocks(principal: Principal, idOrIri: string): Promise<string[]> {
     this.authorize(principal);
@@ -2418,17 +2531,21 @@ export class Gateway {
       else if (kind === 'ApplyStructureChange') this.applyStructure(work, object, changes);
       else if (kind === 'ObservationCheck') created.push(...this.checkObservations(work, object, changes));
       else if (kind === 'RollBackStructureChange') this.rollBackStructure(work, object, changes);
+      else if (kind === 'MoveToVariant') created.push(...this.moveToVariant(work, object, method, resolvedInputs, principal, changes));
+      else if (kind === 'EndReplaced') this.endReplaced(work, object, changes);
       else if (kind === 'Drafting') {
         if (draftText === undefined) throw new GatewayError(400, ['This method needs a draft. Ask for one, then accept it.']);
         this.set(work, object, this.draftingOf(method)!.property, literal(draftText), changes);
       }
     }
 
-    // Inputs recorded as properties: on the objects the method created, or else on the object itself.
+    // Inputs recorded as properties: on the objects the method created whose shapes have the property, or else on every
+    // object it created, or else on the object itself.
     for (const { input, property } of this.q(`SELECT ?input ?property WHERE { <${method}> p:input ?input . ?input p:recordedAs ?property }`)) {
       const value = resolvedInputs.get(input);
       if (!value) continue;
-      for (const target of created.length ? created : [object]) this.set(work, target, property, value, changes);
+      const having = created.filter((c) => ask(work.store, `ASK { <${c}> a ?type . ?shape sh:targetClass ?type ; sh:property/sh:path <${property}> }`));
+      for (const target of having.length ? having : created.length ? created : [object]) this.set(work, target, property, value, changes);
     }
 
     // What else the commit changes in the same transaction, such as the agent proposal it confirms.
@@ -3535,6 +3652,12 @@ export class Gateway {
     return effects.map((e) => this.q(`SELECT ?d WHERE { <${e}> p:description ?d }`)[0]?.d ?? e);
   }
 
+  /** A variant's difference, named for the variant it belongs to, such as "Variant-2 removes" (spec 3.3, Variants). */
+  private differenceOwner(node: string, graph: Graph): string | undefined {
+    const r = this.q(`SELECT ?id ?side WHERE { ?v ?side <${node}> ; ls:identifier ?id . VALUES ?side { p:adds p:removes } } LIMIT 1`, graph)[0];
+    return r ? `${r.id} ${r.side.slice(NS.p.length)}` : undefined;
+  }
+
   /** Labels a change from the graph it was made in: identifiers for objects, labels for concepts and people. */
   private changeView(c: Change, graph: Graph): ChangeView {
     const label = (term?: Term) => {
@@ -3549,7 +3672,7 @@ export class Gateway {
       property: c.property,
       oldValue: c.oldValue?.value,
       newValue: c.newValue?.value,
-      subjectLabel: label(namedNode(c.subject))!,
+      subjectLabel: this.differenceOwner(c.subject, graph) ?? label(namedNode(c.subject))!,
       propertyLabel: c.property === RDF_TYPE ? 'type' : label(namedNode(c.property))!,
       ...(c.oldValue ? { oldLabel: label(c.oldValue) } : {}),
       ...(c.newValue ? { newLabel: label(c.newValue) } : {}),
@@ -3575,6 +3698,14 @@ export class Gateway {
       if (input.datatype === `${NS.xsd}anyURI`) return { ...base, kind: 'url' };
       if (input.datatype === `${NS.xsd}decimal` || input.datatype === `${NS.xsd}integer`) return { ...base, kind: 'number' };
       if (input.datatype) return { ...base, kind: 'text' };
+      if (input.permissionsAlong) {
+        // Permissions, checked for what is granted now, grouped by object type (spec 3.3, Changing what a holding grants).
+        const held = this.permissionsHeld(object, input.permissionsAlong);
+        const choices = permissionChoices(this.graph.store, held);
+        const offered = new Set(choices.map((c) => c.value));
+        const current = [...permissionTokens(holding(this.graph.store, held).permissions)].filter((t) => offered.has(t));
+        return { ...base, kind: 'choice', many: true, permissions: true, choices, default: choices.map((c) => c.value).filter((v) => current.includes(v)).join(' ') };
+      }
       if (input.valuesFrom) {
         // The input's shape may narrow the scheme, such as causality without "unassessed".
         const narrowed = this.q(`SELECT ?value WHERE { <${input.input}> p:inputShape ?shape . ?shape sh:in/rdf:rest*/rdf:first ?value }`).map((r) => r.value);
@@ -3622,7 +3753,7 @@ export class Gateway {
     }
     for (const input of inputs) {
       const raw = given[input.name];
-      if (raw === undefined || raw === '') {
+      if (raw === undefined || (raw === '' && !input.permissionsAlong)) {
         problems.push(`${input.label} is required`);
         continue;
       }
@@ -3633,6 +3764,13 @@ export class Gateway {
         if (numeric && !/^-?\d+(\.\d+)?$/.test(raw.trim())) problems.push(`${input.label} must be a number`);
         else if (input.datatype === `${NS.xsd}integer` && !/^-?\d+$/.test(raw.trim())) problems.push(`${input.label} must be a whole number`);
         value = literal(numeric ? raw.trim() : raw, namedNode(input.datatype));
+      } else if (input.permissionsAlong) {
+        // Permissions, each one the change offers (spec 3.3, Changing what a holding grants). Unchecking all is allowed.
+        const offered = new Set(permissionChoices(this.graph.store, this.permissionsHeld(object, input.permissionsAlong)).map((c) => c.value));
+        const chosen = [...new Set(raw.split(/\s+/).filter(Boolean))];
+        for (const value of chosen) if (!offered.has(value)) problems.push(`${input.label}: ${value.split(/[#/@]/).pop()} is not offered`);
+        resolved.set(input.input, literal(chosen.join(' ')));
+        continue;
       } else if (input.manyValues === 'true') {
         // Many values from a scheme, sent separated by spaces (spec 3.1, Input), each allowed by the scheme and the input's shape.
         const chosen = [...new Set(raw.split(/\s+/).filter(Boolean))];

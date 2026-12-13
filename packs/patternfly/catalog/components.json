@@ -1,6 +1,6 @@
 {
   "$schema": "./schema/components.schema.json",
-  "version": "0.16",
+  "version": "0.17",
   "components": [
     {
       "id": "Button",
@@ -1990,6 +1990,7 @@
       "children": {
         "accepts": [
           "FormGroup",
+          "ExpandableSection",
           "Alert"
         ]
       },
@@ -2056,7 +2057,7 @@
           },
           "isInline": {
             "type": "boolean",
-            "description": "Places radio buttons side by side, wrapping as needed, so each has room to be tapped (WCAG 2.2 target size)"
+            "description": "Places radio buttons, or a group of checkboxes, side by side, wrapping as needed, so each has room to be tapped (WCAG 2.2 target size)"
           }
         },
         "required": [
@@ -2092,6 +2093,83 @@
                 "isRequired": true
               },
               "field": "reason"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ExpandableSection",
+      "level": "molecule",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "ExpandableSection"
+      },
+      "purpose": "Content a person may not need, hidden behind a toggle that says what it holds.",
+      "useWhen": [
+        "Fields most people leave as they are, such as permissions for types a holding only reads or does not reach"
+      ],
+      "avoidWhen": [
+        "Content the person must read or fill in: show it"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "toggleTextCollapsed",
+          "toggleTextExpanded"
+        ],
+        "properties": {
+          "toggleTextCollapsed": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The toggle's text while collapsed, saying what it shows, such as \"Show 40 types it does not reach\""
+          },
+          "toggleTextExpanded": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The toggle's text while expanded, such as \"Hide the types it does not reach\""
+          }
+        }
+      },
+      "children": {
+        "accepts": [
+          "FormGroup",
+          "level:atom",
+          "level:molecule",
+          "level:layout"
+        ],
+        "minItems": 1
+      },
+      "responsive": "Its content takes the full width when shown.",
+      "accessibility": [
+        "The toggle is a button with aria-expanded, and its text says what it shows or hides"
+      ],
+      "examples": [
+        {
+          "component": "ExpandableSection",
+          "props": {
+            "toggleTextCollapsed": "Show 2 types it does not reach",
+            "toggleTextExpanded": "Hide the types it does not reach"
+          },
+          "children": [
+            {
+              "component": "FormGroup",
+              "props": {
+                "label": "Batch",
+                "role": "group",
+                "isInline": true
+              },
+              "children": [
+                {
+                  "component": "Checkbox",
+                  "props": {
+                    "label": "Reach batch",
+                    "value": "mayAccess@batch"
+                  },
+                  "field": "permissions"
+                }
+              ]
             }
           ]
         }

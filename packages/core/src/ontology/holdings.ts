@@ -77,12 +77,17 @@ export function variantPermissions(store: oxigraph.Store, variant: string): Perm
   return result;
 }
 
+/** A role and a difference as one comparable key that holds no data (platform spec 3.3, Variants). */
+export function differenceKey(role: string, adds: Permissions, removes: Permissions): string {
+  const part = (sign: string, p: Permissions) =>
+    (Object.keys(GRANTS) as Layer[]).flatMap((layer) => [...p[layer]].sort().map((x) => `${sign}${GRANTS[layer]} ${x}`));
+  return [role, ...part('+', adds), ...part('-', removes)].join('\n');
+}
+
 /** The variant's identity: its role and its difference, as one comparable key that holds no data (platform spec 3.3). */
 export function variantKey(store: oxigraph.Store, variant: string): string {
   const { role, adds, removes } = difference(store, variant);
-  const part = (sign: string, p: Permissions) =>
-    (Object.keys(GRANTS) as Layer[]).flatMap((layer) => [...p[layer]].sort().map((x) => `${sign}${GRANTS[layer]} ${x}`));
-  return [role ?? '', ...part('+', adds), ...part('-', removes)].join('\n');
+  return differenceKey(role ?? '', adds, removes);
 }
 
 const unseenFor = (store: oxigraph.Store, permissions: Permissions) =>
@@ -221,4 +226,134 @@ export class Effective {
   roles(): string[] {
     return [...new Set(this.holdings.map((h) => h.role))];
   }
+}
+
+// Changing what a holding grants (platform spec 3.3, Who changes access). A permission is a grant and its term, such as
+// running a method; as an input it is one token, the grant's name and the term, such as "mayRun@<method>".
+
+/** One permission the Access Steward may check or uncheck, with the object type it is listed under. */
+export interface PermissionChoice {
+  value: string;
+  label: string;
+  /** The object type it is listed under, by name. */
+  group: string;
+}
+
+const CHANGEABLE: Layer[] = ['access', 'create', 'edit', 'run', 'see'];
+const token = (layer: Layer, term: string) => `${GRANTS[layer]}@${term}`;
+const LAYER_OF = new Map<string, Layer>((Object.keys(GRANTS) as Layer[]).map((layer) => [GRANTS[layer], layer]));
+
+/** The tokens of a set of permissions, in the layers a change offers. */
+export function permissionTokens(permissions: Permissions): Set<string> {
+  return new Set(CHANGEABLE.flatMap((layer) => [...permissions[layer]].map((term) => token(layer, term))));
+}
+
+/** A token's layer and term, or undefined when it names no grant a change offers. */
+export function parsePermission(value: string): { layer: Layer; term: string } | undefined {
+  const at = value.indexOf('@');
+  const layer = LAYER_OF.get(value.slice(0, at));
+  return at > 0 && layer && CHANGEABLE.includes(layer) ? { layer, term: value.slice(at + 1) } : undefined;
+}
+
+/**
+ * What a change to a holding of this role or variant offers, as checkboxes grouped by object type (platform spec 3.3,
+ * Changing what a holding grants): the types of the role's work domains and those it reaches now, the ones it reaches
+ * first; and for each, reaching it, creating and editing it, running each of its methods and seeing each sensitive
+ * property. A role that reads no personal data is offered no type that holds it. A method on several types is listed
+ * once, under the first of them.
+ */
+export function permissionChoices(store: oxigraph.Store, held: string): PermissionChoice[] {
+  const { role, permissions } = holding(store, held);
+  const name = (iri: string) => select(store, `SELECT ?l WHERE { <${iri}> rdfs:label ?l } LIMIT 1`)[0]?.l ?? iri;
+  const ofDomains = select(store, `SELECT DISTINCT ?t WHERE { <${role}> p:worksIn ?d . ?t a p:ObjectType ; p:inDomain ?d }`).map((r) => r.t);
+  const noPersonal = ask(store, `ASK { <${role}> p:readsNoPersonalData true }`);
+  const personal = new Set(select(store, `SELECT ?t WHERE { ?t p:holdsPersonalData true }`).map((r) => r.t));
+  const types = [...new Set([...permissions.access, ...ofDomains])]
+    .filter((t) => ask(store, `ASK { <${t}> a p:ObjectType }`) && !(noPersonal && personal.has(t)))
+    .sort((a, b) => Number(permissions.access.has(b)) - Number(permissions.access.has(a)) || name(a).localeCompare(name(b)));
+  const choices: PermissionChoice[] = [];
+  const listed = new Set<string>();
+  for (const t of types) {
+    const group = name(t);
+    const add = (layer: Layer, term: string, label: string) => {
+      const value = token(layer, term);
+      if (listed.has(value)) return;
+      listed.add(value);
+      choices.push({ value, label, group });
+    };
+    add('access', t, `Reach ${group.toLowerCase()}`);
+    if (!ask(store, `ASK { <${t}> p:onlyThroughMethods true }`)) {
+      add('create', t, `Create ${group.toLowerCase()}`);
+      add('edit', t, `Edit ${group.toLowerCase()}`);
+    }
+    for (const { m, l } of select(store, `SELECT ?m ?l WHERE { ?m a p:Method ; p:appliesTo <${t}> ; rdfs:label ?l } ORDER BY ?l`)) add('run', m, l);
+    for (const { x, l } of select(store, `SELECT DISTINCT ?x ?l WHERE { { ?shape sh:targetClass <${t}> } UNION { ?shape p:describes <${t}> }
+        ?shape sh:property/sh:path ?x . ?x p:sensitive true ; rdfs:label ?l } ORDER BY ?l`)) add('see', x, `See ${l}`);
+  }
+  return choices;
+}
+
+/**
+ * The permissions a holding of a role or variant would grant with these offered permissions checked: what it grants now,
+ * with every offered permission set as checked, and those not offered, such as properties withheld, kept as they are.
+ */
+export function changedPermissions(store: oxigraph.Store, held: string, checked: string[]): Permissions {
+  const current = holding(store, held).permissions;
+  const offered = new Set(permissionChoices(store, held).map((c) => c.value));
+  const result = empty();
+  for (const layer of Object.keys(GRANTS) as Layer[]) for (const term of current[layer]) if (!offered.has(token(layer, term))) result[layer].add(term);
+  for (const value of checked) {
+    const parsed = parsePermission(value);
+    if (parsed && offered.has(value)) result[parsed.layer].add(parsed.term);
+  }
+  return result;
+}
+
+/** A role's difference to reach these permissions: what is added to the role's own, and what is removed from them. */
+export function differenceTo(store: oxigraph.Store, role: string, permissions: Permissions): { adds: Permissions; removes: Permissions } {
+  const base = rolePermissions(store, role);
+  const adds = empty();
+  const removes = empty();
+  for (const layer of Object.keys(GRANTS) as Layer[]) {
+    for (const x of permissions[layer]) if (!base[layer].has(x)) adds[layer].add(x);
+    for (const x of base[layer]) if (!permissions[layer].has(x)) removes[layer].add(x);
+  }
+  return { adds, removes };
+}
+
+export const isEmpty = (p: Permissions) => (Object.keys(GRANTS) as Layer[]).every((layer) => !p[layer].size);
+
+/** The variant of a role with exactly this difference, if one exists: a variant is identified by its difference. */
+export function variantWith(store: oxigraph.Store, role: string, adds: Permissions, removes: Permissions): string | undefined {
+  const key = differenceKey(role, adds, removes);
+  return select(store, `SELECT ?v WHERE { ?v a p:Variant ; p:variantOf <${role}> } ORDER BY ?v`).map((r) => r.v).find((v) => variantKey(store, v) === key);
+}
+
+/** The grants a difference node is written with, per layer, as predicate and term: how a new variant is written. */
+export function grantStatements(p: Permissions): { predicate: string; term: string }[] {
+  return (Object.keys(GRANTS) as Layer[]).flatMap((layer) => [...p[layer]].sort().map((term) => ({ predicate: GRANTS[layer], term })));
+}
+
+/**
+ * A variant's label from its difference (platform spec 3.3, Variants: otherwise labelled by its difference), such as
+ * "Clinical Data Manager without Lock study" or "Clinical Research Associate who also sees note from the reporter".
+ */
+export function differenceLabel(store: oxigraph.Store, role: string, adds: Permissions, removes: Permissions): string {
+  const name = (iri: string) => select(store, `SELECT ?l WHERE { <${iri}> rdfs:label ?l } LIMIT 1`)[0]?.l ?? iri;
+  const phrase = (layer: Layer, term: string, also: boolean) => {
+    const n = layer === 'run' ? name(term) : name(term).toLowerCase();
+    if (layer === 'run') return also ? `runs ${n}` : n;
+    const verb = { access: ['reaches', 'reaching'], create: ['creates', 'creating'], edit: ['edits', 'editing'], see: ['sees', 'seeing'], notSee: ['does not see', 'hiding'] }[layer];
+    return `${also ? verb[0] : verb[1]} ${n}`;
+  };
+  const list = (items: string[]) => {
+    const shown = items.length > 3 ? [...items.slice(0, 2), `${items.length - 2} more`] : items;
+    return shown.length > 1 ? `${shown.slice(0, -1).join(', ')} and ${shown.at(-1)}` : shown[0];
+  };
+  const terms = (p: Permissions, also: boolean) => (Object.keys(GRANTS) as Layer[]).flatMap((layer) => [...p[layer]].sort().map((t) => phrase(layer, t, also)));
+  const removed = terms(removes, false);
+  const added = terms(adds, true);
+  return [name(role), removed.length ? `without ${list(removed)}` : '', added.length ? `${removed.length ? 'and ' : ''}who also ${list(added)}` : '']
+    .filter(Boolean)
+    .join(' ');
 }

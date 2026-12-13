@@ -80,7 +80,7 @@ export function accessErrors(store: oxigraph.Store): string[] {
 const label = (store: oxigraph.Store, iri: string) => select(store, `SELECT ?l WHERE { <${iri}> rdfs:label ?l } LIMIT 1`)[0]?.l ?? iri;
 
 /** Grants that depend on one the same role or variant lacks: actions and visibility only within what it reaches. */
-function permissionErrors(store: oxigraph.Store, who: string, permissions: Permissions): string[] {
+export function permissionErrors(store: oxigraph.Store, who: string, permissions: Permissions): string[] {
   const errors: string[] = [];
   const name = (iri: string) => label(store, iri);
   // A method on several types may be run on those the role reaches; it must reach at least one.
@@ -108,47 +108,52 @@ function permissionErrors(store: oxigraph.Store, who: string, permissions: Permi
  */
 function variantErrors(store: oxigraph.Store): string[] {
   const errors: string[] = [];
-  const name = (iri: string) => label(store, iri);
   const byKey = new Map<string, string>();
   for (const { v } of select(store, `SELECT ?v WHERE { ?v a p:Variant } ORDER BY ?v`)) {
-    const who = name(v);
-    const { role, adds, removes } = difference(store, v);
-    if (!role || !select(store, `SELECT ?r WHERE { <${role}> a p:Role } LIMIT 1`).length) {
-      errors.push(`${who} is a variant of no role`);
-      continue;
-    }
-    const base = rolePermissions(store, role);
-    const layers: [keyof Permissions, string][] = [['access', 'access'], ['run', 'run'], ['create', 'create'], ['edit', 'edit'], ['see', 'see'], ['notSee', 'not see']];
-    let changes = 0;
-    for (const [layer, verb] of layers) {
-      for (const x of adds[layer]) {
-        changes++;
-        if (base[layer].has(x)) errors.push(`${who} adds what ${name(role)} already grants: may ${verb} ${name(x)}`);
-      }
-      for (const x of removes[layer]) {
-        changes++;
-        if (!base[layer].has(x)) errors.push(`${who} removes what ${name(role)} does not grant: may ${verb} ${name(x)}`);
-      }
-    }
-    if (select(store, `SELECT ?n WHERE { <${v}> p:adds|p:removes ?n . { ?n p:mayAccessAllTypes ?x } UNION { ?n p:mayAccessDomain ?x } UNION { ?n p:mayNotAccess ?x } } LIMIT 1`).length) {
-      errors.push(`${who} writes its difference with a shorthand; a variant names each type it adds or removes`);
-    }
-    for (const t of adds.access) {
-      if (select(store, `SELECT ?x WHERE { <${role}> p:readsNoPersonalData true . <${t}> p:holdsPersonalData true } LIMIT 1`).length) {
-        errors.push(`${who} adds ${name(t)}, which holds personal data, to ${name(role)}, which reads none`);
-      }
-    }
-    if (!changes) {
-      errors.push(`${who} changes nothing in ${name(role)}, so it is the role itself`);
-      continue;
-    }
+    const own = variantProblems(store, v);
+    errors.push(...own);
+    if (own.length) continue;
     const key = variantKey(store, v);
     const same = byKey.get(key);
-    if (same) errors.push(`${name(same)} and ${who} are the same variant of ${name(role)}: a variant is identified by its difference`);
+    if (same) errors.push(`${label(store, same)} and ${label(store, v)} are the same variant of ${label(store, difference(store, v).role!)}: a variant is identified by its difference`);
     else byKey.set(key, v);
-    errors.push(...permissionErrors(store, who, variantPermissions(store, v)));
   }
   return errors;
+}
+
+/**
+ * What is wrong with one variant on its own: a difference that changes nothing, adds what the role grants or removes what
+ * it does not, uses a shorthand, adds personal data to a role that reads none, or leaves grants that are inconsistent.
+ */
+export function variantProblems(store: oxigraph.Store, v: string): string[] {
+  const errors: string[] = [];
+  const name = (iri: string) => label(store, iri);
+  const who = name(v);
+  const { role, adds, removes } = difference(store, v);
+  if (!role || !select(store, `SELECT ?r WHERE { <${role}> a p:Role } LIMIT 1`).length) return [`${who} is a variant of no role`];
+  const base = rolePermissions(store, role);
+  const layers: [keyof Permissions, string][] = [['access', 'access'], ['run', 'run'], ['create', 'create'], ['edit', 'edit'], ['see', 'see'], ['notSee', 'not see']];
+  let changes = 0;
+  for (const [layer, verb] of layers) {
+    for (const x of adds[layer]) {
+      changes++;
+      if (base[layer].has(x)) errors.push(`${who} adds what ${name(role)} already grants: may ${verb} ${name(x)}`);
+    }
+    for (const x of removes[layer]) {
+      changes++;
+      if (!base[layer].has(x)) errors.push(`${who} removes what ${name(role)} does not grant: may ${verb} ${name(x)}`);
+    }
+  }
+  if (select(store, `SELECT ?n WHERE { <${v}> p:adds|p:removes ?n . { ?n p:mayAccessAllTypes ?x } UNION { ?n p:mayAccessDomain ?x } UNION { ?n p:mayNotAccess ?x } } LIMIT 1`).length) {
+    errors.push(`${who} writes its difference with a shorthand; a variant names each type it adds or removes`);
+  }
+  for (const t of adds.access) {
+    if (select(store, `SELECT ?x WHERE { <${role}> p:readsNoPersonalData true . <${t}> p:holdsPersonalData true } LIMIT 1`).length) {
+      errors.push(`${who} adds ${name(t)}, which holds personal data, to ${name(role)}, which reads none`);
+    }
+  }
+  if (!changes) return [...errors, `${who} changes nothing in ${name(role)}, so it is the role itself`];
+  return [...errors, ...permissionErrors(store, who, variantPermissions(store, v))];
 }
 
 /** Refuses an ontology whose grants are inconsistent, naming every error. */

@@ -69,8 +69,8 @@ describe('model', () => {
   it('constrains every state dimension to exactly the concepts of its scheme', () => {
     const dims = q(`SELECT ?dim ?type ?scheme WHERE { ?dim a p:StateDimension ; p:dimensionOf ?type ; p:valuesFrom ?scheme }`);
     // The domain's 69 and the platform's own: a change set's status and outcome, an operation's kind, a value's status,
-    // a dataset version's status, a data point's kind and status, an agent's status, an agent proposal's status, a holding's status, and a suggestion's status and kind.
-    expect(dims.length).toBe(81);
+    // a dataset version's status, a data point's kind and status, an agent's status, an agent proposal's status, a holding's status, a suggestion's status and kind, a role match's status and a proposed holding's status.
+    expect(dims.length).toBe(83);
     for (const { dim, type, scheme } of dims) {
       const inScheme = q(`SELECT ?c WHERE { ?c skos:inScheme <${scheme}> }`).map((r) => r.c).sort();
       const allowed = q(`SELECT ?c WHERE { ?shape (sh:targetClass|p:describes) <${type}> ; sh:property ?ps . ?ps sh:path <${dim}> ; sh:in/rdf:rest*/rdf:first ?c }`).map((r) => r.c).sort();
@@ -113,7 +113,7 @@ describe('methods', () => {
   it('give every input a name and exactly one kind', () => {
     const inputs = q(`SELECT ?i (COUNT(?k) AS ?kinds) WHERE {
       ?m p:input ?i . ?i p:inputName ?n .
-      OPTIONAL { VALUES ?kp { p:datatype p:valuesFrom p:objectOf p:isActor p:permissionsAlong } ?i ?kp ?k }
+      OPTIONAL { VALUES ?kp { p:datatype p:valuesFrom p:objectOf p:isActor p:permissionsAlong p:permissionsForMatch } ?i ?kp ?k }
     } GROUP BY ?i`);
     expect(inputs.length).toBeGreaterThan(20);
     for (const { i, kinds } of inputs) expect(Number(kinds), i).toBe(1);

@@ -12,6 +12,7 @@ import { conformanceProblems, methodsFor, validateData, validatorFor, type Metho
 import { accessibleTypes, checkAccess, permissionErrors, variantProblems } from '../ontology/access';
 import {
   changedPermissions,
+  meaningOf,
   matchChoices,
   matchRoles,
   matchWithin,
@@ -201,7 +202,7 @@ export interface ToDoItem {
 export interface ComposedInput {
   name: string;
   label: string;
-  kind: 'line' | 'text' | 'number' | 'date' | 'url' | 'choice' | 'person' | 'object';
+  kind: 'line' | 'text' | 'number' | 'date' | 'url' | 'choice' | 'person' | 'object' | 'file';
   /** True for an input of permissions (spec 3.3, Changing what a holding grants): many choices, grouped by object type. */
   permissions?: boolean;
   /** True when the field may be left empty, as optional fields of a create or edit form (spec 5.3). */
@@ -506,6 +507,88 @@ export interface GatewayOptions {
    * undefined when there is no such file. Without one, dataset versions cannot be read.
    */
   datasets?: (location: string) => string | undefined;
+  /**
+   * Where exports of outside systems are kept as given (spec 3.3, Both directions), by their checksum. Without one, they
+   * are kept in memory only, as the graph is without a journal.
+   */
+  exports?: ExportStore;
+}
+
+/** Keeps exports of outside systems as given, and reads them again by where they are kept. */
+export interface ExportStore {
+  /** Keeps the text as given and says where it is kept; keeping the same text again keeps it once. */
+  keep(checksum: string, name: string, text: string): string;
+  read(location: string): string | undefined;
+}
+
+/** An export store in memory: for tests, previews and the in-page gateway. */
+export function memoryExports(): ExportStore {
+  const files = new Map<string, string>();
+  return {
+    keep: (checksum, name, text) => {
+      const location = exportLocation(checksum, name);
+      files.set(location, text);
+      return location;
+    },
+    read: (location) => files.get(location),
+  };
+}
+
+/** Where an export is kept: by its checksum, with its file name made safe. */
+export function exportLocation(checksum: string, name: string): string {
+  return `exports/${checksum}-${name.replace(/[^A-Za-z0-9._-]+/g, '_').slice(0, 80)}`;
+}
+
+
+/**
+ * Reads a grants export (spec 3.3, Both directions): CSV with a header row naming the columns name, email and grant, in
+ * any order and any case, and one row per person and grant. Quoted fields may hold commas, quotes and line breaks.
+ * Returns each person, by email in lower case, with their name and grants in order. Throws with the reason when the
+ * text is not that.
+ */
+export function readGrantsExport(text: string): { email: string; name: string; grants: string[] }[] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let field = '';
+  let quoted = false;
+  const body = text.replace(/^\uFEFF/, '');
+  for (let i = 0; i < body.length; i++) {
+    const c = body[i];
+    if (quoted) {
+      if (c === '"' && body[i + 1] === '"') { field += '"'; i++; }
+      else if (c === '"') quoted = false;
+      else field += c;
+    } else if (c === '"' && field === '') quoted = true;
+    else if (c === ',') { row.push(field); field = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && body[i + 1] === '\n') i++;
+      row.push(field); field = '';
+      if (row.some((f) => f.trim())) rows.push(row);
+      row = [];
+    } else field += c;
+  }
+  if (quoted) throw new Error('a quoted field is not closed');
+  row.push(field);
+  if (row.some((f) => f.trim())) rows.push(row);
+  if (!rows.length) throw new Error('it is empty');
+  const header = rows[0].map((h) => h.trim().toLowerCase());
+  const at = (name: string) => header.indexOf(name);
+  const missing = ['name', 'email', 'grant'].filter((h) => at(h) < 0);
+  if (missing.length) throw new Error(`its header row names no ${missing.join(', ')} column`);
+  const people = new Map<string, { email: string; name: string; grants: string[] }>();
+  rows.slice(1).forEach((r, i) => {
+    const email = (r[at('email')] ?? '').trim().toLowerCase();
+    const name = (r[at('name')] ?? '').trim();
+    const grant = (r[at('grant')] ?? '').trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error(`row ${i + 2} has no valid email`);
+    if (!grant) throw new Error(`row ${i + 2} names no grant`);
+    const person = people.get(email) ?? { email, name, grants: [] };
+    if (!person.name) person.name = name;
+    if (!person.grants.includes(grant)) person.grants.push(grant);
+    people.set(email, person);
+  });
+  if (!people.size) throw new Error('it lists nobody');
+  return [...people.values()];
 }
 
 /** A dataset version's rows, read through the adapter: CDISC Dataset-JSON, columns by name. */
@@ -642,11 +725,15 @@ export class Gateway {
   private readonly progress = new Map<string, number>();
   /** Commits and background work run one at a time, in the order they arrive. */
   private queue: Promise<unknown> = Promise.resolve();
+  /** Files given as inputs, by checksum, until a commit keeps them (spec 3.3, Both directions). */
+  private readonly givenFiles = new Map<string, { name: string; text: string }>();
+  private readonly exports: ExportStore;
 
   constructor(
     private readonly graph: Graph,
     private readonly options: GatewayOptions = {},
   ) {
+    this.exports = options.exports ?? memoryExports();
     this.commitCount = Number(this.q(`SELECT (COUNT(?c) AS ?n) WHERE { GRAPH ?c { ?c a p:Commit } }`)[0].n);
     this.readCount = Number(this.q(`SELECT (COUNT(?r) AS ?n) WHERE { GRAPH ?g { ?r a p:Read } }`)[0].n);
     this.runCount = Number(this.q(`SELECT (COUNT(?r) AS ?n) WHERE { GRAPH ?r { ?r a p:Run } }`)[0].n);
@@ -1064,11 +1151,12 @@ export class Gateway {
   }
 
   private inputs(method: string) {
-    return this.q(`SELECT ?input ?name ?label ?datatype ?valuesFrom ?objectOf ?isActor ?choicesAlong ?perObject ?manyValues ?permissionsAlong ?permissionsForMatch WHERE {
+    return this.q(`SELECT ?input ?name ?label ?datatype ?valuesFrom ?objectOf ?isActor ?choicesAlong ?perObject ?manyValues ?permissionsAlong ?permissionsForMatch ?takesFile ?startEmpty WHERE {
         <${method}> p:input ?input . ?input p:inputName ?name ; rdfs:label ?label ; p:order ?order .
         OPTIONAL { ?input p:datatype ?datatype } OPTIONAL { ?input p:valuesFrom ?valuesFrom } OPTIONAL { ?input p:manyValues ?manyValues }
         OPTIONAL { ?input p:objectOf ?objectOf } OPTIONAL { ?input p:isActor ?isActor } OPTIONAL { ?input p:choicesAlong ?choicesAlong } OPTIONAL { ?input p:perObject ?perObject }
-        OPTIONAL { ?input p:permissionsAlong ?permissionsAlong } OPTIONAL { ?input p:permissionsForMatch ?permissionsForMatch } } ORDER BY ?order`);
+        OPTIONAL { ?input p:permissionsAlong ?permissionsAlong } OPTIONAL { ?input p:permissionsForMatch ?permissionsForMatch }
+        OPTIONAL { ?input p:takesFile ?takesFile } OPTIONAL { ?input p:permissionsStartEmpty ?startEmpty } } ORDER BY ?order`);
   }
 
   /** The role or variant an input of permissions is offered against: the one reached from the object along its path. */
@@ -2268,7 +2356,11 @@ export class Gateway {
    */
   private matchToRoles(work: Graph, object: string, method: string, inputs: Map<string, Term>, changes: Change[]): string[] {
     const input = this.q(`SELECT ?input WHERE { <${method}> p:input ?input . ?input p:permissionsForMatch true }`)[0]?.input;
-    const tokens = (inputs.get(input)?.value ?? '').split(/\s+/).filter(Boolean);
+    return this.matchTokens(work, object, (inputs.get(input)?.value ?? '').split(/\s+/).filter(Boolean), changes);
+  }
+
+  /** Matches these permissions, as tokens, for a role match: proposes holdings, or records the closest role. */
+  private matchTokens(work: Graph, object: string, tokens: string[], changes: Change[]): string[] {
     const given = permissionsFrom(tokens);
     const integer = (n: number) => literal(String(n), namedNode(`${NS.xsd}integer`));
     this.set(work, object, `${NS.p}permissionsGiven`, integer(tokens.length), changes);
@@ -2296,6 +2388,149 @@ export class Gateway {
       this.set(work, proposed, `${NS.p}proposalStatus`, namedNode(`${NS.p}ProposalStatus-proposed`), changes, false);
     }
     return created;
+  }
+
+  /** An input's value by name, trimmed, or empty. */
+  private inputNamed(method: string, inputs: Map<string, Term>, name: string): string {
+    const input = this.q(`SELECT ?i WHERE { <${method}> p:input ?i . ?i p:inputName "${name}" }`)[0]?.i;
+    return (input && inputs.get(input)?.value.trim()) || '';
+  }
+
+  /** An outside system's grants, by name, each with what it means here as tokens. */
+  private outsideGrants(system: string, graph?: Graph): Map<string, { grant: string; tokens: string[] }> {
+    const store = (graph ?? this.graph).store;
+    return new Map(this.q(`SELECT ?g ?n WHERE { ?g p:grantOf <${system}> ; p:outsideGrantName ?n }`, graph)
+      .map((r) => [r.n, { grant: r.g, tokens: [...permissionTokens(meaningOf(store, r.g))].sort() }]));
+  }
+
+  /**
+   * Importing an export of an outside system (spec 3.3, Both directions): reads it through the system's adapter, finds each
+   * person by email or adds them, and makes one role match per person whose grants are all mapped, with the import's why.
+   * A person with a grant not mapped gets no match and is named with it; one whose match still waits is skipped. The
+   * export is kept as given when the commit is recorded. Returns the import, then what it made for each person.
+   */
+  private importGrants(work: Graph, system: string, method: string, inputs: Map<string, Term>, changes: Change[]): string[] {
+    const fileInput = this.q(`SELECT ?i WHERE { <${method}> p:input ?i . ?i p:takesFile true }`)[0]?.i;
+    const given = JSON.parse(inputs.get(fileInput)?.value ?? '{}') as { name?: string; sha256?: string };
+    const file = given.sha256 ? this.givenFiles.get(given.sha256) : undefined;
+    if (!file || !given.sha256) throw new GatewayError(400, ['Give the export to import']);
+    if (!ask(work.store, `ASK { <${system}> p:outsideAdapter p:OutsideAdapter-grantsExport }`)) throw new GatewayError(400, ['The platform cannot read this outside system yet']);
+    let people: ReturnType<typeof readGrantsExport>;
+    try {
+      people = readGrantsExport(file.text);
+    } catch (error) {
+      throw new GatewayError(400, [`The export cannot be read: ${error instanceof Error ? error.message : 'unknown'}`]);
+    }
+    const why = this.inputNamed(method, inputs, 'reason');
+    const integer = (n: number) => literal(String(n), namedNode(`${NS.xsd}integer`));
+    const mapping = this.outsideGrants(system, work);
+    const imported = this.mint(work, `${NS.p}GrantsImport`, changes);
+    const created = [imported];
+    const setOn = (s: string, property: string, value: Term) => this.set(work, s, `${NS.p}${property}`, value, changes, false);
+    setOn(imported, 'importOf', namedNode(system));
+    setOn(imported, 'exportName', literal(file.name));
+    setOn(imported, 'exportChecksum', literal(given.sha256));
+    setOn(imported, 'exportLocation', literal(exportLocation(given.sha256, file.name)));
+    let added = 0;
+    let made = 0;
+    let stopped = 0;
+    const byEmail = new Map(this.q(`SELECT ?p ?e WHERE { ?p a p:Person ; p:email ?e }`, work).map((r) => [r.e.trim().toLowerCase(), r.p]));
+    for (const row of people) {
+      let person = byEmail.get(row.email);
+      if (!person) {
+        // A person the graph does not hold is added: holding no role, they can do nothing (spec 3.3, Both directions).
+        const slug = row.email.split('@')[0].toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'person';
+        person = `${this.dataNamespace}person-${slug}`;
+        for (let n = 2; ask(work.store, `ASK { <${person}> ?p ?o }`); n++) person = `${this.dataNamespace}person-${slug}-${n}`;
+        this.set(work, person, RDF_TYPE, namedNode(`${NS.p}Person`), changes, false);
+        this.set(work, person, `${NS.rdfs}label`, literal(row.name || row.email), changes, false);
+        this.set(work, person, `${NS.p}email`, literal(row.email), changes, false);
+        byEmail.set(row.email, person);
+        created.push(person);
+        added++;
+      }
+      const line = this.mint(work, `${NS.p}ImportedPerson`, changes);
+      created.push(line);
+      setOn(line, 'importedIn', namedNode(imported));
+      setOn(line, 'importedPerson', namedNode(person));
+      for (const g of row.grants) setOn(line, 'outsideGrantName', literal(g));
+      const unmapped = row.grants.filter((g) => !mapping.has(g));
+      const waiting = this.q(`SELECT ?m WHERE { ?m a p:RoleMatch ; p:matchFor <${person}> ; p:matchStatus ?s .
+          FILTER(?s = p:MatchStatus-waiting || EXISTS { ?x p:proposalOf ?m ; p:proposalStatus p:ProposalStatus-proposed }) } LIMIT 1`, work)[0]?.m;
+      if (unmapped.length) {
+        stopped++;
+        for (const g of unmapped) setOn(line, 'grantNotMapped', literal(g));
+        setOn(line, 'importOutcome', namedNode(`${NS.p}ImportOutcome-notMapped`));
+      } else if (waiting) {
+        setOn(line, 'importedMatch', namedNode(waiting));
+        setOn(line, 'importOutcome', namedNode(`${NS.p}ImportOutcome-matchWaiting`));
+      } else {
+        const match = this.mint(work, `${NS.p}RoleMatch`, changes);
+        created.push(match);
+        setOn(match, 'matchFor', namedNode(person));
+        setOn(match, 'matchReason', literal(why));
+        setOn(match, 'fromImport', namedNode(imported));
+        const tokens = [...new Set(row.grants.flatMap((g) => mapping.get(g)!.tokens))];
+        const inconsistent = permissionErrors(work.store, `${row.name || row.email}'s grants together`, permissionsFrom(tokens));
+        if (inconsistent.length) throw new GatewayError(400, inconsistent);
+        created.push(...this.matchTokens(work, match, tokens, changes));
+        setOn(line, 'importedMatch', namedNode(match));
+        setOn(line, 'importOutcome', namedNode(`${NS.p}ImportOutcome-matchMade`));
+        made++;
+      }
+    }
+    setOn(imported, 'peopleRead', integer(people.length));
+    setOn(imported, 'peopleAdded', integer(added));
+    setOn(imported, 'matchesMade', integer(made));
+    setOn(imported, 'peopleStopped', integer(stopped));
+    return created;
+  }
+
+  /**
+   * Map a grant (spec 3.3, Both directions; 3.7): drafts and proposes a change set with one operation, map an outside
+   * grant, for an owner who did not draft it to approve and apply. Refused when the grant already means exactly that.
+   */
+  private draftGrantMapping(work: Graph, system: string, method: string, inputs: Map<string, Term>, changes: Change[]): string[] {
+    const name = this.inputNamed(method, inputs, 'grant');
+    const tokens = [...new Set(this.inputNamed(method, inputs, 'permissions').split(/\s+/).filter(Boolean))].sort();
+    const why = this.inputNamed(method, inputs, 'reason');
+    if (!name) throw new GatewayError(400, ['Name the grant as the outside system names it']);
+    const now = this.outsideGrants(system, work).get(name);
+    if (now && now.tokens.join(' ') === tokens.join(' ')) throw new GatewayError(400, [`${name} already means exactly these permissions`]);
+    const systemName = this.q(`SELECT ?n WHERE { <${system}> p:outsideSystemName ?n }`, work)[0]?.n ?? this.identifierOf(system, work);
+    const changeSet = this.mint(work, `${NS.p}ChangeSet`, changes);
+    this.set(work, changeSet, `${NS.p}changeSetStatus`, namedNode(`${NS.p}ChangeSetStatus-proposed`), changes, false);
+    const count = `${tokens.length} permission${tokens.length === 1 ? '' : 's'}`;
+    const summary = `${now ? 'Map again' : 'Map'} "${name}" of ${systemName} to ${count}${why ? `: ${why.replace(/[.\s]+$/, '')}` : ''}.`;
+    this.set(work, changeSet, `${NS.p}changeSummary`, literal(summary), changes, false);
+    const op = this.mint(work, `${NS.p}Operation`, changes);
+    this.set(work, op, `${NS.p}operationOf`, namedNode(changeSet), changes, false);
+    this.set(work, op, `${NS.p}operationKind`, namedNode(`${NS.p}OperationKind-mapOutsideGrant`), changes, false);
+    this.set(work, op, `${NS.p}onSystem`, namedNode(system), changes, false);
+    this.set(work, op, `${NS.p}outsideGrantName`, literal(name), changes, false);
+    this.set(work, op, `${NS.p}mapsTo`, literal(tokens.join(' ')), changes, false);
+    return [changeSet, op];
+  }
+
+  /**
+   * Map an outside grant (spec 3.7): the grant of the outside system with this name now means these permissions, made if
+   * it does not exist yet. Written as statements, so rolling back takes them away again.
+   */
+  private mapOutsideGrant(work: Graph, system: string, name: string, tokens: string[], changes: Change[]): void {
+    const now = this.outsideGrants(system, work).get(name);
+    let grant = now?.grant;
+    if (!grant) {
+      grant = this.mint(work, `${NS.p}OutsideGrant`, changes);
+      this.addStatement(work, grant, `${NS.p}grantOf`, namedNode(system), changes);
+      this.addStatement(work, grant, `${NS.p}outsideGrantName`, literal(name), changes);
+    }
+    const node = this.q(`SELECT ?m WHERE { <${grant}> p:means ?m }`, work)[0]?.m ?? `${grant}-means`;
+    this.addStatement(work, grant, `${NS.p}means`, namedNode(node), changes);
+    for (const q of work.store.match(namedNode(node), null, null, defaultGraph()) as oxigraph.Quad[]) this.removeStatement(work, node, q.predicate.value, q.object as Term, changes);
+    const statements = grantStatements(permissionsFrom(tokens));
+    // Named by how many permissions it holds, so a preview or a grant's page reads it as a value.
+    this.addStatement(work, node, `${NS.rdfs}label`, literal(`${statements.length} ${statements.length === 1 ? 'permission' : 'permissions'}`), changes);
+    for (const g of statements) this.addStatement(work, node, `${NS.p}${g.predicate}`, namedNode(g.term), changes);
   }
 
   /**
@@ -2808,6 +3043,8 @@ export class Gateway {
       else if (kind === 'EndReplaced') this.endReplaced(work, object, changes);
       else if (kind === 'DraftDefaultChange') created.push(...this.draftDefaultChange(work, object, method, resolvedInputs, changes));
       else if (kind === 'MatchToRoles') created.push(...this.matchToRoles(work, object, method, resolvedInputs, changes));
+      else if (kind === 'ImportGrants') created.push(...this.importGrants(work, object, method, resolvedInputs, changes));
+      else if (kind === 'DraftGrantMapping') created.push(...this.draftGrantMapping(work, object, method, resolvedInputs, changes));
       else if (kind === 'GrantProposed') {
         const granted = this.grantProposed(work, object, principal, changes);
         created.push(granted);
@@ -2915,6 +3152,13 @@ export class Gateway {
     const accepted = draftGiven ? this.checkDraft(principal, this.resolveFor(principal, idOrIri), method, draftGiven) : undefined;
     const { object, resolvedInputs, work, at, changes, created, pending } = await this.plan(principal, idOrIri, method, inputs, accepted?.text, others, also);
     const signature = this.checkSignature(principal, method, given);
+    // An export imported is kept as given before the commit that read it is recorded (spec 3.3, Both directions).
+    for (const c of changes.filter((x) => x.property === `${NS.p}exportChecksum` && x.newValue)) {
+      const file = this.givenFiles.get(c.newValue!.value);
+      if (!file) throw new GatewayError(400, ['The export was not given with this request']);
+      this.exports.keep(c.newValue!.value, file.name, file.text);
+      this.givenFiles.delete(c.newValue!.value);
+    }
     const fromProposal = proposalGiven ? this.proposalOutcome(proposalGiven, method, [object, ...others], resolvedInputs) : undefined;
 
     // 6. Record the commit: journal first, flushed to disk, then the live graph.
@@ -3134,9 +3378,10 @@ export class Gateway {
 
   /** The operations of a change set, in the order they were added. */
   private operationsOf(changeSet: string, graph: Graph = this.graph) {
-    return this.q(`SELECT ?op ?id ?kind ?set ?value ?label ?replacement ?created ?role ?variant WHERE { ?op p:operationOf <${changeSet}> ; ls:identifier ?id ; p:operationKind ?kind .
+    return this.q(`SELECT ?op ?id ?kind ?set ?value ?label ?replacement ?created ?role ?variant ?system ?grantName ?mapsTo WHERE { ?op p:operationOf <${changeSet}> ; ls:identifier ?id ; p:operationKind ?kind .
         OPTIONAL { ?op p:onValueSet ?set } OPTIONAL { ?op p:onValue ?value } OPTIONAL { ?op p:newLabel ?label } OPTIONAL { ?op p:replacement ?replacement }
-        OPTIONAL { ?op p:createdValue ?created } OPTIONAL { ?op p:onRole ?role } OPTIONAL { ?op p:fromVariant ?variant } }`, graph).sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }));
+        OPTIONAL { ?op p:createdValue ?created } OPTIONAL { ?op p:onRole ?role } OPTIONAL { ?op p:fromVariant ?variant }
+        OPTIONAL { ?op p:onSystem ?system } OPTIONAL { ?op p:outsideGrantName ?grantName } OPTIONAL { ?op p:mapsTo ?mapsTo } }`, graph).sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }));
   }
 
   /** The value sets a change set touches: those it adds to, and those of the values it changes. */
@@ -3176,6 +3421,12 @@ export class Gateway {
     for (const role of new Set(this.operationsOf(object).flatMap((op) => (op.role ? [op.role] : [])))) {
       const owners = [`${NS.p}StructureSteward`];
       if (!owners.some((owner) => this.roles(principal).includes(owner))) blocks.push(`Only an owner of ${label(role)} may decide on this: ${owners.map(label).join(' or ')}`);
+    }
+    // An outside system's mapping is owned by the roles that may create outside systems (spec 3.3, Both directions).
+    for (const system of new Set(this.operationsOf(object).flatMap((op) => (op.system ? [op.system] : [])))) {
+      const found = this.q(`SELECT DISTINCT ?role WHERE { <${system}> a ?t . ?t a p:ObjectType . ?role p:mayCreate ?t } ORDER BY ?role`).map((r) => r.role);
+      const owners = found.length ? found : [`${NS.p}StructureSteward`];
+      if (!owners.some((owner) => this.roles(principal).includes(owner))) blocks.push(`Only an owner of ${this.identifierOf(system)} may decide on this: ${owners.map(label).join(' or ')}`);
     }
     return blocks;
   }
@@ -3336,6 +3587,8 @@ export class Gateway {
         const ns = op.role.slice(0, Math.max(op.role.lastIndexOf('#'), op.role.lastIndexOf('/')));
         const declared = q(`SELECT ?o WHERE { ?o a owl:Ontology FILTER(STR(?o) = "${ns}/roles") }`)[0]?.o;
         if (declared) touchedOntologies.add(declared);
+      } else if (kind === 'mapOutsideGrant') {
+        this.mapOutsideGrant(work, op.system, op.grantName, (op.mapsTo ?? '').split(/\s+/).filter(Boolean), changes);
       } else if (kind === 'deprecate') {
         level = 'minor';
         this.set(work, op.value, `${NS.p}valueStatus`, namedNode(`${NS.p}ValueStatus-deprecated`), changes);
@@ -3440,6 +3693,19 @@ export class Gateway {
       if (kind === 'addValue') lines.push(`${label(set, this.graph)}: ${verb.addValue} ${op.label}`);
       if (kind === 'relabel') lines.push(`${label(set, this.graph)}: ${verb.relabel} ${label(op.value, this.graph)} as ${direction === 'apply' ? op.label : label(op.value, this.graph)}`);
       if (kind === 'deprecate') lines.push(`${label(set, this.graph)}: ${verb.deprecate} ${label(op.value, this.graph)}${direction === 'apply' ? `, replaced by ${label(op.replacement, this.graph)}` : ''}`);
+      if (kind === 'mapOutsideGrant') {
+        const systemName = this.q(`SELECT ?n WHERE { <${op.system}> p:outsideSystemName ?n }`)[0]?.n ?? op.system;
+        const before = this.outsideGrants(op.system).get(op.grantName);
+        const count = (op.mapsTo ?? '').split(/\s+/).filter(Boolean).length;
+        lines.push(direction === 'apply'
+          ? `${systemName}: ${op.grantName} ${before ? 'is mapped again, to' : 'is mapped to'} ${count} permission${count === 1 ? '' : 's'}`
+          : `${systemName}: ${op.grantName} goes back to what it meant before, or is no longer mapped`);
+        // The people of earlier imports who hold the grant read differently (spec 3.3, Both directions).
+        for (const r of this.q(`SELECT DISTINCT ?name ?id WHERE { ?line p:importedIn ?i ; p:outsideGrantName ?g ; p:importedPerson/rdfs:label ?name . ?i p:importOf <${op.system}> ; ls:identifier ?id
+            FILTER(STR(?g) = ${JSON.stringify(op.grantName)}) } ORDER BY ?name ?id`)) {
+          lines.push(`${r.name}, imported in ${r.id}: holds ${op.grantName}, so an import reads them differently`);
+        }
+      }
       if (kind === 'changeDefaults') {
         lines.push(direction === 'apply'
           ? `${label(op.role, this.graph)}: its defaults become the permissions of ${label(op.variant, this.graph)}. Nobody's access changes.`
@@ -4029,10 +4295,12 @@ export class Gateway {
       if (input.datatype === `${NS.xsd}anyURI`) return { ...base, kind: 'url' };
       if (input.datatype === `${NS.xsd}decimal` || input.datatype === `${NS.xsd}integer`) return { ...base, kind: 'number' };
       if (input.datatype) return { ...base, kind: 'text' };
+      if (input.takesFile === 'true') return { ...base, kind: 'file' };
       if (input.permissionsForMatch === 'true') {
-        // Permissions over every type, starting from reaching each one that holds no personal data (spec 3.3, Both directions).
+        // Permissions over every type, starting from reaching each one that holds no personal data (spec 3.3, Both directions),
+        // or from nothing, such as what one outside grant means.
         const choices = matchChoices(this.graph.store);
-        const start = permissionTokens(startingPermissions(this.graph.store));
+        const start = input.startEmpty === 'true' ? new Set<string>() : permissionTokens(startingPermissions(this.graph.store));
         return { ...base, kind: 'choice', many: true, permissions: true, choices, default: choices.map((c) => c.value).filter((v) => start.has(v)).join(' ') };
       }
       if (input.permissionsAlong) {
@@ -4101,6 +4369,24 @@ export class Gateway {
         if (numeric && !/^-?\d+(\.\d+)?$/.test(raw.trim())) problems.push(`${input.label} must be a number`);
         else if (input.datatype === `${NS.xsd}integer` && !/^-?\d+$/.test(raw.trim())) problems.push(`${input.label} must be a whole number`);
         value = literal(numeric ? raw.trim() : raw, namedNode(input.datatype));
+      } else if (input.takesFile === 'true') {
+        // One file, given as JSON with its name and text (spec 3.3, Both directions). The commit records its name and
+        // checksum, never its text; the text waits to be kept until the commit.
+        let file: { name?: unknown; text?: unknown } = {};
+        try {
+          file = JSON.parse(raw);
+        } catch {
+          problems.push(`${input.label}: give a file`);
+          continue;
+        }
+        if (typeof file.name !== 'string' || !file.name.trim() || typeof file.text !== 'string' || !file.text.length) {
+          problems.push(`${input.label}: give a file`);
+          continue;
+        }
+        const checksum = await sha256(file.text);
+        this.givenFiles.set(checksum, { name: file.name.trim(), text: file.text });
+        resolved.set(input.input, literal(JSON.stringify({ name: file.name.trim(), sha256: checksum })));
+        continue;
       } else if (input.permissionsForMatch === 'true') {
         // Permissions, each one a match offers, consistent as a role's grants must be (spec 3.3, Both directions).
         const offered = new Set(matchChoices(this.graph.store).map((c) => c.value));

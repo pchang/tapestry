@@ -2902,7 +2902,8 @@ d:person-amara a p:Person ;
 # Learning from variants (J10): three more monitors, at other studies' sites not modelled here. Over the year they have
 # been given Re-query, so three of the role's four holders share the variant.
 d:person-hana a p:Person ;
-  rdfs:label "Hana Ito" .
+  rdfs:label "Hana Ito" ;
+  p:email "hana.ito@northbridge-cro.example" .
 
 d:person-lucia a p:Person ;
   rdfs:label "Lucía Gómez" .
@@ -3132,3 +3133,29 @@ d:Suggestion-2 a p:AccessSuggestion ;
   p:variantHolders 3 ;
   p:roleHolders 4 ;
   p:raisedOn "2026-11-16"^^xsd:date .
+
+# Importing from another system (platform spec 3.3, Both directions; J12): Northbridge CRO's electronic data capture
+# system, two of its grants mapped. Its export lists three people; EDC Site Admin is not mapped yet.
+
+d:outside-northbridge-edc a p:OutsideSystem ;
+  ls:identifier "OutsideSystem-1" ;
+  p:outsideSystemName "Northbridge EDC" ;
+  p:outsideAdapter p:OutsideAdapter-grantsExport .
+
+d:grant-edc-monitor a p:OutsideGrant ;
+  ls:identifier "OutsideGrant-1" ;
+  p:grantOf d:outside-northbridge-edc ;
+  p:outsideGrantName "EDC Monitor" ;
+  p:means d:grant-edc-monitor-means .
+d:grant-edc-monitor-means rdfs:label "77 permissions" ;
+  p:mayAccess <http://www.w3.org/2004/02/skos/core#Concept>, <http://www.w3.org/2004/02/skos/core#ConceptScheme>, ls:AdverseEvent, ls:Arm, ls:AssayResult, ls:Assessment, ls:Batch, ls:CAPA, ls:Compound, ls:Contribution, ls:DataQuery, ls:DataRecord, ls:Decision, ls:DesignSignal, ls:DevelopmentOption, ls:EligibilityCriterion, ls:Endpoint, ls:Estimand, ls:Experiment, ls:Forecast, ls:Formulation, ls:Intervention, ls:Objective, ls:Opportunity, ls:OutcomeTarget, ls:Patient, ls:PlannedVisit, ls:Population, ls:Process, ls:Product, ls:Program, ls:ProposedSite, ls:Protocol, ls:QualityEvent, ls:Signal, ls:Simulation, ls:Site, ls:SiteSelection, ls:Study, ls:StudyBudget, ls:StudyConcept, ls:StudyScenario, ls:Submission, ls:TargetProductProfile, ls:TrialSimulation, ls:Visit, p:AccessSuggestion, p:Agent, p:AgentProposal, p:Assignment, p:ChangeSet, p:Dataset, p:DatasetVersion, p:Domain, p:GrantsImport, p:Holding, p:ImportedPerson, p:Measure, p:MeasureBinding, p:MeasureComponent, p:Method, p:Metric, p:ObjectType, p:Operation, p:Organization, p:OutsideGrant, p:OutsideSystem, p:ProposedHolding, p:Relationship, p:Role, p:RoleMatch, p:Skill, p:StateDimension, p:Variant ;
+  p:mayRun ls:RaiseQuery, ls:VerifyAdverseEvent, ls:VerifyDataRecord .
+
+d:grant-edc-requery a p:OutsideGrant ;
+  ls:identifier "OutsideGrant-2" ;
+  p:grantOf d:outside-northbridge-edc ;
+  p:outsideGrantName "EDC Re-query" ;
+  p:means d:grant-edc-requery-means .
+d:grant-edc-requery-means rdfs:label "2 permissions" ;
+  p:mayAccess ls:DataQuery ;
+  p:mayRun ls:Requery .

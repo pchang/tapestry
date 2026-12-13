@@ -1,6 +1,6 @@
 {
   "$schema": "./schema/components.schema.json",
-  "version": "0.17",
+  "version": "0.18",
   "components": [
     {
       "id": "Button",
@@ -2067,6 +2067,7 @@
       "children": {
         "accepts": [
           "TextArea",
+          "FileUpload",
           "FormSelect",
           "Radio",
           "Checkbox",
@@ -2223,6 +2224,55 @@
             "aria-label": "Rationale"
           },
           "field": "rationale"
+        }
+      ]
+    },
+    {
+      "id": "FileUpload",
+      "level": "atom",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "FileUpload"
+      },
+      "purpose": "Choosing one file for an input that takes a file, such as an export to import.",
+      "useWhen": [
+        "An input of a method that takes a file"
+      ],
+      "avoidWhen": [
+        "Text a person types",
+        "More than one file"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "aria-label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The field's name"
+          },
+          "isRequired": {
+            "type": "boolean",
+            "description": "A file must be chosen"
+          }
+        },
+        "required": [
+          "aria-label"
+        ]
+      },
+      "children": null,
+      "responsive": "Fills the width of its form group; the Upload and Clear buttons stay beside the file name and wrap below it at narrow widths.",
+      "accessibility": [
+        "Named by its form group's label and aria-label",
+        "The chosen file's name and size are shown as text, and Clear empties the field"
+      ],
+      "examples": [
+        {
+          "component": "FileUpload",
+          "props": {
+            "aria-label": "Export"
+          },
+          "field": "file"
         }
       ]
     },

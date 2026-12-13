@@ -1,4 +1,4 @@
-import { Checkbox, DropdownList, Icon, MenuToggle, MenuToggleCheckbox, TabTitleText, type MenuToggleElement } from '@patternfly/react-core';
+import { Checkbox, DropdownList, FileUpload, FileUploadHelperText, HelperText, HelperTextItem, Icon, MenuToggle, MenuToggleCheckbox, TabTitleText, type MenuToggleElement } from '@patternfly/react-core';
 import { InnerScrollContainer } from '@patternfly/react-table';
 import CheckCircleIcon from '@patternfly/react-icons/dist/esm/icons/check-circle-icon';
 import EllipsisHIcon from '@patternfly/react-icons/dist/esm/icons/ellipsis-h-icon';
@@ -467,6 +467,57 @@ function SelectableCard({ node, host }: { node: ViewNode; host: RenderHost }) {
   );
 }
 
+/** A file's size as a person reads it. */
+function fileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} ${bytes === 1 ? 'byte' : 'bytes'}`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
+/**
+ * A File upload bound to a field (design system spec 5.1): one file, its name and size shown once chosen, and Clear to
+ * choose another. The field holds the file as given, its name and text, which only a preview or commit sends.
+ */
+function BoundFileUpload({ node, host }: { node: ViewNode; host: RenderHost }) {
+  const generatedId = useId();
+  const groupId = useContext(FieldIdContext);
+  const field = node.field!;
+  const props = (node.props ?? {}) as { 'aria-label': string; isRequired?: boolean };
+  let chosen: { name: string; text: string } | undefined;
+  try {
+    const value = host.values?.[field];
+    chosen = value ? (JSON.parse(value) as { name: string; text: string }) : undefined;
+  } catch {
+    chosen = undefined;
+  }
+  const size = chosen ? new Blob([chosen.text]).size : 0;
+  return (
+    <FileUpload
+      id={groupId ?? generatedId}
+      type="text"
+      value={chosen?.text ?? ''}
+      filename={chosen?.name ?? ''}
+      filenamePlaceholder="Drag a file here or upload one"
+      filenameAriaLabel={`${props['aria-label']} file name`}
+      browseButtonText="Upload"
+      hideDefaultPreview
+      isRequired={props.isRequired}
+      onFileInputChange={(_event, file) => {
+        void file.text().then((text) => host.onField?.(field, JSON.stringify({ name: file.name, text })));
+      }}
+      onClearClick={() => host.onField?.(field, '')}
+    >
+      {chosen && (
+        <FileUploadHelperText>
+          <HelperText>
+            <HelperTextItem>{`${chosen.name}, ${fileSize(size)}`}</HelperTextItem>
+          </HelperText>
+        </FileUploadHelperText>
+      )}
+    </FileUpload>
+  );
+}
+
 // `ref` is passed through so components like Tooltip can attach to the element a node draws.
 function Node({ node, host, ref }: { node: ViewNode; host: RenderHost; ref?: Ref<unknown> }) {
   const generatedId = useId();
@@ -478,6 +529,7 @@ function Node({ node, host, ref }: { node: ViewNode; host: RenderHost; ref?: Ref
   const Component = library[entry.import.export];
   if (entry.id === 'Chart') return <ChartFrame node={node} />;
   if (entry.id === 'Card' && node.field) return <SelectableCard node={node} host={host} />;
+  if (entry.id === 'FileUpload' && node.field) return <BoundFileUpload node={node} host={host} />;
   if (entry.id === 'Card' && node.shows && host.metricHref) return <ShowingCard node={node} host={host} />;
   if (entry.id === 'Card' && (node.opens || node.selects)) return <OpenableCard node={node} host={host} />;
   if (entry.id === 'Table') return <ObjectTable node={node} host={host} />;

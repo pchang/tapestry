@@ -109,7 +109,9 @@ export function permissionErrors(store: oxigraph.Store, who: string, permissions
 function variantErrors(store: oxigraph.Store): string[] {
   const errors: string[] = [];
   const byKey = new Map<string, string>();
-  for (const { v } of select(store, `SELECT ?v WHERE { ?v a p:Variant } ORDER BY ?v`)) {
+  // A variant that merged into its role is held by nobody and kept only so the record reads (platform spec 3.3, Learning
+  // from variants); its difference was written against the role's earlier defaults.
+  for (const { v } of select(store, `SELECT ?v WHERE { ?v a p:Variant FILTER NOT EXISTS { ?v p:mergedInto ?r } } ORDER BY ?v`)) {
     const own = variantProblems(store, v);
     errors.push(...own);
     if (own.length) continue;

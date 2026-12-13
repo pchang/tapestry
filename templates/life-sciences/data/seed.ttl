@@ -30,7 +30,9 @@ d:variant-dsp-no-unblinding a p:Variant ;
   ls:identifier "Variant-1" ;
   rdfs:label "Drug Safety Physician who does not unblind" ;
   p:variantOf ls:DrugSafetyPhysician ;
-  p:removes [ p:mayRun ls:UnblindPatient ] .
+  p:removes d:variant-dsp-no-unblinding-removes .
+
+d:variant-dsp-no-unblinding-removes p:mayRun ls:UnblindPatient .
 
 d:person-elena a p:Person ;
   rdfs:label "Elena Kovacs" .
@@ -2897,6 +2899,25 @@ d:person-kai a p:Person ;
 d:person-amara a p:Person ;
   rdfs:label "Amara Osei" .
 
+# Learning from variants (J10): three more monitors, at other studies' sites not modelled here. Over the year they have
+# been given Re-query, so three of the role's four holders share the variant.
+d:person-lucia a p:Person ;
+  rdfs:label "Lucía Gómez" .
+
+d:person-omar a p:Person ;
+  rdfs:label "Omar Farouk" .
+
+d:person-yuki a p:Person ;
+  rdfs:label "Yuki Tanaka" .
+
+d:variant-cra-requery a p:Variant ;
+  ls:identifier "Variant-2" ;
+  rdfs:label "Clinical Research Associate who also runs Re-query" ;
+  p:variantOf ls:ClinicalResearchAssociate ;
+  p:adds d:variant-cra-requery-adds .
+
+d:variant-cra-requery-adds p:mayRun ls:Requery .
+
 d:Holding-1 a p:Holding ;
   ls:identifier "Holding-1" ;
   p:holder d:person-ada ;
@@ -3060,3 +3081,51 @@ d:Holding-20 a p:Holding ;
   p:grantReason "Covers data management for the Phase II study through its lock" ;
   p:grantedBy d:person-kai ;
   p:holdingStatus p:HoldingStatus-proposed .
+
+d:Holding-21 a p:Holding ;
+  ls:identifier "Holding-21" ;
+  p:holder d:person-lucia ;
+  p:holds d:variant-cra-requery ;
+  p:heldFrom "2026-03-02"^^xsd:date ;
+  p:grantReason "Monitors sites, and reopens answers to her queries that do not resolve them" ;
+  p:grantedBy d:person-kai ;
+  p:holdingStatus p:HoldingStatus-granted .
+
+d:Holding-22 a p:Holding ;
+  ls:identifier "Holding-22" ;
+  p:holder d:person-omar ;
+  p:holds d:variant-cra-requery ;
+  p:heldFrom "2026-03-02"^^xsd:date ;
+  p:grantReason "Monitors sites, and reopens answers to his queries that do not resolve them" ;
+  p:grantedBy d:person-kai ;
+  p:holdingStatus p:HoldingStatus-granted .
+
+d:Holding-23 a p:Holding ;
+  ls:identifier "Holding-23" ;
+  p:holder d:person-yuki ;
+  p:holds d:variant-cra-requery ;
+  p:heldFrom "2026-11-16"^^xsd:date ;
+  p:grantReason "Monitors sites, and reopens answers to her queries that do not resolve them" ;
+  p:grantedBy d:person-amara ;
+  p:holdingStatus p:HoldingStatus-granted .
+
+# J10 starts here: the suggestions the platform raised from the holdings above (platform spec 3.3, Learning from variants).
+d:Suggestion-1 a p:AccessSuggestion ;
+  ls:identifier "Suggestion-1" ;
+  p:suggestionKind p:SuggestionKind-heldByOne ;
+  p:suggestionStatus p:SuggestionStatus-open ;
+  p:aboutVariant d:variant-dsp-no-unblinding ;
+  p:aboutRole ls:DrugSafetyPhysician ;
+  p:variantHolders 1 ;
+  p:roleHolders 2 ;
+  p:raisedOn "2026-01-05"^^xsd:date .
+
+d:Suggestion-2 a p:AccessSuggestion ;
+  ls:identifier "Suggestion-2" ;
+  p:suggestionKind p:SuggestionKind-common ;
+  p:suggestionStatus p:SuggestionStatus-open ;
+  p:aboutVariant d:variant-cra-requery ;
+  p:aboutRole ls:ClinicalResearchAssociate ;
+  p:variantHolders 3 ;
+  p:roleHolders 4 ;
+  p:raisedOn "2026-11-16"^^xsd:date .

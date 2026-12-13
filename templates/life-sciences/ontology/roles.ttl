@@ -389,7 +389,25 @@ ls:Metric-SitesStillProposed a p:Metric ;
 p:StructureSteward p:watches ls:Metric-ChangeSetsAwaitingApproval, ls:Metric-DeprecatedValues, ls:Metric-ChangeSetsApplied .
 
 # The Access Steward, the platform's own role for access (platform spec 3.3, Who changes access; domain spec section 6).
-p:AccessSteward p:watches ls:Metric-GrantsAwaitingApproval .
+p:AccessSteward p:watches ls:Metric-GrantsAwaitingApproval, ls:Metric-SuggestionsToReview .
+
+# This domain's numbers for the platform's rules on variants (platform spec 3.3, Learning from variants; domain spec
+# section 6): common at 3 people and half the role's holders, growing over 90 days, and a review of every variant held by
+# one person.
+ls:VariantRules a p:VariantRules ;
+  rdfs:label "Life sciences variant rules" ;
+  p:commonAtLeast 3 ;
+  p:commonShare 0.5 ;
+  p:growingOverDays 90 ;
+  p:reviewHeldByOne true .
+
+ls:Metric-SuggestionsToReview a p:Metric ;
+  rdfs:label "Suggestions to review" ;
+  rdfs:comment "Suggestions from the variants people hold, waiting for an Access Steward to accept or dismiss them." ;
+  p:metricOf p:AccessSuggestion ;
+  p:inState p:SuggestionStatus-open ;
+  p:watchAt 1 ;
+  p:riskAt 5 .
 
 ls:Metric-GrantsAwaitingApproval a p:Metric ;
   rdfs:label "Grants awaiting approval" ;

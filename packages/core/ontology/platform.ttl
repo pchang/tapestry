@@ -1040,7 +1040,14 @@ p:Variant a p:ObjectType, rdfs:Class ;
 
 p:Shape-Variant a sh:NodeShape ; sh:targetClass p:Variant ;
   sh:property [ sh:path rdfs:label ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "name" ] ,
-    [ sh:path p:variantOf ; sh:class p:Role ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "variant of" ] .
+    [ sh:path p:variantOf ; sh:class p:Role ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "variant of" ] ,
+    [ sh:path p:mergedInto ; sh:class p:Role ; sh:maxCount 1 ; sh:name "merged into" ] .
+
+p:Shape-NotMerged a sh:NodeShape ; rdfs:label "A variant still in use" ;
+  sh:property [ sh:path p:mergedInto ; sh:maxCount 0 ; sh:message "This variant has merged into its role, so the role is held instead" ] .
+
+p:mergedInto a p:Relationship, rdf:Property ; rdfs:label "merged into" ; p:inverseLabel "took in" ; p:order 143 ; p:setOnlyByMethods true ;
+  rdfs:comment "The role a variant merged into when its permissions became the role's defaults. Nobody holds it after; it is kept so the record still reads (platform spec 3.3, Learning from variants)." .
 
 p:variantOf a rdf:Property ;
   rdfs:label "variant of" ;
@@ -1427,7 +1434,7 @@ p:Operation a p:ObjectType, rdfs:Class ;
   p:pluralLabel "Operations" ;
   rdfs:comment "One small change in a change set, with its parameters." ;
   p:inDomain p:Structure ;
-  p:titleTemplate "{p:operationKind}: {p:onValue} as {p:newLabel} | {p:operationKind}: {p:onValue} for {p:replacement} | {p:operationKind}: {p:newLabel} in {p:onValueSet} | {p:operationKind}" .
+  p:titleTemplate "{p:operationKind}: {p:onRole} to {p:fromVariant} | {p:operationKind}: {p:onValue} as {p:newLabel} | {p:operationKind}: {p:onValue} for {p:replacement} | {p:operationKind}: {p:newLabel} in {p:onValueSet} | {p:operationKind}" .
 
 # How each kind of structure is read and linked.
 
@@ -1515,6 +1522,18 @@ p:replacement a p:Relationship, rdf:Property ;
   p:order 104 ;
   rdfs:comment "The value that replaces a deprecated value, which objects holding it move to." .
 
+p:onRole a p:Relationship, rdf:Property ;
+  rdfs:label "changes the defaults of" ;
+  p:inverseLabel "is changed by" ;
+  p:order 105 ;
+  rdfs:comment "The canonical role whose defaults an operation changes." .
+
+p:fromVariant a p:Relationship, rdf:Property ;
+  rdfs:label "to the permissions of" ;
+  p:inverseLabel "becomes the default through" ;
+  p:order 106 ;
+  rdfs:comment "The variant whose permissions become its role's defaults." .
+
 p:replacedBy a p:Relationship, rdf:Property ;
   rdfs:label "is replaced by" ;
   p:inverseLabel "replaces" ;
@@ -1567,6 +1586,8 @@ p:OperationKind-relabel a skos:Concept ; skos:inScheme p:OperationKind ; skos:pr
   skos:definition "Changes how a value reads. Its address and meaning stay." .
 p:OperationKind-deprecate a skos:Concept ; skos:inScheme p:OperationKind ; skos:prefLabel "deprecate" ; p:order 3 ;
   skos:definition "Deprecates a value in favor of another of its value set, and moves every object holding it to the replacement." .
+p:OperationKind-changeDefaults a skos:Concept ; skos:inScheme p:OperationKind ; skos:prefLabel "change a role's defaults" ; p:order 4 ;
+  skos:definition "Makes a variant's permissions its role's defaults, keeping every holder's permissions: each variant's difference is worked out again, the variant merges into the role, and the role's holders move to the variant that undoes the change (platform spec 3.3, Learning from variants)." .
 
 p:ValueStatus a skos:ConceptScheme ;
   skos:prefLabel "Value status" ;
@@ -1657,22 +1678,26 @@ p:Shape-ChangeSet-version a sh:PropertyShape ; sh:path p:versionChange ; sh:data
 p:Shape-ChangeSet-patch a sh:PropertyShape ; sh:path p:patch ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:name "Turtle patch" .
 
 p:Shape-Operation a sh:NodeShape ; sh:targetClass p:Operation ;
-  sh:property p:Shape-Operation-kind, p:Shape-Operation-of, p:Shape-Operation-onValueSet, p:Shape-Operation-onValue, p:Shape-Operation-newLabel, p:Shape-Operation-replacement, p:Shape-Operation-createdValue .
+  sh:property p:Shape-Operation-kind, p:Shape-Operation-of, p:Shape-Operation-onValueSet, p:Shape-Operation-onValue, p:Shape-Operation-newLabel, p:Shape-Operation-replacement, p:Shape-Operation-createdValue, p:Shape-Operation-onRole, p:Shape-Operation-fromVariant .
 p:Shape-Operation-addNeeds-shape a sh:NodeShape ; sh:targetClass p:Operation ; sh:sparql p:Shape-Operation-addNeeds .
 p:Shape-Operation-relabelNeeds-shape a sh:NodeShape ; sh:targetClass p:Operation ; sh:sparql p:Shape-Operation-relabelNeeds .
 p:Shape-Operation-deprecateNeeds-shape a sh:NodeShape ; sh:targetClass p:Operation ; sh:sparql p:Shape-Operation-deprecateNeeds .
 p:Shape-Operation-sameSet-shape a sh:NodeShape ; sh:targetClass p:Operation ; sh:sparql p:Shape-Operation-sameSet .
 p:Shape-Operation-labelFree-shape a sh:NodeShape ; sh:targetClass p:Operation ; sh:sparql p:Shape-Operation-labelFree .
 p:Shape-Operation-notStructure-shape a sh:NodeShape ; sh:targetClass p:Operation ; sh:sparql p:Shape-Operation-notStructure .
+p:Shape-Operation-defaultsNeed-shape a sh:NodeShape ; sh:targetClass p:Operation ; sh:sparql p:Shape-Operation-defaultsNeed .
+p:Shape-Operation-platformRole-shape a sh:NodeShape ; sh:targetClass p:Operation ; sh:sparql p:Shape-Operation-platformRole .
 
 p:Shape-Operation-kind a sh:PropertyShape ; sh:path p:operationKind ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "Kind" ;
-  sh:in ( p:OperationKind-addValue p:OperationKind-relabel p:OperationKind-deprecate ) .
+  sh:in ( p:OperationKind-addValue p:OperationKind-relabel p:OperationKind-deprecate p:OperationKind-changeDefaults ) .
 p:Shape-Operation-of a sh:PropertyShape ; sh:path p:operationOf ; sh:class p:ChangeSet ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "is part of" .
 p:Shape-Operation-onValueSet a sh:PropertyShape ; sh:path p:onValueSet ; sh:class skos:ConceptScheme ; sh:maxCount 1 ; sh:name "adds to" .
 p:Shape-Operation-onValue a sh:PropertyShape ; sh:path p:onValue ; sh:class skos:Concept ; sh:maxCount 1 ; sh:name "changes" .
 p:Shape-Operation-newLabel a sh:PropertyShape ; sh:path p:newLabel ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:name "new label" .
 p:Shape-Operation-replacement a sh:PropertyShape ; sh:path p:replacement ; sh:class skos:Concept ; sh:maxCount 1 ; sh:name "replaces it with" .
 p:Shape-Operation-createdValue a sh:PropertyShape ; sh:path p:createdValue ; sh:nodeKind sh:IRI ; sh:maxCount 1 ; sh:name "added" .
+p:Shape-Operation-onRole a sh:PropertyShape ; sh:path p:onRole ; sh:class p:Role ; sh:maxCount 1 ; sh:name "role" .
+p:Shape-Operation-fromVariant a sh:PropertyShape ; sh:path p:fromVariant ; sh:class p:Variant ; sh:maxCount 1 ; sh:name "to the permissions of" .
 
 p:Shape-Operation-addNeeds a sh:SPARQLConstraint ;
   sh:message "Adding a value needs the value set to add it to and its label" ;
@@ -1707,6 +1732,17 @@ p:Shape-Operation-notStructure a sh:SPARQLConstraint ;
   sh:prefixes p:prefixes ;
   sh:select """SELECT $this WHERE { { $this p:onValueSet ?s } UNION { $this p:onValue/skos:inScheme ?s }
     FILTER(STRSTARTS(STR(?s), "https://w3id.org/lsh-platform/platform#")) }""" .
+
+p:Shape-Operation-defaultsNeed a sh:SPARQLConstraint ;
+  sh:message "Changing a role's defaults needs the role and one of its variants" ;
+  sh:prefixes p:prefixes ;
+  sh:select """SELECT $this WHERE { $this p:operationKind p:OperationKind-changeDefaults .
+    FILTER NOT EXISTS { $this p:onRole ?r ; p:fromVariant ?v . ?v p:variantOf ?r } }""" .
+p:Shape-Operation-platformRole a sh:SPARQLConstraint ;
+  sh:message "The platform's own roles, such as the Access Steward, change only with a release, and a role an agent acts as only through the agent's approval" ;
+  sh:prefixes p:prefixes ;
+  sh:select """SELECT $this WHERE { $this p:onRole ?r .
+    FILTER(STRSTARTS(STR(?r), "https://w3id.org/lsh-platform/platform#") || EXISTS { ?r p:forAgents true }) }""" .
 
 p:prefixes a owl:Ontology ;
   sh:declare p:prefixes-p, p:prefixes-skos .
@@ -1879,7 +1915,20 @@ p:Shape-IsCurrentValue-query a sh:SPARQLConstraint ;
   sh:select """SELECT $this WHERE { { $this p:valueStatus p:ValueStatus-deprecated }
     UNION { $this skos:inScheme ?s FILTER(STRSTARTS(STR(?s), "https://w3id.org/lsh-platform/platform#")) } }""" .
 
-p:StructureSteward p:mayRun p:AddValue, p:RelabelValue, p:DeprecateValue .
+p:ChangeRoleDefaults-role a p:Input ; p:inputName "role" ; rdfs:label "Role" ; p:order 1 ; p:objectOf p:Role ; p:recordedAs p:onRole .
+p:ChangeRoleDefaults-variant a p:Input ; p:inputName "variant" ; rdfs:label "Variant whose permissions become the defaults" ; p:order 2 ; p:objectOf p:Variant ; p:recordedAs p:fromVariant .
+p:ChangeRoleDefaults-effect1 a p:Creation ; p:createsType p:Operation ; p:linkedBy p:operationOf ; p:initialState p:OperationKind-changeDefaults .
+
+p:ChangeRoleDefaults a p:Method ;
+  rdfs:label "Change a role's defaults" ;
+  rdfs:comment "Adds an operation to the change set: a variant's permissions become its role's defaults. Nobody's access changes: every variant of the role is worked out again against the new defaults (platform spec 3.3, Learning from variants)." ;
+  p:appliesTo p:ChangeSet ;
+  p:onDemand true ;
+  p:input p:ChangeRoleDefaults-role, p:ChangeRoleDefaults-variant ;
+  p:precondition p:Shape-ChangeSet-isOpenDraft ;
+  p:effect p:ChangeRoleDefaults-effect1 .
+
+p:StructureSteward p:mayRun p:AddValue, p:RelabelValue, p:DeprecateValue, p:ChangeRoleDefaults .
 
 # Starting points (platform spec 3.3, Skills): a skill may serve creating a type, naming the ways a person may begin.
 
@@ -2521,7 +2570,7 @@ p:EndAssignment a p:Method ;
 
 p:Access a p:Domain ;
   rdfs:label "Access" ;
-  rdfs:comment "The platform's own domain for who holds which role: holdings and variants (platform spec 3.3, Who changes access)." .
+  rdfs:comment "The platform's own domain for who holds which role: holdings, variants and the suggestions learned from them (platform spec 3.3, Who changes access; Learning from variants)." .
 
 p:Holding a p:ObjectType, rdfs:Class ;
   rdfs:label "Holding" ;
@@ -2570,7 +2619,7 @@ p:Shape-Holding-holder a sh:PropertyShape ; sh:order 1 ; sh:path p:holder ; sh:c
 # holding ends on or after it begins.
 p:Shape-Holding-notOwn a sh:PropertyShape ; sh:path p:holder ; sh:disjoint p:grantedBy ; sh:message "Nobody grants a holding of their own (separation of duties)" .
 p:Shape-Holding-endsAfterStart a sh:PropertyShape ; sh:path p:heldFrom ; sh:lessThanOrEquals p:heldUntil ; sh:message "A holding's last day is on or after its first" .
-p:Shape-Holding-holds a sh:PropertyShape ; sh:order 2 ; sh:path p:holds ; sh:or ( [ sh:class p:Role ] [ sh:class p:Variant ] ) ; sh:node p:Shape-RoleForPeople ;
+p:Shape-Holding-holds a sh:PropertyShape ; sh:order 2 ; sh:path p:holds ; sh:or ( [ sh:class p:Role ] [ sh:class p:Variant ] ) ; sh:node p:Shape-RoleForPeople, p:Shape-NotMerged ;
   sh:minCount 1 ; sh:maxCount 1 ; sh:name "role" .
 p:Shape-RoleForPeople a sh:NodeShape ; rdfs:label "A role for people" ; sh:not p:Shape-RoleForAgents ;
   sh:message "A role for agents is held only by an agent" .
@@ -2637,12 +2686,131 @@ p:ChangeHoldingPermissions a p:Method ;
   p:precondition p:Shape-Holding-isGranted ;
   p:effect p:ChangeHoldingPermissions-effect1 .
 
+# Learning from variants (platform spec 3.3): the platform's rules, with the numbers a template sets, and the suggestions
+# the platform raises from them in the commit that changes a holding.
+
+p:VariantRules a rdfs:Class ;
+  rdfs:label "Variant rules" ;
+  rdfs:comment "A template's numbers for the platform's rules on variants (platform spec 3.3, Learning from variants). A rule with no number raises no suggestion." .
+p:commonAtLeast a rdf:Property ; rdfs:label "common at least" ; rdfs:domain p:VariantRules ; rdfs:range xsd:integer ;
+  rdfs:comment "How many people at least must hold a variant for it to be common." .
+p:commonShare a rdf:Property ; rdfs:label "common share" ; rdfs:domain p:VariantRules ; rdfs:range xsd:decimal ;
+  rdfs:comment "The share of a role's holders, from 0 to 1, that must hold a variant for it to be common." .
+p:growingOverDays a rdf:Property ; rdfs:label "growing over days" ; rdfs:domain p:VariantRules ; rdfs:range xsd:integer ;
+  rdfs:comment "The window a variant's holders are compared over: growing when more hold it today than on the window's first day." .
+p:reviewHeldByOne a rdf:Property ; rdfs:label "review held by one" ; rdfs:domain p:VariantRules ; rdfs:range xsd:boolean ;
+  rdfs:comment "True when a variant held by one person is suggested for review." .
+
+p:AccessSuggestion a p:ObjectType, rdfs:Class ;
+  rdfs:label "Suggestion" ;
+  p:pluralLabel "Suggestions" ;
+  rdfs:comment "What the platform suggests from the variants people hold: a common or growing variant as a role's new default, or a variant held by one person for review. Raised, brought up to date and withdrawn by the platform; accepted or dismissed by a person (platform spec 3.3, Learning from variants)." ;
+  p:inDomain p:Access ;
+  p:onlyThroughMethods true ;
+  p:titleTemplate "{p:suggestionKind}: {p:aboutVariant}" .
+
+p:suggestionStatus a p:StateDimension, rdf:Property ;
+  rdfs:label "Status" ;
+  rdfs:comment "Whether the suggestion waits for a person, was accepted or dismissed, or was withdrawn because it no longer holds." ;
+  p:dimensionOf p:AccessSuggestion ;
+  p:valuesFrom p:SuggestionStatus ;
+  p:order 1 .
+p:SuggestionStatus a skos:ConceptScheme ;
+  skos:prefLabel "Suggestion status" ;
+  skos:definition "Where a suggestion from the variants is in its life." .
+p:SuggestionStatus-open a skos:Concept ; skos:inScheme p:SuggestionStatus ; skos:prefLabel "open" ; p:order 1 ;
+  skos:definition "Raised, waiting for a person." .
+p:SuggestionStatus-accepted a skos:Concept ; skos:inScheme p:SuggestionStatus ; skos:prefLabel "accepted" ; p:order 2 ;
+  skos:definition "Accepted: a change set making the variant the role's default was drafted and proposed." .
+p:SuggestionStatus-dismissed a skos:Concept ; skos:inScheme p:SuggestionStatus ; skos:prefLabel "dismissed" ; p:order 3 ; p:exit true ; p:exitFrom p:SuggestionStatus-open ;
+  skos:definition "Dismissed, with why. Not raised again until more people hold the variant." .
+p:SuggestionStatus-withdrawn a skos:Concept ; skos:inScheme p:SuggestionStatus ; skos:prefLabel "withdrawn" ; p:order 4 ; p:exit true ; p:exitFrom p:SuggestionStatus-open ;
+  skos:definition "Withdrawn by the platform because the variant no longer meets the rule." .
+
+p:suggestionKind a p:StateDimension, rdf:Property ;
+  rdfs:label "Kind" ;
+  rdfs:comment "Which rule the variant meets." ;
+  p:dimensionOf p:AccessSuggestion ;
+  p:valuesFrom p:SuggestionKind ;
+  p:order 2 .
+p:SuggestionKind a skos:ConceptScheme ;
+  skos:prefLabel "Suggestion kind" ;
+  skos:definition "The platform's rules on variants, first met first." .
+p:SuggestionKind-common a skos:Concept ; skos:inScheme p:SuggestionKind ; skos:prefLabel "common" ; p:order 1 ;
+  skos:definition "Held by enough people, and enough of the role's holders, to suggest it as the role's default." .
+p:SuggestionKind-growing a skos:Concept ; skos:inScheme p:SuggestionKind ; skos:prefLabel "growing" ; p:order 2 ;
+  skos:definition "Held by more people today than at the start of the template's window." .
+p:SuggestionKind-heldByOne a skos:Concept ; skos:inScheme p:SuggestionKind ; skos:prefLabel "held by one" ; p:order 3 ;
+  skos:definition "Held by one person only, so it is suggested for review." .
+
+p:aboutVariant a p:Relationship, rdf:Property ; rdfs:label "variant" ; p:inverseLabel "is suggested by" ; p:order 144 ; p:setOnlyByMethods true ;
+  rdfs:comment "The variant a suggestion is about." .
+p:aboutRole a p:Relationship, rdf:Property ; rdfs:label "role" ; p:inverseLabel "has suggestions" ; p:order 145 ; p:setOnlyByMethods true ;
+  rdfs:comment "The role whose variant a suggestion is about." .
+p:draftedChangeSet a p:Relationship, rdf:Property ; rdfs:label "drafted" ; p:inverseLabel "was drafted from" ; p:order 146 ; p:setOnlyByMethods true ;
+  rdfs:comment "The change set an accepted suggestion drafted." .
+p:variantHolders a rdf:Property ; rdfs:label "people holding the variant" ; p:setOnlyByMethods true ; rdfs:range xsd:integer ;
+  rdfs:comment "How many people hold the variant today, or held it when the suggestion was decided." .
+p:roleHolders a rdf:Property ; rdfs:label "people holding the role" ; p:setOnlyByMethods true ; rdfs:range xsd:integer ;
+  rdfs:comment "How many people hold the role, as itself or any of its variants." .
+p:holdersBefore a rdf:Property ; rdfs:label "people holding the variant at the window's start" ; p:setOnlyByMethods true ; rdfs:range xsd:integer ;
+  rdfs:comment "For a growing variant, how many held it on the first day of the template's window." .
+p:raisedOn a rdf:Property ; rdfs:label "raised" ; p:setOnlyByMethods true ; rdfs:range xsd:date ; rdfs:comment "The day the platform raised the suggestion." .
+p:closedOn a rdf:Property ; rdfs:label "closed" ; p:setOnlyByMethods true ; rdfs:range xsd:date ; rdfs:comment "The day it was accepted, dismissed or withdrawn." .
+p:decisionReason a rdf:Property ; rdfs:label "why" ; p:setOnlyByMethods true ; rdfs:range xsd:string ; rdfs:comment "Why the suggestion was accepted or dismissed." .
+
+p:Shape-AccessSuggestion a sh:NodeShape ; sh:targetClass p:AccessSuggestion ;
+  sh:property [ sh:path p:suggestionStatus ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "Status" ;
+      sh:in ( p:SuggestionStatus-open p:SuggestionStatus-accepted p:SuggestionStatus-dismissed p:SuggestionStatus-withdrawn ) ] ,
+    [ sh:path p:suggestionKind ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "Kind" ; sh:in ( p:SuggestionKind-common p:SuggestionKind-growing p:SuggestionKind-heldByOne ) ] ,
+    [ sh:order 1 ; sh:path p:aboutVariant ; sh:class p:Variant ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "variant" ] ,
+    [ sh:order 2 ; sh:path p:aboutRole ; sh:class p:Role ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "role" ] ,
+    [ sh:order 3 ; sh:path p:variantHolders ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "people holding the variant" ] ,
+    [ sh:order 4 ; sh:path p:roleHolders ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "people holding the role" ] ,
+    [ sh:order 5 ; sh:path p:holdersBefore ; sh:datatype xsd:integer ; sh:maxCount 1 ; sh:name "people holding the variant at the window's start" ] ,
+    [ sh:order 6 ; sh:path p:raisedOn ; sh:datatype xsd:date ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "raised" ] ,
+    [ sh:order 7 ; sh:path p:closedOn ; sh:datatype xsd:date ; sh:maxCount 1 ; sh:name "closed" ] ,
+    [ sh:order 8 ; sh:path p:decisionReason ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:name "why" ] ,
+    [ sh:order 9 ; sh:path p:draftedChangeSet ; sh:class p:ChangeSet ; sh:maxCount 1 ; sh:name "drafted" ] .
+p:Shape-AccessSuggestion-isOpen a sh:NodeShape ; rdfs:label "The suggestion is open" ;
+  sh:property [ sh:path p:suggestionStatus ; sh:hasValue p:SuggestionStatus-open ; sh:message "The suggestion is not open" ] .
+p:Shape-AccessSuggestion-isDefaultKind a sh:NodeShape ; rdfs:label "The variant is common or growing" ;
+  sh:property [ sh:path p:suggestionKind ; sh:in ( p:SuggestionKind-common p:SuggestionKind-growing ) ; sh:message "Only a common or growing variant is suggested as a default; review one held by one person by changing that holding" ] .
+
+p:DraftDefaultChange a rdfs:Class ;
+  rdfs:label "draft default change" ;
+  rdfs:comment "An effect that drafts and proposes a change set with one operation, change a role's defaults, to the suggestion's variant, and links it to the suggestion (platform spec 3.3, Learning from variants)." ;
+  rdfs:subClassOf p:Effect .
+
+p:MakeDefault-reason a p:Input ; p:inputName "reason" ; rdfs:label "Why" ; p:order 1 ; p:datatype xsd:string ; p:recordedAs p:decisionReason .
+p:MakeDefault-effect1 a p:DraftDefaultChange .
+p:MakeDefault-effect2 a p:StateChange ; p:dimension p:suggestionStatus ; p:value p:SuggestionStatus-accepted .
+p:MakeDefault a p:Method ;
+  rdfs:label "Make it the default" ;
+  rdfs:comment "Accepts the suggestion, with why: drafts a change set that makes the variant's permissions the role's defaults and proposes it, for the role's owner to approve and apply. Nobody's access changes when it is applied." ;
+  p:appliesTo p:AccessSuggestion ;
+  p:agentAutonomy p:Never ;
+  p:input p:MakeDefault-reason ;
+  p:precondition p:Shape-AccessSuggestion-isOpen, p:Shape-AccessSuggestion-isDefaultKind ;
+  p:effect p:MakeDefault-effect1, p:MakeDefault-effect2 .
+
+p:DismissSuggestion-reason a p:Input ; p:inputName "reason" ; rdfs:label "Why" ; p:order 1 ; p:datatype xsd:string ; p:recordedAs p:decisionReason .
+p:DismissSuggestion-effect1 a p:StateChange ; p:dimension p:suggestionStatus ; p:value p:SuggestionStatus-dismissed .
+p:DismissSuggestion a p:Method ;
+  rdfs:label "Dismiss" ;
+  rdfs:comment "Dismisses the suggestion, with why. It is not raised again for this variant until more people hold it." ;
+  p:appliesTo p:AccessSuggestion ;
+  p:agentAutonomy p:Never ;
+  p:input p:DismissSuggestion-reason ;
+  p:precondition p:Shape-AccessSuggestion-isOpen ;
+  p:effect p:DismissSuggestion-effect1 .
+
 p:AccessSteward a p:Role ;
   rdfs:label "Access Steward" ;
-  rdfs:comment "Tends who holds which role: grants, changes and ends holdings, and approves or declines grants another Access Steward made that widen someone's access to personal data. Does none of the work it grants, and reads no personal data." ;
+  rdfs:comment "Tends who holds which role: grants, changes and ends holdings, reviews suggestions from the variants people hold, and approves or declines grants another Access Steward made that widen someone's access to personal data. Does none of the work it grants, and reads no personal data." ;
   p:worksIn p:Access ;
   p:mainlyIn p:Access ;
-  p:mayAccess p:Holding, p:Variant, p:Role ;
+  p:mayAccess p:Holding, p:Variant, p:Role, p:AccessSuggestion, p:ChangeSet, p:Operation ;
   p:mayCreate p:Holding ;
-  p:mayRun p:ApproveHolding, p:DeclineHolding, p:EndHolding, p:ChangeHoldingPermissions ;
+  p:mayRun p:ApproveHolding, p:DeclineHolding, p:EndHolding, p:ChangeHoldingPermissions, p:MakeDefault, p:DismissSuggestion ;
   p:readsNoPersonalData true .

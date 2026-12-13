@@ -1,6 +1,6 @@
 # Design System Spec
 
-Version 0.86. December 13, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.55, sections 3.6, 3.7, 5.1, 5.4 and 7.
+Version 0.87. December 13, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.57, sections 3.6, 3.7, 5.1, 5.4 and 7.
 
 This spec chooses the design system for the platform and defines how agents read it. It is platform-level and domain-free.
 
@@ -305,6 +305,7 @@ Patterns are chosen by rules, not by free generation. The rules read the core lo
 | Declare | Chatbot input or method buttons, side by side | Persona preference, task complexity |
 | Compose | The pattern of the method's interaction archetype, in the table below | The archetype (platform spec 5.4) |
 | Commit | Preview as a Description list of before and after, then an Alert with the outcome | Whether the change is reversible |
+| Continue | Next steps in the outcome's Alert: link buttons named for the method and the object, each with why (After every commit, below) | What the change opened to the person |
 
 Each interaction archetype has one pattern. On phones, every surface below takes the full width of the screen, less PatternFly's standard margin, and scrolls inside itself when tall.
 
@@ -326,6 +327,15 @@ Each interaction archetype has one pattern. On phones, every surface below takes
 **Fields come from the inputs.** Each input's kind decides its field: text gives a text area, a value from a concept scheme gives radio buttons side by side for up to five values, so each has room to be tapped, and a select beyond that, an input that takes many values from a scheme gives a group of checkboxes, one per value, stacked so each label reads in full, an input that takes a file, such as an export to import (platform spec 3.3, Both directions), gives PatternFly's File upload, one file, its name and size shown once chosen and Clear to choose another, and the file is read only when the method is previewed or committed, an input of permissions (platform spec 3.3, Changing what a holding grants) gives the same checkboxes, checked for what the holding grants now, or, for a role match (platform spec 3.3, Both directions), for reaching every type that holds no personal data, in one group per object type, headed by the type's name, side by side; the types the holding acts on are shown, and those it only reads, then those it does not reach, are each collapsed in an expandable section whose toggle says how many it holds, such as "Show 40 types it only reads", a person gives a select of people that defaults to the person acting, an object gives a searchable list, and a web address gives a URL field. A searchable list is a search field, named Search and the input, above a select of the objects that qualify; with more than eight, typing narrows the select to those whose identifier or title holds the words, and the one already chosen always stays in it.
 
 **After every commit**, a success Alert says what changed, and the person returns to where they came from, with the object updated and its next tasks, if any, shown.
+
+**Next steps** (platform spec 5.4, Next steps) come in that same Alert, so they are offered where the person is, never on a page of their own:
+
+- The Alert appears at once with what changed. Below it, while next steps are found, a small Spinner reads "Finding next steps". The Alert never waits for them.
+- Once found, a line "Next steps" is followed by each step, at most three, most useful first: a link button named for the method and the object, such as "Assess SC-004", with the one sentence of why under it in small text. Each says what it does, never "Suggested action" or "AI".
+- Steps a connected model chose carry PatternFly's AI cue: a small Label "Suggested by AI" after the "Next steps" line, and a Tooltip on it naming the model. Steps found without a model carry none, and their line says why each is possible now.
+- Choosing a step opens that method's pattern on that object, through its archetype, exactly as from the object's own card, with the view still underneath; the Alert closes. Closing the Alert leaves the steps; To do still holds the work.
+- When the change opens nothing to the person, the spinner line goes away and the Alert says only what changed. A failure to find next steps is not shown as an error: the line goes away.
+- On a phone, each step's button and its reason stack, full width, so each is easy to tap.
 
 The components these patterns need, such as Modal, Form, Description list, Alert and Wizard, join the catalog as each archetype is built.
 
@@ -394,7 +404,6 @@ The components these patterns need, such as Modal, Form, Description list, Alert
 | Review a draft | Drafting; Draft ready; Editing |
 
 **Overlays in the catalog preview.** Components that open over the page, such as Modal, are validated like every other entry, but the catalog preview describes them in words instead of opening them. They can be tried from To do.
-| Continue | Cards of suggested next actions | New state, links to other domains |
 
 ### 5.2 View spec
 
@@ -565,3 +574,4 @@ A page at `#/catalog` shows the whole catalog so people can review it on any dev
 | 0.84 | 2026-12-12 | An input of permissions shows the types the holding acts on; those it only reads, and those it does not reach, are each collapsed in an expandable section, which joins the catalog. |
 | 0.85 | 2026-12-13 | From permissions to roles (platform spec 0.54): a role match's input of permissions starts from reaching every type that holds no personal data, collapsed as the types it only reads. Profile's people list ends with the people who hold no role today, under No role yet. |
 | 0.86 | 2026-12-13 | Importing from another system (platform spec 0.55): an input that takes a file gives PatternFly's File upload, one file, which joins the catalog. |
+| 0.87 | 2026-12-13 | Next steps (platform spec 0.57): offered in the success Alert after a commit, where the person is. A spinner while they are found, then up to three link buttons named for the method and object, each with why, marked with the AI cue and the model when a model chose them; choosing one opens its pattern on that object. Nothing is shown when the change opens nothing. The Continue row, which had come loose below the dock's progress table, is back in the core loop table. |

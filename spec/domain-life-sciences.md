@@ -1,6 +1,6 @@
 # Domain Spec: Life Sciences Thread
 
-Version 0.49. December 13, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.56.
+Version 0.50. December 13, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.57.
 
 This spec applies the abstract platform pattern to three related life sciences domains. It defines the domains, their object types, the links between them, the personas, the journeys the platform must support and the regulatory obligations it must meet. It is the first domain applied under section 6 of the platform spec.
 
@@ -912,7 +912,7 @@ Each journey runs the full core loop (platform spec section 4).
 4. **Declare.** "Send this to safety."
 5. **Compose.** A view confirms the patient, event and seriousness, and previews the Safety Case that will be created.
 6. **Commit.** The Safety Case is created in received, linked to the Adverse Event. The change is logged.
-7. **Continue.** The Drug Safety Physician now sees the case at the top of their queue, ranked by its reporting deadline. They triage, assess and prepare the expedited report.
+7. **Continue.** The case is the Drug Safety Physician's work now, so no next step is offered to the Clinical Data Manager for it (platform spec 5.4, Next steps). The physician sees it at the top of their To do, ranked by its reporting deadline. As they triage, assess and prepare the expedited report, each commit offers them the next (J14).
 
 ### J2. From safety signal back to the molecule
 **Persona:** Drug Safety Physician, then Computational Chemist.
@@ -923,7 +923,7 @@ Each journey runs the full core loop (platform spec section 4).
 4. **Declare.** "I think this is real. Confirm it and tell the research team."
 5. **Compose.** The view lists the aggregated cases, their causality and a draft rationale for review.
 6. **Commit.** The Signal is confirmed.
-7. **Continue.** The platform traverses Product to Formulation to Compound and suggests follow-up to the Computational Chemist: generate analogs that keep efficacy and lower the risky property.
+7. **Continue.** The follow-up is the Computational Chemist's: following Product to Formulation to Compound, generate analogs that keep efficacy and lower the risky property. How it reaches them is open (platform spec section 9); it is not offered to the physician, who may not run it.
 
 ### J3. From manufacturing deviation to quarantine
 **Persona:** Quality Lead.
@@ -934,7 +934,7 @@ Each journey runs the full core loop (platform spec section 4).
 4. **Declare.** "Hold this lot and find out who is affected."
 5. **Compose.** A view previews the quarantine and lists every patient who received the batch and every Safety Case that may involve it.
 6. **Commit.** The Batch is quarantined. The open Quality Event moves to investigating and a CAPA is assigned.
-7. **Continue.** The platform suggests the Drug Safety Physician review the linked cases.
+7. **Continue.** The Quality Lead's next steps offer the work the change opened to them on the quality event raised on the batch, such as Start investigation. Reviewing the linked cases is the Drug Safety Physician's work, and is not offered to the Quality Lead.
 
 ### Edge case: unblinding inside J1
 In J1, the Drug Safety Physician needs the patient's arm to assess causality. The study is blinded.
@@ -996,6 +996,15 @@ Access Steward. Meridian Clinical, a second CRO, runs data management for other 
 1. **The import.** Kai imports the December export, with why. Lena is listed with the same grant as in October, so she is unchanged and skipped. Rafael is missing: the import names him, and proposes ending his CRO Data Manager holding, the one that came from Meridian's import. One of two is not more than half, so the import does not ask Kai to confirm.
 2. **Ending it.** Kai ends Rafael's holding from the proposed ending, with his last day and why. It takes effect at once: ending narrows access, so it does not wait for Amara. From the next day, Rafael can do nothing.
 3. **What stays.** Had Rafael also held a role granted by hand, the import would have shown it beside him and left it for Kai to judge.
+
+### J14. Next steps through a safety case
+Drug Safety Physician. Chloé Martin opens SC-004 from her To do: a case received from a medical inquiry about the investigational product, reporting drug-induced liver injury and a skin rash. Each commit offers her the next steps it opened, where she is (platform spec 5.4, Next steps). She never goes looking for them, and no screen joins the case, its report and its review together.
+
+1. **Triage.** Chloé triages SC-004 as serious and unexpected. The outcome says so, and the next steps offer Assess SC-004, since its workflow is now triaged; with a model, it says why, such as a serious, unexpected case needing causality before its reporting deadline. Generate narrative may be offered too, now that the case is triaged.
+2. **Assess.** She chooses Assess SC-004 from there and records causality as probable. The next steps offer Prepare expedited report on SC-004: it is assessed, serious, unexpected and probable, and nothing reports it yet (rule 1).
+3. **Prepare.** She chooses it. The new Submission is in draft, prepared by her, and the next steps offer Send for review on it: an object the commit created, one relationship from the case.
+4. **Send for review.** She sends it to a reviewer. Approving it is someone else's work, since she prepared it, so no next step is offered for it; it reaches the reviewer's To do.
+5. **Nothing else.** Had she triaged it as non-serious and expected, Assess would still be next; Prepare expedited report would never be, because its precondition would not hold.
 
 ### External agent
 CRO Data Manager, Clinical Operations Lead, then the agent. Northbridge CRO runs data management for the Phase II study at two of its three sites.
@@ -1059,6 +1068,7 @@ The seed graph is `data/life-sciences/seed.ttl`, under `https://example.org/lsh-
 | J11 | Hana Ito, holding no role, with no role match yet |
 | J12 | Northbridge's outside system, two of its three grants mapped, and its export, not yet imported |
 | J13 | Meridian's October import, Lena's and Rafael's holdings granted from it, and its December export, not yet imported |
+| J14 | SC-004, received from a medical inquiry about the investigational product, not yet triaged, on Chloé's To do |
 | Signal detection | Run signal detection on the investigational product finds one new signal, for skin rash, in 4 cases. Drug-induced liver injury already has SIG-1, so it is not detected again |
 
 Patients, visits, data records, data queries, adverse events, safety cases and medical inquiries hold personal health data, as do the platform's data points. A data query is a question and its answer about one patient's record. The ontology marks them, and the gateway records every read of them. No property in this ontology identifies a person directly: patients are known by study codes, such as PT-03, and staff by their names as users of the platform. So nothing is marked `p:identifiesPerson` yet; free text, such as a reporter's note or a medical inquiry, may still name someone (platform spec section 9).
@@ -1156,3 +1166,4 @@ Patients, visits, data records, data queries, adverse events, safety cases and m
 | 0.47 | 2026-12-13 | From permissions to roles (platform spec 0.54): a role match is close enough at a difference of 6, personal health data counting twice; J11, mapping a monitor joining from a CRO to the Re-query variant, granted with a second approval; Hana Ito in the seed, holding no role. |
 | 0.48 | 2026-12-13 | Importing from another system (platform spec 0.55): the Access Steward imports a CRO's export; J12, Northbridge's export of three monitors, one stopped by a grant not yet mapped until a second Access Steward approves its mapping; the seed holds the outside system, its mapping and the export. |
 | 0.49 | 2026-12-13 | Who left (platform spec 0.56): an import asks for confirmation before treating more than half of its system's last import as gone; J13, a CRO's data manager missing from its later export, whose holding Kai ends at once; the seed holds Meridian's earlier import and the holdings granted from it, and its later export. |
+| 0.50 | 2026-12-13 | Next steps (platform spec 0.57): J14, Chloé taking SC-004 from triage to a submission sent for review, each step offered by the one before. J1, J2 and J3 now say which next steps are offered and to whom; work that falls to another persona reaches their To do. |

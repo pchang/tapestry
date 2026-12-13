@@ -20,7 +20,8 @@ export function BatchDialog({
 }: {
   objects: ObjectSummary[];
   method: string;
-  onDone: (notice: ViewNode) => void;
+  /** The outcome, and the commits made, so the next steps they opened can follow it (platform spec 5.4). */
+  onDone: (notice: ViewNode, commits: string[]) => void;
   onCancel: () => void;
 }) {
   const { client, principal } = usePrincipal();
@@ -110,16 +111,17 @@ export function BatchDialog({
   async function commitAll(previews: { object: ObjectSummary; preview?: unknown; reasons?: string[] }[]) {
     setSubmitting(true);
     const done: ObjectSummary[] = [];
+    const commits: string[] = [];
     const leftOut = previews.filter((p) => p.reasons).map((p) => ({ object: p.object, reasons: p.reasons! }));
     for (const { object } of previews.filter((p) => p.preview)) {
       try {
-        await client.commit(principal, object.iri, method, inputsFor(composition!, values, object));
+        commits.push((await client.commit(principal, object.iri, method, inputsFor(composition!, values, object))).commit);
         done.push(object);
       } catch (e) {
         leftOut.push({ object, reasons: reasonsOf(e) });
       }
     }
-    onDone(batchNotice(composition!, done, leftOut));
+    onDone(batchNotice(composition!, done, leftOut), commits);
   }
 
   const onField = (field: string, value: string) => setValues((v) => ({ ...v, [field]: value }));

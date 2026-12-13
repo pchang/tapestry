@@ -61,8 +61,11 @@ test('a person input defaults to you, so the preview is ready at once', async ({
   await expect(dialog.getByLabel('Reviewer')).toHaveValue(/person-chloe$/);
   await expect(dialog.getByText('draft → in review')).toBeVisible();
   await dialog.getByRole('button', { name: 'Send for review' }).click();
-  // The next task, Submit, is Review and sign.
-  await expect(card(page, 'SUB-1').getByRole('button', { name: 'Submit' })).toBeVisible();
+  await expect(page.getByText('Send for review done on SUB-1')).toBeVisible();
+  // The next task, Submit, needs a signature from someone other than its preparer (rule 5), so Chloé is not offered it,
+  // as a next step or in To do, which SUB-1 leaves: approval is someone else's.
+  await expect(card(page, 'SUB-1')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Submit SUB-1' })).toHaveCount(0);
 });
 
 test('Cancel and Escape change nothing', async ({ page }) => {
@@ -139,20 +142,16 @@ async function sendToDev(page: Page) {
   await expect(page.getByText('Send for review done on SUB-1')).toBeVisible();
 }
 
-test('Review and sign: the preparer is blocked by rule 5; a second physician reviews and signs', async ({ page }) => {
+test('Review and sign: the preparer is not offered Submit (rule 5); a second physician reviews and signs', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await sendToDev(page);
 
-  // Chloé prepared SUB-1, so she cannot approve it: the Review step says why, and Next stays disabled.
-  await card(page, 'SUB-1').getByRole('button', { name: 'Submit' }).click();
-  let dialog = page.getByRole('dialog', { name: 'Submit SUB-1' });
-  await expect(dialog.getByText('Approver must be someone else (rule 5: separation of duties)')).toBeVisible();
-  await expect(dialog.getByRole('button', { name: 'Next' })).toBeDisabled();
-  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  // Chloé prepared SUB-1, so she cannot approve it (rule 5): Submit is not offered to her at all.
+  await expect(card(page, 'SUB-1').getByRole('button', { name: 'Submit' })).toHaveCount(0);
 
   await actAs(page, 'Dev Raman');
   await card(page, 'SUB-1').getByRole('button', { name: 'Submit' }).click();
-  dialog = page.getByRole('dialog', { name: 'Submit SUB-1' });
+  const dialog = page.getByRole('dialog', { name: 'Submit SUB-1' });
   await expect(dialog.getByText('in review → submitted')).toBeVisible();
   await expect(dialog.getByText('assessed → reported')).toBeVisible();
   await dialog.getByRole('button', { name: 'Next' }).click();

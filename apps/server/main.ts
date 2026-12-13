@@ -1,4 +1,4 @@
-import { askModelFromEnvironment, drafterFromEnvironment, searchModelFromEnvironment, skillModelFromEnvironment } from '@tapestry/adapter-anthropic';
+import { askModelFromEnvironment, drafterFromEnvironment, nextStepModelFromEnvironment, searchModelFromEnvironment, skillModelFromEnvironment } from '@tapestry/adapter-anthropic';
 import { signInFromEnvironment } from '@tapestry/core/gateway/auth';
 import { agentTokensFromEnvironment } from '@tapestry/core/gateway/agentTokens';
 import { createGatewayServer } from '@tapestry/core/gateway/http';
@@ -40,9 +40,10 @@ const drafter = drafterFromEnvironment();
 const searchModel = searchModelFromEnvironment();
 const askModel = askModelFromEnvironment();
 const skillModel = skillModelFromEnvironment();
+const nextStepModel = nextStepModelFromEnvironment();
 // Development signatures are never valid; they are taken only on one's own machine or in a demo deployment (platform spec 3.4).
 // The life sciences template, until projects choose their own (product spec section 3).
-const gateway = openGateway(journal, LIFE_SCIENCES, { developmentSignatures: developmentMode || (Boolean(signIn) && demoPersonas), drafter, searchModel, askModel, skillModel });
+const gateway = openGateway(journal, LIFE_SCIENCES, { developmentSignatures: developmentMode || (Boolean(signIn) && demoPersonas), drafter, searchModel, askModel, skillModel, nextStepModel });
 const server = createGatewayServer(gateway, { developmentMode, signIn, demoPersonas, staticDir, agentTokens });
 server.listen(port, () => {
   console.log(`LS&H gateway on http://localhost:${port} (HTTP at /api, MCP at /mcp${staticDir ? ', the page at /' : ''})`);
@@ -52,6 +53,7 @@ server.listen(port, () => {
   console.log(searchModel ? `Searches understood by ${searchModel.model}.` : 'No search model is connected: searches are read against the ontology.');
   console.log(askModel ? `Questions answered by ${askModel.model}.` : 'No ask model is connected: questions are searched.');
   console.log(skillModel ? `Skills run by ${skillModel.model}.` : 'No skill model is connected: skills run their reference procedures.');
+  console.log(nextStepModel ? `Next steps chosen by ${nextStepModel.model}.` : 'No next step model is connected: next steps come in To do order.');
   console.log(agentTokens ? `Outside agents: tokens from ${agentTokens.metadata().authorization_servers[0]}.` : 'No outside agents: no token issuer is set.');
   console.log(
     signIn

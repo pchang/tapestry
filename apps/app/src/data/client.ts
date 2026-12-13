@@ -1,6 +1,6 @@
 import type { MethodOption } from '@tapestry/core/ontology/methods';
 import type { AskTurn } from '@tapestry/core/gateway/ask';
-import type { AgentActivity, AskResult, CommitResult, StartingPointView, Journey, JourneyStatus, ProposalView, SkillProposals, ComparisonView, DraftView, FormField, HomeView, ObjectForm, MethodComposition, NavigationDomain, NotificationView, ObjectSummary, ObjectView, Principal, RelationshipEnd, RunView, SearchResult, SetMethodOption, ToDoItem } from '@tapestry/core/gateway/gateway';
+import type { AgentActivity, AskResult, CommitResult, StartingPointView, Journey, JourneyStatus, ProposalView, SkillProposals, ComparisonView, DraftView, FormField, HomeView, ObjectForm, MethodComposition, NavigationDomain, NextStepsResult, NextStepView, NotificationView, ObjectSummary, ObjectView, Principal, RelationshipEnd, RunView, SearchResult, SetMethodOption, ToDoItem } from '@tapestry/core/gateway/gateway';
 
 /**
  * How the experience layer talks to the gateway. Two implementations share this interface:
@@ -8,7 +8,7 @@ import type { AgentActivity, AskResult, CommitResult, StartingPointView, Journey
  * spec section 3.4). Every request is made as a principal; the gateway enforces the rules.
  */
 
-export type { AgentActivity, AskResult, AskTurn, CommitResult, StartingPointView, Journey, JourneyStatus, ProposalView, SkillProposals, ComparisonView, DraftView, FormField, HomeView, ObjectForm, SetMethodOption, SearchResult, MethodComposition, MethodOption, NavigationDomain, NotificationView, ObjectSummary, ObjectView, Principal, RelationshipEnd, RunView, ToDoItem };
+export type { AgentActivity, AskResult, AskTurn, CommitResult, StartingPointView, Journey, JourneyStatus, ProposalView, SkillProposals, ComparisonView, DraftView, FormField, HomeView, ObjectForm, SetMethodOption, SearchResult, MethodComposition, MethodOption, NavigationDomain, NextStepsResult, NextStepView, NotificationView, ObjectSummary, ObjectView, Principal, RelationshipEnd, RunView, ToDoItem };
 
 /** A refusal from the gateway, with its reasons for the person. */
 export class RefusedError extends Error {
@@ -61,6 +61,8 @@ export interface GatewayClient {
   /** Earlier turns of the conversation go with the question, so a follow-up is understood. */
   /** About: identifiers of the objects the question is asked from (platform spec 5.2, About an object). */
   ask(principal: Principal, question: string, earlier?: AskTurn[], about?: string[]): Promise<AskResult>;
+  /** Next steps (platform spec 5.4): what the principal's commits opened to them, chosen by a connected model or in To do order. */
+  nextSteps(principal: Principal, commits: string[]): Promise<NextStepsResult>;
   /** Rejects with RefusedError when the principal may not read the object. */
   read(principal: Principal, object: string): Promise<ObjectView>;
   /** The methods on an object, each available or blocked with its reasons. */

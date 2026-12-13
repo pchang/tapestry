@@ -934,7 +934,7 @@ Each journey runs the full core loop (platform spec section 4).
 4. **Declare.** "Hold this lot and find out who is affected."
 5. **Compose.** A view previews the quarantine and lists every patient who received the batch and every Safety Case that may involve it.
 6. **Commit.** The Batch is quarantined. The open Quality Event moves to investigating and a CAPA is assigned.
-7. **Continue.** The Quality Lead's next steps offer the work the change opened to them on the quality event raised on the batch, such as Start investigation. Reviewing the linked cases is the Drug Safety Physician's work, and is not offered to the Quality Lead.
+7. **Continue.** With a connected model, the Quality Lead's next steps may offer the work waiting on the quality event raised on the batch, such as Start investigation, as what the quarantine makes pressing. Without one, only what the quarantine itself opened is offered. Reviewing the linked cases is the Drug Safety Physician's work, and is not offered to the Quality Lead.
 
 ### Edge case: unblinding inside J1
 In J1, the Drug Safety Physician needs the patient's arm to assess causality. The study is blinded.

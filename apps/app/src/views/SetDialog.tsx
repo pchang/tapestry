@@ -22,7 +22,8 @@ export function SetDialog({
 }: {
   objects: ObjectSummary[];
   method: string;
-  onDone: (notice: ViewNode) => void;
+  /** The outcome, and the commit, so the next steps it opened can follow it (platform spec 5.4). */
+  onDone: (notice: ViewNode, commits: string[]) => void;
   onCancel: () => void;
 }) {
   const { client, principal } = usePrincipal();
@@ -108,7 +109,7 @@ export function SetDialog({
           try {
             const chosen = composition.inputs.find((i) => i.kind === 'object')?.name;
             const result = await client.commitSet(principal, ids, method, values, leadingProposal(proposal)?.proposal ?? (proposal.status === 'ready' ? proposal.result.proposals[0]?.proposal : undefined));
-            onDone(setNotice(composition, chosen ? values[chosen] : '', result));
+            onDone(setNotice(composition, chosen ? values[chosen] : '', result), [result.commit]);
           } catch (e) {
             setSubmitting(false);
             setState({ status: 'refused', reasons: reasonsOf(e) });

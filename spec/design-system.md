@@ -331,7 +331,7 @@ Each interaction archetype has one pattern. On phones, every surface below takes
 **Next steps** (platform spec 5.4, Next steps) come in that same Alert, so they are offered where the person is, never on a page of their own:
 
 - The Alert appears at once with what changed. Below it, while next steps are found, a small Spinner reads "Finding next steps". The Alert never waits for them.
-- Once found, a line "Next steps" is followed by each step, at most three, most useful first: a link button named for the method and the object, such as "Assess SC-004", with the one sentence of why under it in small text. Each says what it does, never "Suggested action" or "AI".
+- Once found, the next steps sit apart from what changed, as a group of their own (section 4.5), so they do not read as one more line of the change: a line "Next steps" is followed by each step, at most three, most useful first: a link button named for the method and the object, such as "Assess SC-004", with the one sentence of why under it in small text. Each says what it does, never "Suggested action" or "AI".
 - Steps a connected model chose carry PatternFly's AI cue: a small Label "Suggested by AI" after the "Next steps" line, and a Tooltip on it naming the model. Steps found without a model carry none, and their line says why each is possible now.
 - Choosing a step opens that method's pattern on that object, through its archetype, exactly as from the object's own card, with the view still underneath; the Alert closes. Closing the Alert leaves the steps; To do still holds the work.
 - When the change opens nothing to the person, the spinner line goes away and the Alert says only what changed. A failure to find next steps is not shown as an error: the line goes away.

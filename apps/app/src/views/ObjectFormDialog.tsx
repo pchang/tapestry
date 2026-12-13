@@ -15,7 +15,7 @@ export type FormTarget = { mode: 'create'; type: string; within?: string } | { m
  * Creates or edits an object (platform spec 5.3, Creating and editing objects): the form from the gateway, a preview once
  * every required field is given, then one commit. Reports the outcome as a notice.
  */
-export function ObjectFormDialog({ target, onDone, onCancel }: { target: FormTarget; onDone: (notice: ViewNode) => void; onCancel: () => void }) {
+export function ObjectFormDialog({ target, onDone, onCancel }: { target: FormTarget; onDone: (notice: ViewNode, commits: string[]) => void; onCancel: () => void }) {
   const { client, principal } = usePrincipal();
   const [form, setForm] = useState<ObjectForm>();
   const [values, setValues] = useState<Record<string, string>>({});
@@ -99,7 +99,7 @@ export function ObjectFormDialog({ target, onDone, onCancel }: { target: FormTar
           setSubmitting(true);
           try {
             const result = form.mode === 'create' ? await client.create(principal, form.type, values, form.parent?.iri) : await client.edit(principal, form.object!.iri, values);
-            onDone(formNotice(form, result));
+            onDone(formNotice(form, result), [result.commit]);
           } catch (e) {
             setSubmitting(false);
             setState({ status: 'refused', reasons: reasonsOf(e) });

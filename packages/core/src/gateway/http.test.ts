@@ -1,6 +1,7 @@
 // @vitest-environment node
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { NS } from '../ontology/ontology';
 import { withSeed } from '../test/lifeSciences';
 import { createGatewayServer } from './http';
 
@@ -74,6 +75,22 @@ describe('HTTP transport', () => {
     expect((await api('/notifications/read', chloe, { method: 'POST', body: '{}' })).body).toEqual({ marked: 1 });
     expect((await api('/notifications', 'person-dev')).body).toEqual([]);
     expect((await api('/notifications/unread', chloe, { method: 'POST', body: '{}' })).status).toBe(404);
+  });
+
+  it('offers the next steps a commit opened, for its own principal only (platform spec 5.4)', async () => {
+    const chloe = 'person-chloe';
+    const api = await start();
+    const triaged = await api('/objects/SC-004/methods/Triage', chloe, {
+      method: 'POST',
+      body: JSON.stringify({ inputs: { seriousness: `${NS.lst}SafetyCaseSeriousness-serious`, expectedness: `${NS.lst}SafetyCaseExpectedness-unexpected` } }),
+    });
+    expect(triaged.status).toBe(201);
+    const next = await api('/next-steps', chloe, { method: 'POST', body: JSON.stringify({ commits: [triaged.body.commit] }) });
+    expect(next.status).toBe(200);
+    expect(next.body.chosenBy).toBe('ontology');
+    expect(next.body.steps.map((s: { label: string; object: { identifier: string }; why: string }) => [s.label, s.object.identifier, s.why])).toEqual([['Assess', 'SC-004', 'Workflow is now triaged']]);
+    expect((await api('/next-steps', elena, { method: 'POST', body: JSON.stringify({ commits: [triaged.body.commit] }) })).status).toBe(404);
+    expect(await api('/next-steps', chloe, { method: 'POST', body: '{}' })).toEqual({ status: 400, body: { reasons: ['Name the commits to find next steps for'] } });
   });
 
   it('answers 403 and 404 with reasons', async () => {

@@ -398,6 +398,7 @@ ls:VariantRules a p:VariantRules ;
   rdfs:label "Life sciences variant rules" ;
   p:commonAtLeast 3 ;
   p:commonShare 0.5 ;
+  p:matchWithin 6 ;
   p:growingOverDays 90 ;
   p:reviewHeldByOne true .
 

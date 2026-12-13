@@ -1,6 +1,6 @@
 import type * as oxigraph from 'oxigraph';
 import { ask, select } from './ontology';
-import { accessibleTypes } from './access';
+import { accessibleTypes, permissionErrors } from './access';
 
 // Holdings and effective permissions (platform spec 3.3, Variants; Many hats). A person holds any number of roles, each
 // as the role itself or as one of its variants. A variant's permissions are its role's, plus what it adds, minus what it
@@ -271,6 +271,16 @@ export function permissionChoices(store: oxigraph.Store, held: string): Permissi
   const types = [...new Set([...permissions.access, ...ofDomains])]
     .filter((t) => ask(store, `ASK { <${t}> a p:ObjectType }`) && !(noPersonal && personal.has(t)))
     .sort((a, b) => Number(permissions.access.has(b)) - Number(permissions.access.has(a)) || name(a).localeCompare(name(b)));
+  return choicesOver(store, types);
+}
+
+/**
+ * The permissions offered over these object types, in this order, as checkboxes grouped by type: reaching it, creating
+ * and editing it unless it changes only through methods, running each of its methods and seeing each sensitive property.
+ * A method on several types is listed once, under the first of them.
+ */
+function choicesOver(store: oxigraph.Store, types: string[]): PermissionChoice[] {
+  const name = (iri: string) => select(store, `SELECT ?l WHERE { <${iri}> rdfs:label ?l } LIMIT 1`)[0]?.l ?? iri;
   const choices: PermissionChoice[] = [];
   const listed = new Set<string>();
   for (const t of types) {
@@ -426,4 +436,155 @@ export function variantCounts(store: oxigraph.Store, role: string, today: string
     else if (rules.reviewHeldByOne && holders === 1) kind = 'heldByOne';
     return { variant, role, holders, roleHolders: everyone.size, before, kind };
   });
+}
+
+// From permissions to roles (platform spec 3.3, Both directions): given what a person needs, the holdings that grant
+// exactly that, each a canonical role or the variant of it with the difference, the difference as small as it can be.
+
+/** What a role match offers: every permission over every object type, the types by name. */
+export function matchChoices(store: oxigraph.Store): PermissionChoice[] {
+  const types = select(store, `SELECT ?t ?l WHERE { ?t a p:ObjectType ; rdfs:label ?l }`)
+    .sort((a, b) => a.l.localeCompare(b.l) || a.t.localeCompare(b.t))
+    .map((r) => r.t);
+  return choicesOver(store, types);
+}
+
+/** Where a role match starts: reaching every object type that holds no personal data, as a role's shorthand does. */
+export function startingPermissions(store: oxigraph.Store): Permissions {
+  const result = empty();
+  for (const { t } of select(store, `SELECT ?t WHERE { ?t a p:ObjectType FILTER NOT EXISTS { ?t p:holdsPersonalData true } }`)) result.access.add(t);
+  return result;
+}
+
+/** Permissions from tokens such as "mayRun@<method>"; tokens that name no grant a change offers are left out. */
+export function permissionsFrom(tokens: Iterable<string>): Permissions {
+  const result = empty();
+  for (const value of tokens) {
+    const parsed = parsePermission(value);
+    if (parsed) result[parsed.layer].add(parsed.term);
+  }
+  return result;
+}
+
+/** One holding a role match proposes: a canonical role, and the permissions it would grant, with its difference. */
+export interface MatchProposal {
+  role: string;
+  permissions: Permissions;
+  adds: Permissions;
+  removes: Permissions;
+  /** The difference, each permission that touches personal data counted twice. */
+  difference: number;
+}
+
+export interface RoleMatchPlan {
+  /** The holdings proposed, the closest role first. */
+  proposals: MatchProposal[];
+  /** Their differences together. */
+  difference: number;
+  /** The one role closest on its own, and its difference. */
+  closest: { role: string; difference: number };
+}
+
+/**
+ * The holdings that together grant exactly the permissions given, with the smallest difference (platform spec 3.3, Both
+ * directions). Each permission a holding adds or removes counts once, or twice when it touches personal data: reaching,
+ * creating or editing a type that holds it, running a method on one, or seeing a sensitive property. The match starts
+ * from the closest role on its own, preferring the role whose work domains hold more of what is given, then by name, and
+ * adds another role only while that makes the whole difference smaller. Each role keeps what it grants of what is given;
+ * what none grants goes to the holding that reaches its type, or else to the one whose work domains hold it, or else to
+ * the first, never adding personal data to a role that reads none. What a role withholds is kept. Undefined when no role
+ * for people can be matched at all.
+ */
+export function matchRoles(store: oxigraph.Store, given: Permissions): RoleMatchPlan | undefined {
+  const name = (iri: string) => select(store, `SELECT ?l WHERE { <${iri}> rdfs:label ?l } LIMIT 1`)[0]?.l ?? iri;
+  const personal = new Set(select(store, `SELECT ?t WHERE { ?t p:holdsPersonalData true }`).map((r) => r.t));
+  const sensitive = new Set(select(store, `SELECT ?x WHERE { ?x p:sensitive true }`).map((r) => r.x));
+  const typesCache = new Map<string, string[]>();
+  const typesOf = (layer: Layer, term: string): string[] => {
+    if (layer === 'access' || layer === 'create' || layer === 'edit') return [term];
+    const key = token(layer, term);
+    if (!typesCache.has(key)) {
+      typesCache.set(key, layer === 'run'
+        ? select(store, `SELECT ?t WHERE { <${term}> p:appliesTo ?t } ORDER BY ?t`).map((r) => r.t)
+        : select(store, `SELECT DISTINCT ?t WHERE { { ?shape sh:targetClass ?t } UNION { ?shape p:describes ?t } ?shape sh:property/sh:path <${term}> } ORDER BY ?t`).map((r) => r.t));
+    }
+    return typesCache.get(key)!;
+  };
+  const touchesPersonal = (layer: Layer, term: string) =>
+    layer === 'see' ? sensitive.has(term) : typesOf(layer, term).some((t) => personal.has(t));
+  const weight = (layer: Layer, term: string) => (touchesPersonal(layer, term) ? 2 : 1);
+
+  const roles = select(store, `SELECT ?r WHERE { ?r a p:Role FILTER NOT EXISTS { ?r p:forAgents true } }`).map((r) => r.r)
+    .sort((a, b) => name(a).localeCompare(name(b)) || a.localeCompare(b));
+  if (!roles.length) return undefined;
+  const base = new Map(roles.map((r) => [r, rolePermissions(store, r)]));
+  const noPersonal = new Set(roles.filter((r) => ask(store, `ASK { <${r}> p:readsNoPersonalData true }`)));
+  const domainTypes = new Map(roles.map((r) => [r, new Set(select(store, `SELECT DISTINCT ?t WHERE { <${r}> p:worksIn ?d . ?t p:inDomain ?d }`).map((x) => x.t))]));
+  const givenTokens = CHANGEABLE.flatMap((layer) => [...given[layer]].sort().map((term) => ({ layer, term })));
+  // How well a role's work domains hold what is given: the tie-break between roles equally close.
+  const fit = (role: string) => givenTokens.filter(({ layer, term }) => typesOf(layer, term).some((t) => domainTypes.get(role)!.has(t))).length;
+  const fits = new Map(roles.map((r) => [r, fit(r)]));
+
+  const planFor = (chosen: string[]): { proposals: MatchProposal[]; difference: number } | undefined => {
+    const parts = chosen.map((role) => {
+      const b = base.get(role)!;
+      const permissions = empty();
+      for (const layer of CHANGEABLE) for (const x of b[layer]) if (given[layer].has(x)) permissions[layer].add(x);
+      for (const x of b.notSee) permissions.notSee.add(x);
+      return { role, permissions };
+    });
+    for (const { layer, term } of givenTokens) {
+      if (parts.some((pt) => pt.permissions[layer].has(term))) continue;
+      const types = typesOf(layer, term);
+      const allowed = touchesPersonal(layer, term) ? parts.filter((pt) => !noPersonal.has(pt.role)) : parts;
+      const pick = allowed.find((pt) => types.some((t) => pt.permissions.access.has(t)))
+        ?? allowed.find((pt) => types.some((t) => domainTypes.get(pt.role)!.has(t)))
+        ?? allowed[0];
+      if (!pick) return undefined;
+      pick.permissions[layer].add(term);
+    }
+    let total = 0;
+    const proposals = parts.map(({ role, permissions }) => {
+      const { adds, removes } = differenceTo(store, role, permissions);
+      let difference = 0;
+      for (const layer of CHANGEABLE) for (const p of [adds, removes]) for (const x of p[layer]) difference += weight(layer, x);
+      total += difference;
+      return { role, permissions, adds, removes, difference };
+    });
+    return { proposals, difference: total };
+  };
+
+  const better = (a: { difference: number; role: string }, b: { difference: number; role: string }) =>
+    a.difference - b.difference || fits.get(b.role)! - fits.get(a.role)! || name(a.role).localeCompare(name(b.role));
+  const singles = roles
+    .map((role) => ({ role, plan: planFor([role]) }))
+    .filter((x): x is { role: string; plan: NonNullable<typeof x.plan> } => !!x.plan)
+    .map((x) => ({ ...x, difference: x.plan.difference }))
+    .sort(better);
+  if (!singles.length) return undefined;
+  const closest = { role: singles[0].role, difference: singles[0].difference };
+  let chosen = [closest.role];
+  let best = singles[0].plan;
+  for (;;) {
+    const next = roles
+      .filter((r) => !chosen.includes(r))
+      .map((role) => ({ role, plan: planFor([...chosen, role]) }))
+      .filter((x): x is { role: string; plan: NonNullable<typeof x.plan> } => !!x.plan)
+      .map((x) => ({ ...x, difference: x.plan.difference }))
+      .sort(better)[0];
+    if (!next || next.difference >= best.difference) break;
+    chosen = [...chosen, next.role];
+    best = next.plan;
+  }
+  for (const proposal of best.proposals) {
+    const errors = permissionErrors(store, name(proposal.role), proposal.permissions);
+    if (errors.length) return undefined;
+  }
+  return { ...best, closest };
+}
+
+/** The template's number for how close a role match must be to propose anything, if it sets one. */
+export function matchWithin(store: oxigraph.Store): number | undefined {
+  const value = select(store, `SELECT ?n WHERE { ?rules a p:VariantRules ; p:matchWithin ?n } LIMIT 1`)[0]?.n;
+  return value === undefined ? undefined : Number(value);
 }

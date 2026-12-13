@@ -2901,6 +2901,9 @@ d:person-amara a p:Person ;
 
 # Learning from variants (J10): three more monitors, at other studies' sites not modelled here. Over the year they have
 # been given Re-query, so three of the role's four holders share the variant.
+d:person-hana a p:Person ;
+  rdfs:label "Hana Ito" .
+
 d:person-lucia a p:Person ;
   rdfs:label "Lucía Gómez" .
 

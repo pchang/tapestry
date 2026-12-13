@@ -9,14 +9,15 @@ export function rolesLabel(person: Pick<Person, 'roles'>): string {
 
 /**
  * The people to act as, grouped by the work domain each person's first role is mainly in (design system spec 4.1, Profile):
- * domains in alphabetical order, the platform's own last, and people by name within each, each with every role they hold.
+ * domains in alphabetical order, the platform's own last, then the people who hold no role today, and people by name
+ * within each, each with every role they hold.
  */
 export function peopleByDomain(people: Person[]): { domain: string; label: string; entries: { person: string; name: string; rolesLabel: string }[] }[] {
   const groups = new Map<string, { domain: string; label: string; entries: { person: string; name: string; rolesLabel: string }[] }>();
   for (const p of people) {
     const first = p.roles[0];
     const domain = first?.domain ?? '';
-    const group = groups.get(domain) ?? { domain, label: first?.domainLabel ?? 'Other', entries: [] };
+    const group = groups.get(domain) ?? { domain, label: first?.domainLabel ?? 'No role yet', entries: [] };
     group.entries.push({ person: p.person, name: p.name, rolesLabel: rolesLabel(p) });
     groups.set(domain, group);
   }

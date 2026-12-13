@@ -369,6 +369,12 @@ p:choicesAlong a rdf:Property ;
   rdfs:domain p:Input ;
   rdfs:range rdf:Property .
 
+p:permissionsForMatch a rdf:Property ;
+  rdfs:label "permissions for a match" ;
+  rdfs:comment "True when the input is a set of permissions over every object type, starting from reaching each type that holds no personal data, given as tokens as for permissions along a relationship (platform spec 3.3, Both directions)." ;
+  rdfs:domain p:Input ;
+  rdfs:range xsd:boolean .
+
 p:permissionsAlong a rdf:Property ;
   rdfs:label "permissions along" ;
   rdfs:comment "The input is a set of permissions, offered against the role or variant reached from the target along this relationship, and given as one token per permission, the grant's name and its term, such as mayRun@<method>, separated by spaces (platform spec 3.3, Changing what a holding grants)." ;
@@ -2700,6 +2706,8 @@ p:growingOverDays a rdf:Property ; rdfs:label "growing over days" ; rdfs:domain 
   rdfs:comment "The window a variant's holders are compared over: growing when more hold it today than on the window's first day." .
 p:reviewHeldByOne a rdf:Property ; rdfs:label "review held by one" ; rdfs:domain p:VariantRules ; rdfs:range xsd:boolean ;
   rdfs:comment "True when a variant held by one person is suggested for review." .
+p:matchWithin a rdf:Property ; rdfs:label "match within" ; rdfs:domain p:VariantRules ; rdfs:range xsd:integer ;
+  rdfs:comment "How large a role match's difference may be, each permission that touches personal data counted twice, for it to propose holdings (platform spec 3.3, Both directions). Without one, every match proposes." .
 
 p:AccessSuggestion a p:ObjectType, rdfs:Class ;
   rdfs:label "Suggestion" ;
@@ -2805,12 +2813,147 @@ p:DismissSuggestion a p:Method ;
   p:precondition p:Shape-AccessSuggestion-isOpen ;
   p:effect p:DismissSuggestion-effect1 .
 
+# From permissions to roles (platform spec 3.3, Both directions): a role match takes the permissions a person needs and
+# proposes the holdings that grant exactly them; a person grants each one, under the usual rules, or sets it aside.
+
+p:RoleMatch a p:ObjectType, rdfs:Class ;
+  rdfs:label "Role Match" ;
+  p:pluralLabel "Role Matches" ;
+  rdfs:comment "The permissions one person needs, matched to the canonical roles closest to them: the holdings proposed, each a role or its variant, or, when none is close enough, the closest role and how far it is (platform spec 3.3, Both directions)." ;
+  p:inDomain p:Access ;
+  p:titleTemplate "{p:matchFor}" .
+
+p:matchFor a p:Relationship, rdf:Property ; rdfs:label "for" ; p:inverseLabel "has role matches" ; p:order 147 ;
+  rdfs:comment "The person whose permissions are matched." .
+p:matchReason a rdf:Property ; rdfs:label "why" ; rdfs:range xsd:string ; rdfs:comment "Why the person needs a role: the work they join to do." .
+p:permissionsGiven a rdf:Property ; rdfs:label "permissions entered" ; p:setOnlyByMethods true ; rdfs:range xsd:integer ;
+  rdfs:comment "How many permissions were entered. What they were is recorded in the commit that entered them." .
+p:matchDifference a rdf:Property ; rdfs:label "difference" ; p:setOnlyByMethods true ; rdfs:range xsd:integer ;
+  rdfs:comment "The difference of the holdings proposed, or, when none was, of the closest role; each permission that touches personal data counts twice." .
+p:closestRole a p:Relationship, rdf:Property ; rdfs:label "closest role" ; p:inverseLabel "is closest for" ; p:order 148 ; p:setOnlyByMethods true ;
+  rdfs:comment "The role closest to the permissions entered on its own." .
+
+p:matchStatus a p:StateDimension, rdf:Property ;
+  rdfs:label "Status" ;
+  rdfs:comment "Whether the permissions were entered, and whether a role was close enough to propose." ;
+  p:dimensionOf p:RoleMatch ;
+  p:valuesFrom p:MatchStatus ;
+  p:order 1 .
+p:MatchStatus a skos:ConceptScheme ;
+  skos:prefLabel "Match status" ;
+  skos:definition "Where a role match is in its life." .
+p:MatchStatus-waiting a skos:Concept ; skos:inScheme p:MatchStatus ; skos:prefLabel "waiting for permissions" ; p:order 1 ;
+  skos:definition "Made, waiting for the permissions the person needs." .
+p:MatchStatus-matched a skos:Concept ; skos:inScheme p:MatchStatus ; skos:prefLabel "matched" ; p:order 2 ;
+  skos:definition "Holdings were proposed, each to be granted or set aside." .
+p:MatchStatus-tooFar a skos:Concept ; skos:inScheme p:MatchStatus ; skos:prefLabel "no role close enough" ; p:order 3 ; p:exit true ; p:exitFrom p:MatchStatus-waiting ;
+  skos:definition "No role was close enough to propose; the permissions may be entered again." .
+
+p:Shape-RoleMatch a sh:NodeShape ; sh:targetClass p:RoleMatch ;
+  sh:property [ sh:order 1 ; sh:path p:matchFor ; sh:class p:Person ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "for" ] ,
+    [ sh:order 2 ; sh:path p:matchReason ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "why" ] ,
+    [ sh:path p:matchStatus ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "Status" ; sh:in ( p:MatchStatus-waiting p:MatchStatus-matched p:MatchStatus-tooFar ) ] ,
+    [ sh:order 3 ; sh:path p:permissionsGiven ; sh:datatype xsd:integer ; sh:maxCount 1 ; sh:name "permissions entered" ] ,
+    [ sh:order 4 ; sh:path p:matchDifference ; sh:datatype xsd:integer ; sh:maxCount 1 ; sh:name "difference" ] ,
+    [ sh:order 5 ; sh:path p:closestRole ; sh:class p:Role ; sh:maxCount 1 ; sh:name "closest role" ] .
+p:Shape-RoleMatch-notMatched a sh:NodeShape ; rdfs:label "No holdings were proposed yet" ;
+  sh:property [ sh:path p:matchStatus ; sh:in ( p:MatchStatus-waiting p:MatchStatus-tooFar ) ; sh:message "Holdings were already proposed for this match" ] .
+
+p:ProposedHolding a p:ObjectType, rdfs:Class ;
+  rdfs:label "Proposed Holding" ;
+  p:pluralLabel "Proposed Holdings" ;
+  rdfs:comment "A holding a role match proposes: a canonical role or its variant, with its difference. Proposed by the platform; granted or set aside by a person (platform spec 3.3, Both directions)." ;
+  p:inDomain p:Access ;
+  p:onlyThroughMethods true ;
+  p:titleTemplate "{p:proposes}" .
+
+p:proposalOf a p:Relationship, rdf:Property ; rdfs:label "is part of" ; p:inverseLabel "proposes" ; p:order 149 ; p:partOf true ; p:setOnlyByMethods true ;
+  rdfs:comment "The role match that proposed it." .
+p:proposes a p:Relationship, rdf:Property ; rdfs:label "role" ; p:inverseLabel "is proposed by" ; p:order 150 ; p:setOnlyByMethods true ;
+  rdfs:comment "The role proposed, or the variant of it with the difference." .
+p:grantedAs a p:Relationship, rdf:Property ; rdfs:label "granted as" ; p:inverseLabel "was proposed as" ; p:order 151 ; p:setOnlyByMethods true ;
+  rdfs:comment "The holding a person granted from the proposal." .
+p:proposalDifference a rdf:Property ; rdfs:label "difference" ; p:setOnlyByMethods true ; rdfs:range xsd:integer ;
+  rdfs:comment "What the proposed variant adds to or removes from its role; each permission that touches personal data counts twice." .
+p:setAsideReason a rdf:Property ; rdfs:label "why it was set aside" ; p:setOnlyByMethods true ; rdfs:range xsd:string ;
+  rdfs:comment "Why a person set the proposal aside." .
+
+p:proposalStatus a p:StateDimension, rdf:Property ;
+  rdfs:label "Status" ;
+  rdfs:comment "Whether a person granted the proposal or set it aside." ;
+  p:dimensionOf p:ProposedHolding ;
+  p:valuesFrom p:ProposalStatus ;
+  p:order 1 .
+p:ProposalStatus a skos:ConceptScheme ;
+  skos:prefLabel "Proposal status" ;
+  skos:definition "Where a proposed holding is in its life." .
+p:ProposalStatus-proposed a skos:Concept ; skos:inScheme p:ProposalStatus ; skos:prefLabel "proposed" ; p:order 1 ;
+  skos:definition "Waiting for a person to grant it or set it aside." .
+p:ProposalStatus-granted a skos:Concept ; skos:inScheme p:ProposalStatus ; skos:prefLabel "granted" ; p:order 2 ;
+  skos:definition "Granted as a holding, which follows the usual rules, such as the second approval for personal data." .
+p:ProposalStatus-setAside a skos:Concept ; skos:inScheme p:ProposalStatus ; skos:prefLabel "set aside" ; p:order 3 ; p:exit true ; p:exitFrom p:ProposalStatus-proposed ;
+  skos:definition "Set aside, with why. It grants nothing." .
+
+p:Shape-ProposedHolding a sh:NodeShape ; sh:targetClass p:ProposedHolding ;
+  sh:property [ sh:order 1 ; sh:path p:proposalOf ; sh:class p:RoleMatch ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "is part of" ] ,
+    [ sh:order 2 ; sh:path p:proposes ; sh:or ( [ sh:class p:Role ] [ sh:class p:Variant ] ) ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "role" ] ,
+    [ sh:order 3 ; sh:path p:proposalDifference ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "difference" ] ,
+    [ sh:path p:proposalStatus ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "Status" ; sh:in ( p:ProposalStatus-proposed p:ProposalStatus-granted p:ProposalStatus-setAside ) ] ,
+    [ sh:order 4 ; sh:path p:grantedAs ; sh:class p:Holding ; sh:maxCount 1 ; sh:name "granted as" ] ,
+    [ sh:order 5 ; sh:path p:setAsideReason ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:name "why it was set aside" ] .
+p:Shape-ProposedHolding-isProposed a sh:NodeShape ; rdfs:label "The proposal waits for a person" ;
+  sh:property [ sh:path p:proposalStatus ; sh:hasValue p:ProposalStatus-proposed ; sh:message "The proposal was already granted or set aside" ] .
+
+p:MatchToRoles a rdfs:Class ;
+  rdfs:label "match to roles" ;
+  rdfs:comment "An effect that matches the permissions entered to the closest canonical roles and proposes a holding of each, the role or its variant with the difference, found or made; or, when the difference is larger than the template allows, proposes nothing and records the closest role (platform spec 3.3, Both directions)." ;
+  rdfs:subClassOf p:Effect .
+p:GrantProposed a rdfs:Class ;
+  rdfs:label "grant proposed" ;
+  rdfs:comment "An effect that grants a proposed holding to the person matched, as a new holding under the usual rules, and links it to the proposal. Refused when the person holds the role, as itself or a variant, or waits for it." ;
+  rdfs:subClassOf p:Effect .
+
+p:EnterPermissions-permissions a p:Input ; p:inputName "permissions" ; rdfs:label "Permissions" ; p:order 1 ; p:permissionsForMatch true .
+p:EnterPermissions-effect1 a p:MatchToRoles .
+p:EnterPermissions a p:Method ;
+  rdfs:label "Enter permissions" ;
+  rdfs:comment "Enters the permissions the person needs, starting from reaching every type that holds no personal data, and matches them to the closest roles: proposes holdings that grant exactly them, or says which role was closest when none is close enough." ;
+  p:appliesTo p:RoleMatch ;
+  p:agentAutonomy p:Never ;
+  p:input p:EnterPermissions-permissions ;
+  p:precondition p:Shape-RoleMatch-notMatched ;
+  p:effect p:EnterPermissions-effect1 .
+
+p:GrantProposal-from a p:Input ; p:inputName "from" ; rdfs:label "From" ; p:order 1 ; p:datatype xsd:date ; p:recordedAs p:heldFrom .
+p:GrantProposal-reason a p:Input ; p:inputName "reason" ; rdfs:label "Why" ; p:order 2 ; p:datatype xsd:string ; p:recordedAs p:grantReason .
+p:GrantProposal-effect1 a p:GrantProposed .
+p:GrantProposal-effect2 a p:StateChange ; p:dimension p:proposalStatus ; p:value p:ProposalStatus-granted .
+p:GrantProposal a p:Method ;
+  rdfs:label "Grant" ;
+  rdfs:comment "Grants the proposed role or variant to the person, from a day, with why, as a new holding. It is in force at once unless it widens the person's access to personal data; then it waits for a second Access Steward. Nobody grants their own." ;
+  p:appliesTo p:ProposedHolding ;
+  p:agentAutonomy p:Never ;
+  p:input p:GrantProposal-from, p:GrantProposal-reason ;
+  p:precondition p:Shape-ProposedHolding-isProposed ;
+  p:effect p:GrantProposal-effect1, p:GrantProposal-effect2 .
+
+p:SetAsideProposal-reason a p:Input ; p:inputName "reason" ; rdfs:label "Why" ; p:order 1 ; p:datatype xsd:string ; p:recordedAs p:setAsideReason .
+p:SetAsideProposal-effect1 a p:StateChange ; p:dimension p:proposalStatus ; p:value p:ProposalStatus-setAside .
+p:SetAsideProposal a p:Method ;
+  rdfs:label "Set aside" ;
+  rdfs:comment "Sets the proposed holding aside, with why. It grants nothing." ;
+  p:appliesTo p:ProposedHolding ;
+  p:agentAutonomy p:Never ;
+  p:input p:SetAsideProposal-reason ;
+  p:precondition p:Shape-ProposedHolding-isProposed ;
+  p:effect p:SetAsideProposal-effect1 .
+
 p:AccessSteward a p:Role ;
   rdfs:label "Access Steward" ;
-  rdfs:comment "Tends who holds which role: grants, changes and ends holdings, reviews suggestions from the variants people hold, and approves or declines grants another Access Steward made that widen someone's access to personal data. Does none of the work it grants, and reads no personal data." ;
+  rdfs:comment "Tends who holds which role: grants, changes and ends holdings, reviews suggestions from the variants people hold, matches a person's permissions to roles, and approves or declines grants another Access Steward made that widen someone's access to personal data. Does none of the work it grants, and reads no personal data." ;
   p:worksIn p:Access ;
   p:mainlyIn p:Access ;
-  p:mayAccess p:Holding, p:Variant, p:Role, p:AccessSuggestion, p:ChangeSet, p:Operation ;
-  p:mayCreate p:Holding ;
-  p:mayRun p:ApproveHolding, p:DeclineHolding, p:EndHolding, p:ChangeHoldingPermissions, p:MakeDefault, p:DismissSuggestion ;
+  p:mayAccess p:Holding, p:Variant, p:Role, p:AccessSuggestion, p:ChangeSet, p:Operation, p:RoleMatch, p:ProposedHolding ;
+  p:mayCreate p:Holding, p:RoleMatch ;
+  p:mayRun p:ApproveHolding, p:DeclineHolding, p:EndHolding, p:ChangeHoldingPermissions, p:MakeDefault, p:DismissSuggestion, p:EnterPermissions, p:GrantProposal, p:SetAsideProposal ;
   p:readsNoPersonalData true .

@@ -12,6 +12,12 @@ import { conformanceProblems, methodsFor, validateData, validatorFor, type Metho
 import { accessibleTypes, checkAccess, permissionErrors, variantProblems } from '../ontology/access';
 import {
   changedPermissions,
+  matchChoices,
+  matchRoles,
+  matchWithin,
+  permissionsFrom,
+  startingPermissions,
+  type Permissions,
   differenceLabel,
   differenceTo,
   Effective,
@@ -1058,11 +1064,11 @@ export class Gateway {
   }
 
   private inputs(method: string) {
-    return this.q(`SELECT ?input ?name ?label ?datatype ?valuesFrom ?objectOf ?isActor ?choicesAlong ?perObject ?manyValues ?permissionsAlong WHERE {
+    return this.q(`SELECT ?input ?name ?label ?datatype ?valuesFrom ?objectOf ?isActor ?choicesAlong ?perObject ?manyValues ?permissionsAlong ?permissionsForMatch WHERE {
         <${method}> p:input ?input . ?input p:inputName ?name ; rdfs:label ?label ; p:order ?order .
         OPTIONAL { ?input p:datatype ?datatype } OPTIONAL { ?input p:valuesFrom ?valuesFrom } OPTIONAL { ?input p:manyValues ?manyValues }
         OPTIONAL { ?input p:objectOf ?objectOf } OPTIONAL { ?input p:isActor ?isActor } OPTIONAL { ?input p:choicesAlong ?choicesAlong } OPTIONAL { ?input p:perObject ?perObject }
-        OPTIONAL { ?input p:permissionsAlong ?permissionsAlong } } ORDER BY ?order`);
+        OPTIONAL { ?input p:permissionsAlong ?permissionsAlong } OPTIONAL { ?input p:permissionsForMatch ?permissionsForMatch } } ORDER BY ?order`);
   }
 
   /** The role or variant an input of permissions is offered against: the one reached from the object along its path. */
@@ -2214,21 +2220,7 @@ export class Gateway {
 
     // The role itself when nothing differs; else the variant with this difference, made if it does not exist yet.
     const created: string[] = [];
-    let target = isEmpty(adds) && isEmpty(removes) ? role : variantWith(work.store, role, adds, removes);
-    if (!target) {
-      target = this.mint(work, `${NS.p}Variant`, changes);
-      created.push(target);
-      this.set(work, target, `${NS.rdfs}label`, literal(differenceLabel(work.store, role, adds, removes)), changes, false);
-      this.set(work, target, `${NS.p}variantOf`, namedNode(role), changes, false);
-      for (const [side, p] of [['adds', adds], ['removes', removes]] as const) {
-        if (isEmpty(p)) continue;
-        const node = `${target}-${side}`;
-        this.set(work, target, `${NS.p}${side}`, namedNode(node), changes, false);
-        for (const g of grantStatements(p)) this.set(work, node, `${NS.p}${g.predicate}`, namedNode(g.term), changes, false);
-      }
-      const problems = variantProblems(work.store, target);
-      if (problems.length) throw new GatewayError(400, problems);
-    }
+    const target = this.roleOrVariant(work, role, adds, removes, changes, created);
     if (target === h.held) throw new GatewayError(400, ['The change leaves the holding as it is']);
 
     const next = this.mint(work, `${NS.p}Holding`, changes);
@@ -2243,6 +2235,93 @@ export class Gateway {
     this.set(work, next, `${NS.p}holdingStatus`, namedNode(`${NS.p}HoldingStatus-${widens ? 'proposed' : 'granted'}`), changes, false);
     if (!widens) this.endReplaced(work, next, changes);
     return created;
+  }
+
+  /**
+   * The role itself when nothing differs; else the variant of it with this difference, made if it does not exist yet and
+   * added to what was created (spec 3.3, Variants: a variant is identified by its difference).
+   */
+  private roleOrVariant(work: Graph, role: string, adds: Permissions, removes: Permissions, changes: Change[], created: string[]): string {
+    if (isEmpty(adds) && isEmpty(removes)) return role;
+    const found = variantWith(work.store, role, adds, removes);
+    if (found) return found;
+    const target = this.mint(work, `${NS.p}Variant`, changes);
+    created.push(target);
+    this.set(work, target, `${NS.rdfs}label`, literal(differenceLabel(work.store, role, adds, removes)), changes, false);
+    this.set(work, target, `${NS.p}variantOf`, namedNode(role), changes, false);
+    for (const [side, p] of [['adds', adds], ['removes', removes]] as const) {
+      if (isEmpty(p)) continue;
+      const node = `${target}-${side}`;
+      this.set(work, target, `${NS.p}${side}`, namedNode(node), changes, false);
+      for (const g of grantStatements(p)) this.set(work, node, `${NS.p}${g.predicate}`, namedNode(g.term), changes, false);
+    }
+    const problems = variantProblems(work.store, target);
+    if (problems.length) throw new GatewayError(400, problems);
+    return target;
+  }
+
+  /**
+   * From permissions to roles (spec 3.3, Both directions): matches the permissions entered to the closest canonical roles
+   * and proposes a holding of each, the role or its variant with the difference, found or made. When the difference is
+   * larger than the template allows, it proposes nothing and records the closest role and how far it is. Returns what it
+   * created: the proposals, each followed by any variant made for it.
+   */
+  private matchToRoles(work: Graph, object: string, method: string, inputs: Map<string, Term>, changes: Change[]): string[] {
+    const input = this.q(`SELECT ?input WHERE { <${method}> p:input ?input . ?input p:permissionsForMatch true }`)[0]?.input;
+    const tokens = (inputs.get(input)?.value ?? '').split(/\s+/).filter(Boolean);
+    const given = permissionsFrom(tokens);
+    const integer = (n: number) => literal(String(n), namedNode(`${NS.xsd}integer`));
+    this.set(work, object, `${NS.p}permissionsGiven`, integer(tokens.length), changes);
+    const plan = matchRoles(work.store, given);
+    const within = matchWithin(work.store);
+    const status = `${NS.p}matchStatus`;
+    if (!plan || (within !== undefined && plan.difference > within)) {
+      this.set(work, object, status, namedNode(`${NS.p}MatchStatus-tooFar`), changes);
+      this.set(work, object, `${NS.p}closestRole`, plan ? namedNode(plan.closest.role) : undefined, changes);
+      this.set(work, object, `${NS.p}matchDifference`, plan ? integer(plan.closest.difference) : undefined, changes);
+      return [];
+    }
+    this.set(work, object, status, namedNode(`${NS.p}MatchStatus-matched`), changes);
+    this.set(work, object, `${NS.p}closestRole`, namedNode(plan.closest.role), changes);
+    this.set(work, object, `${NS.p}matchDifference`, integer(plan.difference), changes);
+    const created: string[] = [];
+    for (const proposal of plan.proposals) {
+      const made: string[] = [];
+      const target = this.roleOrVariant(work, proposal.role, proposal.adds, proposal.removes, changes, made);
+      const proposed = this.mint(work, `${NS.p}ProposedHolding`, changes);
+      created.push(proposed, ...made);
+      this.set(work, proposed, `${NS.p}proposalOf`, namedNode(object), changes, false);
+      this.set(work, proposed, `${NS.p}proposes`, namedNode(target), changes, false);
+      this.set(work, proposed, `${NS.p}proposalDifference`, integer(proposal.difference), changes, false);
+      this.set(work, proposed, `${NS.p}proposalStatus`, namedNode(`${NS.p}ProposalStatus-proposed`), changes, false);
+    }
+    return created;
+  }
+
+  /**
+   * Grants a proposed holding (spec 3.3, Both directions) to the person matched, as a new holding granted by the principal,
+   * proposed until its dates and why are recorded and its status is set under the usual rules. A person holds a role at
+   * most once, as itself or one of its variants, so a role they hold, or wait for, is refused. Returns the new holding.
+   */
+  private grantProposed(work: Graph, object: string, principal: Principal, changes: Change[]): string {
+    const today = this.today();
+    const row = this.q(`SELECT ?person ?held WHERE { <${object}> p:proposalOf/p:matchFor ?person ; p:proposes ?held }`, work)[0];
+    if (!row) throw new GatewayError(400, ['This proposal names no person or role']);
+    const role = this.q(`SELECT ?r WHERE { { <${row.held}> p:variantOf ?r } UNION { <${row.held}> a p:Role BIND(<${row.held}> AS ?r) } }`, work)[0]?.r ?? row.held;
+    const already = this.q(`SELECT ?g WHERE { ?g a p:Holding ; p:holder <${row.person}> ; p:holds ?h ; p:holdingStatus ?s .
+        { ?h p:variantOf <${role}> } UNION { ?g p:holds <${role}> }
+        FILTER(?s IN (p:HoldingStatus-granted, p:HoldingStatus-proposed)) OPTIONAL { ?g p:heldUntil ?until } FILTER(!BOUND(?until) || ?until >= "${today}"^^xsd:date) } LIMIT 1`, work)[0]?.g;
+    if (already) {
+      const name = (iri: string) => this.q(`SELECT ?l WHERE { <${iri}> rdfs:label ?l } LIMIT 1`, work)[0]?.l ?? iri;
+      throw new GatewayError(400, [`${name(row.person)} already holds ${name(role)}, or waits for it, through ${this.identifierOf(already, work)}: a person holds a role at most once`]);
+    }
+    const next = this.mint(work, `${NS.p}Holding`, changes);
+    this.set(work, next, `${NS.p}holder`, namedNode(row.person), changes, false);
+    this.set(work, next, `${NS.p}holds`, namedNode(row.held), changes, false);
+    this.set(work, next, `${NS.p}grantedBy`, namedNode(principal.person), changes, false);
+    this.set(work, next, `${NS.p}holdingStatus`, namedNode(`${NS.p}HoldingStatus-proposed`), changes, false);
+    this.set(work, object, `${NS.p}grantedAs`, namedNode(next), changes, false);
+    return next;
   }
 
   /**
@@ -2713,6 +2792,7 @@ export class Gateway {
     const changes: Change[] = [];
     const created: string[] = [];
     const pending: string[] = [];
+    const granting: string[] = [];
     for (const effect of this.q(`SELECT ?e ?kind WHERE { <${method}> p:effect ?e . ?e a ?kind FILTER(STRSTARTS(STR(?kind), "${NS.p}")) } ORDER BY ?e`)) {
       const kind = effect.kind.slice(NS.p.length);
       if (kind === 'StateChange' && ask(this.graph.store, `ASK { <${effect.e}> p:onOthers true }`)) {
@@ -2727,6 +2807,12 @@ export class Gateway {
       else if (kind === 'MoveToVariant') created.push(...this.moveToVariant(work, object, method, resolvedInputs, principal, changes));
       else if (kind === 'EndReplaced') this.endReplaced(work, object, changes);
       else if (kind === 'DraftDefaultChange') created.push(...this.draftDefaultChange(work, object, method, resolvedInputs, changes));
+      else if (kind === 'MatchToRoles') created.push(...this.matchToRoles(work, object, method, resolvedInputs, changes));
+      else if (kind === 'GrantProposed') {
+        const granted = this.grantProposed(work, object, principal, changes);
+        created.push(granted);
+        granting.push(granted);
+      }
       else if (kind === 'Drafting') {
         if (draftText === undefined) throw new GatewayError(400, ['This method needs a draft. Ask for one, then accept it.']);
         this.set(work, object, this.draftingOf(method)!.property, literal(draftText), changes);
@@ -2742,6 +2828,8 @@ export class Gateway {
       const own = ask(work.store, `ASK { <${object}> a ?type . ?shape sh:targetClass ?type ; sh:property/sh:path <${property}> }`);
       for (const target of having.length ? having : own ? [object] : created.length ? created : [object]) this.set(work, target, property, value, changes);
     }
+    // A holding granted from a proposal is in force at once unless it widens access to personal data (spec 3.3).
+    for (const h of granting) this.grantStatus(work, h, changes);
 
     // What else the commit changes in the same transaction, such as the agent proposal it confirms.
     also?.(work, changes);
@@ -3941,6 +4029,12 @@ export class Gateway {
       if (input.datatype === `${NS.xsd}anyURI`) return { ...base, kind: 'url' };
       if (input.datatype === `${NS.xsd}decimal` || input.datatype === `${NS.xsd}integer`) return { ...base, kind: 'number' };
       if (input.datatype) return { ...base, kind: 'text' };
+      if (input.permissionsForMatch === 'true') {
+        // Permissions over every type, starting from reaching each one that holds no personal data (spec 3.3, Both directions).
+        const choices = matchChoices(this.graph.store);
+        const start = permissionTokens(startingPermissions(this.graph.store));
+        return { ...base, kind: 'choice', many: true, permissions: true, choices, default: choices.map((c) => c.value).filter((v) => start.has(v)).join(' ') };
+      }
       if (input.permissionsAlong) {
         // Permissions, checked for what is granted now, grouped by object type (spec 3.3, Changing what a holding grants).
         const held = this.permissionsHeld(object, input.permissionsAlong);
@@ -4007,6 +4101,14 @@ export class Gateway {
         if (numeric && !/^-?\d+(\.\d+)?$/.test(raw.trim())) problems.push(`${input.label} must be a number`);
         else if (input.datatype === `${NS.xsd}integer` && !/^-?\d+$/.test(raw.trim())) problems.push(`${input.label} must be a whole number`);
         value = literal(numeric ? raw.trim() : raw, namedNode(input.datatype));
+      } else if (input.permissionsForMatch === 'true') {
+        // Permissions, each one a match offers, consistent as a role's grants must be (spec 3.3, Both directions).
+        const offered = new Set(matchChoices(this.graph.store).map((c) => c.value));
+        const chosen = [...new Set(raw.split(/\s+/).filter(Boolean))];
+        for (const value of chosen) if (!offered.has(value)) problems.push(`${input.label}: ${value.split(/[#/@]/).pop()} is not offered`);
+        if (!problems.length) problems.push(...permissionErrors(this.graph.store, 'What was entered', permissionsFrom(chosen)));
+        resolved.set(input.input, literal(chosen.join(' ')));
+        continue;
       } else if (input.permissionsAlong) {
         // Permissions, each one the change offers (spec 3.3, Changing what a holding grants). Unchecking all is allowed.
         const offered = new Set(permissionChoices(this.graph.store, this.permissionsHeld(object, input.permissionsAlong)).map((c) => c.value));

@@ -64,6 +64,14 @@ export function ComposeDialog({
   // Start and track: the commit that started the run, and the run as last seen.
   const [started, setStarted] = useState<CommitResult>();
   const [run, setRun] = useState<RunView>();
+  // Set aside unmounts the dialog (ProcessHost), so a run whose commit lands after that is reported to the process directly.
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const runEnded = run?.status === 'succeeded' || run?.status === 'failed';
   // Compare and decide: the object and the one chosen, as the gateway lets this person read them.
   const [self, setSelf] = useState<ObjectView>();
@@ -240,6 +248,10 @@ export function ComposeDialog({
           client.commit(principal, object, method, inputs, signature, undefined, proposalId).then(
             (result) => {
               if (!result.run) return onDone(composition, result);
+              if (!mounted.current) {
+                onChange?.({ values, run: result.run.run, progress: processProgress(composition, state, values, { run: result.run }) });
+                return;
+              }
               setStarted(result);
               setRun(result.run);
             },

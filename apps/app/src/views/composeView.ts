@@ -117,6 +117,7 @@ export function fieldFor(input: ComposedInput, values: Record<string, string> = 
     ]);
   }
   const isRequired = !input.optional;
+  if (input.kind === 'file') return group([{ component: 'FileUpload', props: { 'aria-label': input.label, isRequired }, field: input.name }]);
   if (input.kind === 'url') return group([{ component: 'TextInput', props: { 'aria-label': input.label, type: 'url', isRequired }, field: input.name }]);
   if (input.kind === 'number') return group([{ component: 'TextInput', props: { 'aria-label': input.label, type: 'number', isRequired }, field: input.name }]);
   if (input.kind === 'date') return group([{ component: 'TextInput', props: { 'aria-label': input.label, type: 'date', isRequired }, field: input.name }]);
@@ -144,7 +145,8 @@ export function changeLines(
     const own = preview.changes.filter((c) => c.subject === iri);
     const typeLabel = own.find((c) => c.propertyLabel === 'type')?.newLabel;
     const identifier = options.unnumbered && typeLabel ? `a new ${typeLabel}` : (own[0]?.subjectLabel ?? iri);
-    const details = own.filter((c) => !['type', 'identifier'].includes(c.propertyLabel) && c.newLabel).map((c) => `${c.propertyLabel}: ${c.newLabel}`);
+    // A name that repeats the object's own, such as a new person's, is said once.
+    const details = own.filter((c) => !['type', 'identifier'].includes(c.propertyLabel) && c.newLabel && c.newLabel !== identifier).map((c) => `${c.propertyLabel}: ${c.newLabel}`);
     lines.push({ term: 'Creates', value: [identifier, ...details].join(', ') });
   }
   return lines;

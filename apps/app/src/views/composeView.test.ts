@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { validateView } from '@tapestry/pack-patternfly/validateView';
 import type { MethodComposition } from '../data/client';
 import type { DraftView, RunView } from '../data/client';
-import { buildCompareView, buildComposeView, buildDraftView, buildRefusedView, buildSignView, buildStartView, changeLines, discardedNotice, nameMatches, runNotice, successNotice } from './composeView';
+import { buildCompareView, buildComposeView, buildDraftView, buildRefusedView, buildSignView, buildStartView, changeLines, discardedNotice, fieldFor, nameMatches, runNotice, successNotice } from './composeView';
 
 const object = { iri: 'https://example.org/lsh-data/SC-004', identifier: 'SC-004', type: 'urn:t', typeLabel: 'Safety Case', title: 'A Safety Case title', pluralLabel: 'Safety Cases', state: {} };
 const triage: MethodComposition = {
@@ -231,5 +231,30 @@ describe('Review a draft (design system spec 5.1)', () => {
     expect(json).toContain('From a generated draft: written by claude-opus-5-5, edited before it was accepted');
     expect(json).not.toContain(long);
     expect(discardedNotice(draft).props).toMatchObject({ variant: 'info', title: 'Generate narrative draft discarded for SC-004' });
+  });
+});
+
+describe('an input that takes a file (design system spec 5.1)', () => {
+  it('gives a File upload bound to the input, inside its form group', () => {
+    expect(fieldFor({ name: 'file', label: 'Export', kind: 'file' })).toEqual({
+      component: 'FormGroup',
+      props: { label: 'Export', isRequired: true },
+      children: [{ component: 'FileUpload', props: { 'aria-label': 'Export', isRequired: true }, field: 'file' }],
+    });
+  });
+
+  it('names a new person once, by their name, with what else is recorded', () => {
+    const importing: MethodComposition = { ...evaluate, inputs: [{ name: 'file', label: 'Export', kind: 'file' }] };
+    const person = 'https://example.org/lsh-data/person-sofia';
+    const added = {
+      ...preview,
+      changes: [
+        { subject: person, property: 'urn:type', newValue: 'urn:Person', subjectLabel: 'Sofia Lindqvist', propertyLabel: 'type', newLabel: 'person' },
+        { subject: person, property: 'urn:label', newValue: 'Sofia Lindqvist', subjectLabel: 'Sofia Lindqvist', propertyLabel: 'label', newLabel: 'Sofia Lindqvist' },
+        { subject: person, property: 'urn:email', newValue: 's@x.example', subjectLabel: 'Sofia Lindqvist', propertyLabel: 'email', newLabel: 's@x.example' },
+      ],
+      created: [person],
+    };
+    expect(changeLines(importing, added)).toEqual([{ term: 'Creates', value: 'Sofia Lindqvist, email: s@x.example' }]);
   });
 });

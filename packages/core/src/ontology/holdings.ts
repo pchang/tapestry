@@ -588,3 +588,9 @@ export function matchWithin(store: oxigraph.Store): number | undefined {
   const value = select(store, `SELECT ?n WHERE { ?rules a p:VariantRules ; p:matchWithin ?n } LIMIT 1`)[0]?.n;
   return value === undefined ? undefined : Number(value);
 }
+
+/** What an outside grant means here (platform spec 3.3, Both directions): the permissions written on its meaning. */
+export function meaningOf(store: oxigraph.Store, grant: string): Permissions {
+  const node = select(store, `SELECT ?m WHERE { <${grant}> p:means ?m }`)[0]?.m;
+  return node ? written(store, node) : empty();
+}

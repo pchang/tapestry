@@ -1528,6 +1528,16 @@ p:replacement a p:Relationship, rdf:Property ;
   p:order 104 ;
   rdfs:comment "The value that replaces a deprecated value, which objects holding it move to." .
 
+p:onSystem a p:Relationship, rdf:Property ;
+  rdfs:label "maps a grant of" ;
+  p:inverseLabel "is mapped by" ;
+  p:order 107 ;
+  rdfs:comment "The outside system whose grant an operation maps." .
+p:mapsTo a rdf:Property ;
+  rdfs:label "permissions" ;
+  rdfs:comment "The permissions an outside grant is mapped to, one token per permission, as an input of permissions gives them." ;
+  rdfs:range xsd:string .
+
 p:onRole a p:Relationship, rdf:Property ;
   rdfs:label "changes the defaults of" ;
   p:inverseLabel "is changed by" ;
@@ -1594,6 +1604,8 @@ p:OperationKind-deprecate a skos:Concept ; skos:inScheme p:OperationKind ; skos:
   skos:definition "Deprecates a value in favor of another of its value set, and moves every object holding it to the replacement." .
 p:OperationKind-changeDefaults a skos:Concept ; skos:inScheme p:OperationKind ; skos:prefLabel "change a role's defaults" ; p:order 4 ;
   skos:definition "Makes a variant's permissions its role's defaults, keeping every holder's permissions: each variant's difference is worked out again, the variant merges into the role, and the role's holders move to the variant that undoes the change (platform spec 3.3, Learning from variants)." .
+p:OperationKind-mapOutsideGrant a skos:Concept ; skos:inScheme p:OperationKind ; skos:prefLabel "map an outside grant" ; p:order 5 ;
+  skos:definition "Maps a grant of an outside system, in that system's own terms, to the permissions it means here, or maps it again (platform spec 3.3, Both directions)." .
 
 p:ValueStatus a skos:ConceptScheme ;
   skos:prefLabel "Value status" ;
@@ -1684,7 +1696,7 @@ p:Shape-ChangeSet-version a sh:PropertyShape ; sh:path p:versionChange ; sh:data
 p:Shape-ChangeSet-patch a sh:PropertyShape ; sh:path p:patch ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:name "Turtle patch" .
 
 p:Shape-Operation a sh:NodeShape ; sh:targetClass p:Operation ;
-  sh:property p:Shape-Operation-kind, p:Shape-Operation-of, p:Shape-Operation-onValueSet, p:Shape-Operation-onValue, p:Shape-Operation-newLabel, p:Shape-Operation-replacement, p:Shape-Operation-createdValue, p:Shape-Operation-onRole, p:Shape-Operation-fromVariant .
+  sh:property p:Shape-Operation-kind, p:Shape-Operation-of, p:Shape-Operation-onValueSet, p:Shape-Operation-onValue, p:Shape-Operation-newLabel, p:Shape-Operation-replacement, p:Shape-Operation-createdValue, p:Shape-Operation-onRole, p:Shape-Operation-fromVariant, p:Shape-Operation-onSystem, p:Shape-Operation-grantName, p:Shape-Operation-mapsTo .
 p:Shape-Operation-addNeeds-shape a sh:NodeShape ; sh:targetClass p:Operation ; sh:sparql p:Shape-Operation-addNeeds .
 p:Shape-Operation-relabelNeeds-shape a sh:NodeShape ; sh:targetClass p:Operation ; sh:sparql p:Shape-Operation-relabelNeeds .
 p:Shape-Operation-deprecateNeeds-shape a sh:NodeShape ; sh:targetClass p:Operation ; sh:sparql p:Shape-Operation-deprecateNeeds .
@@ -1693,9 +1705,10 @@ p:Shape-Operation-labelFree-shape a sh:NodeShape ; sh:targetClass p:Operation ; 
 p:Shape-Operation-notStructure-shape a sh:NodeShape ; sh:targetClass p:Operation ; sh:sparql p:Shape-Operation-notStructure .
 p:Shape-Operation-defaultsNeed-shape a sh:NodeShape ; sh:targetClass p:Operation ; sh:sparql p:Shape-Operation-defaultsNeed .
 p:Shape-Operation-platformRole-shape a sh:NodeShape ; sh:targetClass p:Operation ; sh:sparql p:Shape-Operation-platformRole .
+p:Shape-Operation-mapNeeds-shape a sh:NodeShape ; sh:targetClass p:Operation ; sh:sparql p:Shape-Operation-mapNeeds .
 
 p:Shape-Operation-kind a sh:PropertyShape ; sh:path p:operationKind ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "Kind" ;
-  sh:in ( p:OperationKind-addValue p:OperationKind-relabel p:OperationKind-deprecate p:OperationKind-changeDefaults ) .
+  sh:in ( p:OperationKind-addValue p:OperationKind-relabel p:OperationKind-deprecate p:OperationKind-changeDefaults p:OperationKind-mapOutsideGrant ) .
 p:Shape-Operation-of a sh:PropertyShape ; sh:path p:operationOf ; sh:class p:ChangeSet ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "is part of" .
 p:Shape-Operation-onValueSet a sh:PropertyShape ; sh:path p:onValueSet ; sh:class skos:ConceptScheme ; sh:maxCount 1 ; sh:name "adds to" .
 p:Shape-Operation-onValue a sh:PropertyShape ; sh:path p:onValue ; sh:class skos:Concept ; sh:maxCount 1 ; sh:name "changes" .
@@ -1703,6 +1716,9 @@ p:Shape-Operation-newLabel a sh:PropertyShape ; sh:path p:newLabel ; sh:datatype
 p:Shape-Operation-replacement a sh:PropertyShape ; sh:path p:replacement ; sh:class skos:Concept ; sh:maxCount 1 ; sh:name "replaces it with" .
 p:Shape-Operation-createdValue a sh:PropertyShape ; sh:path p:createdValue ; sh:nodeKind sh:IRI ; sh:maxCount 1 ; sh:name "added" .
 p:Shape-Operation-onRole a sh:PropertyShape ; sh:path p:onRole ; sh:class p:Role ; sh:maxCount 1 ; sh:name "role" .
+p:Shape-Operation-onSystem a sh:PropertyShape ; sh:path p:onSystem ; sh:class p:OutsideSystem ; sh:maxCount 1 ; sh:name "outside system" .
+p:Shape-Operation-grantName a sh:PropertyShape ; sh:path p:outsideGrantName ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:name "grant" .
+p:Shape-Operation-mapsTo a sh:PropertyShape ; sh:path p:mapsTo ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:name "permissions" .
 p:Shape-Operation-fromVariant a sh:PropertyShape ; sh:path p:fromVariant ; sh:class p:Variant ; sh:maxCount 1 ; sh:name "to the permissions of" .
 
 p:Shape-Operation-addNeeds a sh:SPARQLConstraint ;
@@ -1744,6 +1760,11 @@ p:Shape-Operation-defaultsNeed a sh:SPARQLConstraint ;
   sh:prefixes p:prefixes ;
   sh:select """SELECT $this WHERE { $this p:operationKind p:OperationKind-changeDefaults .
     FILTER NOT EXISTS { $this p:onRole ?r ; p:fromVariant ?v . ?v p:variantOf ?r } }""" .
+p:Shape-Operation-mapNeeds a sh:SPARQLConstraint ;
+  sh:message "Mapping an outside grant needs the outside system, the grant's name and the permissions it means" ;
+  sh:prefixes p:prefixes ;
+  sh:select """SELECT $this WHERE { $this p:operationKind p:OperationKind-mapOutsideGrant .
+    FILTER NOT EXISTS { $this p:onSystem ?s ; p:outsideGrantName ?n ; p:mapsTo ?m } }""" .
 p:Shape-Operation-platformRole a sh:SPARQLConstraint ;
   sh:message "The platform's own roles, such as the Access Steward, change only with a release, and a role an agent acts as only through the agent's approval" ;
   sh:prefixes p:prefixes ;
@@ -2855,7 +2876,8 @@ p:Shape-RoleMatch a sh:NodeShape ; sh:targetClass p:RoleMatch ;
     [ sh:path p:matchStatus ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "Status" ; sh:in ( p:MatchStatus-waiting p:MatchStatus-matched p:MatchStatus-tooFar ) ] ,
     [ sh:order 3 ; sh:path p:permissionsGiven ; sh:datatype xsd:integer ; sh:maxCount 1 ; sh:name "permissions entered" ] ,
     [ sh:order 4 ; sh:path p:matchDifference ; sh:datatype xsd:integer ; sh:maxCount 1 ; sh:name "difference" ] ,
-    [ sh:order 5 ; sh:path p:closestRole ; sh:class p:Role ; sh:maxCount 1 ; sh:name "closest role" ] .
+    [ sh:order 5 ; sh:path p:closestRole ; sh:class p:Role ; sh:maxCount 1 ; sh:name "closest role" ] ,
+    [ sh:order 6 ; sh:path p:fromImport ; sh:class p:GrantsImport ; sh:maxCount 1 ; sh:name "from import" ] .
 p:Shape-RoleMatch-notMatched a sh:NodeShape ; rdfs:label "No holdings were proposed yet" ;
   sh:property [ sh:path p:matchStatus ; sh:in ( p:MatchStatus-waiting p:MatchStatus-tooFar ) ; sh:message "Holdings were already proposed for this match" ] .
 
@@ -2948,12 +2970,176 @@ p:SetAsideProposal a p:Method ;
   p:precondition p:Shape-ProposedHolding-isProposed ;
   p:effect p:SetAsideProposal-effect1 .
 
+# Importing from another system (platform spec 3.3, Both directions): an outside system, the mapping of its grants,
+# governed as structure, and the imports that read its exports into role matches. The other system is never written.
+
+p:OutsideSystem a p:ObjectType, rdfs:Class ;
+  rdfs:label "Outside System" ;
+  p:pluralLabel "Outside Systems" ;
+  rdfs:comment "Another system that holds people's grants in its own terms, read through an adapter and never written. Its grants are mapped to permissions here by change sets; its exports are imported into role matches." ;
+  p:inDomain p:Access ;
+  p:titleTemplate "{p:outsideSystemName}" .
+p:outsideSystemName a rdf:Property ; rdfs:label "name" ; rdfs:range xsd:string ; rdfs:comment "The outside system's name, such as a CRO's data capture system." .
+p:outsideAdapter a p:StateDimension, rdf:Property ;
+  rdfs:label "Read through" ;
+  rdfs:comment "The adapter that reads the outside system." ;
+  p:dimensionOf p:OutsideSystem ;
+  p:valuesFrom p:OutsideAdapter ;
+  p:chosenOnCreate true ;
+  p:order 1 .
+p:OutsideAdapter a skos:ConceptScheme ;
+  skos:prefLabel "Outside adapter" ;
+  skos:definition "The adapters that read an outside system's grants. The first; others follow (platform spec 3.3, Both directions)." .
+p:OutsideAdapter-grantsExport a skos:Concept ; skos:inScheme p:OutsideAdapter ; skos:prefLabel "grants export (CSV)" ; p:order 1 ;
+  skos:definition "A file exported from the system, with a header row naming the columns name, email and grant, and one row per person and grant." .
+p:Shape-OutsideSystem a sh:NodeShape ; sh:targetClass p:OutsideSystem ;
+  sh:property [ sh:order 1 ; sh:path p:outsideSystemName ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "name" ] ,
+    [ sh:path p:outsideAdapter ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "Read through" ; sh:in ( p:OutsideAdapter-grantsExport ) ] .
+
+p:OutsideGrant a p:ObjectType, rdfs:Class ;
+  rdfs:label "Outside Grant" ;
+  p:pluralLabel "Outside Grants" ;
+  rdfs:comment "One grant of an outside system, such as a group or a profile, in that system's terms, and the permissions it means here. Part of the structure: made and changed only by applying a change set." ;
+  p:inDomain p:Access ;
+  p:onlyThroughMethods true ;
+  p:titleTemplate "{p:outsideGrantName}" .
+p:grantOf a p:Relationship, rdf:Property ; rdfs:label "is a grant of" ; p:inverseLabel "has grants" ; p:order 152 ; p:partOf true ; p:setOnlyByMethods true ;
+  rdfs:comment "The outside system whose grant it is." .
+p:outsideGrantName a rdf:Property ; rdfs:label "grant" ; rdfs:range xsd:string ; rdfs:comment "A grant's name in the outside system's own terms." .
+p:means a rdf:Property ; rdfs:label "means" ; p:setOnlyByMethods true ;
+  rdfs:comment "The permissions an outside grant means here, written as a variant's difference is: one statement per grant and term." .
+p:Shape-OutsideGrant a sh:NodeShape ; sh:targetClass p:OutsideGrant ;
+  sh:property [ sh:order 1 ; sh:path p:grantOf ; sh:class p:OutsideSystem ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "is a grant of" ] ,
+    [ sh:order 2 ; sh:path p:outsideGrantName ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "grant" ] ,
+    [ sh:path p:means ; sh:nodeKind sh:IRI ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "means" ] .
+p:Shape-OutsideGrant-oneName-shape a sh:NodeShape ; sh:targetClass p:OutsideGrant ; sh:sparql p:Shape-OutsideGrant-oneName .
+p:Shape-OutsideGrant-oneName a sh:SPARQLConstraint ;
+  sh:message "An outside system has one grant of each name" ;
+  sh:prefixes p:prefixes ;
+  sh:select """SELECT $this WHERE { $this p:grantOf ?s ; p:outsideGrantName ?n . ?other p:grantOf ?s ; p:outsideGrantName ?n FILTER(?other != $this) }""" .
+
+p:GrantsImport a p:ObjectType, rdfs:Class ;
+  rdfs:label "Grants Import" ;
+  p:pluralLabel "Grants Imports" ;
+  rdfs:comment "One export of an outside system, read into role matches: the file as given, kept with its checksum, and what was made of it. Nothing is granted by an import." ;
+  p:inDomain p:Access ;
+  p:onlyThroughMethods true ;
+  p:titleTemplate "{p:importOf}: {p:exportName}" .
+p:importOf a p:Relationship, rdf:Property ; rdfs:label "imports from" ; p:inverseLabel "was imported by" ; p:order 153 ; p:partOf true ; p:setOnlyByMethods true ;
+  rdfs:comment "The outside system the export came from." .
+p:exportName a rdf:Property ; rdfs:label "file" ; p:setOnlyByMethods true ; rdfs:range xsd:string ; rdfs:comment "The export's file name, as given." .
+p:exportChecksum a rdf:Property ; rdfs:label "checksum" ; p:setOnlyByMethods true ; rdfs:range xsd:string ; rdfs:comment "The SHA-256 of the export as given, in hexadecimal." .
+p:exportLocation a rdf:Property ; rdfs:label "kept at" ; p:setOnlyByMethods true ; rdfs:range xsd:string ; rdfs:comment "Where the export is kept, as given, for the adapter to read again." .
+p:importReason a rdf:Property ; rdfs:label "why" ; p:setOnlyByMethods true ; rdfs:range xsd:string ; rdfs:comment "Why the export was imported." .
+p:peopleRead a rdf:Property ; rdfs:label "people read" ; p:setOnlyByMethods true ; rdfs:range xsd:integer ; rdfs:comment "How many people the export lists." .
+p:peopleAdded a rdf:Property ; rdfs:label "people added" ; p:setOnlyByMethods true ; rdfs:range xsd:integer ; rdfs:comment "How many of them the graph did not hold, and were added." .
+p:matchesMade a rdf:Property ; rdfs:label "role matches made" ; p:setOnlyByMethods true ; rdfs:range xsd:integer ; rdfs:comment "How many role matches the import made." .
+p:peopleStopped a rdf:Property ; rdfs:label "people with a grant not mapped" ; p:setOnlyByMethods true ; rdfs:range xsd:integer ; rdfs:comment "How many people got no match because a grant of theirs is not mapped." .
+p:Shape-GrantsImport a sh:NodeShape ; sh:targetClass p:GrantsImport ;
+  sh:property [ sh:order 1 ; sh:path p:importOf ; sh:class p:OutsideSystem ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "imports from" ] ,
+    [ sh:order 2 ; sh:path p:exportName ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "file" ] ,
+    [ sh:order 3 ; sh:path p:importReason ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "why" ] ,
+    [ sh:order 4 ; sh:path p:peopleRead ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "people read" ] ,
+    [ sh:order 5 ; sh:path p:peopleAdded ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "people added" ] ,
+    [ sh:order 6 ; sh:path p:matchesMade ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "role matches made" ] ,
+    [ sh:order 7 ; sh:path p:peopleStopped ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "people with a grant not mapped" ] ,
+    [ sh:order 8 ; sh:path p:exportChecksum ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "checksum" ] ,
+    [ sh:order 9 ; sh:path p:exportLocation ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "kept at" ] .
+
+p:ImportedPerson a p:ObjectType, rdfs:Class ;
+  rdfs:label "Imported Person" ;
+  p:pluralLabel "Imported People" ;
+  rdfs:comment "One person an import read: their grants in the outside system's terms, and what the import made for them, or why it made nothing." ;
+  p:inDomain p:Access ;
+  p:onlyThroughMethods true ;
+  p:titleTemplate "{p:importedPerson}" .
+p:importedIn a p:Relationship, rdf:Property ; rdfs:label "is part of" ; p:inverseLabel "read" ; p:order 154 ; p:partOf true ; p:setOnlyByMethods true ;
+  rdfs:comment "The import that read the person." .
+p:importedPerson a p:Relationship, rdf:Property ; rdfs:label "person" ; p:inverseLabel "was imported as" ; p:order 155 ; p:setOnlyByMethods true ;
+  rdfs:comment "The person read, found by email or added." .
+p:importedMatch a p:Relationship, rdf:Property ; rdfs:label "role match" ; p:inverseLabel "was made by" ; p:order 156 ; p:setOnlyByMethods true ;
+  rdfs:comment "The role match the import made for the person." .
+p:grantNotMapped a rdf:Property ; rdfs:label "grant not mapped" ; p:setOnlyByMethods true ; rdfs:range xsd:string ;
+  rdfs:comment "A grant of the person's that the outside system's mapping does not cover, so no match was made." .
+p:importOutcome a p:StateDimension, rdf:Property ;
+  rdfs:label "Outcome" ;
+  rdfs:comment "What the import made for the person." ;
+  p:dimensionOf p:ImportedPerson ;
+  p:valuesFrom p:ImportOutcome ;
+  p:chosenOnCreate true ;
+  p:order 1 .
+p:ImportOutcome a skos:ConceptScheme ;
+  skos:prefLabel "Import outcome" ;
+  skos:definition "What an import made for one person." .
+p:ImportOutcome-matchMade a skos:Concept ; skos:inScheme p:ImportOutcome ; skos:prefLabel "role match made" ; p:order 1 ;
+  skos:definition "Every grant was mapped, and a role match was made from them." .
+p:ImportOutcome-notMapped a skos:Concept ; skos:inScheme p:ImportOutcome ; skos:prefLabel "grant not mapped" ; p:order 2 ;
+  skos:definition "A grant is not mapped, so no match was made: nothing is dropped unseen. Import again once it is mapped." .
+p:ImportOutcome-matchWaiting a skos:Concept ; skos:inScheme p:ImportOutcome ; skos:prefLabel "role match already waiting" ; p:order 3 ;
+  skos:definition "The person already has a role match whose proposals wait, so they were skipped." .
+p:Shape-ImportedPerson a sh:NodeShape ; sh:targetClass p:ImportedPerson ;
+  sh:property [ sh:order 1 ; sh:path p:importedIn ; sh:class p:GrantsImport ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "is part of" ] ,
+    [ sh:order 2 ; sh:path p:importedPerson ; sh:class p:Person ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "person" ] ,
+    [ sh:order 3 ; sh:path p:outsideGrantName ; sh:datatype xsd:string ; sh:minCount 1 ; sh:name "grant" ] ,
+    [ sh:order 4 ; sh:path p:grantNotMapped ; sh:datatype xsd:string ; sh:name "grant not mapped" ] ,
+    [ sh:order 5 ; sh:path p:importedMatch ; sh:class p:RoleMatch ; sh:maxCount 1 ; sh:name "role match" ] ,
+    [ sh:path p:importOutcome ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "Outcome" ; sh:in ( p:ImportOutcome-matchMade p:ImportOutcome-notMapped p:ImportOutcome-matchWaiting ) ] .
+
+p:fromImport a p:Relationship, rdf:Property ; rdfs:label "from import" ; p:inverseLabel "made" ; p:order 157 ; p:setOnlyByMethods true ;
+  rdfs:comment "The import that made the role match." .
+
+p:takesFile a rdf:Property ;
+  rdfs:label "takes a file" ;
+  rdfs:comment "True when the input is one file, given as JSON with its name and its text (platform spec 3.3, Both directions)." ;
+  rdfs:domain p:Input ;
+  rdfs:range xsd:boolean .
+p:permissionsStartEmpty a rdf:Property ;
+  rdfs:label "permissions start empty" ;
+  rdfs:comment "True when an input of permissions for a match starts with nothing checked, such as the meaning of one outside grant." ;
+  rdfs:domain p:Input ;
+  rdfs:range xsd:boolean .
+
+p:ImportGrants a rdfs:Class ;
+  rdfs:label "import grants" ;
+  rdfs:comment "An effect that reads an export of an outside system through its adapter, keeps it as given with its checksum, finds each person by email or adds them, and makes one role match per person whose grants are all mapped; it names anyone else (platform spec 3.3, Both directions)." ;
+  rdfs:subClassOf p:Effect .
+p:DraftGrantMapping a rdfs:Class ;
+  rdfs:label "draft grant mapping" ;
+  rdfs:comment "An effect that drafts and proposes a change set with one operation, map an outside grant, for an owner who did not draft it to approve and apply." ;
+  rdfs:subClassOf p:Effect .
+
+p:ImportGrantsExport-file a p:Input ; p:inputName "file" ; rdfs:label "Export" ; p:order 1 ; p:takesFile true .
+p:ImportGrantsExport-reason a p:Input ; p:inputName "reason" ; rdfs:label "Why" ; p:order 2 ; p:datatype xsd:string ; p:recordedAs p:importReason .
+p:ImportGrantsExport-effect1 a p:ImportGrants .
+p:ImportGrantsExport a p:Method ;
+  rdfs:label "Import an export" ;
+  rdfs:comment "Reads an export of the outside system, with why, and makes a role match for each person whose grants are all mapped. People the graph does not hold are added; nobody is granted anything. The same export may be imported again once its grants are mapped." ;
+  p:appliesTo p:OutsideSystem ;
+  p:onDemand true ;
+  p:agentAutonomy p:Never ;
+  p:input p:ImportGrantsExport-file, p:ImportGrantsExport-reason ;
+  p:effect p:ImportGrantsExport-effect1 .
+
+p:MapOutsideGrant-name a p:Input ; p:inputName "grant" ; rdfs:label "Grant, as the outside system names it" ; p:order 1 ; p:datatype xsd:string .
+p:MapOutsideGrant-permissions a p:Input ; p:inputName "permissions" ; rdfs:label "Permissions it means here" ; p:order 2 ; p:permissionsForMatch true ; p:permissionsStartEmpty true .
+p:MapOutsideGrant-reason a p:Input ; p:inputName "reason" ; rdfs:label "Why" ; p:order 3 ; p:datatype xsd:string .
+p:MapOutsideGrant-effect1 a p:DraftGrantMapping .
+p:MapOutsideGrant a p:Method ;
+  rdfs:label "Map a grant" ;
+  rdfs:comment "Drafts and proposes a change set that maps a grant of the outside system to the permissions it means here, or maps it again. Another owner approves and applies it; its impact names the people of earlier imports it reads differently." ;
+  p:appliesTo p:OutsideSystem ;
+  p:onDemand true ;
+  p:agentAutonomy p:Never ;
+  p:input p:MapOutsideGrant-name, p:MapOutsideGrant-permissions, p:MapOutsideGrant-reason ;
+  p:effect p:MapOutsideGrant-effect1 .
+
 p:AccessSteward a p:Role ;
   rdfs:label "Access Steward" ;
-  rdfs:comment "Tends who holds which role: grants, changes and ends holdings, reviews suggestions from the variants people hold, matches a person's permissions to roles, and approves or declines grants another Access Steward made that widen someone's access to personal data. Does none of the work it grants, and reads no personal data." ;
+  rdfs:comment "Tends who holds which role: grants, changes and ends holdings, reviews suggestions from the variants people hold, matches a person's permissions to roles, imports other systems' exports and maps their grants, and approves or declines grants another Access Steward made that widen someone's access to personal data. Does none of the work it grants, and reads no personal data." ;
   p:worksIn p:Access ;
   p:mainlyIn p:Access ;
-  p:mayAccess p:Holding, p:Variant, p:Role, p:AccessSuggestion, p:ChangeSet, p:Operation, p:RoleMatch, p:ProposedHolding ;
-  p:mayCreate p:Holding, p:RoleMatch ;
-  p:mayRun p:ApproveHolding, p:DeclineHolding, p:EndHolding, p:ChangeHoldingPermissions, p:MakeDefault, p:DismissSuggestion, p:EnterPermissions, p:GrantProposal, p:SetAsideProposal ;
+  p:mayAccess p:Holding, p:Variant, p:Role, p:AccessSuggestion, p:ChangeSet, p:Operation, p:RoleMatch, p:ProposedHolding, p:OutsideSystem, p:OutsideGrant, p:GrantsImport, p:ImportedPerson ;
+  p:mayCreate p:Holding, p:RoleMatch, p:OutsideSystem ;
+  p:mayRun p:ApproveHolding, p:DeclineHolding, p:EndHolding, p:ChangeHoldingPermissions, p:MakeDefault, p:DismissSuggestion, p:EnterPermissions, p:GrantProposal, p:SetAsideProposal, p:ImportGrantsExport, p:MapOutsideGrant,
+    p:ApproveChangeSet, p:RejectChangeSet, p:WithdrawChangeSet, p:ApplyChangeSet, p:RollBackChangeSet ;
   p:readsNoPersonalData true .

@@ -153,8 +153,8 @@ describe('J10: learning from variants', () => {
     expect(accepted.state).toMatchObject({ Status: 'accepted' });
     expect(accepted.properties).toMatchObject({ why: 'Monitors reopen answers to their own queries', closed: TODAY });
     expect(accepted.links.find((l) => l.label === 'drafted')?.objects.map((o) => o.iri)).toEqual([changeSet]);
-    // Kai drafted it and decides on no change set; Ben may decide on change sets, but roles are the Structure Steward's.
-    expect(await reasons(g.commit(kai, changeSet, p('ApproveChangeSet')))).toBe('Your role cannot run this method');
+    // Kai drafted it, so someone else decides; Ben may decide on change sets, but roles are the Structure Steward's.
+    expect(await reasons(g.commit(kai, changeSet, p('ApproveChangeSet')))).toContain('You drafted this change set');
     expect(await reasons(g.commit(ben, changeSet, p('ApproveChangeSet')))).toBe('Only an owner of Clinical Research Associate may decide on this: Structure Steward');
     expect((await g.todo(noor)).find((i) => i.object.iri === changeSet)?.tasks.map((t) => t.label)).toEqual(expect.arrayContaining(['Approve']));
   });

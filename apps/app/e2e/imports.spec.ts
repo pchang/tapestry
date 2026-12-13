@@ -87,7 +87,7 @@ test('an Access Steward imports a CRO’s people, maps the grant that stopped on
   await expect(approve).toBeHidden({ timeout: 30_000 });
   await panel.getByRole('button', { name: 'Apply', exact: true }).first().click();
   const apply = page.getByRole('dialog', { name: /^Apply/ });
-  await expect(apply.getByText(/Hana Ito, imported in GrantsImport-1: holds EDC Site Admin/)).toBeVisible({ timeout: 30_000 });
+  await expect(apply.getByText(/Hana Ito, imported in GrantsImport-2: holds EDC Site Admin/)).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(500);
   await page.screenshot({ path: 'test-results/imports-4-apply.png' });
   await apply.getByRole('button', { name: 'Apply' }).last().click();

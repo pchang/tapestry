@@ -3035,6 +3035,10 @@ p:peopleRead a rdf:Property ; rdfs:label "people read" ; p:setOnlyByMethods true
 p:peopleAdded a rdf:Property ; rdfs:label "people added" ; p:setOnlyByMethods true ; rdfs:range xsd:integer ; rdfs:comment "How many of them the graph did not hold, and were added." .
 p:matchesMade a rdf:Property ; rdfs:label "role matches made" ; p:setOnlyByMethods true ; rdfs:range xsd:integer ; rdfs:comment "How many role matches the import made." .
 p:peopleStopped a rdf:Property ; rdfs:label "people with a grant not mapped" ; p:setOnlyByMethods true ; rdfs:range xsd:integer ; rdfs:comment "How many people got no match because a grant of theirs is not mapped." .
+p:peopleMissing a rdf:Property ; rdfs:label "people no longer listed" ; p:setOnlyByMethods true ; rdfs:range xsd:integer ;
+  rdfs:comment "How many people the system's last import listed that this one does not (platform spec 3.3, Who left)." .
+p:endingsProposed a rdf:Property ; rdfs:label "endings proposed" ; p:setOnlyByMethods true ; rdfs:range xsd:integer ;
+  rdfs:comment "How many holdings that came from the system the import proposes ending." .
 p:Shape-GrantsImport a sh:NodeShape ; sh:targetClass p:GrantsImport ;
   sh:property [ sh:order 1 ; sh:path p:importOf ; sh:class p:OutsideSystem ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "imports from" ] ,
     [ sh:order 2 ; sh:path p:exportName ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "file" ] ,
@@ -3044,7 +3048,9 @@ p:Shape-GrantsImport a sh:NodeShape ; sh:targetClass p:GrantsImport ;
     [ sh:order 6 ; sh:path p:matchesMade ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "role matches made" ] ,
     [ sh:order 7 ; sh:path p:peopleStopped ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "people with a grant not mapped" ] ,
     [ sh:order 8 ; sh:path p:exportChecksum ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "checksum" ] ,
-    [ sh:order 9 ; sh:path p:exportLocation ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "kept at" ] .
+    [ sh:order 9 ; sh:path p:exportLocation ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "kept at" ] ,
+    [ sh:order 10 ; sh:path p:peopleMissing ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "people no longer listed" ] ,
+    [ sh:order 11 ; sh:path p:endingsProposed ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "endings proposed" ] .
 
 p:ImportedPerson a p:ObjectType, rdfs:Class ;
   rdfs:label "Imported Person" ;
@@ -3061,6 +3067,8 @@ p:importedMatch a p:Relationship, rdf:Property ; rdfs:label "role match" ; p:inv
   rdfs:comment "The role match the import made for the person." .
 p:grantNotMapped a rdf:Property ; rdfs:label "grant not mapped" ; p:setOnlyByMethods true ; rdfs:range xsd:string ;
   rdfs:comment "A grant of the person's that the outside system's mapping does not cover, so no match was made." .
+p:otherHolding a p:Relationship, rdf:Property ; rdfs:label "also holds" ; p:inverseLabel "is shown beside" ; p:order 158 ; p:setOnlyByMethods true ;
+  rdfs:comment "A holding of a person no longer listed that did not come from the system: shown for the steward to judge, never proposed for ending." .
 p:importOutcome a p:StateDimension, rdf:Property ;
   rdfs:label "Outcome" ;
   rdfs:comment "What the import made for the person." ;
@@ -3077,17 +3085,101 @@ p:ImportOutcome-notMapped a skos:Concept ; skos:inScheme p:ImportOutcome ; skos:
   skos:definition "A grant is not mapped, so no match was made: nothing is dropped unseen. Import again once it is mapped." .
 p:ImportOutcome-matchWaiting a skos:Concept ; skos:inScheme p:ImportOutcome ; skos:prefLabel "role match already waiting" ; p:order 3 ;
   skos:definition "The person already has a role match whose proposals wait, so they were skipped." .
+p:ImportOutcome-unchanged a skos:Concept ; skos:inScheme p:ImportOutcome ; skos:prefLabel "unchanged" ; p:order 4 ;
+  skos:definition "The system's last import listed the person with the same grants, so they were skipped." .
+p:ImportOutcome-missing a skos:Concept ; skos:inScheme p:ImportOutcome ; skos:prefLabel "no longer listed" ; p:order 5 ;
+  skos:definition "The system's last import listed the person and this one does not: the holdings that came from the system are proposed for ending, and proposals not yet granted are set aside. Their grants are those the last import listed." .
 p:Shape-ImportedPerson a sh:NodeShape ; sh:targetClass p:ImportedPerson ;
   sh:property [ sh:order 1 ; sh:path p:importedIn ; sh:class p:GrantsImport ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "is part of" ] ,
     [ sh:order 2 ; sh:path p:importedPerson ; sh:class p:Person ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "person" ] ,
     [ sh:order 3 ; sh:path p:outsideGrantName ; sh:datatype xsd:string ; sh:minCount 1 ; sh:name "grant" ] ,
     [ sh:order 4 ; sh:path p:grantNotMapped ; sh:datatype xsd:string ; sh:name "grant not mapped" ] ,
     [ sh:order 5 ; sh:path p:importedMatch ; sh:class p:RoleMatch ; sh:maxCount 1 ; sh:name "role match" ] ,
-    [ sh:path p:importOutcome ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "Outcome" ; sh:in ( p:ImportOutcome-matchMade p:ImportOutcome-notMapped p:ImportOutcome-matchWaiting ) ] .
+    [ sh:order 6 ; sh:path p:otherHolding ; sh:class p:Holding ; sh:name "also holds" ] ,
+    [ sh:path p:importOutcome ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "Outcome" ; sh:in ( p:ImportOutcome-matchMade p:ImportOutcome-notMapped p:ImportOutcome-matchWaiting p:ImportOutcome-unchanged p:ImportOutcome-missing ) ] .
+
+p:ProposedEnding a p:ObjectType, rdfs:Class ;
+  rdfs:label "Proposed Ending" ;
+  p:pluralLabel "Proposed Endings" ;
+  rdfs:comment "A holding that came from an outside system, proposed for ending because the system's latest export no longer lists its holder. A person ends it or keeps it (platform spec 3.3, Who left)." ;
+  p:inDomain p:Access ;
+  p:onlyThroughMethods true ;
+  p:titleTemplate "{p:endingFor}'s holding" .
+p:endingIn a p:Relationship, rdf:Property ; rdfs:label "is part of" ; p:inverseLabel "proposes ending" ; p:order 159 ; p:partOf true ; p:setOnlyByMethods true ;
+  rdfs:comment "The import that proposed it." .
+p:endingOf a p:Relationship, rdf:Property ; rdfs:label "holding" ; p:inverseLabel "is proposed for ending by" ; p:order 160 ; p:setOnlyByMethods true ;
+  rdfs:comment "The holding proposed for ending." .
+p:endingFor a p:Relationship, rdf:Property ; rdfs:label "for" ; p:inverseLabel "has a holding proposed for ending by" ; p:order 161 ; p:setOnlyByMethods true ;
+  rdfs:comment "The holding's holder, who may not end or keep it." .
+p:keptReason a rdf:Property ; rdfs:label "why kept" ; p:setOnlyByMethods true ; rdfs:range xsd:string ; rdfs:comment "Why the holding was kept." .
+p:endingStatus a p:StateDimension, rdf:Property ;
+  rdfs:label "Status" ;
+  rdfs:comment "Whether the holding was ended, kept, or waits for a person to decide." ;
+  p:dimensionOf p:ProposedEnding ;
+  p:valuesFrom p:EndingStatus ;
+  p:order 1 .
+p:EndingStatus a skos:ConceptScheme ; skos:prefLabel "Ending status" ; skos:definition "Where a proposed ending stands." .
+p:EndingStatus-proposed a skos:Concept ; skos:inScheme p:EndingStatus ; skos:prefLabel "proposed" ; p:order 1 ;
+  skos:definition "Waits for an Access Steward to end the holding or keep it." .
+p:EndingStatus-ended a skos:Concept ; skos:inScheme p:EndingStatus ; skos:prefLabel "ended" ; p:order 2 ;
+  skos:definition "The holding was ended, with its last day and why." .
+p:EndingStatus-kept a skos:Concept ; skos:inScheme p:EndingStatus ; skos:prefLabel "kept" ; p:order 3 ; p:exit true ; p:exitFrom p:EndingStatus-proposed ;
+  skos:definition "The holding was kept, with why." .
+p:Shape-ProposedEnding a sh:NodeShape ; sh:targetClass p:ProposedEnding ;
+  sh:property [ sh:order 1 ; sh:path p:endingIn ; sh:class p:GrantsImport ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "is part of" ] ,
+    [ sh:order 2 ; sh:path p:endingOf ; sh:class p:Holding ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "holding" ] ,
+    [ sh:order 3 ; sh:path p:endingFor ; sh:class p:Person ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "for" ] ,
+    [ sh:order 4 ; sh:path p:keptReason ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:name "why kept" ] ,
+    [ sh:path p:endingStatus ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "Status" ; sh:in ( p:EndingStatus-proposed p:EndingStatus-ended p:EndingStatus-kept ) ] .
+p:Shape-ProposedEnding-isProposed a sh:NodeShape ;
+  sh:property [ sh:path p:endingStatus ; sh:hasValue p:EndingStatus-proposed ; sh:message "Only a proposed ending can be ended or kept" ] .
+
+p:EndProposed a rdfs:Class ;
+  rdfs:label "end proposed holding" ;
+  rdfs:comment "An effect that ends the proposed ending's holding, with its last day and why, as ending a holding does: at once, never waiting." ;
+  rdfs:subClassOf p:Effect .
+p:EndProposedHolding-lastDay a p:Input ; p:inputName "lastDay" ; rdfs:label "Last day" ; p:order 1 ; p:datatype xsd:date .
+p:EndProposedHolding-reason a p:Input ; p:inputName "reason" ; rdfs:label "Why" ; p:order 2 ; p:datatype xsd:string .
+p:EndProposedHolding-effect1 a p:EndProposed .
+p:EndProposedHolding-effect2 a p:StateChange ; p:dimension p:endingStatus ; p:value p:EndingStatus-ended .
+p:EndProposedHolding a p:Method ;
+  rdfs:label "End holding" ;
+  rdfs:comment "Ends the holding, with its last day and why. It takes effect at once: ending only narrows access, so it never waits for approval." ;
+  p:appliesTo p:ProposedEnding ;
+  p:notBy p:endingFor ;
+  p:agentAutonomy p:Never ;
+  p:input p:EndProposedHolding-lastDay, p:EndProposedHolding-reason ;
+  p:precondition p:Shape-ProposedEnding-isProposed ;
+  p:effect p:EndProposedHolding-effect1, p:EndProposedHolding-effect2 .
+p:KeepHolding-reason a p:Input ; p:inputName "reason" ; rdfs:label "Why" ; p:order 1 ; p:datatype xsd:string ; p:recordedAs p:keptReason .
+p:KeepHolding-effect1 a p:StateChange ; p:dimension p:endingStatus ; p:value p:EndingStatus-kept .
+p:KeepHolding a p:Method ;
+  rdfs:label "Keep holding" ;
+  rdfs:comment "Keeps the holding, with why, such as a person who moved to another team of the same company." ;
+  p:appliesTo p:ProposedEnding ;
+  p:notBy p:endingFor ;
+  p:agentAutonomy p:Never ;
+  p:input p:KeepHolding-reason ;
+  p:precondition p:Shape-ProposedEnding-isProposed ;
+  p:effect p:KeepHolding-effect1 .
+
+p:confirmMissingAbove a rdf:Property ;
+  rdfs:label "confirm when more are missing than" ;
+  rdfs:comment "The share of the people its system's last import listed, from 0 to 1, above which an import that leaves them out asks for confirmation first (platform spec 3.3, Who left). Without it, every import goes ahead." ;
+  rdfs:range xsd:decimal .
+p:ImportConfirmation a skos:ConceptScheme ; skos:prefLabel "Import confirmation" ; skos:definition "Whether an import goes ahead when it leaves out many of its system's people." .
+p:ImportConfirmation-few a skos:Concept ; skos:inScheme p:ImportConfirmation ; skos:prefLabel "only if few people are missing" ; p:order 1 ;
+  skos:definition "Goes ahead only if the export leaves out no more of the last import's people than the template's share." .
+p:ImportConfirmation-many a skos:Concept ; skos:inScheme p:ImportConfirmation ; skos:prefLabel "even if many people are missing" ; p:order 2 ;
+  skos:definition "Goes ahead however many people the export leaves out: they have left." .
 
 p:fromImport a p:Relationship, rdf:Property ; rdfs:label "from import" ; p:inverseLabel "made" ; p:order 157 ; p:setOnlyByMethods true ;
   rdfs:comment "The import that made the role match." .
 
+p:defaultValue a rdf:Property ;
+  rdfs:label "default value" ;
+  rdfs:comment "The value an input starts with, and takes when none is given, such as an import going ahead only if few people are missing." ;
+  rdfs:domain p:Input .
 p:takesFile a rdf:Property ;
   rdfs:label "takes a file" ;
   rdfs:comment "True when the input is one file, given as JSON with its name and its text (platform spec 3.3, Both directions)." ;
@@ -3110,14 +3202,15 @@ p:DraftGrantMapping a rdfs:Class ;
 
 p:ImportGrantsExport-file a p:Input ; p:inputName "file" ; rdfs:label "Export" ; p:order 1 ; p:takesFile true .
 p:ImportGrantsExport-reason a p:Input ; p:inputName "reason" ; rdfs:label "Why" ; p:order 2 ; p:datatype xsd:string ; p:recordedAs p:importReason .
+p:ImportGrantsExport-missing a p:Input ; p:inputName "missing" ; rdfs:label "Go ahead" ; p:order 3 ; p:valuesFrom p:ImportConfirmation ; p:defaultValue p:ImportConfirmation-few .
 p:ImportGrantsExport-effect1 a p:ImportGrants .
 p:ImportGrantsExport a p:Method ;
   rdfs:label "Import an export" ;
-  rdfs:comment "Reads an export of the outside system, with why, and makes a role match for each person whose grants are all mapped. People the graph does not hold are added; nobody is granted anything. The same export may be imported again once its grants are mapped." ;
+  rdfs:comment "Reads an export of the outside system, with why, and makes a role match for each person whose grants are all mapped. People the graph does not hold are added; nobody is granted anything. People the system's last import listed and this one does not have the holdings that came from it proposed for ending. The same export may be imported again once its grants are mapped." ;
   p:appliesTo p:OutsideSystem ;
   p:onDemand true ;
   p:agentAutonomy p:Never ;
-  p:input p:ImportGrantsExport-file, p:ImportGrantsExport-reason ;
+  p:input p:ImportGrantsExport-file, p:ImportGrantsExport-reason, p:ImportGrantsExport-missing ;
   p:effect p:ImportGrantsExport-effect1 .
 
 p:MapOutsideGrant-name a p:Input ; p:inputName "grant" ; rdfs:label "Grant, as the outside system names it" ; p:order 1 ; p:datatype xsd:string .
@@ -3138,8 +3231,8 @@ p:AccessSteward a p:Role ;
   rdfs:comment "Tends who holds which role: grants, changes and ends holdings, reviews suggestions from the variants people hold, matches a person's permissions to roles, imports other systems' exports and maps their grants, and approves or declines grants another Access Steward made that widen someone's access to personal data. Does none of the work it grants, and reads no personal data." ;
   p:worksIn p:Access ;
   p:mainlyIn p:Access ;
-  p:mayAccess p:Holding, p:Variant, p:Role, p:AccessSuggestion, p:ChangeSet, p:Operation, p:RoleMatch, p:ProposedHolding, p:OutsideSystem, p:OutsideGrant, p:GrantsImport, p:ImportedPerson ;
+  p:mayAccess p:Holding, p:Variant, p:Role, p:AccessSuggestion, p:ChangeSet, p:Operation, p:RoleMatch, p:ProposedHolding, p:OutsideSystem, p:OutsideGrant, p:GrantsImport, p:ImportedPerson, p:ProposedEnding ;
   p:mayCreate p:Holding, p:RoleMatch, p:OutsideSystem ;
-  p:mayRun p:ApproveHolding, p:DeclineHolding, p:EndHolding, p:ChangeHoldingPermissions, p:MakeDefault, p:DismissSuggestion, p:EnterPermissions, p:GrantProposal, p:SetAsideProposal, p:ImportGrantsExport, p:MapOutsideGrant,
+  p:mayRun p:ApproveHolding, p:DeclineHolding, p:EndHolding, p:ChangeHoldingPermissions, p:MakeDefault, p:DismissSuggestion, p:EnterPermissions, p:GrantProposal, p:SetAsideProposal, p:ImportGrantsExport, p:MapOutsideGrant, p:EndProposedHolding, p:KeepHolding,
     p:ApproveChangeSet, p:RejectChangeSet, p:WithdrawChangeSet, p:ApplyChangeSet, p:RollBackChangeSet ;
   p:readsNoPersonalData true .

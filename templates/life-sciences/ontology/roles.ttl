@@ -399,6 +399,7 @@ ls:VariantRules a p:VariantRules ;
   p:commonAtLeast 3 ;
   p:commonShare 0.5 ;
   p:matchWithin 6 ;
+  p:confirmMissingAbove 0.5 ;
   p:growingOverDays 90 ;
   p:reviewHeldByOne true .
 

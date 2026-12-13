@@ -3147,8 +3147,8 @@ d:grant-edc-monitor a p:OutsideGrant ;
   p:grantOf d:outside-northbridge-edc ;
   p:outsideGrantName "EDC Monitor" ;
   p:means d:grant-edc-monitor-means .
-d:grant-edc-monitor-means rdfs:label "77 permissions" ;
-  p:mayAccess <http://www.w3.org/2004/02/skos/core#Concept>, <http://www.w3.org/2004/02/skos/core#ConceptScheme>, ls:AdverseEvent, ls:Arm, ls:AssayResult, ls:Assessment, ls:Batch, ls:CAPA, ls:Compound, ls:Contribution, ls:DataQuery, ls:DataRecord, ls:Decision, ls:DesignSignal, ls:DevelopmentOption, ls:EligibilityCriterion, ls:Endpoint, ls:Estimand, ls:Experiment, ls:Forecast, ls:Formulation, ls:Intervention, ls:Objective, ls:Opportunity, ls:OutcomeTarget, ls:Patient, ls:PlannedVisit, ls:Population, ls:Process, ls:Product, ls:Program, ls:ProposedSite, ls:Protocol, ls:QualityEvent, ls:Signal, ls:Simulation, ls:Site, ls:SiteSelection, ls:Study, ls:StudyBudget, ls:StudyConcept, ls:StudyScenario, ls:Submission, ls:TargetProductProfile, ls:TrialSimulation, ls:Visit, p:AccessSuggestion, p:Agent, p:AgentProposal, p:Assignment, p:ChangeSet, p:Dataset, p:DatasetVersion, p:Domain, p:GrantsImport, p:Holding, p:ImportedPerson, p:Measure, p:MeasureBinding, p:MeasureComponent, p:Method, p:Metric, p:ObjectType, p:Operation, p:Organization, p:OutsideGrant, p:OutsideSystem, p:ProposedHolding, p:Relationship, p:Role, p:RoleMatch, p:Skill, p:StateDimension, p:Variant ;
+d:grant-edc-monitor-means rdfs:label "78 permissions" ;
+  p:mayAccess <http://www.w3.org/2004/02/skos/core#Concept>, <http://www.w3.org/2004/02/skos/core#ConceptScheme>, ls:AdverseEvent, ls:Arm, ls:AssayResult, ls:Assessment, ls:Batch, ls:CAPA, ls:Compound, ls:Contribution, ls:DataQuery, ls:DataRecord, ls:Decision, ls:DesignSignal, ls:DevelopmentOption, ls:EligibilityCriterion, ls:Endpoint, ls:Estimand, ls:Experiment, ls:Forecast, ls:Formulation, ls:Intervention, ls:Objective, ls:Opportunity, ls:OutcomeTarget, ls:Patient, ls:PlannedVisit, ls:Population, ls:Process, ls:Product, ls:Program, ls:ProposedSite, ls:Protocol, ls:QualityEvent, ls:Signal, ls:Simulation, ls:Site, ls:SiteSelection, ls:Study, ls:StudyBudget, ls:StudyConcept, ls:StudyScenario, ls:Submission, ls:TargetProductProfile, ls:TrialSimulation, ls:Visit, p:AccessSuggestion, p:Agent, p:AgentProposal, p:Assignment, p:ChangeSet, p:Dataset, p:DatasetVersion, p:Domain, p:GrantsImport, p:Holding, p:ImportedPerson, p:Measure, p:MeasureBinding, p:MeasureComponent, p:Method, p:Metric, p:ObjectType, p:Operation, p:Organization, p:OutsideGrant, p:OutsideSystem, p:ProposedEnding, p:ProposedHolding, p:Relationship, p:Role, p:RoleMatch, p:Skill, p:StateDimension, p:Variant ;
   p:mayRun ls:RaiseQuery, ls:VerifyAdverseEvent, ls:VerifyDataRecord .
 
 d:grant-edc-requery a p:OutsideGrant ;
@@ -3159,3 +3159,94 @@ d:grant-edc-requery a p:OutsideGrant ;
 d:grant-edc-requery-means rdfs:label "2 permissions" ;
   p:mayAccess ls:DataQuery ;
   p:mayRun ls:Requery .
+
+# J13, a CRO's data manager leaves (domain spec, Seed Graph): Meridian's October import, the holdings granted from it.
+d:person-lena a p:Person ;
+  rdfs:label "Lena Park" ;
+  p:email "lena.park@meridian-clinical.example" .
+d:person-rafael a p:Person ;
+  rdfs:label "Rafael Costa" ;
+  p:email "rafael.costa@meridian-clinical.example" .
+
+d:outside-meridian-edc a p:OutsideSystem ;
+  ls:identifier "OutsideSystem-2" ;
+  p:outsideSystemName "Meridian EDC" ;
+  p:outsideAdapter p:OutsideAdapter-grantsExport .
+d:grant-meridian-dm a p:OutsideGrant ;
+  ls:identifier "OutsideGrant-3" ;
+  p:grantOf d:outside-meridian-edc ;
+  p:outsideGrantName "Data Manager" ;
+  p:means d:grant-meridian-dm-means .
+d:grant-meridian-dm-means rdfs:label "79 permissions" ;
+  p:mayAccess <http://www.w3.org/2004/02/skos/core#Concept>, <http://www.w3.org/2004/02/skos/core#ConceptScheme>, ls:Arm, ls:AssayResult, ls:Assessment, ls:Batch, ls:CAPA, ls:Compound, ls:Contribution, ls:DataQuery, ls:DataRecord, ls:Decision, ls:DesignSignal, ls:DevelopmentOption, ls:EligibilityCriterion, ls:Endpoint, ls:Estimand, ls:Experiment, ls:Forecast, ls:Formulation, ls:Intervention, ls:Objective, ls:Opportunity, ls:OutcomeTarget, ls:Patient, ls:PlannedVisit, ls:Population, ls:Process, ls:Product, ls:Program, ls:ProposedSite, ls:Protocol, ls:QualityEvent, ls:Signal, ls:Simulation, ls:Site, ls:SiteSelection, ls:Study, ls:StudyBudget, ls:StudyConcept, ls:StudyScenario, ls:Submission, ls:TargetProductProfile, ls:TrialSimulation, ls:Visit, p:AccessSuggestion, p:Agent, p:AgentProposal, p:Assignment, p:ChangeSet, p:Dataset, p:DatasetVersion, p:Domain, p:GrantsImport, p:Holding, p:ImportedPerson, p:Measure, p:MeasureBinding, p:MeasureComponent, p:Method, p:Metric, p:ObjectType, p:Operation, p:Organization, p:OutsideGrant, p:OutsideSystem, p:ProposedEnding, p:ProposedHolding, p:Relationship, p:Role, p:RoleMatch, p:Skill, p:StateDimension, p:Variant ;
+  p:mayRun ls:AnswerQuery, ls:CloseQuery, p:ConfirmAgentProposal, p:RejectAgentProposal ;
+  p:mayCreate p:Agent .
+
+d:import-meridian-oct a p:GrantsImport ;
+  ls:identifier "GrantsImport-1" ;
+  p:importOf d:outside-meridian-edc ;
+  p:exportName "meridian-edc-export-2026-10.csv" ;
+  p:exportChecksum "b58b9ef23fb5a7b2435c48f6db45c7170b62ee72d70369ffebadcead37851cce" ;
+  p:exportLocation "exports/b58b9ef23fb5a7b2435c48f6db45c7170b62ee72d70369ffebadcead37851cce-meridian-edc-export-2026-10.csv" ;
+  p:importReason "Meridian's data managers start on the sponsor's other studies" ;
+  p:peopleRead 2 ; p:peopleAdded 2 ; p:matchesMade 2 ; p:peopleStopped 0 ; p:peopleMissing 0 ; p:endingsProposed 0 .
+d:imported-meridian-oct-lena a p:ImportedPerson ;
+  ls:identifier "ImportedPerson-1" ;
+  p:importedIn d:import-meridian-oct ;
+  p:importedPerson d:person-lena ;
+  p:outsideGrantName "Data Manager" ;
+  p:importedMatch d:match-meridian-lena ;
+  p:importOutcome p:ImportOutcome-matchMade .
+d:match-meridian-lena a p:RoleMatch ;
+  ls:identifier "RoleMatch-1" ;
+  p:matchFor d:person-lena ;
+  p:matchReason "Meridian's data managers start on the sponsor's other studies" ;
+  p:fromImport d:import-meridian-oct ;
+  p:permissionsGiven 79 ;
+  p:matchStatus p:MatchStatus-matched ;
+  p:closestRole ls:CRODataManager ;
+  p:matchDifference 0 .
+d:proposal-meridian-lena a p:ProposedHolding ;
+  ls:identifier "ProposedHolding-1" ;
+  p:proposalOf d:match-meridian-lena ;
+  p:proposes ls:CRODataManager ;
+  p:proposalDifference 0 ;
+  p:proposalStatus p:ProposalStatus-granted ;
+  p:grantedAs d:Holding-24 .
+d:Holding-24 a p:Holding ;
+  ls:identifier "Holding-24" ;
+  p:holder d:person-lena ;
+  p:holds ls:CRODataManager ;
+  p:heldFrom "2026-10-05"^^xsd:date ;
+  p:grantReason "Data management for Meridian, from its October export" ;
+  p:holdingStatus p:HoldingStatus-granted .
+d:imported-meridian-oct-rafael a p:ImportedPerson ;
+  ls:identifier "ImportedPerson-2" ;
+  p:importedIn d:import-meridian-oct ;
+  p:importedPerson d:person-rafael ;
+  p:outsideGrantName "Data Manager" ;
+  p:importedMatch d:match-meridian-rafael ;
+  p:importOutcome p:ImportOutcome-matchMade .
+d:match-meridian-rafael a p:RoleMatch ;
+  ls:identifier "RoleMatch-2" ;
+  p:matchFor d:person-rafael ;
+  p:matchReason "Meridian's data managers start on the sponsor's other studies" ;
+  p:fromImport d:import-meridian-oct ;
+  p:permissionsGiven 79 ;
+  p:matchStatus p:MatchStatus-matched ;
+  p:closestRole ls:CRODataManager ;
+  p:matchDifference 0 .
+d:proposal-meridian-rafael a p:ProposedHolding ;
+  ls:identifier "ProposedHolding-2" ;
+  p:proposalOf d:match-meridian-rafael ;
+  p:proposes ls:CRODataManager ;
+  p:proposalDifference 0 ;
+  p:proposalStatus p:ProposalStatus-granted ;
+  p:grantedAs d:Holding-25 .
+d:Holding-25 a p:Holding ;
+  ls:identifier "Holding-25" ;
+  p:holder d:person-rafael ;
+  p:holds ls:CRODataManager ;
+  p:heldFrom "2026-10-05"^^xsd:date ;
+  p:grantReason "Data management for Meridian, from its October export" ;
+  p:holdingStatus p:HoldingStatus-granted .

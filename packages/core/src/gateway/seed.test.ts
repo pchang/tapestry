@@ -54,7 +54,7 @@ describe('seed graph (domain spec section 11)', () => {
     ['a signal for drug-induced liver injury', `?x a ls:Signal ; ls:reaction lst:Reaction-drugInducedLiverInjury`, 1],
     ['1 open quality event', `?x ls:qualityEventStatus lst:QualityEventStatus-open`, 1],
     ['1 submission in draft', `?x ls:submissionStatus lst:SubmissionStatus-draft`, 1],
-    ['a person for each persona, a second Drug Safety Physician, an external agent, a Structure Steward, a person with two roles, two Access Stewards and three more monitors (J10) and a newcomer to map (J11)', `?x a p:Person`, 22],
+    ['a person for each persona, a second Drug Safety Physician, an external agent, a Structure Steward, a person with two roles, two Access Stewards and three more monitors (J10), a newcomer to map (J11) and two data managers of a CRO (J13)', `?x a p:Person`, 24],
     // Design and Plan (domain spec section 3.4)
     ['1 program, developing the candidate', `?x a ls:Program ; ls:develops ?c . ?c ls:compoundStage lst:CompoundStage-candidate`, 1],
     ['an endorsed target product profile', `?x ls:targetProductProfileStatus lst:TargetProductProfileStatus-endorsed`, 1],

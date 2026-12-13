@@ -1151,12 +1151,12 @@ export class Gateway {
   }
 
   private inputs(method: string) {
-    return this.q(`SELECT ?input ?name ?label ?datatype ?valuesFrom ?objectOf ?isActor ?choicesAlong ?perObject ?manyValues ?permissionsAlong ?permissionsForMatch ?takesFile ?startEmpty WHERE {
+    return this.q(`SELECT ?input ?name ?label ?datatype ?valuesFrom ?objectOf ?isActor ?choicesAlong ?perObject ?manyValues ?permissionsAlong ?permissionsForMatch ?takesFile ?startEmpty ?defaultValue WHERE {
         <${method}> p:input ?input . ?input p:inputName ?name ; rdfs:label ?label ; p:order ?order .
         OPTIONAL { ?input p:datatype ?datatype } OPTIONAL { ?input p:valuesFrom ?valuesFrom } OPTIONAL { ?input p:manyValues ?manyValues }
         OPTIONAL { ?input p:objectOf ?objectOf } OPTIONAL { ?input p:isActor ?isActor } OPTIONAL { ?input p:choicesAlong ?choicesAlong } OPTIONAL { ?input p:perObject ?perObject }
         OPTIONAL { ?input p:permissionsAlong ?permissionsAlong } OPTIONAL { ?input p:permissionsForMatch ?permissionsForMatch }
-        OPTIONAL { ?input p:takesFile ?takesFile } OPTIONAL { ?input p:permissionsStartEmpty ?startEmpty } } ORDER BY ?order`);
+        OPTIONAL { ?input p:takesFile ?takesFile } OPTIONAL { ?input p:permissionsStartEmpty ?startEmpty } OPTIONAL { ?input p:defaultValue ?defaultValue } } ORDER BY ?order`);
   }
 
   /** The role or variant an input of permissions is offered against: the one reached from the object along its path. */
@@ -2424,6 +2424,24 @@ export class Gateway {
     const why = this.inputNamed(method, inputs, 'reason');
     const integer = (n: number) => literal(String(n), namedNode(`${NS.xsd}integer`));
     const mapping = this.outsideGrants(system, work);
+    // Who left (spec 3.3, Who left): this import is compared with the system's last import.
+    const today = this.today();
+    const last = this.q(`SELECT ?i ?id WHERE { ?i a p:GrantsImport ; p:importOf <${system}> ; ls:identifier ?id }`, work)
+      .sort((a, b) => Number(b.id.split('-').pop()) - Number(a.id.split('-').pop()))[0]?.i;
+    const lastListed = new Map<string, { person: string; grants: string; outcome: string }>();
+    if (last) {
+      for (const r of this.q(`SELECT ?person ?email ?outcome (GROUP_CONCAT(?g; separator="|") AS ?grants) WHERE { ?l p:importedIn <${last}> ; p:importedPerson ?person ; p:importOutcome ?outcome ; p:outsideGrantName ?g .
+          ?person p:email ?email FILTER(?outcome != p:ImportOutcome-missing) } GROUP BY ?person ?email ?outcome`, work)) {
+        lastListed.set(r.email.trim().toLowerCase(), { person: r.person, grants: r.grants.split('|').sort().join('|'), outcome: r.outcome });
+      }
+    }
+    const listed = new Set(people.map((p) => p.email));
+    const missing = [...lastListed].filter(([email]) => !listed.has(email));
+    const share = this.q(`SELECT ?s WHERE { ?r p:confirmMissingAbove ?s }`, work)[0]?.s;
+    const systemName = this.q(`SELECT ?n WHERE { <${system}> p:outsideSystemName ?n }`, work)[0]?.n ?? 'the system';
+    if (share !== undefined && lastListed.size && missing.length / lastListed.size > Number(share) && this.inputNamed(method, inputs, 'missing') !== `${NS.p}ImportConfirmation-many`) {
+      throw new GatewayError(400, [`This export leaves out ${missing.length} of the ${lastListed.size} people ${systemName}'s last import listed. If they have left, go ahead even if many people are missing.`]);
+    }
     const imported = this.mint(work, `${NS.p}GrantsImport`, changes);
     const created = [imported];
     const setOn = (s: string, property: string, value: Term) => this.set(work, s, `${NS.p}${property}`, value, changes, false);
@@ -2464,6 +2482,12 @@ export class Gateway {
       } else if (waiting) {
         setOn(line, 'importedMatch', namedNode(waiting));
         setOn(line, 'importOutcome', namedNode(`${NS.p}ImportOutcome-matchWaiting`));
+      } else if (
+        lastListed.get(row.email)?.grants === [...row.grants].sort().join('|') &&
+        [`${NS.p}ImportOutcome-matchMade`, `${NS.p}ImportOutcome-matchWaiting`, `${NS.p}ImportOutcome-unchanged`].includes(lastListed.get(row.email)!.outcome)
+      ) {
+        // Listed by the last import with the same grants: unchanged, so skipped.
+        setOn(line, 'importOutcome', namedNode(`${NS.p}ImportOutcome-unchanged`));
       } else {
         const match = this.mint(work, `${NS.p}RoleMatch`, changes);
         created.push(match);
@@ -2479,6 +2503,37 @@ export class Gateway {
         made++;
       }
     }
+    // Each person no longer listed: their holdings that came from the system are proposed for ending, the others shown,
+    // and their proposals not yet granted set aside, since granting one would give access to someone no longer listed.
+    let endings = 0;
+    for (const [, gone] of missing) {
+      const line = this.mint(work, `${NS.p}ImportedPerson`, changes);
+      created.push(line);
+      setOn(line, 'importedIn', namedNode(imported));
+      setOn(line, 'importedPerson', namedNode(gone.person));
+      for (const g of gone.grants.split('|')) setOn(line, 'outsideGrantName', literal(g));
+      setOn(line, 'importOutcome', namedNode(`${NS.p}ImportOutcome-missing`));
+      const inForce = `?h p:holder <${gone.person}> ; p:holdingStatus ?s FILTER(?s IN (p:HoldingStatus-granted, p:HoldingStatus-proposed))
+          OPTIONAL { ?h p:heldUntil ?until } FILTER(!BOUND(?until) || ?until >= "${today}"^^xsd:date)`;
+      const fromSystem = `EXISTS { ?ph p:grantedAs ?h ; p:proposalOf/p:fromImport/p:importOf <${system}> }`;
+      for (const { h } of this.q(`SELECT DISTINCT ?h WHERE { ${inForce} FILTER(${fromSystem})
+          FILTER NOT EXISTS { ?e p:endingOf ?h ; p:endingStatus p:EndingStatus-proposed } } ORDER BY ?h`, work)) {
+        const ending = this.mint(work, `${NS.p}ProposedEnding`, changes);
+        created.push(ending);
+        setOn(ending, 'endingIn', namedNode(imported));
+        setOn(ending, 'endingOf', namedNode(h));
+        setOn(ending, 'endingFor', namedNode(gone.person));
+        setOn(ending, 'endingStatus', namedNode(`${NS.p}EndingStatus-proposed`));
+        endings++;
+      }
+      for (const { h } of this.q(`SELECT DISTINCT ?h WHERE { ${inForce} FILTER(!${fromSystem}) } ORDER BY ?h`, work)) setOn(line, 'otherHolding', namedNode(h));
+      for (const { x } of this.q(`SELECT ?x WHERE { ?x p:proposalOf/p:matchFor <${gone.person}> ; p:proposalStatus p:ProposalStatus-proposed }`, work)) {
+        this.set(work, x, `${NS.p}proposalStatus`, namedNode(`${NS.p}ProposalStatus-setAside`), changes);
+        this.set(work, x, `${NS.p}setAsideReason`, literal(`No longer listed by ${systemName}: ${why}`), changes);
+      }
+    }
+    setOn(imported, 'peopleMissing', integer(missing.length));
+    setOn(imported, 'endingsProposed', integer(endings));
     setOn(imported, 'peopleRead', integer(people.length));
     setOn(imported, 'peopleAdded', integer(added));
     setOn(imported, 'matchesMade', integer(made));
@@ -2516,6 +2571,23 @@ export class Gateway {
    * Map an outside grant (spec 3.7): the grant of the outside system with this name now means these permissions, made if
    * it does not exist yet. Written as statements, so rolling back takes them away again.
    */
+  /**
+   * Ends a proposed ending's holding (spec 3.3, Who left), with its last day and why, as ending a holding does: at once,
+   * never waiting, since it only narrows access. A holding already ended, or a last day before it began, is refused.
+   */
+  private endProposed(work: Graph, object: string, method: string, inputs: Map<string, Term>, changes: Change[]): void {
+    const h = this.q(`SELECT ?h ?from ?until ?s WHERE { <${object}> p:endingOf ?h . ?h p:heldFrom ?from ; p:holdingStatus ?s OPTIONAL { ?h p:heldUntil ?until } }`, work)[0];
+    if (!h) throw new GatewayError(400, ['This proposed ending names no holding']);
+    const lastDay = this.inputNamed(method, inputs, 'lastDay');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(lastDay)) throw new GatewayError(400, ['Last day: give a date']);
+    if (![`${NS.p}HoldingStatus-granted`, `${NS.p}HoldingStatus-proposed`].includes(h.s) || (h.until && h.until < this.today())) {
+      throw new GatewayError(400, ['The holding has already ended']);
+    }
+    if (lastDay < h.from) throw new GatewayError(400, [`Last day: the holding began on ${h.from}`]);
+    this.set(work, h.h, `${NS.p}heldUntil`, literal(lastDay, namedNode(`${NS.xsd}date`)), changes);
+    this.set(work, h.h, `${NS.p}endReason`, literal(this.inputNamed(method, inputs, 'reason')), changes);
+  }
+
   private mapOutsideGrant(work: Graph, system: string, name: string, tokens: string[], changes: Change[]): void {
     const now = this.outsideGrants(system, work).get(name);
     let grant = now?.grant;
@@ -3044,6 +3116,7 @@ export class Gateway {
       else if (kind === 'DraftDefaultChange') created.push(...this.draftDefaultChange(work, object, method, resolvedInputs, changes));
       else if (kind === 'MatchToRoles') created.push(...this.matchToRoles(work, object, method, resolvedInputs, changes));
       else if (kind === 'ImportGrants') created.push(...this.importGrants(work, object, method, resolvedInputs, changes));
+      else if (kind === 'EndProposed') this.endProposed(work, object, method, resolvedInputs, changes);
       else if (kind === 'DraftGrantMapping') created.push(...this.draftGrantMapping(work, object, method, resolvedInputs, changes));
       else if (kind === 'GrantProposed') {
         const granted = this.grantProposed(work, object, principal, changes);
@@ -4316,7 +4389,7 @@ export class Gateway {
         const narrowed = this.q(`SELECT ?value WHERE { <${input.input}> p:inputShape ?shape . ?shape sh:in/rdf:rest*/rdf:first ?value }`).map((r) => r.value);
         const choices = this.q(`SELECT ?value ?label WHERE { ?value skos:inScheme <${input.valuesFrom}> ; skos:prefLabel ?label ; p:order ?order FILTER NOT EXISTS { ?value p:valueStatus p:ValueStatus-deprecated } } ORDER BY ?order`)
           .filter((c) => !narrowed.length || narrowed.includes(c.value));
-        return { ...base, kind: 'choice', choices: asChoices(choices), ...(input.manyValues === 'true' ? { many: true } : {}) };
+        return { ...base, kind: 'choice', choices: asChoices(choices), ...(input.manyValues === 'true' ? { many: true } : {}), ...(input.defaultValue ? { default: input.defaultValue } : {}) };
       }
       if (input.isActor && signature) {
         // A signed method's person input is the signer: the principal, and nobody else (spec 3.4).
@@ -4357,7 +4430,8 @@ export class Gateway {
       if (!inputs.some((i) => i.name === name)) problems.push(`Unknown input ${name}`);
     }
     for (const input of inputs) {
-      const raw = given[input.name];
+      // An input with a default value takes it when none is given.
+      const raw = given[input.name] ?? input.defaultValue;
       if (raw === undefined || (raw === '' && !input.permissionsAlong)) {
         problems.push(`${input.label} is required`);
         continue;

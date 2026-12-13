@@ -107,12 +107,12 @@ describe('J12: importing a CRO’s people', () => {
     const path = join(mkdtempSync(join(tmpdir(), 'imports-')), 'journal.jsonl');
     const g = openGateway(path, { now: clock });
     await g.commit(kai, SYSTEM, p('ImportGrantsExport'), { file: file(), reason: 'Northbridge monitors join the Phase II study' });
-    const at = importRow(g, 'GrantsImport-1').at;
+    const at = importRow(g, 'GrantsImport-2').at;
     expect(existsSync(join(dirname(path), at))).toBe(true);
     expect(readFileSync(join(dirname(path), at), 'utf8')).toBe(EXPORT);
     expect(readFileSync(path, 'utf8')).not.toContain('sofia.lindqvist@northbridge-cro.example,EDC');
     const again = openGateway(path, { now: clock });
-    expect(importRow(again, 'GrantsImport-1')).toMatchObject({ read: '3', made: '2' });
+    expect(importRow(again, 'GrantsImport-2')).toMatchObject({ read: '3', made: '2' });
   });
 
   it('maps the missing grant through a change set another owner approves, then imports the same export again', async () => {
@@ -123,18 +123,18 @@ describe('J12: importing a CRO’s people', () => {
 
     const changeSet = await g.commit(kai, SYSTEM, p('MapOutsideGrant'), { grant: 'EDC Site Admin', permissions: SITE_ADMIN, reason: 'Site admins keep site details current' }).then((r) => r.created[0]);
     const impact = await g.structureImpact(changeSet, 'apply');
-    expect(impact.structure).toEqual(['Northbridge EDC: EDC Site Admin is mapped to 2 permissions', 'Hana Ito, imported in GrantsImport-1: holds EDC Site Admin, so an import reads them differently']);
+    expect(impact.structure).toEqual(['Northbridge EDC: EDC Site Admin is mapped to 2 permissions', 'Hana Ito, imported in GrantsImport-2: holds EDC Site Admin, so an import reads them differently']);
     expect(impact.notConforming).toEqual([]);
     await g.commit(amara, changeSet, p('ApproveChangeSet'));
     await g.commit(amara, changeSet, p('ApplyChangeSet'));
-    expect(select(storeOf(g), `SELECT ?id WHERE { ?x p:outsideGrantName "EDC Site Admin" ; a p:OutsideGrant ; ls:identifier ?id }`)).toEqual([{ id: 'OutsideGrant-3' }]);
+    expect(select(storeOf(g), `SELECT ?id WHERE { ?x p:outsideGrantName "EDC Site Admin" ; a p:OutsideGrant ; ls:identifier ?id }`)).toEqual([{ id: 'OutsideGrant-4' }]);
 
     await g.commit(kai, SYSTEM, p('ImportGrantsExport'), { file: file(), reason: 'Site Admin is mapped now' });
-    const again = lines(g, 'GrantsImport-2');
+    const again = lines(g, 'GrantsImport-3');
     expect(again['Sofia Lindqvist'].outcome).toBe('matchWaiting');
     expect(again['Tomás Herrera'].outcome).toBe('matchWaiting');
     expect(again['Hana Ito'].outcome).toBe('matchMade');
-    expect(importRow(g, 'GrantsImport-2')).toMatchObject({ read: '3', added: '0', made: '1', stopped: '0' });
+    expect(importRow(g, 'GrantsImport-3')).toMatchObject({ read: '3', added: '0', made: '1', stopped: '0' });
     const hana = again['Hana Ito'].proposed!;
     expect(select(storeOf(g), `SELECT ?r WHERE { <${hana}> a p:Variant ; p:variantOf ?r }`)[0].r).toBe(ls('ClinicalResearchAssociate'));
   });
@@ -160,8 +160,79 @@ describe('J12: importing a CRO’s people', () => {
   it('offers a file input, and a mapping’s permissions starting from nothing', async () => {
     const g = withSeed([], { now: clock });
     const importing = await g.compose(kai, SYSTEM, p('ImportGrantsExport'));
-    expect(importing.inputs.map((i) => [i.name, i.kind])).toEqual([['file', 'file'], ['reason', 'text']]);
+    expect(importing.inputs.map((i) => [i.name, i.kind])).toEqual([['file', 'file'], ['reason', 'text'], ['missing', 'choice']]);
+    expect(importing.inputs[2].default).toBe(p('ImportConfirmation-few'));
     const mapping = await g.compose(kai, SYSTEM, p('MapOutsideGrant'));
     expect(mapping.inputs.find((i) => i.name === 'permissions')).toMatchObject({ permissions: true, default: '' });
+  });
+});
+
+describe('J13: a CRO’s data manager leaves', () => {
+  const MERIDIAN = 'OutsideSystem-2';
+  const december = readFileSync(new URL('../../../../templates/life-sciences/data/exports/meridian-edc-export-2026-12.csv', import.meta.url), 'utf8');
+  const october = readFileSync(new URL('../../../../templates/life-sciences/data/exports/meridian-edc-export-2026-10.csv', import.meta.url), 'utf8');
+  const lastImport = (g: Gateway) =>
+    select(storeOf(g), `SELECT ?id WHERE { ?i a p:GrantsImport ; p:importOf/ls:identifier "${MERIDIAN}" ; ls:identifier ?id }`).map((r) => r.id).sort().pop()!;
+  const endingOf = (g: Gateway, holding: string) =>
+    select(storeOf(g), `SELECT ?e ?id ?s WHERE { ?e p:endingOf/ls:identifier "${holding}" ; ls:identifier ?id ; p:endingStatus ?s }`)[0];
+
+  it('names who is missing, proposes ending the holding that came from the system, and skips who is unchanged', async () => {
+    const g = withSeed([], { now: clock });
+    await g.commit(kai, MERIDIAN, p('ImportGrantsExport'), { file: file(december, 'meridian-edc-export-2026-12.csv'), reason: 'Meridian’s December export', missing: p('ImportConfirmation-few') });
+    const id = lastImport(g);
+    expect(lines(g, id)).toEqual({ 'Lena Park': { outcome: 'unchanged' }, 'Rafael Costa': { outcome: 'missing' } });
+    expect(select(storeOf(g), `SELECT ?m ?e WHERE { ?i ls:identifier "${id}" ; p:peopleMissing ?m ; p:endingsProposed ?e ; p:matchesMade 0 }`)).toEqual([{ m: '1', e: '1' }]);
+    expect(endingOf(g, 'Holding-25')).toMatchObject({ s: p('EndingStatus-proposed') });
+    expect(endingOf(g, 'Holding-24')).toBeUndefined();
+    // Nothing ends by the import itself.
+    expect(select(storeOf(g), `SELECT ?u WHERE { ?h ls:identifier "Holding-25" ; p:heldUntil ?u }`)).toEqual([]);
+    // Importing the same export again proposes nothing new.
+    await g.commit(kai, MERIDIAN, p('ImportGrantsExport'), { file: file(december, 'meridian-edc-export-2026-12.csv'), reason: 'Again', missing: p('ImportConfirmation-few') });
+    expect(select(storeOf(g), `SELECT ?m ?e WHERE { ?i ls:identifier "${lastImport(g)}" ; p:peopleMissing ?m ; p:endingsProposed ?e }`)).toEqual([{ m: '0', e: '0' }]);
+  });
+
+  it('ends the holding at once, never for its holder, or keeps it with why', async () => {
+    const g = withSeed([], { now: clock });
+    await g.commit(kai, MERIDIAN, p('ImportGrantsExport'), { file: file(december, 'december.csv'), reason: 'Meridian’s December export', missing: p('ImportConfirmation-few') });
+    const ending = endingOf(g, 'Holding-25').id;
+    expect(await reasons(g.commit({ person: d('person-rafael') }, ending, p('EndProposedHolding'), { lastDay: TODAY, reason: 'Left' }))).not.toBe('');
+    expect(await reasons(g.commit(kai, ending, p('EndProposedHolding'), { lastDay: '2026-09-30', reason: 'Left Meridian' }))).toContain('the holding began on 2026-10-05');
+    await g.commit(kai, ending, p('EndProposedHolding'), { lastDay: TODAY, reason: 'Left Meridian' });
+    expect(select(storeOf(g), `SELECT ?u ?why WHERE { ?h ls:identifier "Holding-25" ; p:heldUntil ?u ; p:endReason ?why }`)).toEqual([{ u: TODAY, why: 'Left Meridian' }]);
+    expect(endingOf(g, 'Holding-25').s).toBe(p('EndingStatus-ended'));
+    expect(await reasons(g.commit(kai, ending, p('KeepHolding'), { reason: 'Changed my mind' }))).toContain('Only a proposed ending');
+
+    const kept = withSeed([], { now: clock });
+    await kept.commit(kai, MERIDIAN, p('ImportGrantsExport'), { file: file(december, 'december.csv'), reason: 'December', missing: p('ImportConfirmation-few') });
+    await kept.commit(kai, endingOf(kept, 'Holding-25').id, p('KeepHolding'), { reason: 'Moved to Meridian’s safety team, still on our studies' });
+    expect(endingOf(kept, 'Holding-25').s).toBe(p('EndingStatus-kept'));
+    expect(select(storeOf(kept), `SELECT ?u WHERE { ?h ls:identifier "Holding-25" ; p:heldUntil ?u }`)).toEqual([]);
+  });
+
+  it('asks first when an export leaves out more than the template’s share', async () => {
+    const g = withSeed([], { now: clock });
+    const nobody = 'name,email,grant\nNew Person,new.person@meridian-clinical.example,Data Manager\n';
+    expect(await reasons(g.commit(kai, MERIDIAN, p('ImportGrantsExport'), { file: file(nobody), reason: 'Thin', missing: p('ImportConfirmation-few') }))).toContain(
+      "This export leaves out 2 of the 2 people Meridian EDC's last import listed",
+    );
+    await g.commit(kai, MERIDIAN, p('ImportGrantsExport'), { file: file(nobody), reason: 'Both left', missing: p('ImportConfirmation-many') });
+    expect(select(storeOf(g), `SELECT ?m ?e WHERE { ?i ls:identifier "${lastImport(g)}" ; p:peopleMissing ?m ; p:endingsProposed ?e }`)).toEqual([{ m: '2', e: '2' }]);
+  });
+
+  it('sets aside proposals not yet granted, and shows holdings granted by hand without proposing them', async () => {
+    const g = withSeed([], { now: clock });
+    // Lena is listed again with a new grant, so she gets a new match whose proposal waits; Rafael also holds a role granted by hand.
+    await g.commit(kai, MERIDIAN, p('MapOutsideGrant'), { grant: 'Site Admin', permissions: `mayAccess@${ls('Site')} mayEdit@${ls('Site')}`, reason: 'Sites' })
+      .then((r) => g.commit(amara, r.created[0], p('ApproveChangeSet')).then(() => g.commit(amara, r.created[0], p('ApplyChangeSet'))));
+    await g.commit(kai, MERIDIAN, p('ImportGrantsExport'), { file: file(`${october.trimEnd()}\r\nLena Park,lena.park@meridian-clinical.example,Site Admin\r\n`), reason: 'Lena edits sites too', missing: p('ImportConfirmation-few') });
+    const byHand = (await g.create(kai, p('Holding'), { holder: d('person-lena'), holds: ls('Biostatistician'), heldFrom: '2026-11-09', grantReason: 'Reviews the estimands' })).created[0];
+    const lena = select(storeOf(g), `SELECT ?x WHERE { ?x p:proposalOf/p:matchFor <${d('person-lena')}> ; p:proposalStatus p:ProposalStatus-proposed }`);
+    expect(lena.length).toBeGreaterThan(0);
+    await g.commit(kai, MERIDIAN, p('ImportGrantsExport'), { file: file(`name,email,grant\nRafael Costa,rafael.costa@meridian-clinical.example,Data Manager\n`), reason: 'Lena left', missing: p('ImportConfirmation-few') });
+    expect(select(storeOf(g), `SELECT ?why WHERE { ?x p:proposalOf/p:matchFor <${d('person-lena')}> ; p:proposalStatus p:ProposalStatus-setAside ; p:setAsideReason ?why }`)[0].why).toBe('No longer listed by Meridian EDC: Lena left');
+    expect(endingOf(g, 'Holding-24')).toMatchObject({ s: p('EndingStatus-proposed') });
+    // The holding granted by hand is shown beside her, never proposed for ending.
+    expect(select(storeOf(g), `SELECT ?h WHERE { ?l p:importedPerson <${d('person-lena')}> ; p:importOutcome p:ImportOutcome-missing ; p:otherHolding ?h }`)).toEqual([{ h: byHand }]);
+    expect(select(storeOf(g), `SELECT ?e WHERE { ?e p:endingOf <${byHand}> }`)).toEqual([]);
   });
 });

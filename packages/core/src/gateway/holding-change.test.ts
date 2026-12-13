@@ -105,7 +105,8 @@ describe('J9: changing what a holding grants', () => {
     const again = await gateway.commit(kai, back.created[0], CHANGE, { permissions: (await permissions(gateway, back.created[0], { uncheck: [lock] })).value, reason: 'One person locks after all' });
     expect(again.created).toHaveLength(1);
     expect(gateway.read(kai, again.created[0]).title).toBe(`Ben Okafor as ${gateway.read(kai, variant).title}`);
-    expect(gateway.find(kai, p('Variant')).length).toBe(2);
+    // The seed's two variants, and Ben's.
+    expect(gateway.find(kai, p('Variant')).length).toBe(3);
   });
 
   it('widening personal data waits for Amara, and Priya keeps her holding until it is approved', async () => {

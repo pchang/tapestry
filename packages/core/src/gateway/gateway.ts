@@ -9,7 +9,7 @@ import { ANSWER_TOOL, DRAFT_CHANGE_TOOL, checkTurns, MAX_ABOUT, type AnswerStatu
 import { archetypeOf, type Archetype } from '../ontology/archetypes';
 import { titleOf } from '../ontology/titles';
 import { conformanceProblems, methodsFor, validateData, validatorFor, type MethodOption } from '../ontology/methods';
-import { checkAccess, permissionErrors, variantProblems } from '../ontology/access';
+import { accessibleTypes, checkAccess, permissionErrors, variantProblems } from '../ontology/access';
 import {
   changedPermissions,
   differenceLabel,
@@ -23,7 +23,12 @@ import {
   permissionTokens,
   personalDataWidened,
   todayOf,
+  variantCounts,
+  variantPermissions,
+  variantRules,
   variantWith,
+  difference as differenceOf,
+  rolePermissions,
 } from '../ontology/holdings';
 import { ask, defaultGraphDataset, NS, select, type Graph } from '../ontology/ontology';
 
@@ -2152,6 +2157,7 @@ export class Gateway {
       else this.set(work, created, link.property, namedNode(form.parent.iri), changes, false);
     }
     if (type === `${NS.p}Holding`) this.grantStatus(work, created, changes);
+    this.learnFromVariants(work, changes);
     work.dataset = defaultGraphDataset(work.store);
     const problems = await validateData(work);
     if (problems.length) throw new GatewayError(400, problems);
@@ -2261,6 +2267,192 @@ export class Gateway {
     }
   }
 
+  // ---------------------------------------------------------------- learning from variants (spec 3.3)
+
+  /**
+   * Learning from variants (spec 3.3): brings the suggestions up to date with the holdings in the working copy, in the
+   * commit that changed them. Each variant in use is suggested for the first rule it meets; an open suggestion it no
+   * longer meets is withdrawn, and its counts are kept current. A suggestion decided for a variant and kind is not raised
+   * again until more people hold the variant than when it was decided. Nothing is raised when the template sets no rules.
+   */
+  private learnFromVariants(work: Graph, changes: Change[], force = false): void {
+    // A suggestion a person accepted or dismissed in this commit closes today.
+    for (const c of changes.filter((x) => x.property === `${NS.p}suggestionStatus` && x.newValue && x.newValue.value !== `${NS.p}SuggestionStatus-open`)) {
+      if (!this.q(`SELECT ?d WHERE { <${c.subject}> p:closedOn ?d }`, work).length) this.set(work, c.subject, `${NS.p}closedOn`, literal(this.today(), namedNode(`${NS.xsd}date`)), changes);
+    }
+    if (!force && !changes.some((c) => ask(work.store, `ASK { <${c.subject}> a p:Holding }`))) return;
+    const rules = variantRules(work.store);
+    if (!rules) return;
+    const today = this.today();
+    const date = literal(today, namedNode(`${NS.xsd}date`));
+    const integer = (n: number) => literal(String(n), namedNode(`${NS.xsd}integer`));
+    const keep = (subject: string, property: string, value: Term | undefined) => {
+      const now = this.q(`SELECT ?v WHERE { <${subject}> <${property}> ?v }`, work)[0]?.v;
+      if (now !== value?.value) this.set(work, subject, property, value, changes);
+    };
+    const status = `${NS.p}suggestionStatus`;
+    const close = (suggestion: string) => {
+      this.set(work, suggestion, status, namedNode(`${NS.p}SuggestionStatus-withdrawn`), changes);
+      this.set(work, suggestion, `${NS.p}closedOn`, date, changes);
+    };
+    // A variant merged into its role is held by nobody, so nothing about it is open any more.
+    for (const { s } of this.q(`SELECT ?s WHERE { ?s a p:AccessSuggestion ; p:suggestionStatus p:SuggestionStatus-open ; p:aboutVariant/p:mergedInto ?r }`, work)) close(s);
+    for (const { r: role } of this.q(`SELECT DISTINCT ?r WHERE { ?v a p:Variant ; p:variantOf ?r } ORDER BY ?r`, work)) {
+      for (const c of variantCounts(work.store, role, today, rules)) {
+        const kind = c.kind ? `${NS.p}SuggestionKind-${c.kind}` : undefined;
+        const open = this.q(`SELECT ?s ?kind WHERE { ?s a p:AccessSuggestion ; p:aboutVariant <${c.variant}> ; p:suggestionStatus p:SuggestionStatus-open ; p:suggestionKind ?kind }`, work);
+        for (const o of open) {
+          if (o.kind !== kind) close(o.s);
+          else {
+            keep(o.s, `${NS.p}variantHolders`, integer(c.holders));
+            keep(o.s, `${NS.p}roleHolders`, integer(c.roleHolders));
+            keep(o.s, `${NS.p}holdersBefore`, c.kind === 'growing' && c.before !== undefined ? integer(c.before) : undefined);
+          }
+        }
+        if (!kind || open.some((o) => o.kind === kind)) continue;
+        const decided = ask(work.store, `ASK { ?s a p:AccessSuggestion ; p:aboutVariant <${c.variant}> ; p:suggestionKind <${kind}> ; p:variantHolders ?n ;
+            p:suggestionStatus ?st FILTER(?st IN (p:SuggestionStatus-accepted, p:SuggestionStatus-dismissed) && ?n >= ${c.holders}) }`);
+        if (decided) continue;
+        const suggestion = this.mint(work, `${NS.p}AccessSuggestion`, changes);
+        this.set(work, suggestion, `${NS.p}suggestionKind`, namedNode(kind), changes, false);
+        this.set(work, suggestion, status, namedNode(`${NS.p}SuggestionStatus-open`), changes, false);
+        this.set(work, suggestion, `${NS.p}aboutVariant`, namedNode(c.variant), changes, false);
+        this.set(work, suggestion, `${NS.p}aboutRole`, namedNode(role), changes, false);
+        this.set(work, suggestion, `${NS.p}variantHolders`, integer(c.holders), changes, false);
+        this.set(work, suggestion, `${NS.p}roleHolders`, integer(c.roleHolders), changes, false);
+        if (c.kind === 'growing' && c.before !== undefined) this.set(work, suggestion, `${NS.p}holdersBefore`, integer(c.before), changes, false);
+        this.set(work, suggestion, `${NS.p}raisedOn`, date, changes, false);
+      }
+    }
+  }
+
+  /**
+   * Make it the default (spec 3.3, Learning from variants): drafts a change set with one operation, change a role's
+   * defaults to the suggestion's variant, and proposes it for the role's owner. Returns the change set and its operation.
+   */
+  private draftDefaultChange(work: Graph, suggestion: string, method: string, inputs: Map<string, Term>, changes: Change[]): string[] {
+    const s = this.q(`SELECT ?v ?r WHERE { <${suggestion}> p:aboutVariant ?v ; p:aboutRole ?r }`, work)[0];
+    if (!s) throw new GatewayError(400, ['The suggestion names no variant']);
+    const label = (iri: string) => this.q(`SELECT ?l WHERE { <${iri}> rdfs:label ?l } LIMIT 1`, work)[0]?.l ?? iri;
+    const reasonInput = this.q(`SELECT ?i WHERE { <${method}> p:input ?i . ?i p:inputName "reason" }`)[0]?.i;
+    const why = (reasonInput && inputs.get(reasonInput)?.value.trim()) || '';
+    const changeSet = this.mint(work, `${NS.p}ChangeSet`, changes);
+    this.set(work, changeSet, `${NS.p}changeSetStatus`, namedNode(`${NS.p}ChangeSetStatus-proposed`), changes, false);
+    const summary = `Make "${label(s.v)}" the defaults of ${label(s.r)}, from ${this.identifierOf(suggestion, work)}${why ? `: ${why.replace(/[.\s]+$/, '')}` : ''}.`;
+    this.set(work, changeSet, `${NS.p}changeSummary`, literal(summary), changes, false);
+    const op = this.mint(work, `${NS.p}Operation`, changes);
+    this.set(work, op, `${NS.p}operationOf`, namedNode(changeSet), changes, false);
+    this.set(work, op, `${NS.p}operationKind`, namedNode(`${NS.p}OperationKind-changeDefaults`), changes, false);
+    this.set(work, op, `${NS.p}onRole`, namedNode(s.r), changes, false);
+    this.set(work, op, `${NS.p}fromVariant`, namedNode(s.v), changes, false);
+    this.set(work, suggestion, `${NS.p}draftedChangeSet`, namedNode(changeSet), changes, false);
+    return [changeSet, op];
+  }
+
+  /**
+   * Change a role's defaults (spec 3.3, Learning from variants; 3.7): the variant's permissions become the role's, and
+   * nobody's access changes. Every variant of the role keeps its permissions, its difference worked out again; the one
+   * whose difference is now empty merges into the role, and its holdings hold the role; the role's own holdings move to the
+   * variant that undoes the change, made if needed. Holdings are repointed in place, since each reads the same permissions
+   * on every day as before. A variant labelled by its difference is labelled again.
+   */
+  private changeDefaults(work: Graph, role: string, variant: string, changes: Change[]): void {
+    const store = work.store;
+    const q = (query: string) => this.q(query, work);
+    const label = (iri: string) => q(`SELECT ?l WHERE { <${iri}> rdfs:label ?l } LIMIT 1`)[0]?.l ?? iri;
+    if (!ask(store, `ASK { <${variant}> p:variantOf <${role}> FILTER NOT EXISTS { <${variant}> p:mergedInto ?m } }`)) {
+      throw new GatewayError(400, [`${label(variant)} is not a variant of ${label(role)} in use`]);
+    }
+    if (ask(store, `ASK { ?agent p:actsAs <${role}> }`)) throw new GatewayError(400, [`An agent acts as ${label(role)}; its role changes only through the agent's approval`]);
+    const P = (x: string) => `${NS.p}${x}`;
+    // Before anything changes: what the role, each variant and each holding grant now.
+    const before = rolePermissions(store, role);
+    const target = variantPermissions(store, variant);
+    const variants = q(`SELECT ?v ?l WHERE { ?v a p:Variant ; p:variantOf <${role}> ; rdfs:label ?l FILTER NOT EXISTS { ?v p:mergedInto ?m } } ORDER BY ?v`).map((r) => {
+      const d = differenceOf(store, r.v);
+      return { iri: r.v, permissions: variantPermissions(store, r.v), autoLabel: r.l === differenceLabel(store, role, d.adds, d.removes) };
+    });
+    const ofRole = q(`SELECT ?h WHERE { ?h a p:Holding ; p:holds <${role}> } ORDER BY ?h`).map((r) => r.h);
+    const repoint = (holding: string, from: string, to: string) => {
+      this.removeStatement(work, holding, P('holds'), namedNode(from), changes);
+      this.addStatement(work, holding, P('holds'), namedNode(to), changes);
+    };
+
+    // The role's grants, layer by layer, become the variant's.
+    const layers = [['run', 'mayRun'], ['create', 'mayCreate'], ['edit', 'mayEdit'], ['see', 'maySee'], ['notSee', 'mayNotSee']] as const;
+    for (const [layer, grant] of layers) {
+      for (const x of before[layer]) if (!target[layer].has(x)) this.removeStatement(work, role, P(grant), namedNode(x), changes);
+      for (const x of target[layer]) if (!before[layer].has(x)) this.addStatement(work, role, P(grant), namedNode(x), changes);
+    }
+    // Access: a type gained is named, unless it was only left out of a shorthand; a type lost is unnamed, or left out.
+    for (const t of target.access) {
+      if (before.access.has(t)) continue;
+      this.removeStatement(work, role, P('mayNotAccess'), namedNode(t), changes);
+      if (!accessibleTypes(store, role).has(t)) this.addStatement(work, role, P('mayAccess'), namedNode(t), changes);
+    }
+    for (const t of before.access) {
+      if (target.access.has(t)) continue;
+      this.removeStatement(work, role, P('mayAccess'), namedNode(t), changes);
+      if (accessibleTypes(store, role).has(t)) this.addStatement(work, role, P('mayNotAccess'), namedNode(t), changes);
+    }
+    const reached = accessibleTypes(store, role);
+    if (reached.size !== target.access.size || [...target.access].some((t) => !reached.has(t))) {
+      throw new GatewayError(400, [`${label(role)} cannot be written to reach exactly what ${label(variant)} reaches`]);
+    }
+
+    // Each variant keeps its permissions: its difference is worked out again against the new defaults.
+    for (const v of variants) {
+      const { adds, removes } = differenceTo(store, role, v.permissions);
+      if (isEmpty(adds) && isEmpty(removes)) {
+        this.addStatement(work, v.iri, P('mergedInto'), namedNode(role), changes);
+        for (const { h } of q(`SELECT ?h WHERE { ?h a p:Holding ; p:holds <${v.iri}> } ORDER BY ?h`)) repoint(h, v.iri, role);
+        continue;
+      }
+      for (const [side, p] of [['adds', adds], ['removes', removes]] as const) {
+        const nodes = q(`SELECT ?n WHERE { <${v.iri}> p:${side} ?n } ORDER BY ?n`).map((r) => r.n);
+        if (nodes.some((n) => !/^[a-z]+:/i.test(n))) throw new GatewayError(400, [`${label(v.iri)} writes its difference on an unnamed node, so it cannot be worked out again`]);
+        for (const n of nodes) {
+          for (const g of q(`SELECT ?p ?o WHERE { <${n}> ?p ?o FILTER(?p IN (p:mayAccess, p:mayRun, p:mayCreate, p:mayEdit, p:maySee, p:mayNotSee)) }`)) {
+            this.removeStatement(work, n, g.p, namedNode(g.o), changes);
+          }
+        }
+        if (isEmpty(p)) {
+          for (const n of nodes) this.removeStatement(work, v.iri, P(side), namedNode(n), changes);
+          continue;
+        }
+        const node = nodes[0] ?? `${v.iri}-${side}`;
+        for (const n of nodes.slice(1)) this.removeStatement(work, v.iri, P(side), namedNode(n), changes);
+        this.addStatement(work, v.iri, P(side), namedNode(node), changes);
+        for (const g of grantStatements(p)) this.addStatement(work, node, P(g.predicate), namedNode(g.term), changes);
+      }
+      if (v.autoLabel) this.set(work, v.iri, `${NS.rdfs}label`, literal(differenceLabel(store, role, adds, removes)), changes);
+      const problems = variantProblems(store, v.iri);
+      if (problems.length) throw new GatewayError(400, problems);
+    }
+
+    // The role's own holders keep what they had: they move to the variant that undoes the change.
+    if (ofRole.length) {
+      const { adds, removes } = differenceTo(store, role, before);
+      let undo = variantWith(store, role, adds, removes);
+      if (!undo) {
+        undo = this.mint(work, `${NS.p}Variant`, changes);
+        this.set(work, undo, `${NS.rdfs}label`, literal(differenceLabel(store, role, adds, removes)), changes, false);
+        this.set(work, undo, P('variantOf'), namedNode(role), changes, false);
+        for (const [side, p] of [['adds', adds], ['removes', removes]] as const) {
+          if (isEmpty(p)) continue;
+          const node = `${undo}-${side}`;
+          this.set(work, undo, P(side), namedNode(node), changes, false);
+          for (const g of grantStatements(p)) this.set(work, node, P(g.predicate), namedNode(g.term), changes, false);
+        }
+        const problems = variantProblems(store, undo);
+        if (problems.length) throw new GatewayError(400, problems);
+      }
+      for (const h of ofRole) repoint(h, role, undo);
+    }
+    const inconsistent = permissionErrors(store, label(role), rolePermissions(store, role));
+    if (inconsistent.length) throw new GatewayError(400, inconsistent);
+  }
+
   /** Why an object cannot be edited now: no permission, a type that comes only through methods, or a rule that freezes it. */
   async editBlocks(principal: Principal, idOrIri: string): Promise<string[]> {
     this.authorize(principal);
@@ -2297,6 +2489,7 @@ export class Gateway {
       this.set(work, object, f.property, v, changes);
     }
     if (!changes.length) throw new GatewayError(400, ['Nothing has changed']);
+    this.learnFromVariants(work, changes);
     work.dataset = defaultGraphDataset(work.store);
     const problems = await validateData(work);
     if (problems.length) throw new GatewayError(400, problems);
@@ -2533,23 +2726,28 @@ export class Gateway {
       else if (kind === 'RollBackStructureChange') this.rollBackStructure(work, object, changes);
       else if (kind === 'MoveToVariant') created.push(...this.moveToVariant(work, object, method, resolvedInputs, principal, changes));
       else if (kind === 'EndReplaced') this.endReplaced(work, object, changes);
+      else if (kind === 'DraftDefaultChange') created.push(...this.draftDefaultChange(work, object, method, resolvedInputs, changes));
       else if (kind === 'Drafting') {
         if (draftText === undefined) throw new GatewayError(400, ['This method needs a draft. Ask for one, then accept it.']);
         this.set(work, object, this.draftingOf(method)!.property, literal(draftText), changes);
       }
     }
 
-    // Inputs recorded as properties: on the objects the method created whose shapes have the property, or else on every
-    // object it created, or else on the object itself.
+    // Inputs recorded as properties: on the objects the method created whose shapes have the property, or else on the
+    // object itself when its shape has it, or else on every object it created, or else on the object itself.
     for (const { input, property } of this.q(`SELECT ?input ?property WHERE { <${method}> p:input ?input . ?input p:recordedAs ?property }`)) {
       const value = resolvedInputs.get(input);
       if (!value) continue;
       const having = created.filter((c) => ask(work.store, `ASK { <${c}> a ?type . ?shape sh:targetClass ?type ; sh:property/sh:path <${property}> }`));
-      for (const target of having.length ? having : created.length ? created : [object]) this.set(work, target, property, value, changes);
+      const own = ask(work.store, `ASK { <${object}> a ?type . ?shape sh:targetClass ?type ; sh:property/sh:path <${property}> }`);
+      for (const target of having.length ? having : own ? [object] : created.length ? created : [object]) this.set(work, target, property, value, changes);
     }
 
     // What else the commit changes in the same transaction, such as the agent proposal it confirms.
     also?.(work, changes);
+
+    // Suggestions from the variants people hold are brought up to date in the same commit (spec 3.3, Learning from variants).
+    this.learnFromVariants(work, changes, this.changesStructure(method));
 
     // 5. Validate the changed copy against every shape. Any violation discards it. A change to the structure brings its
     // own shapes, so it is validated against them; any other commit, against the shapes compiled once.
@@ -2848,14 +3046,14 @@ export class Gateway {
 
   /** The operations of a change set, in the order they were added. */
   private operationsOf(changeSet: string, graph: Graph = this.graph) {
-    return this.q(`SELECT ?op ?id ?kind ?set ?value ?label ?replacement ?created WHERE { ?op p:operationOf <${changeSet}> ; ls:identifier ?id ; p:operationKind ?kind .
+    return this.q(`SELECT ?op ?id ?kind ?set ?value ?label ?replacement ?created ?role ?variant WHERE { ?op p:operationOf <${changeSet}> ; ls:identifier ?id ; p:operationKind ?kind .
         OPTIONAL { ?op p:onValueSet ?set } OPTIONAL { ?op p:onValue ?value } OPTIONAL { ?op p:newLabel ?label } OPTIONAL { ?op p:replacement ?replacement }
-        OPTIONAL { ?op p:createdValue ?created } }`, graph).sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }));
+        OPTIONAL { ?op p:createdValue ?created } OPTIONAL { ?op p:onRole ?role } OPTIONAL { ?op p:fromVariant ?variant } }`, graph).sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }));
   }
 
   /** The value sets a change set touches: those it adds to, and those of the values it changes. */
   private valueSetsTouched(changeSet: string): string[] {
-    return [...new Set(this.operationsOf(changeSet).flatMap((op) => (op.set ? [op.set] : this.q(`SELECT ?s WHERE { <${op.value}> skos:inScheme ?s }`).map((r) => r.s))))];
+    return [...new Set(this.operationsOf(changeSet).flatMap((op) => (op.set ? [op.set] : op.value ? this.q(`SELECT ?s WHERE { <${op.value}> skos:inScheme ?s }`).map((r) => r.s) : [])))];
   }
 
   /**
@@ -2869,7 +3067,8 @@ export class Gateway {
 
   /** The person who drafted a change set: who created it. */
   private drafterOf(changeSet: string): string | undefined {
-    return this.q(`SELECT ?who WHERE { GRAPH ?c { ?c p:target <${changeSet}> ; p:method p:Create ; prov:wasAssociatedWith ?who } }`)[0]?.who;
+    // The commit that created it: through its form, or through a method that drafts one, such as Make it the default.
+    return this.q(`SELECT ?who WHERE { GRAPH ?c { ?c prov:wasAssociatedWith ?who ; p:change ?ch . ?ch p:changedSubject <${changeSet}> ; p:changedProperty rdf:type } }`)[0]?.who;
   }
 
   /** Why the principal may not approve or reject this change set (spec 3.7): only an owner of every part, never its drafter alone, never an agent. */
@@ -2884,6 +3083,11 @@ export class Gateway {
     for (const set of this.valueSetsTouched(object)) {
       const owners = this.ownersOf(set);
       if (!owners.some((owner) => this.roles(principal).includes(owner))) blocks.push(`Only an owner of ${label(set)} may decide on this: ${owners.map(label).join(' or ')}`);
+    }
+    // A canonical role is owned by the Structure Steward, until a domain names its owner (spec 3.7, Owners approve).
+    for (const role of new Set(this.operationsOf(object).flatMap((op) => (op.role ? [op.role] : [])))) {
+      const owners = [`${NS.p}StructureSteward`];
+      if (!owners.some((owner) => this.roles(principal).includes(owner))) blocks.push(`Only an owner of ${label(role)} may decide on this: ${owners.map(label).join(' or ')}`);
     }
     return blocks;
   }
@@ -2999,6 +3203,8 @@ export class Gateway {
     const q = (query: string) => this.q(query, work);
     const local = (iri: string) => iri.slice(Math.max(iri.lastIndexOf('#'), iri.lastIndexOf('/')) + 1);
     let level: 'patch' | 'minor' = 'patch';
+    const touchedOntologies = new Set<string>();
+    const rolesChanged = new Set<string>();
     for (const op of this.operationsOf(changeSet, work)) {
       const kind = op.kind.slice(`${NS.p}OperationKind-`.length);
       if (kind === 'addValue') {
@@ -3034,6 +3240,14 @@ export class Gateway {
       } else if (kind === 'relabel') {
         for (const { l } of q(`SELECT ?l WHERE { <${op.value}> skos:prefLabel ?l }`)) this.removeStatement(work, op.value, `${NS.skos}prefLabel`, literal(l), changes);
         this.addStatement(work, op.value, `${NS.skos}prefLabel`, literal(op.label.trim()), changes);
+      } else if (kind === 'changeDefaults') {
+        level = 'minor';
+        this.changeDefaults(work, op.role, op.variant, changes);
+        rolesChanged.add(op.role);
+        // A role is declared in its template's roles ontology, beside the terms of its namespace.
+        const ns = op.role.slice(0, Math.max(op.role.lastIndexOf('#'), op.role.lastIndexOf('/')));
+        const declared = q(`SELECT ?o WHERE { ?o a owl:Ontology FILTER(STR(?o) = "${ns}/roles") }`)[0]?.o;
+        if (declared) touchedOntologies.add(declared);
       } else if (kind === 'deprecate') {
         level = 'minor';
         this.set(work, op.value, `${NS.p}valueStatus`, namedNode(`${NS.p}ValueStatus-deprecated`), changes);
@@ -3047,10 +3261,10 @@ export class Gateway {
       }
     }
     // Each ontology whose terms changed moves to its next version: a relabel is a patch, an added value or a deprecation a minor version.
-    const subjects = new Set(changes.slice(first).map((c) => c.subject));
+    const subjects = new Set(changes.slice(first).map((c) => c.subject).filter((x) => !rolesChanged.has(x)));
     const versions: string[] = [];
     for (const o of q(`SELECT ?o ?v ?title WHERE { ?o a owl:Ontology ; owl:versionInfo ?v OPTIONAL { ?o dcterms:title ?title } }`)) {
-      if (![...subjects].some((s) => s.startsWith(`${o.o}#`))) continue;
+      if (!touchedOntologies.has(o.o) && ![...subjects].some((s) => s.startsWith(`${o.o}#`))) continue;
       const [major, minor, patch] = o.v.split('.').map(Number);
       const next = level === 'minor' ? `${major}.${minor + 1}.0` : `${major}.${minor}.${patch + 1}`;
       this.set(work, o.o, `${NS.owl}versionInfo`, literal(next), changes);
@@ -3095,6 +3309,17 @@ export class Gateway {
       const holders = this.q(`SELECT ?id WHERE { ?o ?dim <${value}> . ?dim a p:StateDimension . ?o ls:identifier ?id } ORDER BY ?id`, work).map((r) => r.id);
       if (holders.length) problems.push(`${holders.join(', ')} ${holders.length === 1 ? 'holds' : 'hold'} ${label}, which rolling back would remove. Move ${holders.length === 1 ? 'it' : 'them'} first.`);
     }
+    // A role's defaults cannot go back once a holding of the role or its variants has changed since: the inverse would
+    // change what that holding grants (spec 3.7, Rolled back as a new change).
+    const appliedIn = Number(this.q(`SELECT ?c WHERE { GRAPH ?c { ?c p:target <${changeSet}> ; p:method p:ApplyChangeSet } } ORDER BY DESC(STRLEN(STR(?c))) DESC(STR(?c)) LIMIT 1`)[0]?.c.split('/').pop());
+    for (const op of this.operationsOf(changeSet).filter((o) => o.role)) {
+      const since = this.q(`SELECT DISTINCT ?c ?id WHERE { GRAPH ?c { ?c a p:Commit ; p:change ?ch . ?ch p:changedSubject ?h }
+          ?h a p:Holding ; ls:identifier ?id . { ?h p:holds/p:variantOf <${op.role}> } UNION { ?h p:holds <${op.role}> } }`)
+        .filter((r) => Number(r.c.split('/').pop()) > appliedIn)
+        .map((r) => r.id);
+      const ids = [...new Set(since)].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+      if (ids.length) problems.push(`${ids.join(', ')} ${ids.length === 1 ? 'has' : 'have'} changed since this change set was applied, so rolling it back would change what ${ids.length === 1 ? 'it grants' : 'they grant'}.`);
+    }
     if (problems.length) throw new GatewayError(400, problems);
     this.set(work, changeSet, `${NS.p}patch`, undefined, changes);
   }
@@ -3122,11 +3347,29 @@ export class Gateway {
     const lines: string[] = [];
     for (const op of this.operationsOf(changeSet)) {
       const kind = op.kind.slice(`${NS.p}OperationKind-`.length);
-      const set = op.set ?? this.q(`SELECT ?s WHERE { <${op.value}> skos:inScheme ?s }`)[0]?.s;
+      const set = op.set ?? (op.value ? this.q(`SELECT ?s WHERE { <${op.value}> skos:inScheme ?s }`)[0]?.s : undefined);
       const verb = direction === 'apply' ? { addValue: 'adds', relabel: 'relabels', deprecate: 'deprecates' } : { addValue: 'removes', relabel: 'relabels back', deprecate: 'restores' };
       if (kind === 'addValue') lines.push(`${label(set, this.graph)}: ${verb.addValue} ${op.label}`);
       if (kind === 'relabel') lines.push(`${label(set, this.graph)}: ${verb.relabel} ${label(op.value, this.graph)} as ${direction === 'apply' ? op.label : label(op.value, this.graph)}`);
       if (kind === 'deprecate') lines.push(`${label(set, this.graph)}: ${verb.deprecate} ${label(op.value, this.graph)}${direction === 'apply' ? `, replaced by ${label(op.replacement, this.graph)}` : ''}`);
+      if (kind === 'changeDefaults') {
+        lines.push(direction === 'apply'
+          ? `${label(op.role, this.graph)}: its defaults become the permissions of ${label(op.variant, this.graph)}. Nobody's access changes.`
+          : `${label(op.role, this.graph)}: its defaults go back to what they were. Nobody's access changes.`);
+      }
+    }
+    // A role's defaults: each variant merged, back in use or labelled again, and each holding that now holds another role
+    // or variant with the same permissions (spec 3.3, Learning from variants).
+    for (const c of changes.filter((x) => x.property === `${NS.p}mergedInto`)) {
+      lines.push(c.newValue ? `${label(c.subject, this.graph)} merges into ${label(c.newValue.value, this.graph)}` : `${label(c.subject, this.graph)} is in use again`);
+    }
+    for (const c of changes.filter((x) => x.property === `${NS.rdfs}label` && x.newValue && ask(work.store, `ASK { <${x.subject}> a p:Variant }`))) {
+      const was = changes.find((o) => o.subject === c.subject && o.property === c.property && o.oldValue)?.oldValue?.value;
+      lines.push(was ? `${was} is now labelled ${c.newValue!.value}` : `New variant: ${c.newValue!.value}`);
+    }
+    for (const c of changes.filter((x) => x.property === `${NS.p}holds` && x.newValue)) {
+      const holder = this.q(`SELECT ?n WHERE { <${c.subject}> p:holder/rdfs:label ?n }`, work)[0]?.n;
+      lines.push(`${identifier(c.subject)}${holder ? ` (${holder})` : ''}: now holds ${label(c.newValue!.value)}, with the same permissions`);
     }
     // Objects whose state moves: a change along a state dimension of an object with an identifier.
     const moves = changes

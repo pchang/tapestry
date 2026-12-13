@@ -70,8 +70,10 @@ describe('J8: granting access to personal data takes a second Access Steward', (
     expect(rolesOf(gateway, d('person-marcus'))).toEqual(['Clinical Operations Lead']);
     expect(await refused(() => gateway.find(marcus, ls('Patient')))).toEqual(['Your role cannot read this type']);
     expect(gateway.read(amara, 'Holding-20').state).toMatchObject({ Status: 'proposed' });
-    expect((await gateway.todo(amara)).map((i) => [i.object.identifier, i.tasks.map((t) => t.label)])).toEqual([['Holding-20', ['Approve', 'Decline']]]);
-    expect(await gateway.todo(kai)).toEqual([]);
+    // Besides the open suggestions from the variants people hold (J10), on both Access Stewards' To do.
+    const grants = async (who: typeof kai) => (await gateway.todo(who)).filter((i) => i.object.identifier.startsWith('Holding')).map((i) => [i.object.identifier, i.tasks.map((t) => t.label)]);
+    expect(await grants(amara)).toEqual([['Holding-20', ['Approve', 'Decline']]]);
+    expect(await grants(kai)).toEqual([]);
     expect(await refused(gateway.commit(kai, 'Holding-20', p('ApproveHolding')))).toEqual(['Granted by you, so someone else must approve it']);
   });
 

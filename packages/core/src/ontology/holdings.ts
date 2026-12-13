@@ -326,7 +326,7 @@ export const isEmpty = (p: Permissions) => (Object.keys(GRANTS) as Layer[]).ever
 /** The variant of a role with exactly this difference, if one exists: a variant is identified by its difference. */
 export function variantWith(store: oxigraph.Store, role: string, adds: Permissions, removes: Permissions): string | undefined {
   const key = differenceKey(role, adds, removes);
-  return select(store, `SELECT ?v WHERE { ?v a p:Variant ; p:variantOf <${role}> } ORDER BY ?v`).map((r) => r.v).find((v) => variantKey(store, v) === key);
+  return select(store, `SELECT ?v WHERE { ?v a p:Variant ; p:variantOf <${role}> FILTER NOT EXISTS { ?v p:mergedInto ?m } } ORDER BY ?v`).map((r) => r.v).find((v) => variantKey(store, v) === key);
 }
 
 /** The grants a difference node is written with, per layer, as predicate and term: how a new variant is written. */
@@ -356,4 +356,74 @@ export function differenceLabel(store: oxigraph.Store, role: string, adds: Permi
   return [name(role), removed.length ? `without ${list(removed)}` : '', added.length ? `${removed.length ? 'and ' : ''}who also ${list(added)}` : '']
     .filter(Boolean)
     .join(' ');
+}
+
+// Learning from variants (platform spec 3.3): the platform's rules, with the numbers the template sets.
+
+/** A template's numbers for the rules on variants; a rule with no number raises nothing. */
+export interface VariantRules {
+  commonAtLeast?: number;
+  commonShare?: number;
+  growingOverDays?: number;
+  reviewHeldByOne: boolean;
+}
+
+/** The template's numbers, or undefined when it sets none, so no suggestion is raised. */
+export function variantRules(store: oxigraph.Store): VariantRules | undefined {
+  const r = select(store, `SELECT ?atLeast ?share ?days ?review WHERE { ?r a p:VariantRules OPTIONAL { ?r p:commonAtLeast ?atLeast } OPTIONAL { ?r p:commonShare ?share }
+      OPTIONAL { ?r p:growingOverDays ?days } OPTIONAL { ?r p:reviewHeldByOne ?review } } LIMIT 1`)[0];
+  if (!r) return undefined;
+  const n = (x?: string) => (x === undefined ? undefined : Number(x));
+  return { commonAtLeast: n(r.atLeast), commonShare: n(r.share), growingOverDays: n(r.days), reviewHeldByOne: r.review === 'true' };
+}
+
+/** A date some days earlier, as an ISO date. */
+export function daysBefore(date: string, days: number): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - days);
+  return d.toISOString().slice(0, 10);
+}
+
+/** The people with a granted holding of a role or variant in force on a day. */
+export function holdersOn(store: oxigraph.Store, held: string, day: string): Set<string> {
+  return new Set(
+    select(store, `SELECT DISTINCT ?who WHERE { ?g a p:Holding ; p:holder ?who ; p:holds <${held}> ; p:holdingStatus p:HoldingStatus-granted ; p:heldFrom ?from .
+        FILTER(?from <= "${day}"^^xsd:date) OPTIONAL { ?g p:heldUntil ?until } FILTER(!BOUND(?until) || ?until >= "${day}"^^xsd:date) }`).map((r) => r.who),
+  );
+}
+
+export type SuggestionKind = 'common' | 'growing' | 'heldByOne';
+
+/** How many hold a variant and its role today, and on the window's first day, with the first rule it meets. */
+export interface VariantCount {
+  variant: string;
+  role: string;
+  holders: number;
+  roleHolders: number;
+  /** Holders on the first day of the window, when the template sets one. */
+  before?: number;
+  kind?: SuggestionKind;
+}
+
+/**
+ * Each variant in use of a role, counted against the rules (platform spec 3.3, Learning from variants): a holder is a
+ * person with a holding in force today, counted once. Common first, then growing, then held by one. Variants that merged
+ * into their role are left out.
+ */
+export function variantCounts(store: oxigraph.Store, role: string, today: string, rules: VariantRules): VariantCount[] {
+  const variants = select(store, `SELECT ?v WHERE { ?v a p:Variant ; p:variantOf <${role}> FILTER NOT EXISTS { ?v p:mergedInto ?m } } ORDER BY ?v`).map((r) => r.v);
+  const everyone = new Set(holdersOn(store, role, today));
+  const byVariant = new Map(variants.map((v) => [v, holdersOn(store, v, today)]));
+  for (const people of byVariant.values()) for (const who of people) everyone.add(who);
+  const start = rules.growingOverDays !== undefined ? daysBefore(today, rules.growingOverDays) : undefined;
+  return variants.map((variant) => {
+    const holders = byVariant.get(variant)!.size;
+    const before = start !== undefined ? holdersOn(store, variant, start).size : undefined;
+    let kind: SuggestionKind | undefined;
+    const common = rules.commonAtLeast !== undefined || rules.commonShare !== undefined;
+    if (common && holders > 0 && holders >= (rules.commonAtLeast ?? 1) && holders >= (rules.commonShare ?? 0) * everyone.size) kind = 'common';
+    else if (before !== undefined && holders > before && holders > 1) kind = 'growing';
+    else if (rules.reviewHeldByOne && holders === 1) kind = 'heldByOne';
+    return { variant, role, holders, roleHolders: everyone.size, before, kind };
+  });
 }

@@ -69,8 +69,23 @@ describe('tokens', () => {
     expect(readFileSync(file, 'utf8')).toContain(`"name": "${name}"`);
   });
 
+  const root = join(import.meta.dirname, '../../..');
+  const brandCss = join(root, 'apps/app/src/brand.css');
+  const brandDeclaration = /^\s*(--pf-t--[a-zA-Z0-9-]+):\s*(#[0-9a-f]{6});$/gm;
+
+  // Palette tokens, light and dark, are declared in PatternFly's own CSS; react-tokens exports only some of them.
+  it.each(catalog.brand.tokens.map((t) => t.name))('brand token %s is one of PatternFly\'s own', (name) => {
+    const base = readFileSync(join(packageDir('@patternfly/patternfly'), 'patternfly-base.css'), 'utf8');
+    expect(base).toContain(`${name}:`);
+  });
+
+  it('brand.css declares exactly the catalog brand palette, with its values', () => {
+    const css = readFileSync(brandCss, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const declared = [...css.matchAll(brandDeclaration)].map(([, name, value]) => ({ name, value }));
+    expect(declared).toEqual(catalog.brand.tokens.map(({ name, value }) => ({ name, value })));
+  });
+
   it('CSS in every package uses only catalog tokens and no raw colors', () => {
-    const root = join(import.meta.dirname, '../../..');
     const skip = new Set(['node_modules', 'dist', 'test-results', 'playwright-report']);
     const cssFiles = (dir: string): string[] =>
       readdirSync(dir, { withFileTypes: true }).flatMap((d) =>
@@ -83,7 +98,9 @@ describe('tokens', () => {
       for (const [, name] of css.matchAll(/var\((--pf-t--[a-zA-Z0-9-]+)/g)) {
         expect(catalog.tokens, `${file} uses ${name}`).toContain(name);
       }
-      expect(css, `${file} has a raw color`).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i);
+      // The brand's palette is the one place for raw colors: the catalog's values, declared in brand.css only.
+      const own = file === brandCss ? css.replace(brandDeclaration, '') : css;
+      expect(own, `${file} has a raw color`).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i);
     }
   });
 });

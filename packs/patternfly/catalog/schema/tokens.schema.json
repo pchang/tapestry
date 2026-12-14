@@ -56,6 +56,52 @@
           }
         }
       }
+    },
+    "brand": {
+      "type": "object",
+      "required": [
+        "name",
+        "use",
+        "tokens"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "use": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tokens": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "value",
+              "use"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^--pf-t--global--[a-zA-Z0-9-]+$"
+              },
+              "value": {
+                "type": "string",
+                "pattern": "^#[0-9a-f]{6}$"
+              },
+              "use": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

@@ -11,7 +11,7 @@ import { ViewRenderer } from '@tapestry/pack-patternfly/renderer';
 import { BatchDialog } from './BatchDialog';
 import { SetDialog } from './SetDialog';
 import { ObjectFormDialog, type FormTarget } from './ObjectFormDialog';
-import { answeringView, buildAnswerView, buildSearchView, buildTodoView, buildTypeView, LIST_MODE_FIELD, loadingView, matchesFilter, objectEntries, objectList, TODO_FILTER_FIELD, type ListControls, type ListMode, type TodoFilter } from './orientView';
+import { answeringView, buildAnswerView, buildSearchView, buildTodoView, buildTypeView, LIST_MODE_FIELD, loadingWith, matchesFilter, objectEntries, objectList, TODO_FILTER_FIELD, type ListControls, type ListMode, type TodoFilter } from './orientView';
 import { backToHome, metricPage } from './homeView';
 import { sections } from './layout';
 import { RefusedError } from '../data/client';
@@ -226,7 +226,7 @@ export function TodoView() {
   const today = useMemo(() => new Date(), [items]);
   const shown = useMemo(() => (items ?? []).filter((i) => matchesFilter(i, filter, today)).map((i) => i.object), [items, filter, today]);
   const list = useObjectList(shown);
-  const view = items ? buildTodoView(items, { name, roles: rolesLabel }, processes.notice, runs, { filter, today, controls: list.controls, ...(home ? { home } : {}) }) : loadingView;
+  const view = items ? buildTodoView(items, { name, roles: rolesLabel }, processes.notice, runs, { filter, today, controls: list.controls, ...(home ? { home } : {}) }) : loadingWith(processes.notice);
   return (
     <>
       <ViewRenderer
@@ -293,7 +293,7 @@ export function MetricView({ metric }: { metric: string }) {
       }
     : loaded
       ? metricPage(loaded.metric, objectList(objectEntries(loaded.objects, { methods: loaded.methods, runs }), list.controls, loaded.metric.label), processes.notice)
-      : loadingView;
+      : loadingWith(processes.notice);
   return (
     <>
       <ViewRenderer
@@ -342,7 +342,7 @@ export function TypeView({ type }: { type: string }) {
   const create = loaded?.create;
   const view = loaded
     ? buildTypeView(loaded.pluralLabel, loaded.objects, { label: loaded.label, methods: loaded.methods, runs, notice: processes.notice, controls: { ...list.controls, ...(create ? { create } : {}) } })
-    : loadingView;
+    : loadingWith(processes.notice);
   return (
     <>
       <ViewRenderer
@@ -389,7 +389,7 @@ export function SearchView({ query }: { query: string }) {
   const options = { methods: loaded?.methods, runs, notice: processes.notice, controls: list.controls };
   const result = loaded?.result;
   const view = !result
-    ? answeringView(query)
+    ? answeringView(query, processes.notice)
     : result.answer
       ? buildAnswerView({ ...result, answer: result.answer }, options)
       : buildSearchView(result.search!, { ...options, ...(result.searched ? { searched: result.searched } : {}) });

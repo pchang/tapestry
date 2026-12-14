@@ -84,7 +84,8 @@ test('opens a list of objects from the navigation', async ({ page }) => {
   await page.goto('/');
   await todoCards(page);
   await actAs(page, 'Elena Kovacs');
-  await page.getByRole('link', { name: /^Batches/ }).click();
+  // The navigation's link: Home also links to Batches, from its tiles and from the type's name on a card.
+  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: /^Batches/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Batches' })).toBeVisible();
   await expect(page.getByRole('main').locator('.pf-v6-c-card .app-subtle')).toHaveText(['B-001', 'B-002', 'B-003']);
 });

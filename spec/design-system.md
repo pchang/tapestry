@@ -1,6 +1,6 @@
 # Design System Spec
 
-Version 0.91. December 14, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.58, sections 3.6, 3.7, 5.1, 5.4 and 7.
+Version 0.92. December 14, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.59, sections 3.6, 3.7, 5.1, 5.4 and 7.
 
 This spec chooses the design system for the platform and defines how agents read it. It is platform-level and domain-free.
 
@@ -335,7 +335,7 @@ Each interaction archetype has one pattern. On phones, every surface below takes
 
 **Next steps** (platform spec 5.4, Next steps) come in that same Alert, so they are offered where the person is, never on a page of their own:
 
-- The Alert appears at once with what changed. Below it, while next steps are found, a small Spinner reads "Finding next steps". The Alert never waits for them.
+- The Alert appears at once with what changed. Below it, while next steps are found, a small Spinner reads "Finding next steps". The Alert never waits for them, nor for the view under it: while the view loads again with the change, the Alert stands above the view's Spinner, and the view's content follows it when loaded.
 - Once found, the next steps sit apart from what changed, as a group of their own (section 4.5), so they do not read as one more line of the change: a line "Next steps" is followed by each step, at most three, most useful first: a link button named for the method and the object, such as "Assess SC-004", with the one sentence of why under it in small text. An Add is named for the type and the object it goes inside, as the tab's own button is, such as "Add Visit to PT-08". Each says what it does, never "Suggested action" or "AI".
 - Steps a connected model chose carry PatternFly's AI cue: a small Label "Suggested by AI" after the "Next steps" line, and a Tooltip on it naming the model. Steps found without a model carry none, and their line says why each is possible now.
 - **Handed on** follows the next steps, as a group of its own set apart from them (section 4.5), or alone when there are none: a line "Handed on", then each piece of work as plain text, never a button, since it is not the person's to take: the method and the object, then who holds it, such as "Submit SUB-1 · with Dev Raman, the reviewer you named", with why it is not the person's under it in small text when a rule stops them, such as "Prepared by you, so someone else must submit it". Work that nobody holds reads "nobody holds a role that may do this now", after a small warning icon (Icon, warning status), so it stands out. It carries no AI cue: it is read from the ontology, never chosen by a model. It arrives with the next steps, under the same spinner.
@@ -584,3 +584,4 @@ A page at `#/catalog` shows the whole catalog so people can review it on any dev
 | 0.89 | 2026-12-14 | Brand color (section 1, Visual style): Medidata green, #007B5F, replaces PatternFly's blue brand wherever PatternFly uses it, the primary button, the secondary outline, links, selected controls, the focus ring and the brand border, through PatternFly's palette tokens only, with lighter tints in dark mode, their values kept in the catalog (5) as the one exception to tokens without values; status colors stay PatternFly's. Brand logo (4.1): Medidata's wordmark, with a white copy for dark mode; the logo link is named in configuration, beginning with the words the logo shows, "Medidata LS&H Ecosystem". |
 | 0.90 | 2026-12-14 | Next steps (platform spec 0.58): an Add step is named for the type and the object it goes inside, such as "Add Visit to PT-08", and opens the create form there. Handed on follows the next steps in the outcome's Alert, set apart, as plain text: the work, who holds it and, when a rule stops the person, why; work nobody holds carries a warning icon. |
 | 0.91 | 2026-12-14 | Brand color (section 1, Visual style): charts that run a ramp, such as Where things stand's lifecycle bars, take the brand's greens in place of PatternFly's blue, through PatternFly's chart green tokens, in each mode. Ask's speech bubbles are in the brand icon color wherever they appear, setting the way into the AI apart from the plain icon buttons. |
+| 0.92 | 2026-12-14 | Next steps (platform spec 0.59): the outcome's Alert never waits for the view under it to load again; it stands above the view's Spinner until the view's content follows. |

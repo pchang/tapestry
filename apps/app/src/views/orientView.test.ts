@@ -2,10 +2,11 @@ import type { ViewNode } from '@tapestry/pack-patternfly/catalog';
 import { describe, expect, it } from 'vitest';
 import { validateView } from '@tapestry/pack-patternfly/validateView';
 import type { AskResult, MethodOption, RunView, SearchResult, ToDoItem } from '../data/client';
-import { answeringView, buildAnswerView, buildSearchView, buildSummary, buildTodoView, buildTypeView, loadingView, matchesFilter } from './orientView';
+import { answeringView, buildAnswerView, buildSearchView, buildSummary, buildTodoView, buildTypeView, loadingView, loadingWith, matchesFilter } from './orientView';
 
 const object = { iri: 'urn:x', identifier: 'SUB-1', type: 'urn:t', typeLabel: 'Submission', title: 'A Submission title', pluralLabel: 'Submissions', state: { Status: 'draft', Deadline: 'on track' } };
 const chloe = { name: 'Chloé Martin', roles: 'Drug Safety Physician' };
+const outcome: ViewNode = { component: 'Alert', props: { variant: 'success', title: 'Triage done on SC-004', isInline: true, component: 'p' } };
 const ben = { name: 'Ben Okafor', roles: 'Clinical Data Manager' };
 const items: ToDoItem[] = [
   { object, tasks: [{ method: 'urn:m', label: 'Send for review', archetype: { archetype: 'urn:a', label: 'Fill in' } }], actions: [], urgency: 0, deadline: '2026-11-17' },
@@ -19,9 +20,21 @@ describe('Orient views are valid view specs drawn only from the catalog (design 
     ['a list of objects', buildTypeView('Submissions', [object])],
     ['an empty list', buildTypeView('CAPAs', [])],
     ['loading', loadingView],
+    ['loading again, with an outcome', loadingWith(outcome)],
     ['working on an answer', answeringView('why is AE-003 not reported?')],
+    ['working on an answer, with an outcome', answeringView('why is AE-003 not reported?', outcome)],
   ])('%s', (_name, view) => {
     expect(validateView(view).errors).toEqual([]);
+  });
+
+  it('shows the outcome at once, above the Spinner, while the view loads again (platform spec 5.4, Never in the way)', () => {
+    for (const view of [loadingWith(outcome), answeringView('why is AE-003 not reported?', outcome)]) {
+      const json = JSON.stringify(view.root);
+      expect(json).toContain('Triage done on SC-004');
+      expect(json.indexOf('Triage done on SC-004')).toBeLessThan(json.indexOf('"Spinner"'));
+    }
+    // With no outcome, the view loading again is the plain Spinner.
+    expect(loadingWith(undefined)).toBe(loadingView);
   });
 
   it('shows tasks whose pattern is not built yet as text, not as buttons', () => {

@@ -648,17 +648,23 @@ export function buildAnswerView(
 }
 
 /** While a question is worked on: it may take a model several steps (design system spec 4.1, Search). */
-export const answeringView = (question: string): ViewSpec => ({
-  pattern: 'card-view',
-  because: 'Waiting for the answer',
-  root: {
+export const answeringView = (question: string, notice?: ViewNode): ViewSpec => {
+  const working: ViewNode = {
     component: 'Bullseye',
     children: [stack([[{ component: 'Spinner', props: { size: 'lg', 'aria-valuetext': `Working on “${question}”` } }], [text(`Working on “${question}”…`, 'small')]])],
-  },
-});
+  };
+  // The outcome of what the person just did stands above it, as above any view loading again (see loadingWith).
+  return { pattern: 'card-view', because: 'Waiting for the answer', root: notice ? sections([notice, working]) : working };
+};
 
 export const loadingView: ViewSpec = {
   pattern: 'card-view',
   because: 'Waiting for the gateway',
   root: { component: 'Bullseye', children: [{ component: 'Spinner', props: { size: 'lg', 'aria-valuetext': 'Loading' } }] },
 };
+
+/**
+ * A view loading again, with the outcome of what the person just did above its Spinner: the outcome never waits for
+ * the view to load again with the change (platform spec 5.4, Never in the way; design system spec 5.4, After every commit).
+ */
+export const loadingWith = (notice?: ViewNode): ViewSpec => (notice ? { ...loadingView, root: sections([notice, loadingView.root]) } : loadingView);

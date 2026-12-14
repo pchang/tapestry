@@ -1,7 +1,7 @@
 /// <reference path="./shacl-engine.d.ts" />
 import rdf from 'rdf-ext';
 import { Validator } from 'shacl-engine';
-import { validations } from 'shacl-engine/sparql.js';
+import { validations } from './sparqlConstraints';
 import { backgroundBlocks } from './analyses';
 import { archetypeOf, type Archetype } from './archetypes';
 import { ask, iri, select, type Graph } from './ontology';
@@ -45,11 +45,13 @@ export async function methodsFor(graph: Graph, object: string, mayRun?: (method:
   }
 
   const options: MethodOption[] = [];
+  // One validator for every method: they are all checked against the same state, and building one compiles every shape.
+  let validator: Validator | undefined;
   for (const [method, { label, preconditions }] of methods) {
     const blocks: string[] = [];
     if (mayRun && !mayRun(method)) blocks.push('Your role cannot run this method');
     blocks.push(...backgroundBlocks(graph.store, method));
-    blocks.push(...(await conformanceProblems(graph, object, preconditions)));
+    if (preconditions.length) blocks.push(...(await conformanceProblems(graph, object, preconditions, (validator ??= validatorFor(graph)))));
     const onDemand = ask(graph.store, `ASK { <${method}> p:onDemand true }`);
     options.push({ method, label, available: blocks.length === 0, blocks: [...new Set(blocks)], archetype: archetypeOf(graph.store, method), ...(onDemand ? { onDemand } : {}) });
   }

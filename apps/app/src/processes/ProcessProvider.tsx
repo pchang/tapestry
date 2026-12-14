@@ -49,6 +49,26 @@ const DOCKED_RUN_POLL_MS = 1000;
 let counter = 0;
 const newId = () => `${Date.now().toString(36)}-${(counter++).toString(36)}`;
 
+/**
+ * Runs work once what was just rendered has been painted: after the next frame, in a task of its own. A page that
+ * cannot paint now, hidden or without frames, runs it in the next task. Returns a function that cancels it.
+ */
+function afterPaint(work: () => void): () => void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const later = () => {
+    timer = setTimeout(work, 0);
+  };
+  if (typeof requestAnimationFrame !== 'function' || document.visibilityState !== 'visible') {
+    later();
+    return () => clearTimeout(timer);
+  }
+  const frame = requestAnimationFrame(later);
+  return () => {
+    cancelAnimationFrame(frame);
+    clearTimeout(timer);
+  };
+}
+
 export function ProcessProvider({ children }: { children: ReactNode }) {
   const { client, principal } = usePrincipal();
   const [state, setState] = useState<ProcessState>(() => loadProcesses(principal.person));
@@ -57,20 +77,30 @@ export function ProcessProvider({ children }: { children: ReactNode }) {
   const [changes, setChanges] = useState(0);
   // Each outcome asks for its own next steps; an answer for an earlier outcome is dropped.
   const asked = useRef(0);
-  const setNotice = useCallback(
-    (next: ViewNode | undefined, commits: string[] = []) => {
-      const ask = ++asked.current;
-      setNoticeOnly(next);
-      if (!next || !commits.length) return setNextSteps(undefined);
-      setNextSteps('finding');
-      // They follow the outcome and never hold it up; when they cannot be found, the outcome stands alone.
+  const [toFind, setToFind] = useState<{ ask: number; commits: string[] }>();
+  const setNotice = useCallback((next: ViewNode | undefined, commits: string[] = []) => {
+    const ask = ++asked.current;
+    setNoticeOnly(next);
+    if (!next || !commits.length) {
+      setToFind(undefined);
+      return setNextSteps(undefined);
+    }
+    setNextSteps('finding');
+    setToFind({ ask, commits });
+  }, []);
+  // They follow the outcome and never hold it up (platform spec 5.4, Never in the way): they are asked for only once the
+  // outcome is on the screen, since a gateway in the page finds them on the same thread that shows it. When they cannot
+  // be found, the outcome stands alone.
+  useEffect(() => {
+    if (!toFind) return;
+    const { ask, commits } = toFind;
+    return afterPaint(() =>
       client.nextSteps(principal, commits).then(
         (result) => ask === asked.current && setNextSteps(result),
         () => ask === asked.current && setNextSteps(undefined),
-      );
-    },
-    [client, principal],
-  );
+      ),
+    );
+  }, [toFind, client, principal]);
   const person = useRef(principal.person);
 
   // Each person has their own processes: switching person puts away one set and brings back the other.

@@ -25,7 +25,7 @@ import { useFrontIsPage } from '../processes/ProcessHost';
 import { useProcesses } from '../processes/ProcessProvider';
 import { ViewRenderer } from '@tapestry/pack-patternfly/renderer';
 import { buildObjectView, endKey, OBJECT_TAB_FIELD } from '../views/objectView';
-import { loadingView } from '../views/orientView';
+import { loadingWith } from '../views/orientView';
 import { useActiveRuns, useObjectList, useOpenMethod } from '../views/OrientViews';
 import { useMediaQuery } from '../chrome/useMediaQuery';
 import { useObjectPanel } from './ObjectPanelProvider';
@@ -215,7 +215,7 @@ function ObjectContent({
       }
     : loaded
       ? buildObjectView(loaded.view, { methods: loaded.methods, related: loaded.related, runs, notice: processes.notice, controls: list.controls, editable: loaded.editable })
-      : loadingView;
+      : loadingWith(processes.notice);
 
   useEffect(() => {
     if (loaded) onShown(spec, loaded.view.identifier);

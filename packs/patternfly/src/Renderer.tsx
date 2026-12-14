@@ -710,7 +710,7 @@ function Node({ node, host, ref }: { node: ViewNode; host: RenderHost; ref?: Ref
   if (entry.id === 'Button' && node.asks) {
     const object = node.asks;
     props.onClick = () => host.onAsk?.(object);
-    // Ask is the way into the AI, so its speech bubbles are in the brand color (design system spec 1, Visual style).
+    // Ask about this is the way into the AI about the work, so it is in the brand color (design system spec 1, Visual style).
     props.className = [props.className, 'app-ask'].filter(Boolean).join(' ');
   }
   if (entry.id === 'Button' && node.opens) {

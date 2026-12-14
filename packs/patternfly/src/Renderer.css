@@ -93,8 +93,8 @@ html body .app-anchor:focus {
 }
 
 /*
- * Ask's speech bubbles are in the brand icon color wherever they are, the way into the AI set apart from the plain icon
- * buttons (design system spec 1, Visual style). The masthead's Ask carries the same class. Disabled keeps PatternFly's color.
+ * Ask about this is in the brand icon color, the way into the AI about the work set apart from the plain method buttons
+ * before it (design system spec 1, Visual style). The masthead's Ask keeps the regular color. Disabled keeps PatternFly's.
  */
 .pf-v6-c-button.pf-m-plain.app-ask {
   --pf-v6-c-button--m-plain--Color: var(--pf-t--global--icon--color--brand--default);

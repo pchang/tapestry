@@ -69,6 +69,46 @@ test('the dock is kept on this device across a reload, without opening anything 
   await expect(triage.getByRole('radiogroup', { name: 'Seriousness' }).getByLabel('non-serious')).toBeChecked();
 });
 
+test('the dock collapses to a slim bar to stay out of the way, stays collapsed as more is set aside, and is kept so', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openTodo(page);
+  await card(page, 'SC-004').getByRole('button', { name: 'Triage' }).click();
+  await page.getByRole('dialog', { name: 'Triage SC-004' }).getByRole('button', { name: 'Minimize' }).click();
+  const toggle = dock(page).getByRole('button', { name: 'Set aside (1)' });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  const open = (await dock(page).boundingBox())!.height;
+
+  // Collapsed, only the heading shows, on a slim bar.
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(dock(page).getByRole('button', { name: 'Triage SC-004', exact: true })).toBeHidden();
+  const slim = (await dock(page).boundingBox())!.height;
+  expect(slim).toBeLessThan(open / 2);
+
+  // Setting more aside does not reopen it: the count rises.
+  await card(page, 'SUB-1').getByRole('button', { name: 'Send for review' }).click();
+  await page.getByRole('dialog', { name: 'Send for review SUB-1' }).getByRole('button', { name: 'Minimize' }).click();
+  const two = dock(page).getByRole('button', { name: 'Set aside (2)' });
+  await expect(two).toHaveAttribute('aria-expanded', 'false');
+  await expect(dock(page).getByRole('heading', { name: 'Set aside (2)' })).toBeVisible();
+
+  // Kept on the device across a reload; opening it shows the entries again.
+  await page.reload();
+  await expect(page.getByRole('main').getByRole('heading', { level: 1, name: /Chloé/ })).toBeVisible({ timeout: 30_000 });
+  await expect(two).toHaveAttribute('aria-expanded', 'false');
+  await two.click();
+  await expect(dock(page).getByRole('button', { name: 'Send for review SUB-1', exact: true })).toBeVisible();
+  // Pictures for review, once the toggle's fade has settled.
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: 'test-results/dock-expanded.png' });
+  await two.click();
+  await expect(dock(page).getByRole('button', { name: 'Send for review SUB-1', exact: true })).toBeHidden();
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: 'test-results/dock-collapsed.png' });
+});
+
 test('a background run keeps going in the dock, with its progress', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/#/type/Product');

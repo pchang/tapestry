@@ -47,32 +47,37 @@ const Masthead = ({ isSidebarOpen = false }: { isSidebarOpen?: boolean }) => (
   </AppearanceProvider>
 );
 
+/** The logo link's name: the brand, then the product, so it begins with the word the logo shows (design system spec 4.1). */
+const logoName = product.logo.name ?? product.name;
+
 describe('AppMasthead', () => {
-  it('shows the product name as a link home', async () => {
+  it('shows the logo as a link home, named for the brand and the product', async () => {
     render(<Masthead />);
-    const logo = await screen.findByRole('link', { name: product.name });
+    expect(logoName).toBe('Medidata LS&H Ecosystem');
+    const logo = await screen.findByRole('link', { name: logoName });
     expect(logo).toHaveAttribute('href', product.homeHref);
   });
 
-  it('shows the brand’s logo as one image named for the whole product, with its reversed copy for dark mode', async () => {
+  it('shows the brand’s logo as one image named for the brand and product, with its reversed copy for dark mode', async () => {
     const { container } = render(<Masthead />);
-    const link = await screen.findByRole('link', { name: product.name });
+    const link = await screen.findByRole('link', { name: logoName });
     const images = [...link.querySelectorAll('img.app-brand__logo')];
     expect(images.map((i) => i.getAttribute('src'))).toEqual([`/${product.logo.light}`, `/${product.logo.dark}`]);
     // Both pictures are decorative, so the link's name never depends on which copy is showing (light or dark).
     expect(images.map((i) => i.getAttribute('alt'))).toEqual(['', '']);
-    expect(link).toHaveAttribute('aria-label', product.name);
+    expect(link).toHaveAttribute('aria-label', logoName);
     expect(container.querySelector('.app-masthead__name')).toBeNull();
-    // The link reads once, as the product name.
-    expect(screen.getAllByRole('link', { name: product.name })).toHaveLength(1);
+    // The link reads once, by its configured name.
+    expect(screen.getAllByRole('link', { name: logoName })).toHaveLength(1);
   });
 
   it('falls back to the product name as text when a brand file cannot be loaded, never a broken image', async () => {
     const { container } = render(<Masthead />);
-    const link = await screen.findByRole('link', { name: product.name });
+    const link = await screen.findByRole('link', { name: logoName });
     fireEvent.error(link.querySelector('img.app-brand__logo')!);
     expect(container.querySelectorAll('.app-brand')).toHaveLength(0);
     expect(container.querySelector('.app-masthead__name')).toHaveTextContent(product.name);
+    // With the name shown as text, the link is named for what it shows.
     expect(await screen.findByRole('link', { name: product.name })).toHaveAttribute('href', product.homeHref);
   });
 
@@ -113,7 +118,7 @@ describe('AppMasthead', () => {
 
   it('has no detectable accessibility violations', async () => {
     const { container } = render(<Masthead />);
-    await screen.findByRole('link', { name: product.name });
+    await screen.findByRole('link', { name: logoName });
     const results = await axe.run(container, {
       // jsdom has no layout, so contrast is checked in the browser tests.
       rules: { 'color-contrast': { enabled: false } },

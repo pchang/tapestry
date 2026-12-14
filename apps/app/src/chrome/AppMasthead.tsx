@@ -90,7 +90,6 @@ export function AppMasthead({
                 <Button
                   ref={chat.trigger}
                   variant="plain"
-                  className="app-ask"
                   icon={<CommentsIcon />}
                   aria-label="Ask"
                   aria-expanded={chat.isOpen}

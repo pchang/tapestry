@@ -104,8 +104,8 @@ describe('AppMasthead', () => {
       const ask = await screen.findByRole('button', { name: 'Ask' });
       expect(ask.compareDocumentPosition(screen.getByRole('button', { name: 'Notifications' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       expect(ask).toHaveAttribute('aria-controls', 'app-chat');
-      // The way into the AI, in the brand color like every Ask (design system spec 1, Visual style).
-      expect(ask).toHaveClass('app-ask');
+      // The regular icon color, like its sibling icon buttons; only Ask about this is in the brand color (design system spec 1).
+      expect(ask).not.toHaveClass('app-ask');
       expect(ask).toHaveAttribute('aria-expanded', 'false');
       expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
       await userEvent.click(ask);

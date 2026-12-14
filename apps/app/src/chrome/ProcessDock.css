@@ -5,9 +5,19 @@
   /* PatternFly's no-padding section sets its own padding to zero, so the space is on the title and the list. */
 }
 
-.app-process-dock__title {
+/* The heading is the dock's toggle: the large spacer above it, the small one below (design system spec 4.1). */
+.app-process-dock__section {
+  --pf-v6-c-expandable-section--Gap: var(--pf-t--global--spacer--sm);
+}
+
+.app-process-dock__section > .pf-v6-c-expandable-section__toggle {
   padding-inline: var(--pf-t--global--spacer--md);
-  padding-block: var(--pf-t--global--spacer--lg) var(--pf-t--global--spacer--sm);
+  padding-block-start: var(--pf-t--global--spacer--lg);
+}
+
+/* Collapsed, a slim bar: only the heading, with the small spacer above and below it. */
+.app-process-dock--collapsed .app-process-dock__section > .pf-v6-c-expandable-section__toggle {
+  padding-block: var(--pf-t--global--spacer--sm);
 }
 
 /* One row that scrolls sideways inside the dock when it does not fit, so the page never does. */

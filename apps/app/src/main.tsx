@@ -16,6 +16,7 @@ import '@fontsource/inter/latin-ext-700.css';
 import '@patternfly/chatbot/dist/css/main.css';
 // The page's own base colors and font, after PatternFly's (design system spec 4.2).
 import './app.css';
+import './brand.css';
 import { App } from './App';
 import { applyMode, loadSetting, resolveMode } from './appearance/appearance';
 import { AppearanceProvider } from './appearance/AppearanceProvider';

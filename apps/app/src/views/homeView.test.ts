@@ -37,7 +37,7 @@ describe('Home view', () => {
     expect(json).toContain('"ariaDesc":"8 data queries: open 3, answered 3, closed 2"');
     expect(json).toContain('"name":"open 3"');
     // Circles in the legend, so a marker is never mistaken for a segment of the bar.
-    expect(json).toContain('"symbol":{"fill":"var(--pf-t--chart--color--blue--100)","type":"circle"}');
+    expect(json).toContain('"symbol":{"fill":"var(--pf-t--chart--color--green--100)","type":"circle"}');
     expect(json).not.toContain('"type":"square"');
   });
 

@@ -1,6 +1,6 @@
 {
   "$schema": "./schema/components.schema.json",
-  "version": "0.18",
+  "version": "0.19",
   "components": [
     {
       "id": "Button",
@@ -4519,7 +4519,7 @@
                   "properties": {
                     "fill": {
                       "type": "string",
-                      "pattern": "^var\\(--pf-t--chart--color--blue--[1-5]00\\)$"
+                      "pattern": "^var\\(--pf-t--chart--color--green--[1-5]00\\)$"
                     },
                     "type": {
                       "enum": [
@@ -4583,21 +4583,21 @@
               {
                 "name": "received 3",
                 "symbol": {
-                  "fill": "var(--pf-t--chart--color--blue--100)",
+                  "fill": "var(--pf-t--chart--color--green--100)",
                   "type": "square"
                 }
               },
               {
                 "name": "triaged 1",
                 "symbol": {
-                  "fill": "var(--pf-t--chart--color--blue--200)",
+                  "fill": "var(--pf-t--chart--color--green--200)",
                   "type": "square"
                 }
               },
               {
                 "name": "assessed 2",
                 "symbol": {
-                  "fill": "var(--pf-t--chart--color--blue--300)",
+                  "fill": "var(--pf-t--chart--color--green--300)",
                   "type": "square"
                 }
               }
@@ -4622,7 +4622,7 @@
                     "barWidth": 8,
                     "style": {
                       "data": {
-                        "fill": "var(--pf-t--chart--color--blue--100)",
+                        "fill": "var(--pf-t--chart--color--green--100)",
                         "stroke": "var(--pf-t--global--background--color--primary--default)",
                         "strokeWidth": 2
                       }
@@ -4642,7 +4642,7 @@
                     "barWidth": 8,
                     "style": {
                       "data": {
-                        "fill": "var(--pf-t--chart--color--blue--200)",
+                        "fill": "var(--pf-t--chart--color--green--200)",
                         "stroke": "var(--pf-t--global--background--color--primary--default)",
                         "strokeWidth": 2
                       }
@@ -4662,7 +4662,7 @@
                     "barWidth": 8,
                     "style": {
                       "data": {
-                        "fill": "var(--pf-t--chart--color--blue--300)",
+                        "fill": "var(--pf-t--chart--color--green--300)",
                         "stroke": "var(--pf-t--global--background--color--primary--default)",
                         "strokeWidth": 2
                       }
@@ -4743,7 +4743,7 @@
                     "barWidth": 8,
                     "style": {
                       "data": {
-                        "fill": "var(--pf-t--chart--color--blue--100)",
+                        "fill": "var(--pf-t--chart--color--green--100)",
                         "stroke": "var(--pf-t--global--background--color--primary--default)",
                         "strokeWidth": 2
                       }
@@ -4763,7 +4763,7 @@
                     "barWidth": 8,
                     "style": {
                       "data": {
-                        "fill": "var(--pf-t--chart--color--blue--200)",
+                        "fill": "var(--pf-t--chart--color--green--200)",
                         "stroke": "var(--pf-t--global--background--color--primary--default)",
                         "strokeWidth": 2
                       }
@@ -4783,7 +4783,7 @@
                     "barWidth": 8,
                     "style": {
                       "data": {
-                        "fill": "var(--pf-t--chart--color--blue--300)",
+                        "fill": "var(--pf-t--chart--color--green--300)",
                         "stroke": "var(--pf-t--global--background--color--primary--default)",
                         "strokeWidth": 2
                       }
@@ -4875,8 +4875,8 @@
                 "properties": {
                   "fill": {
                     "type": "string",
-                    "pattern": "^var\\(--pf-t--chart--color--blue--[1-5]00\\)$",
-                    "description": "A chart color token, as var(--pf-t--chart--color--blue--100) to 500"
+                    "pattern": "^var\\(--pf-t--chart--color--green--[1-5]00\\)$",
+                    "description": "A chart color token, as var(--pf-t--chart--color--green--100) to 500"
                   },
                   "stroke": {
                     "const": "var(--pf-t--global--background--color--primary--default)",
@@ -4935,7 +4935,7 @@
                     "barWidth": 8,
                     "style": {
                       "data": {
-                        "fill": "var(--pf-t--chart--color--blue--100)",
+                        "fill": "var(--pf-t--chart--color--green--100)",
                         "stroke": "var(--pf-t--global--background--color--primary--default)",
                         "strokeWidth": 2
                       }
@@ -4955,7 +4955,7 @@
                     "barWidth": 8,
                     "style": {
                       "data": {
-                        "fill": "var(--pf-t--chart--color--blue--200)",
+                        "fill": "var(--pf-t--chart--color--green--200)",
                         "stroke": "var(--pf-t--global--background--color--primary--default)",
                         "strokeWidth": 2
                       }
@@ -4975,7 +4975,7 @@
                     "barWidth": 8,
                     "style": {
                       "data": {
-                        "fill": "var(--pf-t--chart--color--blue--300)",
+                        "fill": "var(--pf-t--chart--color--green--300)",
                         "stroke": "var(--pf-t--global--background--color--primary--default)",
                         "strokeWidth": 2
                       }

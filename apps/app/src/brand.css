@@ -1,7 +1,7 @@
 /*
  * The brand color (design system spec 1, Visual style): Medidata green in place of PatternFly's blue brand, set on
  * PatternFly's own palette tokens, so the primary button, the secondary outline, links, selected controls, the focus
- * ring and the brand border all follow, in light and dark. Status colors stay PatternFly's; visited links stay purple.
+ * ring, the brand border and charts that run a ramp all follow, in light and dark. Status colors stay PatternFly's; visited links stay purple.
  * Every value here is the catalog's (packs/patternfly/catalog/tokens.json, brand), and this is the only CSS with raw colors.
  */
 html:root {
@@ -28,4 +28,19 @@ html:root {
   --pf-t--global--dark--text--color--link--100: #8ed9c1;
   --pf-t--global--dark--text--color--link--200: #bdeadc;
   --pf-t--global--dark--focus-ring--color--100: #5cc9a7;
+  /* The brand's chart ramp, lightest first, in light mode; PatternFly sets chart tokens for each mode. */
+  --pf-t--chart--color--green--100: #8ed9c1;
+  --pf-t--chart--color--green--200: #5cc9a7;
+  --pf-t--chart--color--green--300: #2e9c80;
+  --pf-t--chart--color--green--400: #007b5f;
+  --pf-t--chart--color--green--500: #005140;
+}
+
+/* The brand's chart ramp in dark mode, darkest first against the dark surface. Outranks PatternFly's dark theme by order. */
+html.pf-v6-theme-dark {
+  --pf-t--chart--color--green--100: #007b5f;
+  --pf-t--chart--color--green--200: #2e9c80;
+  --pf-t--chart--color--green--300: #5cc9a7;
+  --pf-t--chart--color--green--400: #8ed9c1;
+  --pf-t--chart--color--green--500: #bdeadc;
 }

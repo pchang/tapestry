@@ -14,7 +14,7 @@ const labels = (node: ViewNode): string[] => [...(typeof node.props?.label === '
 describe('next steps in the outcome', () => {
   it('leave the outcome as it is until they are asked for, and when none is opened', () => {
     expect(withNextSteps(notice)).toBe(notice);
-    expect(withNextSteps(notice, { steps: [], chosenBy: 'ontology' })).toBe(notice);
+    expect(withNextSteps(notice, { steps: [], handedOn: [], chosenBy: 'ontology' })).toBe(notice);
   });
 
   it('say they are being found, beneath what changed, without holding it up', () => {
@@ -30,7 +30,7 @@ describe('next steps in the outcome', () => {
   });
 
   it('offer each step as a link named for its method and object, with why, and run it on that object', () => {
-    const result: NextStepsResult = { steps: [step], chosenBy: 'ontology' };
+    const result: NextStepsResult = { steps: [step], handedOn: [], chosenBy: 'ontology' };
     const shown = withNextSteps(notice, result);
     valid(shown);
     expect(labels(shown)).toEqual(['Workflow: received → triaged', 'Next steps', 'Assess SC-004', 'Workflow is now triaged']);
@@ -41,9 +41,57 @@ describe('next steps in the outcome', () => {
   });
 
   it('mark steps a model chose with the AI cue, naming the model', () => {
-    const shown = withNextSteps(notice, { steps: [{ ...step, why: 'Serious and unexpected: causality decides the report.' }], chosenBy: 'model', model: 'claude-opus-5-5' });
+    const shown = withNextSteps(notice, { steps: [{ ...step, why: 'Serious and unexpected: causality decides the report.' }], handedOn: [], chosenBy: 'model', model: 'fake-model-1' });
     valid(shown);
     expect(labels(shown)).toEqual(['Workflow: received → triaged', 'Next steps', 'Suggested by AI', 'Assess SC-004', 'Serious and unexpected: causality decides the report.']);
-    expect(JSON.stringify(shown)).toContain('"content":"Chosen by claude-opus-5-5"');
+    expect(JSON.stringify(shown)).toContain('"content":"Chosen by fake-model-1"');
+  });
+
+  it('offer an Add as a link that opens the create form inside its object', () => {
+    const patient = { ...object, iri: 'https://example.org/lsh-data/PT-08', identifier: 'PT-08', typeLabel: 'Patient' };
+    const add = { object: patient, method: 'https://w3id.org/lsh/platform#Create', label: 'Add Visit', archetype: step.archetype, why: 'PT-08 was just created', adds: { type: 'https://w3id.org/lsh/Visit', typeLabel: 'Visit' } };
+    const shown = withNextSteps(notice, { steps: [add], handedOn: [], chosenBy: 'ontology' });
+    valid(shown);
+    expect(labels(shown)).toEqual(['Workflow: received → triaged', 'Next steps', 'Add Visit to PT-08', 'PT-08 was just created']);
+    expect(JSON.stringify(shown)).toContain(`"creates":"${add.adds.type}","within":"${patient.iri}"`);
+    expect(JSON.stringify(shown)).not.toContain('"action"');
+  });
+});
+
+describe('work handed on in the outcome', () => {
+  const submission = { ...object, iri: 'https://example.org/lsh-data/SUB-2', identifier: 'SUB-2', typeLabel: 'Submission' };
+  const work = { object: submission, method: 'https://w3id.org/lsh/Submit', label: 'Submit', people: [], roles: [] as string[] };
+
+  it('says who holds it and why it is not the person’s, as text, set apart from the next steps', () => {
+    const shown = withNextSteps(notice, {
+      steps: [step],
+      handedOn: [{ ...work, people: [{ name: 'Dev Raman', namedAs: 'reviewer' }], why: 'Prepared by you, so someone else must submit it' }],
+      chosenBy: 'ontology',
+    });
+    valid(shown);
+    expect(labels(shown)).toEqual([
+      'Workflow: received → triaged',
+      'Next steps',
+      'Assess SC-004',
+      'Workflow is now triaged',
+      'Handed on',
+      'Submit SUB-2 · with Dev Raman, the reviewer you named',
+      'Prepared by you, so someone else must submit it',
+    ]);
+    // Never a button: the work is not the person’s to take.
+    expect(JSON.stringify(shown).match(/"component":"Button"/g)).toHaveLength(1);
+    // The next steps and the work handed on are groups of their own.
+    const [group] = shown.children ?? [];
+    expect(group.children?.[1].props?.gap).toEqual({ default: 'gapMd' });
+  });
+
+  it('stands alone when nothing is offered, names roles when nobody was named, and warns when nobody holds it', () => {
+    const roles = withNextSteps(notice, { steps: [], handedOn: [{ ...work, roles: ['Drug Safety Physician', 'Access Steward'] }], chosenBy: 'ontology' });
+    valid(roles);
+    expect(labels(roles)).toEqual(['Workflow: received → triaged', 'Handed on', 'Submit SUB-2 · with a Drug Safety Physician or an Access Steward']);
+    const nobody = withNextSteps(notice, { steps: [], handedOn: [{ ...work, nobody: true }], chosenBy: 'ontology' });
+    valid(nobody);
+    expect(labels(nobody)).toContain('Submit SUB-2 · nobody holds a role that may do this now');
+    expect(JSON.stringify(nobody)).toContain('"name":"exclamation-triangle","status":"warning"');
   });
 });

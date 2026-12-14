@@ -61,7 +61,7 @@ export interface NextStepModel {
 /** The tool the model ends with. */
 export const NEXT_STEPS_TOOL: AskTool = {
   name: 'give_next_steps',
-  description: `Ends with the next steps you offer the person, most useful first, at most ${MAX_NEXT_STEPS}. Call it exactly once, last. Each is a method, by its name as given, on one object, by its identifier: one of the candidates, or a method that methods_for showed as available on an object you read. Give each one plain sentence for the person on why it comes next now. Give an empty list when nothing is worth offering.`,
+  description: `Ends with the next steps you offer the person, most useful first, at most ${MAX_NEXT_STEPS}. Call it exactly once, last. Each is a method or an Add, such as "Add Visit", by its name as given, on one object, by its identifier: one of the candidates, or a method that methods_for showed as available on an object you read. Give each one plain sentence for the person on why it comes next now. Give an empty list when nothing is worth offering.`,
   input_schema: {
     type: 'object',
     properties: {

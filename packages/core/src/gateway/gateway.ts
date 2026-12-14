@@ -357,18 +357,44 @@ export interface AskResult {
   searched?: string;
 }
 
-/** One next step (spec 5.4, Next steps): a method the principal can run now on one object, and why it comes next. */
+/**
+ * One next step (spec 5.4, Next steps): a method the principal can run now on one object, or an object they can add inside
+ * it, and why it comes next. An Add's method is the platform's Create.
+ */
 export interface NextStepView {
   object: ObjectSummary;
   method: string;
+  /** The method's name, or "Add" and the type, such as "Add Visit". */
   label: string;
   archetype: Archetype;
   why: string;
+  /** For an Add, the type of the object created inside this one. */
+  adds?: { type: string; typeLabel: string };
+}
+
+/**
+ * Work a change handed on (spec 5.4, Next steps): a task it opened that someone else holds, never the principal's to take.
+ * Who holds it is the people the change named who may do it, else the roles that may; nobody, when no one may.
+ */
+export interface HandedOnView {
+  object: ObjectSummary;
+  method: string;
+  label: string;
+  /** The people the change named in an actor input who may do it now, each with the input that named them, such as "reviewer". */
+  people: { name: string; namedAs: string }[];
+  /** When the change named nobody who may, the roles that may do it now, by name. */
+  roles: string[];
+  /** True when nobody holds a role that may do it now. */
+  nobody?: boolean;
+  /** Why it is not the principal's, when a rule stops them though their roles may do it. */
+  why?: string;
 }
 
 /** The next steps a change opened to the principal, and how they were chosen: by a connected model, or by To do's order. */
 export interface NextStepsResult {
   steps: NextStepView[];
+  /** The work the change handed on to others, read from the ontology and the graph, with or without a model. */
+  handedOn: HandedOnView[];
   chosenBy: 'model' | 'ontology';
   /** The model that chose them, as the provider reports it. */
   model?: string;
@@ -1729,7 +1755,7 @@ export class Gateway {
       }
       return commit;
     });
-    if (!commits.length) return { steps: [], chosenBy: 'ontology' };
+    if (!commits.length) return { steps: [], handedOn: [], chosenBy: 'ontology' };
 
     // What the change touched, each with why it is where it is now, read from the commits themselves.
     type Why = { kind: 'created' | 'state' | 'changed'; text: string; identifier: string };
@@ -1766,34 +1792,58 @@ export class Gateway {
       }
     }
 
-    // The candidates: every method available to the principal now on those objects, as Offer methods answers, each marked
-    // with whether the change opened it: its object is new, or its precondition did not hold before the change.
-    type Candidate = { object: string; option: MethodOption; why: string; near: number; opened: boolean };
+    // The candidates: every method available to the principal now on those objects, as Offer methods answers, and every
+    // object they may add inside one, each marked with whether the change opened it: its object is new, or its
+    // precondition did not hold before the change. An Add is opened only on a new object, which holds nothing yet.
+    type Candidate = { object: string; option: MethodOption; why: string; near: number; opened: boolean; adds?: { type: string; typeLabel: string }; order: number };
     const candidates: Candidate[] = [];
+    const handedOn: (HandedOnView & { iri: string; near: number })[] = [];
     const objects: [string, string, number][] = [...[...touched].map(([o, w]): [string, string, number] => [o, w.text, 0]), ...[...linked].map(([o, w]): [string, string, number] => [o, w, 1])];
     const before = this.beforeCommits(commits);
     const beforeValidator = validatorFor(before);
+    const nowValidator = validatorFor(this.graph);
+    const named = this.actorsNamed(commits);
     try {
       for (const [object, why, near] of objects.slice(0, Gateway.NEXT_STEP_OBJECTS)) {
+        const created = touched.get(object)?.kind === 'created';
         for (const option of await this.methods(principal, object)) {
-          if (!option.available) continue;
+          if (option.onDemand && !option.available) continue;
           const preconditions = this.q(`SELECT ?pre WHERE { <${option.method}> p:precondition ?pre }`).map((r) => r.pre);
-          const opened = touched.get(object)?.kind === 'created' || (preconditions.length > 0 && (await conformanceProblems(before, object, preconditions, beforeValidator)).length > 0);
-          candidates.push({ object, option, why, near, opened });
+          const wasClosed = async () => preconditions.length > 0 && (await conformanceProblems(before, object, preconditions, beforeValidator)).length > 0;
+          if (option.available) {
+            candidates.push({ object, option, why, near, opened: created || (await wasClosed()), order: 0 });
+            continue;
+          }
+          // A task the principal cannot run that the change opened to someone else: handed on (spec 5.4, Handed on).
+          if (backgroundBlocks(this.graph.store, option.method).length || this.draftBlocks(option.method, true).length) continue;
+          if ((await conformanceProblems(this.graph, object, preconditions, nowValidator)).length) continue;
+          if (!created && !(await wasClosed())) continue;
+          const work = this.handedOnTo(principal, object, option.method, named);
+          if (work) handedOn.push({ ...work, object: this.summary(object), method: option.method, label: option.label, iri: object, near });
         }
+        this.addsFor(principal, object).forEach((adds, order) => {
+          candidates.push({ object, option: this.addOption(adds.typeLabel), why, near, opened: created, adds, order });
+        });
       }
     } finally {
       freeStore(before.store);
     }
-    const view = (c: Candidate, why: string): NextStepView => ({ object: this.summary(c.object), method: c.option.method, label: c.option.label, archetype: c.option.archetype, why });
+    const view = (c: Candidate, why: string): NextStepView => ({ object: this.summary(c.object), method: c.option.method, label: c.option.label, archetype: c.option.archetype, why, ...(c.adds ? { adds: c.adds } : {}) });
+    // In To do's order (spec 5.1): nearest deadline, then urgency, then the objects the change touched before those linked.
+    const toDoOrder = <T>(items: T[], objectOf: (t: T) => string, nearOf: (t: T) => number, labelOf: (t: T) => string): T[] =>
+      items
+        .map((t) => ({ t, deadline: this.deadlineOf(objectOf(t)) ?? '9999', urgency: this.urgencyOf(objectOf(t)), id: this.identifierOf(objectOf(t)) }))
+        .sort((a, b) => a.deadline.localeCompare(b.deadline) || b.urgency - a.urgency || nearOf(a.t) - nearOf(b.t) || a.id.localeCompare(b.id, undefined, { numeric: true }) || labelOf(a.t).localeCompare(labelOf(b.t)))
+        .map((x) => x.t);
+    const handed: HandedOnView[] = toDoOrder(handedOn, (h) => h.iri, (h) => h.near, (h) => h.label)
+      .slice(0, MAX_NEXT_STEPS)
+      .map(({ iri: _iri, near: _near, ...h }) => h);
 
-    // Without a model: the tasks, in To do's order (spec 5.1), the objects the change touched before those linked to them.
+    // Without a model: the tasks the change opened, in To do's order, then the Adds it opened in the order of the ends.
     const byOntology = (reason?: string): NextStepsResult => {
-      const tasks = candidates
-        .filter((c) => c.opened && !c.option.onDemand)
-        .map((c) => ({ c, deadline: this.deadlineOf(c.object) ?? '9999', urgency: this.urgencyOf(c.object), id: this.identifierOf(c.object) }))
-        .sort((a, b) => a.deadline.localeCompare(b.deadline) || b.urgency - a.urgency || a.c.near - b.c.near || a.id.localeCompare(b.id, undefined, { numeric: true }) || a.c.option.label.localeCompare(b.c.option.label));
-      return { steps: tasks.slice(0, MAX_NEXT_STEPS).map((t) => view(t.c, t.c.why)), chosenBy: 'ontology', ...(reason ? { reason } : {}) };
+      const tasks = toDoOrder(candidates.filter((c) => c.opened && !c.adds && !c.option.onDemand), (c) => c.object, (c) => c.near, (c) => c.option.label);
+      const adds = candidates.filter((c) => c.opened && c.adds).sort((a, b) => a.near - b.near || a.order - b.order);
+      return { steps: [...tasks, ...adds].slice(0, MAX_NEXT_STEPS).map((c) => view(c, c.why)), handedOn: handed, chosenBy: 'ontology', ...(reason ? { reason } : {}) };
     };
     const model = this.options.nextStepModel;
     if (!model) return byOntology();
@@ -1803,7 +1853,7 @@ export class Gateway {
     const comment = (iri: string) => this.q(`SELECT ?c WHERE { <${iri}> rdfs:comment ?c }`)[0]?.c;
     const brief: NextStepCandidate[] = candidates.map((c) => {
       const s = this.summary(c.object);
-      const description = comment(c.option.method);
+      const description = c.adds ? `Adds a new ${c.adds.typeLabel} inside ${s.identifier}. ${comment(c.adds.type) ?? ''}`.trim() : comment(c.option.method);
       return {
         method: c.option.label,
         ...(description ? { methodDescription: description } : {}),
@@ -1831,15 +1881,76 @@ export class Gateway {
         if (steps.length >= MAX_NEXT_STEPS) break;
         const object = seen.get(normalize(step.identifier));
         if (!object || !this.visible(principal, object) || !this.canRead(principal, this.typeOf(object).type)) continue;
-        const option = (await this.methods(principal, object)).find((m) => m.available && normalize(m.label) === normalize(step.method));
-        if (!option || steps.some((s) => s.object.iri === object && s.method === option.method)) continue;
-        steps.push(view({ object, option, why: step.why, near: 0, opened: true }, step.why.slice(0, 400)));
+        const adds = this.addsFor(principal, object).find((a) => normalize(`Add ${a.typeLabel}`) === normalize(step.method));
+        const option = adds ? this.addOption(adds.typeLabel) : (await this.methods(principal, object)).find((m) => m.available && normalize(m.label) === normalize(step.method));
+        if (!option || steps.some((s) => s.object.iri === object && s.label === option.label)) continue;
+        steps.push(view({ object, option, why: step.why, near: 0, opened: true, order: 0, ...(adds ? { adds } : {}) }, step.why.slice(0, 400)));
       }
-      return { steps, chosenBy: 'model', model: chosen.model };
+      return { steps, handedOn: handed, chosenBy: 'model', model: chosen.model };
     } catch (error) {
       console.warn('The next step model could not choose; offering next steps in To do order instead.', error instanceof Error ? error.message : error);
       return byOntology('The model could not choose next steps, so they come in To do order.');
     }
+  }
+
+  /**
+   * The objects the principal may add inside one now (spec 5.3, Where they are offered): each type it contains, in the order
+   * of its ends, that they may create there, as its tab's Add. A form whose required choice has nothing to choose is left out.
+   */
+  private addsFor(principal: Principal, object: string): { type: string; typeLabel: string }[] {
+    const adds: { type: string; typeLabel: string }[] = [];
+    for (const end of this.ends(this.typeOf(object).type)) {
+      if (end.kind !== 'contains' || end.one || !this.mayCreate(principal, end.type) || adds.some((a) => a.type === end.type)) continue;
+      try {
+        const form = this.createForm(principal, end.type, object);
+        if (form.fields.some((f) => f.required && f.kind === 'object' && !(f.choices ?? []).length)) continue;
+      } catch (error) {
+        if (error instanceof GatewayError) continue;
+        throw error;
+      }
+      adds.push({ type: end.type, typeLabel: end.typeLabel });
+    }
+    return adds;
+  }
+
+  /** An Add as a method option: the platform's Create, through Fill in, named for the type. */
+  private addOption(typeLabel: string): MethodOption {
+    const fillIn = `${NS.p}FillIn`;
+    const label = this.q(`SELECT ?l WHERE { <${fillIn}> rdfs:label ?l }`)[0]?.l ?? 'Fill in';
+    return { method: `${NS.p}Create`, label: `Add ${typeLabel}`, available: true, blocks: [], archetype: { archetype: fillIn, label } };
+  }
+
+  /** The people each commit named in an actor input, such as a reviewer, with that input's name. */
+  private actorsNamed(commits: string[]): Map<string, string> {
+    const named = new Map<string, string>();
+    for (const commit of commits) {
+      for (const { v, l } of this.q(`SELECT ?v ?l WHERE { GRAPH <${commit}> { <${commit}> p:inputValue ?iv . ?iv p:forInput ?i ; rdf:value ?v } ?i p:isActor true ; rdfs:label ?l }`)) {
+        if (!named.has(v)) named.set(v, l.toLowerCase());
+      }
+    }
+    return named;
+  }
+
+  /**
+   * Who holds a task the principal cannot run now (spec 5.4, Handed on): the people the change named who may run it, else
+   * the roles of everyone who may; nobody, when no one may. Undefined when it is the principal's to run after all, or is
+   * stopped for them by something other than their roles or a rule about people.
+   */
+  private handedOnTo(principal: Principal, object: string, method: string, named: Map<string, string>): Pick<HandedOnView, 'people' | 'roles' | 'nobody' | 'why'> | undefined {
+    const mine = this.capacities(principal, method, object).length > 0;
+    const rule = mine ? this.ownerBlocks(principal, object, method) : [];
+    if (mine && !rule.length) return undefined;
+    const label = (iri: string) => this.q(`SELECT ?l WHERE { <${iri}> rdfs:label ?l }`)[0]?.l ?? iri;
+    const who = this.q(`SELECT ?person WHERE { ?person a p:Person } ORDER BY ?person`)
+      .map((r) => r.person)
+      .filter((person) => person !== principal.person)
+      .map((person) => ({ person, capacities: this.capacities({ person }, method, object) }))
+      .filter((w) => w.capacities.length && !this.ownerBlocks({ person: w.person }, object, method).length);
+    const people = who.filter((w) => named.has(w.person)).map((w) => ({ name: label(w.person), namedAs: named.get(w.person)! }));
+    const roles = people.length
+      ? []
+      : [...new Set(who.flatMap((w) => w.capacities.map((h) => this.q(`SELECT ?r WHERE { <${h}> p:variantOf ?r }`)[0]?.r ?? h)))].map(label).sort((a, b) => a.localeCompare(b));
+    return { people, roles, ...(who.length ? {} : { nobody: true }), ...(rule.length ? { why: rule[0] } : {}) };
   }
 
   /** The graph as it was before these commits: their changes undone on a working copy, the latest commit first. */

@@ -1010,7 +1010,7 @@ Drug Safety Physician. Chloé Martin opens SC-004 from her To do: a case receive
 Clinical Research Coordinator. Sam Whitfield enrolls a new patient at their site, then gives the patient their first visit, without going to find where visits are added (platform spec 5.4, Next steps).
 
 1. **Add a patient.** Sam opens the Phase II study and adds a patient from its Patients tab. The new patient holds nothing yet.
-2. **Add Visit is offered.** The outcome's next steps offer Add Visit to the new patient: the patient was just created, a patient contains visits, and Sam may create them at their site. Data records, adverse events and data queries are contained too, but are not offered: they come only through methods.
+2. **Add Visit is offered.** The outcome's next steps offer Consent, the task the new patient opened, then Add Visit to the new patient: the patient was just created, a patient contains visits, and Sam may create them at their site. Data records, adverse events and data queries are contained too, but are not offered: they come only through methods.
 3. **Add the visit.** Sam chooses it. The visit form opens with the patient already given, as from the patient's Visits tab, and Sam names the visit and commits.
 4. **Nothing handed on.** Nothing the change opened is someone else's, so Handed on does not appear.
 

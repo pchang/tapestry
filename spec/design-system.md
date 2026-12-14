@@ -1,6 +1,6 @@
 # Design System Spec
 
-Version 0.87. December 13, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.57, sections 3.6, 3.7, 5.1, 5.4 and 7.
+Version 0.89. December 14, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.57, sections 3.6, 3.7, 5.1, 5.4 and 7.
 
 This spec chooses the design system for the platform and defines how agents read it. It is platform-level and domain-free.
 
@@ -21,10 +21,13 @@ The platform uses **PatternFly** (Red Hat's open source design system), version 
 
 ### Visual style
 
-The platform uses PatternFly's default visual style, with two changes: the typeface and the card surface. There is no custom theme and there are no brand colors. Light and dark modes come from PatternFly, and both are supported from the start (section 4.2). The product name in the logo is set in configuration.
+The platform uses PatternFly's default visual style, with three changes: the typeface, the card surface and the brand color. There is no custom theme beyond these. Light and dark modes come from PatternFly, and both are supported from the start (section 4.2). The product name and the logo are set in configuration.
 
 - **Typeface.** Inter, for headings and body alike, in place of Red Hat Display and Red Hat Text. It is set only through PatternFly's two font-family tokens, `--pf-t--global--font--family--heading` and `--pf-t--global--font--family--body`, so every component follows. Sizes, weights and line heights stay PatternFly's. Code keeps Red Hat Mono.
 - Inter is bundled with the platform, the Latin and Latin Extended sets in the four weights PatternFly uses (400, 500, 600 and 700). It is never loaded from a font service, so the platform makes no outside requests and previews work offline. Inter is under the SIL Open Font License.
+- **Brand color.** Green, #007B5F, in place of PatternFly's blue, wherever PatternFly uses its brand color: the primary button's fill, the secondary button's outline and text, links, selected and checked controls (check boxes, radios, switches, the current tab and sidebar item), the focus ring, and the brand border, such as a highlighted card. It is set only through PatternFly's own palette tokens for the brand, its subtle tints, links and the focus ring, so every component follows and no component is styled by hand. Their values are kept in the catalog (section 5). Status colors stay PatternFly's: information stays blue, success green, warning yellow and danger red, so the brand never reads as a status. Visited links stay PatternFly's purple.
+  - **The ramp.** Light mode: #2E9C80, #007B5F (the default), #00664E (hover and clicked), #005140 and #003D30, in PatternFly's brand steps 100 to 500; subtle tints #E0F4EE, #B8E4D6, #2E9C80 and #007B5F; links #007B5F, #00664E on hover and #005140. Dark mode takes lighter tints, as PatternFly's blue does there: #5CC9A7 (the default), #8ED9C1 and #BDEADC; subtle #003D30, #00523F and #5CC9A7; links #8ED9C1 and #BDEADC; focus ring #5CC9A7.
+  - **Contrast.** The default green is 5.25:1 against white and 4.69:1 against the secondary background, and white text on it is 5.25:1, so the primary button, links and outlines meet WCAG AA (section 7) in light mode. In dark mode, #5CC9A7 is 8.14:1 against the darkest surface, and the dark text PatternFly puts on brand fills there is 9.02:1 on it.
 - **Card surface.** Three surfaces step evenly: the outer chrome (masthead and sidebar) on PatternFly's secondary background, the content area halfway between secondary and primary, and cards on primary. The content area has no border of its own. Cards carry a shadow subtler than PatternFly's small one: its 1px offset, half its blur, and its color at half the opacity. Every value is a PatternFly token or mixed from tokens, so dark mode follows: there the chrome is darkest and cards lightest.
 - **The chat panel follows the same style** (4.1, Ask), so chat reads as a mode of the same product, not a separate one. The panel is chrome. Its header lines up with the masthead: the same height and padding, the title in the logo's size and weight, and plain icon buttons like the masthead's, with no divider. The conversation and the message bar sit on the content surface, inset from the panel's edges as the content area is from the page's, with the same rounding; on phones, as the content area does there, it runs to the edges. Cards, such as prompts and cited objects, are on the card surface with the card shadow, and so are the person's own messages: no brand-colored fills. The welcome's greeting is set as a page's main heading and its line as body text, as on To do. The message bar is a field like any other, with PatternFly's small rounding and default border, and the footnote is small, subtle text. The panel has no border or shadow of its own: the surfaces set it apart.
 
@@ -103,11 +106,11 @@ The menu button is PatternFly's page toggle button, drawn as two lines rather th
 
 All masthead items stay visible at every width, on one row with the logo, centered on the same line as the menu button. The product name is LS&H Ecosystem. On a phone, where the actions leave little room, the name wraps onto a second line, "LS&H" over "Ecosystem", before it is ever cut short with an ellipsis.
 
-**Brand logo.** A branded deployment shows its parent brand's own logo in the masthead in place of the product name as text: the brand's mark with the product's short name beside it, in the brand's lettering, as one image.
+**Brand logo.** A branded deployment shows its parent brand's own logo in the masthead in place of the product name as text, as one image. Medidata's logo is its wordmark, "medidata", in its own green, #008261.
 
 - **The artwork is the brand's, never ours.** The logo is the brand's approved SVG file, kept in `public/brand/` and named in `src/config/product.ts`. The platform never redraws, retypes, recolors or stretches it. Its viewBox is cropped to the artwork, so it carries no empty margin, and its paths are kept exactly as supplied. A deployment with no approved file shows the product name as text.
-- **Lockup.** One image, centered on the menu button's line. It is sized by height, 24px on phones and 32px from md up, so its proportions never change, and where the masthead has less room, as on a 320px phone, it scales down to fit, never wrapping, clipping or pushing the actions. Both copies are decorative, with an empty alternative text; the link around them is named for the full product name, which begins with the short name the logo shows, so the name never depends on which copy is showing and a voice user can say what they see.
-- **Light and dark.** The logo is supplied in two colors: the brand's own, for light mode, and a reversed copy, the same paths in white, for dark mode, shown in dark mode. With only one file configured, it shows in both modes, so it must hold its contrast on the masthead's surface in both.
+- **Lockup.** One image, centered on the menu button's line. It is sized by height, 24px on phones and 32px from md up, so its proportions never change, and where the masthead has less room, as on a 320px phone, it scales down to fit, never wrapping, clipping or pushing the actions. Both copies are decorative, with an empty alternative text; the link around them is named in configuration, beginning with the words the logo shows, so the name never depends on which copy is showing and a voice user can say what they see. For Medidata it is "Medidata LS&H Ecosystem": the brand, then the product name. Without a name of its own, the link is named for the product name.
+- **Light and dark.** The logo is supplied in two colors: the brand's own, for light mode, and a reversed copy, the same paths in white, for dark mode, shown in dark mode. Medidata's green is 3.43:1 on the dark masthead, under the 4.5:1 its lettering needs, so the white copy is required there. With only one file configured, it shows in both modes, so it must hold its contrast on the masthead's surface in both.
 - **Falls back, never breaks.** If the file cannot be loaded, the logo is replaced by the product name as text (4.1), so the masthead never shows a broken image. The sign-in page and the chat keep the product name as text.
 
 The sidebar is open beside the content from xl up. Below xl it is a drawer over the content, opened with the menu button and closed when a destination is chosen.
@@ -282,12 +285,12 @@ The catalog lives in `packs/patternfly/catalog/` as JSON. Four files, each with 
 
 | File | Holds |
 |---|---|
-| `tokens.json` | The token subset the platform uses. Tokens are named, not copied: values come from PatternFly, so light and dark stay in sync with it |
+| `tokens.json` | The token subset the platform uses. Tokens are named, not copied: values come from PatternFly, so light and dark stay in sync with it. The one exception is the brand's palette: the PatternFly palette tokens the brand color sets, each with its value, light and dark (section 1, Visual style) |
 | `components.json` | Every allowed component: id, atomic level, PatternFly import, purpose, when to use and avoid it, allowed props (as JSON Schema), slots, responsive behavior, accessibility notes and at least one example |
 | `patterns.json` | Every allowed pattern: its template, layout, slots, and the conditions under which it fits |
 | `view.schema.json` | The schema of a view spec, the only thing the Compose agent may output |
 
-The catalog is curated by hand and checked by automated tests against the pinned PatternFly packages: every import must exist, every props schema must compile, every example must validate, and every token must exist. Platform CSS may use only tokens listed in `tokens.json`.
+The catalog is curated by hand and checked by automated tests against the pinned PatternFly packages: every import must exist, every props schema must compile, every example must validate, and every token must exist. Platform CSS may use only tokens listed in `tokens.json`. It holds no raw colors, except the brand's palette, which is declared in one stylesheet with exactly the catalog's values, so the brand is changed in the catalog and nowhere else.
 
 Allowed props use PatternFly's prop names, so the renderer passes them through. Two exceptions: `label` carries a component's text, which the renderer passes as children (or as PatternFly's own `label` prop for components that have one, such as Checkbox), and Icon's `name` picks an icon from `@patternfly/react-icons`.
 
@@ -465,7 +468,7 @@ A page at `#/catalog` shows the whole catalog so people can review it on any dev
 ## 6. Rules for Agents
 
 1. Use only components and patterns in the catalog. Ask for a catalog change rather than inventing a component.
-2. Use tokens, never raw colors or sizes.
+2. Use tokens, never raw colors or sizes. The brand's palette is set in the catalog, never in a view.
 3. Every interactive node has an accessible name. Every generated view meets WCAG 2.2 AA (platform spec section 7).
 4. Show status with PatternFly's status colors and an icon or text, never color alone.
 5. Generated or AI-drafted content is marked as such until a human accepts it.
@@ -575,3 +578,4 @@ A page at `#/catalog` shows the whole catalog so people can review it on any dev
 | 0.85 | 2026-12-13 | From permissions to roles (platform spec 0.54): a role match's input of permissions starts from reaching every type that holds no personal data, collapsed as the types it only reads. Profile's people list ends with the people who hold no role today, under No role yet. |
 | 0.86 | 2026-12-13 | Importing from another system (platform spec 0.55): an input that takes a file gives PatternFly's File upload, one file, which joins the catalog. |
 | 0.87 | 2026-12-13 | Next steps (platform spec 0.57): offered in the success Alert after a commit, where the person is. A spinner while they are found, then up to three link buttons named for the method and object, each with why, marked with the AI cue and the model when a model chose them; choosing one opens its pattern on that object. Nothing is shown when the change opens nothing. The Continue row, which had come loose below the dock's progress table, is back in the core loop table. |
+| 0.89 | 2026-12-14 | Brand color (section 1, Visual style): Medidata green, #007B5F, replaces PatternFly's blue brand wherever PatternFly uses it, the primary button, the secondary outline, links, selected controls, the focus ring and the brand border, through PatternFly's palette tokens only, with lighter tints in dark mode, their values kept in the catalog (5) as the one exception to tokens without values; status colors stay PatternFly's. Brand logo (4.1): Medidata's wordmark, with a white copy for dark mode; the logo link is named in configuration, beginning with the words the logo shows, "Medidata LS&H Ecosystem". |

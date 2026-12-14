@@ -1,0 +1,31 @@
+/*
+ * The brand color (design system spec 1, Visual style): Medidata green in place of PatternFly's blue brand, set on
+ * PatternFly's own palette tokens, so the primary button, the secondary outline, links, selected controls, the focus
+ * ring and the brand border all follow, in light and dark. Status colors stay PatternFly's; visited links stay purple.
+ * Every value here is the catalog's (packs/patternfly/catalog/tokens.json, brand), and this is the only CSS with raw colors.
+ */
+html:root {
+  --pf-t--global--color--brand--100: #2e9c80;
+  --pf-t--global--color--brand--200: #007b5f;
+  --pf-t--global--color--brand--300: #00664e;
+  --pf-t--global--color--brand--400: #005140;
+  --pf-t--global--color--brand--500: #003d30;
+  --pf-t--global--color--brand--subtle--100: #e0f4ee;
+  --pf-t--global--color--brand--subtle--200: #b8e4d6;
+  --pf-t--global--color--brand--subtle--300: #2e9c80;
+  --pf-t--global--color--brand--subtle--400: #007b5f;
+  --pf-t--global--text--color--link--100: #007b5f;
+  --pf-t--global--text--color--link--200: #00664e;
+  --pf-t--global--text--color--link--250: #005140;
+  --pf-t--global--focus-ring--color--100: #007b5f;
+  --pf-t--global--focus-ring--color--200: #00664e;
+  --pf-t--global--dark--color--brand--100: #5cc9a7;
+  --pf-t--global--dark--color--brand--200: #8ed9c1;
+  --pf-t--global--dark--color--brand--300: #bdeadc;
+  --pf-t--global--dark--color--brand--subtle--100: #003d30;
+  --pf-t--global--dark--color--brand--subtle--200: #00523f;
+  --pf-t--global--dark--color--brand--subtle--300: #5cc9a7;
+  --pf-t--global--dark--text--color--link--100: #8ed9c1;
+  --pf-t--global--dark--text--color--link--200: #bdeadc;
+  --pf-t--global--dark--focus-ring--color--100: #5cc9a7;
+}

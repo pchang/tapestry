@@ -74,15 +74,21 @@ describe('tokens', () => {
   const brandDeclaration = /^\s*(--pf-t--[a-zA-Z0-9-]+):\s*(#[0-9a-f]{6});$/gm;
 
   // Palette tokens, light and dark, are declared in PatternFly's own CSS; react-tokens exports only some of them.
-  it.each(catalog.brand.tokens.map((t) => t.name))('brand token %s is one of PatternFly\'s own', (name) => {
-    const base = readFileSync(join(packageDir('@patternfly/patternfly'), 'patternfly-base.css'), 'utf8');
-    expect(base).toContain(`${name}:`);
+  it.each([...new Set(catalog.brand.tokens.map((t) => t.name))])('brand token %s is one of PatternFly\'s own', (name) => {
+    const css = ['patternfly-base.css', 'patternfly-charts.css'].map((f) => readFileSync(join(packageDir('@patternfly/patternfly'), f), 'utf8')).join('');
+    expect(css).toContain(`${name}:`);
   });
 
-  it('brand.css declares exactly the catalog brand palette, with its values', () => {
+  it('brand.css declares exactly the catalog brand palette, with its values, each in its mode', () => {
     const css = readFileSync(brandCss, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-    const declared = [...css.matchAll(brandDeclaration)].map(([, name, value]) => ({ name, value }));
-    expect(declared).toEqual(catalog.brand.tokens.map(({ name, value }) => ({ name, value })));
+    const block = (selector: string) => css.match(new RegExp(`${selector.replace('.', '\\.')} \\{([^}]*)\\}`))?.[1] ?? '';
+    const declared = (selector: string) => [...block(selector).matchAll(brandDeclaration)].map(([, name, value]) => ({ name, value }));
+    const inMode = (dark: boolean) =>
+      catalog.brand.tokens.filter((t) => ('mode' in t && t.mode === 'dark') === dark).map(({ name, value }) => ({ name, value }));
+    expect(declared('html:root')).toEqual(inMode(false));
+    // A dark value outranks PatternFly's dark theme by coming after the light one with the same specificity.
+    expect(declared('html.pf-v6-theme-dark')).toEqual(inMode(true));
+    expect([...css.matchAll(brandDeclaration)]).toHaveLength(catalog.brand.tokens.length);
   });
 
   it('CSS in every package uses only catalog tokens and no raw colors', () => {

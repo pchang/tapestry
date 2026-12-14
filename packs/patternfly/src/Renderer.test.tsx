@@ -15,6 +15,16 @@ beforeEach(() => {
 afterEach(() => consoleError.mockRestore());
 
 describe('ViewRenderer', () => {
+  it('draws Ask in the brand color, so the way into the AI stands apart from plain icon buttons, and starts the conversation', async () => {
+    const onAsk = vi.fn();
+    const ask: ViewNode = { component: 'Button', props: { variant: 'plain', icon: 'comments', 'aria-label': 'Ask about SC-001' }, asks: 'urn:sc-001' };
+    render(<ViewRenderer view={view(ask)} host={{ onAsk }} />);
+    const button = screen.getByRole('button', { name: 'Ask about SC-001' });
+    expect(button).toHaveClass('app-ask');
+    await userEvent.click(button);
+    expect(onAsk).toHaveBeenCalledWith('urn:sc-001');
+  });
+
   it('has an icon for every name the catalog allows, and no others', () => {
     const allowed = (componentsById.get('Icon')!.props as { properties: { name: { enum: string[] } } }).properties.name.enum;
     expect(Object.keys(icons).sort()).toEqual([...allowed].sort());

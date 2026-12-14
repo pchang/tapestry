@@ -52,7 +52,10 @@ function metricTile(m: HomeView['metrics'][number]): ViewNode {
   };
 }
 
-/** The chart blue ramp's step for a stage: the first stage step 100, the last 500, spread evenly between. */
+/**
+ * The brand chart ramp's step for a stage (design system spec 1, Visual style): the first stage step 100, the last 500,
+ * spread evenly between.
+ */
 export function rampStep(index: number, stages: number): number {
   if (stages <= 1) return 300;
   return Math.round(1 + (index * 4) / (stages - 1)) * 100;
@@ -63,7 +66,7 @@ export function rampStep(index: number, stages: number): number {
  * The legend's markers are circles, so they are not mistaken for the bar's segments (design system spec 4.3, Home).
  */
 function lifecycleRow(l: HomeView['lifecycles'][number], max: number): ViewNode {
-  const fill = (i: number) => `var(--pf-t--chart--color--blue--${rampStep(i, l.stages.length)})`;
+  const fill = (i: number) => `var(--pf-t--chart--color--green--${rampStep(i, l.stages.length)})`;
   const figures = l.stages.map((s) => `${s.label} ${s.count}`).join(', ');
   // The name, the bar and its legend are one group, close together: the legend belongs to its bar (design system spec 4.5).
   return group([

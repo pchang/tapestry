@@ -44,11 +44,26 @@ describe('J14: next steps through a safety case, without a model', () => {
     // 3. Preparing it creates the submission; sending it for review is offered on the new object.
     const prepared = await g.commit(chloe, 'SC-004', ls('PrepareExpeditedReport'));
     const submission = g.read(chloe, prepared.created[0]).identifier;
-    expect(steps(await g.nextSteps(chloe, [prepared.commit]))).toEqual([['Send for review', submission, `${submission} was just created`]]);
+    const afterPrepare = await g.nextSteps(chloe, [prepared.commit]);
+    expect(steps(afterPrepare)).toEqual([['Send for review', submission, `${submission} was just created`]]);
+    // Nothing is handed on yet: each step so far was Chloé’s own.
+    expect(afterPrepare.handedOn).toEqual([]);
 
-    // 4. Once it is in review, approving it is someone else’s work: nothing is offered to Chloé.
-    const sent = await g.commit(chloe, submission, ls('SendForReview'), { reviewer: `${NS.d}person-ben` });
-    expect(steps(await g.nextSteps(chloe, [sent.commit]))).toEqual([]);
+    // 4. Once it is in review, approving it is someone else’s work: nothing is offered to Chloé, and Handed on says it is
+    // with Dev Raman, the reviewer she named, and why it is not hers (rule 5).
+    const sent = await g.commit(chloe, submission, ls('SendForReview'), { reviewer: `${NS.d}person-dev` });
+    const afterSend = await g.nextSteps(chloe, [sent.commit]);
+    expect(steps(afterSend)).toEqual([]);
+    expect(afterSend.handedOn).toEqual([
+      {
+        object: expect.objectContaining({ identifier: submission }),
+        method: ls('Submit'),
+        label: 'Submit',
+        people: [{ name: 'Dev Raman', namedAs: 'reviewer' }],
+        roles: [],
+        why: 'Prepared by you, so someone else must submit it',
+      },
+    ]);
   });
 
   it('never offers what the change did not open, such as work already waiting on a linked signal', async () => {
@@ -108,6 +123,56 @@ function fakeModel(choose: (request: NextStepRequest) => Promise<{ identifier: s
   };
 }
 
+/** Chloé prepares a report on SC-004 and sends it for review to someone; returns that commit. */
+async function sendForReview(g: Gateway, reviewer: string) {
+  await triage(g);
+  await g.commit(chloe, 'SC-004', ls('Assess'), { causality: lst('SafetyCaseCausality-probable') });
+  const prepared = await g.commit(chloe, 'SC-004', ls('PrepareExpeditedReport'));
+  return g.commit(chloe, g.read(chloe, prepared.created[0]).identifier, ls('SendForReview'), { reviewer: `${NS.d}${reviewer}` });
+}
+
+describe('Handed on', () => {
+  it('names the roles that may do the work when the change named nobody who may', async () => {
+    const g = withSeed();
+    // Ben, a Clinical Data Manager, may not submit: the roles that may are named instead.
+    const sent = await sendForReview(g, 'person-ben');
+    const [handed] = (await g.nextSteps(chloe, [sent.commit])).handedOn;
+    expect(handed).toMatchObject({ label: 'Submit', people: [], roles: ['Drug Safety Physician'], why: 'Prepared by you, so someone else must submit it' });
+    expect(handed.nobody).toBeUndefined();
+  });
+
+  it('says plainly when nobody holds a role that may do the work', async () => {
+    // Dev’s holding has ended, so nobody but Chloé, who prepared it, is a Drug Safety Physician.
+    const g = withSeed([`<${NS.d}Holding-4> <${NS.p}heldUntil> "2026-01-06"^^<http://www.w3.org/2001/XMLSchema#date> .`]);
+    const sent = await sendForReview(g, 'person-dev');
+    expect((await g.nextSteps(chloe, [sent.commit])).handedOn).toEqual([
+      expect.objectContaining({ label: 'Submit', people: [], roles: [], nobody: true, why: 'Prepared by you, so someone else must submit it' }),
+    ]);
+  });
+});
+
+describe('J15: adding to a new patient', () => {
+  it('offers Add Visit inside a new patient, and nothing that comes only through methods', async () => {
+    const g = withSeed();
+    const sam = { person: `${NS.d}person-sam` };
+    const site = g.createForm(sam, ls('Patient'), `${NS.d}ST-01`).fields.find((f) => f.label === 'Site')!;
+    const created = await g.create(sam, ls('Patient'), { [site.name]: site.choices![0].value }, `${NS.d}ST-01`);
+    const patient = g.read(sam, created.created[0]).identifier;
+    const result = await g.nextSteps(sam, [created.commit]);
+    // The task the new patient opened first, then the Adds it opened, in the order of its ends.
+    expect(steps(result)).toEqual([
+      ['Consent', patient, `${patient} was just created`],
+      ['Add Visit', patient, `${patient} was just created`],
+    ]);
+    expect(result.steps[1]).toMatchObject({ method: `${NS.p}Create`, archetype: { label: 'Fill in' }, adds: { type: ls('Visit'), typeLabel: 'Visit' } });
+    // Data records, adverse events and data queries are contained too, but come only through methods.
+    expect(result.steps.map((s) => s.label)).not.toEqual(expect.arrayContaining(['Add Data Record', 'Add Adverse Event']));
+    // The study it was added to already held patients, so adding another is not opened by the change.
+    expect(result.steps.map((s) => s.label)).not.toContain('Add Patient');
+    expect(result.handedOn).toEqual([]);
+  });
+});
+
 describe('next steps chosen by a connected model', () => {
   it('is told the change, the candidates and which the change opened, and may reach further, but every step is checked', async () => {
     const model = fakeModel(async (request) => {
@@ -157,7 +222,24 @@ describe('next steps chosen by a connected model', () => {
   it('may choose none', async () => {
     const g = withSeed([], { nextStepModel: fakeModel(async () => []) });
     const triaged = await triage(g);
-    expect(await g.nextSteps(chloe, [triaged.commit])).toEqual({ steps: [], chosenBy: 'model', model: 'fake-model-1' });
+    expect(await g.nextSteps(chloe, [triaged.commit])).toEqual({ steps: [], handedOn: [], chosenBy: 'model', model: 'fake-model-1' });
+  });
+
+  it('may choose an Add, checked like any step, and is told about the Adds among the candidates', async () => {
+    const model = fakeModel(async () => [
+      { identifier: 'ST-01', method: 'add patient', why: 'Another patient is ready to enroll.' },
+      { identifier: 'ST-01', method: 'Add Compound', why: 'Not something Sam may add.' },
+    ]);
+    const g = withSeed([], { nextStepModel: model });
+    const sam = { person: `${NS.d}person-sam` };
+    const site = g.createForm(sam, ls('Patient'), `${NS.d}ST-01`).fields.find((f) => f.label === 'Site')!;
+    const created = await g.create(sam, ls('Patient'), { [site.name]: site.choices![0].value }, `${NS.d}ST-01`);
+    const result = await g.nextSteps(sam, [created.commit]);
+    expect(steps(result)).toEqual([['Add Patient', 'ST-01', 'Another patient is ready to enroll.']]);
+    expect(result.steps[0].adds).toEqual({ type: ls('Patient'), typeLabel: 'Patient' });
+    const brief = model.requests[0].candidates.filter((c) => c.method.startsWith('Add '));
+    expect(brief.find((c) => c.method === 'Add Visit')).toMatchObject({ opened: true, methodDescription: expect.stringContaining('Adds a new Visit inside') });
+    expect(brief.find((c) => c.method === 'Add Patient' && c.identifier === 'ST-01')).toMatchObject({ opened: false });
   });
 });
 

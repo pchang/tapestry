@@ -1,6 +1,6 @@
 # Domain Spec: Life Sciences Thread
 
-Version 0.50. December 13, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.57.
+Version 0.51. December 14, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.58.
 
 This spec applies the abstract platform pattern to three related life sciences domains. It defines the domains, their object types, the links between them, the personas, the journeys the platform must support and the regulatory obligations it must meet. It is the first domain applied under section 6 of the platform spec.
 
@@ -1003,8 +1003,16 @@ Drug Safety Physician. Chloé Martin opens SC-004 from her To do: a case receive
 1. **Triage.** Chloé triages SC-004 as serious and unexpected. The outcome says so, and the next steps offer Assess SC-004, since its workflow is now triaged; with a model, it says why, such as a serious, unexpected case needing causality before its reporting deadline. Generate narrative may be offered too, now that the case is triaged.
 2. **Assess.** She chooses Assess SC-004 from there and records causality as probable. The next steps offer Prepare expedited report on SC-004: it is assessed, serious, unexpected and probable, and nothing reports it yet (rule 1).
 3. **Prepare.** She chooses it. The new Submission is in draft, prepared by her, and the next steps offer Send for review on it: an object the commit created, one relationship from the case.
-4. **Send for review.** She sends it to a reviewer. Approving it is someone else's work, since she prepared it, so no next step is offered for it; it reaches the reviewer's To do.
+4. **Send for review.** She sends it to Dev Raman for review. Approving it is someone else's work, since she prepared it (rule 5), so no next step is offered for it; it reaches Dev's To do. The outcome says where it went, under Handed on: Submit on the submission is with Dev Raman, the reviewer she named, and it is not hers because she prepared it, so someone else must submit it.
 5. **Nothing else.** Had she triaged it as non-serious and expected, Assess would still be next; Prepare expedited report would never be, because its precondition would not hold.
+
+### J15. Adding to a new patient
+Clinical Research Coordinator. Sam Whitfield enrolls a new patient at their site, then gives the patient their first visit, without going to find where visits are added (platform spec 5.4, Next steps).
+
+1. **Add a patient.** Sam opens the Phase II study and adds a patient from its Patients tab. The new patient holds nothing yet.
+2. **Add Visit is offered.** The outcome's next steps offer Consent, the task the new patient opened, then Add Visit to the new patient: the patient was just created, a patient contains visits, and Sam may create them at their site. Data records, adverse events and data queries are contained too, but are not offered: they come only through methods.
+3. **Add the visit.** Sam chooses it. The visit form opens with the patient already given, as from the patient's Visits tab, and Sam names the visit and commits.
+4. **Nothing handed on.** Nothing the change opened is someone else's, so Handed on does not appear.
 
 ### External agent
 CRO Data Manager, Clinical Operations Lead, then the agent. Northbridge CRO runs data management for the Phase II study at two of its three sites.
@@ -1068,7 +1076,8 @@ The seed graph is `data/life-sciences/seed.ttl`, under `https://example.org/lsh-
 | J11 | Hana Ito, holding no role, with no role match yet |
 | J12 | Northbridge's outside system, two of its three grants mapped, and its export, not yet imported |
 | J13 | Meridian's October import, Lena's and Rafael's holdings granted from it, and its December export, not yet imported |
-| J14 | SC-004, received from a medical inquiry about the investigational product, not yet triaged, on Chloé's To do |
+| J14 | SC-004, received from a medical inquiry about the investigational product, not yet triaged, on Chloé's To do; Dev Raman, a Drug Safety Physician who may submit |
+| J15 | The Phase II study, with Sam Whitfield assigned to its first site as Clinical Research Coordinator |
 | Signal detection | Run signal detection on the investigational product finds one new signal, for skin rash, in 4 cases. Drug-induced liver injury already has SIG-1, so it is not detected again |
 
 Patients, visits, data records, data queries, adverse events, safety cases and medical inquiries hold personal health data, as do the platform's data points. A data query is a question and its answer about one patient's record. The ontology marks them, and the gateway records every read of them. No property in this ontology identifies a person directly: patients are known by study codes, such as PT-03, and staff by their names as users of the platform. So nothing is marked `p:identifiesPerson` yet; free text, such as a reporter's note or a medical inquiry, may still name someone (platform spec section 9).
@@ -1167,3 +1176,4 @@ Patients, visits, data records, data queries, adverse events, safety cases and m
 | 0.48 | 2026-12-13 | Importing from another system (platform spec 0.55): the Access Steward imports a CRO's export; J12, Northbridge's export of three monitors, one stopped by a grant not yet mapped until a second Access Steward approves its mapping; the seed holds the outside system, its mapping and the export. |
 | 0.49 | 2026-12-13 | Who left (platform spec 0.56): an import asks for confirmation before treating more than half of its system's last import as gone; J13, a CRO's data manager missing from its later export, whose holding Kai ends at once; the seed holds Meridian's earlier import and the holdings granted from it, and its later export. |
 | 0.50 | 2026-12-13 | Next steps (platform spec 0.57): J14, Chloé taking SC-004 from triage to a submission sent for review, each step offered by the one before. J1, J2 and J3 now say which next steps are offered and to whom; work that falls to another persona reaches their To do. |
+| 0.51 | 2026-12-14 | Next steps (platform spec 0.58): J14's last step says where the submission went, Handed on to Dev Raman, the reviewer Chloé named, and why it is not hers (rule 5). New J15: Sam Whitfield adds a patient and is offered Add Visit to them, while types that come only through methods are not offered. |

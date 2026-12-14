@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Starts tapestry's development stack (compose.yaml) from this checkout: Postgres, the gateway and the web app.
+#
+#   scripts/startup        then the app opens at http://localhost:5173; Ctrl+C stops it
+#
+# It starts Docker if it is not running, connects Claude when an Anthropic key is found, and opens the app once it answers.
+# The key comes from LSH_ANTHROPIC_API_KEY if it is set, otherwise, on a Mac, from the Keychain item "anthropic-api-key":
+#
+#   security add-generic-password -a "$USER" -s anthropic-api-key -w
+#
+# Without a key, everything runs, and features that need a model say they have none.
+# Development only: the gateway takes the person from request headers and must never face the internet.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+app_url=http://localhost:5173
+
+# Docker Desktop on a Mac keeps its command-line tools inside the app, where the shell may not look.
+if ! command -v docker >/dev/null 2>&1 && [ -x /Applications/Docker.app/Contents/Resources/bin/docker ]; then
+  PATH="/Applications/Docker.app/Contents/Resources/bin:$PATH"
+fi
+if ! command -v docker >/dev/null 2>&1; then
+  echo "Docker is not installed. Install Docker Desktop: https://www.docker.com/products/docker-desktop" >&2
+  exit 1
+fi
+
+if ! docker info >/dev/null 2>&1; then
+  if [ "$(uname)" = Darwin ]; then
+    echo "Starting Docker…"
+    open -a Docker
+    for _ in $(seq 90); do docker info >/dev/null 2>&1 && break; sleep 2; done
+  fi
+  if ! docker info >/dev/null 2>&1; then
+    echo "Docker is not running. Start Docker, then run this again." >&2
+    exit 1
+  fi
+fi
+
+if [ -z "${LSH_ANTHROPIC_API_KEY:-}" ] && command -v security >/dev/null 2>&1; then
+  LSH_ANTHROPIC_API_KEY="$(security find-generic-password -s anthropic-api-key -w 2>/dev/null || true)"
+fi
+if [ -n "${LSH_ANTHROPIC_API_KEY:-}" ]; then
+  echo "Claude is connected."
+else
+  echo "No Anthropic key found, so Claude is not connected. See the top of scripts/startup to add one."
+fi
+export LSH_ANTHROPIC_API_KEY="${LSH_ANTHROPIC_API_KEY:-}"
+
+echo "Running branch $(git branch --show-current 2>/dev/null || echo unknown). Ctrl+C stops everything."
+
+# Open the app once it answers, without holding up the stack's output.
+opener=$(command -v open || command -v xdg-open || true)
+if [ -n "$opener" ]; then
+  (
+    for _ in $(seq 300); do
+      if curl -s -o /dev/null "$app_url"; then "$opener" "$app_url" >/dev/null 2>&1; exit 0; fi
+      sleep 2
+    done
+  ) &
+  disown
+fi
+
+exec docker compose up

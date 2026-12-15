@@ -3,6 +3,7 @@ import { gatewayClient, RefusedError, type GatewayClient, type Me, type Person, 
 import { rolesLabel } from '../chrome/peopleByDomain';
 import { SignInPage } from './SignInPage';
 import { setWorld } from '../routing';
+import { worldOfPage } from '../data/worldAddress';
 
 /**
  * Who the experience is acting as (platform spec 3.4, Identity; design system spec 4.1). A signed-in account acts as its
@@ -23,7 +24,9 @@ interface PrincipalContext {
 }
 
 const Context = createContext<PrincipalContext | null>(null);
-const STORAGE_KEY = 'lsh.principal';
+/** Who was chosen is kept per world: each world has its own people (deployment.md, Worlds). */
+const world = worldOfPage(window.location.pathname);
+const STORAGE_KEY = world ? `lsh.principal.${world}` : 'lsh.principal';
 /** The first persona shown: the Drug Safety Physician has the fullest To do in the seed graph. */
 const DEFAULT_PERSON_SUFFIX = 'person-chloe';
 

@@ -1,3 +1,4 @@
+import { apiBase } from './worldAddress';
 import type { MethodOption } from '@tapestry/core/ontology/methods';
 import type { AskTurn } from '@tapestry/core/gateway/ask';
 import type { AgentActivity, AskResult, CommitResult, StartingPointView, Journey, JourneyStatus, ProposalView, SkillProposals, ComparisonView, DraftView, FormField, HomeView, ObjectForm, MethodComposition, NavigationDomain, HandedOnView, NextStepsResult, NextStepView, NotificationView, ObjectSummary, ObjectView, Principal, RelationshipEnd, RunView, SearchResult, SetMethodOption, ToDoItem, World } from '@tapestry/core/gateway/gateway';
@@ -112,7 +113,8 @@ let client: Promise<GatewayClient> | undefined;
 export function gatewayClient(): Promise<GatewayClient> {
   client ??=
     import.meta.env.VITE_GATEWAY === 'http'
-      ? import('./httpClient').then((m) => m.httpClient())
+      ? // The page's own address says which world it shows (deployment.md, Worlds).
+        import('./httpClient').then((m) => m.httpClient(apiBase(window.location.pathname)))
       : import('./inPageClient').then((m) => m.inPageClient());
   return client;
 }

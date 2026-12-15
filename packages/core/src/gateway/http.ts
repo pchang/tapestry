@@ -8,6 +8,7 @@ import { checkAbout, checkTurns } from './ask';
 import type { SignIn } from './auth';
 import { AgentTokens } from './agentTokens';
 import { createMcpServer } from './mcp';
+import { Worlds } from './worlds';
 
 /**
  * JSON over HTTP for the experience layer (platform spec section 3.4, Transport).
@@ -54,6 +55,9 @@ import { createMcpServer } from './mcp';
  *
  *   GET  /api/me                             who the request is signed in as, and whether it is a demo deployment
  *   GET  /api/world                          the served world's namespaces, in which short names are read
+ *
+ * Every world the server serves answers the same at /worlds/<name>/api and /worlds/<name>/mcp, and the main world also at
+ * /api and /mcp (deployment.md, Worlds).
  *   GET  /auth/login, /auth/callback, /auth/logout   sign-in with the deployment's OpenID Connect provider
  *   GET  /healthz                            the gateway is up
  *
@@ -162,7 +166,12 @@ function send(res: ServerResponse, status: number, payload: unknown) {
   res.end(JSON.stringify(payload));
 }
 
-export async function handle(gateway: Gateway, options: HttpOptions, req: IncomingMessage, res: ServerResponse) {
+/**
+ * Answers a request for one of the served worlds (deployment.md, Worlds): /worlds/<name>/api, /worlds/<name>/mcp and the
+ * page at /worlds/<name>/, and the main world at /api, /mcp and /. Given one gateway, it is the only world.
+ */
+export async function handle(served: Worlds | Gateway, options: HttpOptions, req: IncomingMessage, res: ServerResponse) {
+  const worlds = served instanceof Worlds ? served : new Worlds({ name: 'main', gateway: served });
   try {
     const url = new URL(req.url ?? '/', 'http://gateway');
     const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
@@ -176,11 +185,30 @@ export async function handle(gateway: Gateway, options: HttpOptions, req: Incomi
     if (!reading && !(req.headers['content-type'] ?? '').toLowerCase().startsWith('application/json')) {
       throw new GatewayError(415, ['Send JSON, with Content-Type: application/json']);
     }
-    if (parts[0] === 'mcp' && parts.length === 1) return await mcp(gateway, await principalFrom(gateway, req, options), req, res);
-    if (parts[0] !== 'api') {
-      if (options.staticDir && reading) return serveStatic(options.staticDir, url.pathname, req.method === 'HEAD', res);
+    // Which world: one the deployment does not serve, or will not admit this request to, is simply not found.
+    let world = worlds.main;
+    let rest = parts;
+    if (parts[0] === 'worlds') {
+      const found = parts.length >= 2 ? worlds.find(parts[1]) : undefined;
+      if (!found || (found.admits && !(await found.admits(req)))) throw new GatewayError(404, ['Not found']);
+      world = found;
+      rest = parts.slice(2);
+    }
+    if (rest[0] !== 'api' && !(rest[0] === 'mcp' && rest.length === 1)) {
+      if (options.staticDir && reading) return serveStatic(options.staticDir, parts[0] === 'worlds' ? `/${rest.join('/')}` : url.pathname, req.method === 'HEAD', res);
       throw new GatewayError(404, ['Not found']);
     }
+    // In a preview world anyone it admits acts as any of its people, as in development, and no outside agent acts.
+    const worldOptions: HttpOptions = world.preview ? { ...options, demoPersonas: Boolean(options.signIn), agentTokens: undefined } : options;
+    return await serveWorld(world.gateway, worldOptions, rest, url, req, res);
+  } catch (error) {
+    return refuse(error, options, res);
+  }
+}
+
+async function serveWorld(gateway: Gateway, options: HttpOptions, parts: string[], url: URL, req: IncomingMessage, res: ServerResponse) {
+  try {
+    if (parts[0] === 'mcp') return await mcp(gateway, await principalFrom(gateway, req, options), req, res);
     if (req.method === 'GET' && parts[1] === 'me' && parts.length === 2) return send(res, 200, await me(gateway, req, options));
     // Where short names are read (platform spec 3.1, Namespace): public, like the ontology's own addresses.
     if (req.method === 'GET' && parts[1] === 'world' && parts.length === 2) return send(res, 200, gateway.world());
@@ -298,15 +326,19 @@ export async function handle(gateway: Gateway, options: HttpOptions, req: Incomi
         throw new GatewayError(404, ['Not found']);
     }
   } catch (error) {
-    // An agent refused for want of a valid token is told where to get one (RFC 9728).
-    if (error instanceof GatewayError && error.status === 401 && options.agentTokens) {
-      const metadata = new URL('/.well-known/oauth-protected-resource', options.agentTokens.metadata().resource).toString();
-      res.setHeader('www-authenticate', `Bearer resource_metadata="${metadata}"`);
-    }
-    if (error instanceof GatewayError) return send(res, error.status, { reasons: error.reasons });
-    console.error(error);
-    return send(res, 500, { reasons: ['The gateway failed. Nothing was changed.'] });
+    return refuse(error, options, res);
   }
+}
+
+function refuse(error: unknown, options: HttpOptions, res: ServerResponse) {
+  // An agent refused for want of a valid token is told where to get one (RFC 9728).
+  if (error instanceof GatewayError && error.status === 401 && options.agentTokens) {
+    const metadata = new URL('/.well-known/oauth-protected-resource', options.agentTokens.metadata().resource).toString();
+    res.setHeader('www-authenticate', `Bearer resource_metadata="${metadata}"`);
+  }
+  if (error instanceof GatewayError) return send(res, error.status, { reasons: error.reasons });
+  console.error(error);
+  return send(res, 500, { reasons: ['The gateway failed. Nothing was changed.'] });
 }
 
 /** Who the request is signed in as (design system spec 4.1, Signing in), so the page knows what to show. */
@@ -351,8 +383,9 @@ async function mcp(gateway: Gateway, principal: Principal, req: IncomingMessage,
   await transport.handleRequest(req, res, await body(req));
 }
 
-export function createGatewayServer(gateway: Gateway, options: HttpOptions): Server {
-  return createServer((req, res) => void handle(gateway, options, req, res));
+export function createGatewayServer(served: Worlds | Gateway, options: HttpOptions): Server {
+  const worlds = served instanceof Worlds ? served : new Worlds({ name: 'main', gateway: served });
+  return createServer((req, res) => void handle(worlds, options, req, res));
 }
 
 /** The objects of a set, from a request body: identifiers or IRIs (spec 5.4, Acting on a set). */

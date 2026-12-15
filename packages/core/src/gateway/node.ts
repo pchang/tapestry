@@ -68,3 +68,12 @@ export function openGateway(journalPath: string, template: Template, options: Om
   graph.dataset = defaultGraphDataset(graph.store);
   return new Gateway(graph, { datasets: templateDatasets(template), exports: diskExports(dirname(journalPath)), ...options, journal });
 }
+
+/**
+ * A world built in memory from its Turtle, its ontology's files and its seed graph, loaded after the platform vocabulary
+ * as a template's are: a preview world (platform spec 3.4, Many worlds). It has no journal, so what is done in it is gone
+ * when the server stops, and its signatures are development signatures, never valid.
+ */
+export function fromTurtle(turtle: string[], options: Omit<GatewayOptions, 'journal' | 'developmentSignatures'> = {}): Gateway {
+  return new Gateway(loadOntology(turtle), { ...options, developmentSignatures: true });
+}

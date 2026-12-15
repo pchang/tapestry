@@ -10,7 +10,8 @@ export default defineConfig({
   optimizeDeps: { exclude: ['oxigraph'] },
   // During development with a running gateway (VITE_GATEWAY=http), /api goes to it: on this machine, or at GATEWAY_URL, such
   // as another container in Docker Compose.
-  server: { proxy: { '/api': gateway, '/mcp': gateway } },
+  // So does every world's own address, /worlds/<name>/api and /mcp (deployment.md, Worlds).
+  server: { proxy: { '/api': gateway, '/mcp': gateway, '^/worlds/[^/]+/(api|mcp)': gateway } },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],

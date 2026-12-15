@@ -4,11 +4,12 @@ import { agentTokensFromEnvironment } from '@tapestry/core/gateway/agentTokens';
 import { createGatewayServer } from '@tapestry/core/gateway/http';
 import { LIFE_SCIENCES } from '@tapestry/template-life-sciences';
 import { openGateway } from '@tapestry/core/gateway/node';
+import { Worlds } from '@tapestry/core/gateway/worlds';
 
 /**
  * Starts the gateway with the ontology, the seed graph and its journal (deployment.md, Configuration).
  *   PORT or LSH_GATEWAY_PORT  port to listen on (default 8787; Cloud Run sets PORT)
- *   LSH_GATEWAY_JOURNAL  journal file (default var/journal.jsonl). Delete it to start again from the seed.
+ *   LSH_GATEWAY_JOURNAL  the main world's journal file (default var/journal.jsonl). Delete it to start again from the seed.
  *   LSH_GATEWAY_DEV=1    development mode, on one's own machine only: principals come from the X-LSH-Person header, acting with every role that person holds
  *   LSH_OIDC_CLIENT_ID, LSH_OIDC_CLIENT_SECRET, LSH_PUBLIC_URL, LSH_SESSION_SECRET, LSH_ACCESS_EMAILS, LSH_ACCESS_DOMAINS
  *                        sign-in with Google (platform spec 3.4, Identity)
@@ -44,10 +45,13 @@ const nextStepModel = nextStepModelFromEnvironment();
 // Development signatures are never valid; they are taken only on one's own machine or in a demo deployment (platform spec 3.4).
 // The life sciences template, until projects choose their own (product spec section 3).
 const gateway = openGateway(journal, LIFE_SCIENCES, { developmentSignatures: developmentMode || (Boolean(signIn) && demoPersonas), drafter, searchModel, askModel, skillModel, nextStepModel });
-const server = createGatewayServer(gateway, { developmentMode, signIn, demoPersonas, staticDir, agentTokens });
+// The main world, at /worlds/<name>/ and at the root (deployment.md, Worlds). Preview worlds join it as they are asked for.
+const worlds = new Worlds({ name: LIFE_SCIENCES.world, gateway });
+const server = createGatewayServer(worlds, { developmentMode, signIn, demoPersonas, staticDir, agentTokens });
 server.listen(port, () => {
   console.log(`LS&H gateway on http://localhost:${port} (HTTP at /api, MCP at /mcp${staticDir ? ', the page at /' : ''})`);
   const replayed = gateway.commits().length;
+  console.log(`Main world: ${LIFE_SCIENCES.world}, also at /worlds/${LIFE_SCIENCES.world}/.`);
   console.log(`Journal: ${journal}. ${replayed} ${replayed === 1 ? 'commit' : 'commits'} replayed.`);
   console.log(drafter ? `Drafting with ${drafter.model}.` : 'No drafting model is connected: methods that produce drafts are refused.');
   console.log(searchModel ? `Searches understood by ${searchModel.model}.` : 'No search model is connected: searches are read against the ontology.');

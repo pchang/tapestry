@@ -20,6 +20,7 @@ export function httpClient(base = '/api'): GatewayClient {
   const methodPath = (object: string, method: string) => `/objects/${encodeURIComponent(object)}/methods/${encodeURIComponent(method)}`;
   return {
     me: () => request('/me'),
+    world: () => request('/world'),
     people: () => request('/dev/people'),
     navigation: (p) => request('/navigation', p),
     todo: (p) => request('/todo', p),

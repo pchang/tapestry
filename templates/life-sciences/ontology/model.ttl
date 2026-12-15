@@ -13,6 +13,8 @@
 @prefix ncit:    <http://purl.obolibrary.org/obo/NCIT_> .
 <https://w3id.org/lsh-platform/life-sciences> a owl:Ontology ;
   dcterms:title "LS&H life sciences model" ;
+  p:namespace "https://w3id.org/lsh-platform/life-sciences#"^^xsd:anyURI ;
+  p:stateNamespace "https://w3id.org/lsh-platform/life-sciences/term#"^^xsd:anyURI ;
   rdfs:comment "Object types, state dimensions, relationships and their SHACL shapes for the life sciences thread (domain spec sections 2 to 5, and Design and Plan in section 3.4)." ;
   owl:versionInfo "0.4.0" ;
   owl:versionIRI <https://w3id.org/lsh-platform/life-sciences/0.4.0> ;

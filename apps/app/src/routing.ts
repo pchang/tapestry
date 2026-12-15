@@ -10,14 +10,26 @@ export type Route = { name: 'todo' } | { name: 'catalog' } | { name: 'type'; typ
 let cachedHash: string | undefined;
 let cachedRoute: Route = { name: 'todo' };
 
+/** The served world's namespace, in which short names in addresses are read (platform spec 3.1, Namespace). */
+let worldNamespace: string | undefined;
+
+/** Sets the served world, once the client has read it, before any route is read. */
+export function setWorld(world: { namespace: string }) {
+  worldNamespace = world.namespace;
+  cachedHash = undefined;
+}
+
 /**
- * A type or metric in an address: its name alone in the domain's namespace, as before, or with a prefix for any other,
- * such as p:ChangeSet or skos:Concept for the platform's own structure (platform spec 3.7).
+ * A type or metric in an address: its name alone in the world's namespace, or with a prefix for any other, such as
+ * p:ChangeSet or skos:Concept for the platform's own structure (platform spec 3.7). Undefined when it cannot be read.
  */
-const fromAddress = (prefix: string | undefined, name: string) => `${(prefix && (NS as Record<string, string>)[prefix]) || NS.ls}${name}`;
+const fromAddress = (prefix: string | undefined, name: string) => {
+  const namespace = prefix ? (NS as Record<string, string>)[prefix] : worldNamespace;
+  return namespace && `${namespace}${name}`;
+};
 
 export function toAddress(iri: string): string {
-  if (iri.startsWith(NS.ls) && !iri.slice(NS.ls.length).includes('/')) return iri.slice(NS.ls.length);
+  if (worldNamespace && iri.startsWith(worldNamespace) && !iri.slice(worldNamespace.length).includes('/')) return iri.slice(worldNamespace.length);
   const prefixed = Object.entries(NS).find(([, ns]) => iri.startsWith(ns) && !iri.slice(ns.length).includes('/'));
   return prefixed ? `${prefixed[0]}:${iri.slice(prefixed[1].length)}` : iri.split(/[#/]/).pop()!;
 }
@@ -26,9 +38,11 @@ function parse(hash: string): Route {
   const path = hash.replace(/^#\/?/, '').replace(/\/$/, '');
   if (path === 'catalog') return { name: 'catalog' };
   const type = path.match(/^type\/(?:([a-z]+):)?([A-Za-z0-9]+)$/);
-  if (type) return { name: 'type', type: fromAddress(type[1], type[2]) };
+  const typeIri = type && fromAddress(type[1], type[2]);
+  if (typeIri) return { name: 'type', type: typeIri };
   const metric = path.match(/^metric\/(?:([a-z]+):)?([A-Za-z0-9-]+)$/);
-  if (metric) return { name: 'metric', metric: fromAddress(metric[1], metric[2]) };
+  const metricIri = metric && fromAddress(metric[1], metric[2]);
+  if (metricIri) return { name: 'metric', metric: metricIri };
   const search = path.match(/^search\/(.+)$/);
   if (search) {
     try {

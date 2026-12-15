@@ -47,6 +47,7 @@ function renderChat(ask: (question: string, earlier: AskTurn[]) => Promise<AskRe
   const calls: { question: string; earlier: AskTurn[]; about: string[] }[] = [];
   current = {
     me: async () => ({ mode: 'preview' as const }),
+    world: async () => ({ namespace: 'urn:test:', stateNamespace: 'urn:test:' }),
     people: async () => [{ person: 'urn:ben', name: 'Ben Okafor', roles: [{ role: 'urn:cdm', label: 'Clinical Data Manager' }] }],
     ask: vi.fn(async (_p: unknown, question: string, earlier: AskTurn[] = [], about: string[] = []) => {
       calls.push({ question, earlier, about });

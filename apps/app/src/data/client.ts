@@ -1,6 +1,6 @@
 import type { MethodOption } from '@tapestry/core/ontology/methods';
 import type { AskTurn } from '@tapestry/core/gateway/ask';
-import type { AgentActivity, AskResult, CommitResult, StartingPointView, Journey, JourneyStatus, ProposalView, SkillProposals, ComparisonView, DraftView, FormField, HomeView, ObjectForm, MethodComposition, NavigationDomain, HandedOnView, NextStepsResult, NextStepView, NotificationView, ObjectSummary, ObjectView, Principal, RelationshipEnd, RunView, SearchResult, SetMethodOption, ToDoItem } from '@tapestry/core/gateway/gateway';
+import type { AgentActivity, AskResult, CommitResult, StartingPointView, Journey, JourneyStatus, ProposalView, SkillProposals, ComparisonView, DraftView, FormField, HomeView, ObjectForm, MethodComposition, NavigationDomain, HandedOnView, NextStepsResult, NextStepView, NotificationView, ObjectSummary, ObjectView, Principal, RelationshipEnd, RunView, SearchResult, SetMethodOption, ToDoItem, World } from '@tapestry/core/gateway/gateway';
 
 /**
  * How the experience layer talks to the gateway. Two implementations share this interface:
@@ -8,7 +8,7 @@ import type { AgentActivity, AskResult, CommitResult, StartingPointView, Journey
  * spec section 3.4). Every request is made as a principal; the gateway enforces the rules.
  */
 
-export type { AgentActivity, AskResult, AskTurn, CommitResult, StartingPointView, Journey, JourneyStatus, ProposalView, SkillProposals, ComparisonView, DraftView, FormField, HomeView, ObjectForm, SetMethodOption, SearchResult, MethodComposition, MethodOption, NavigationDomain, HandedOnView, NextStepsResult, NextStepView, NotificationView, ObjectSummary, ObjectView, Principal, RelationshipEnd, RunView, ToDoItem };
+export type { AgentActivity, AskResult, AskTurn, CommitResult, StartingPointView, Journey, JourneyStatus, ProposalView, SkillProposals, ComparisonView, DraftView, FormField, HomeView, ObjectForm, SetMethodOption, SearchResult, MethodComposition, MethodOption, NavigationDomain, HandedOnView, NextStepsResult, NextStepView, NotificationView, ObjectSummary, ObjectView, Principal, RelationshipEnd, RunView, ToDoItem, World };
 
 /** A refusal from the gateway, with its reasons for the person. */
 export class RefusedError extends Error {
@@ -43,6 +43,8 @@ export interface Person {
 export interface GatewayClient {
   /** Who the page acts for. Rejects with RefusedError, status 401, when the person must sign in. */
   me(): Promise<Me>;
+  /** The served world's namespaces, in which short names in addresses are read (platform spec 3.1, Namespace). */
+  world(): Promise<World>;
   /** The people to act as, for the persona switcher in development, previews and demo deployments. */
   people(): Promise<Person[]>;
   navigation(principal: Principal): Promise<NavigationDomain[]>;

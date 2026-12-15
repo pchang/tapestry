@@ -53,6 +53,7 @@ import { createMcpServer } from './mcp';
  * It is verified on every request, and the agent registered with its client acts, in its one role, while it is active.
  *
  *   GET  /api/me                             who the request is signed in as, and whether it is a demo deployment
+ *   GET  /api/world                          the served world's namespaces, in which short names are read
  *   GET  /auth/login, /auth/callback, /auth/logout   sign-in with the deployment's OpenID Connect provider
  *   GET  /healthz                            the gateway is up
  *
@@ -75,7 +76,7 @@ export interface HttpOptions {
   agentTokens?: AgentTokens;
 }
 
-/** Accepts full IRIs, or short names in the default namespace: person-chloe, DrugSafetyPhysician. */
+/** Accepts full IRIs, or short names in the data namespace: person-chloe. */
 const expand = (value: string, namespace: string) => (value.includes('://') ? value : `${namespace}${value}`);
 
 async function principalFrom(gateway: Gateway, req: IncomingMessage, options: HttpOptions): Promise<Principal> {
@@ -181,6 +182,8 @@ export async function handle(gateway: Gateway, options: HttpOptions, req: Incomi
       throw new GatewayError(404, ['Not found']);
     }
     if (req.method === 'GET' && parts[1] === 'me' && parts.length === 2) return send(res, 200, await me(gateway, req, options));
+    // Where short names are read (platform spec 3.1, Namespace): public, like the ontology's own addresses.
+    if (req.method === 'GET' && parts[1] === 'world' && parts.length === 2) return send(res, 200, gateway.world());
     if (req.method === 'GET' && parts[1] === 'dev' && parts[2] === 'people' && parts.length === 3) {
       // The people to act as: in development, or for a signed-in account in a demo deployment.
       const allowed = options.signIn ? options.demoPersonas && (await options.signIn.account(req)) : options.developmentMode;
@@ -204,8 +207,8 @@ export async function handle(gateway: Gateway, options: HttpOptions, req: Incomi
       case 'GET objects': {
         const type = url.searchParams.get('type');
         if (!type) throw new GatewayError(400, ['Give a type, such as ?type=Batch']);
-        const state = Object.fromEntries([...url.searchParams].filter(([k]) => k !== 'type').map(([k, v]) => [expand(k, NS.ls), expand(v, NS.lst)]));
-        return send(res, 200, gateway.find(principal, expand(type, NS.ls), state));
+        const state = Object.fromEntries([...url.searchParams].filter(([k]) => k !== 'type').map(([k, v]) => [gateway.term(k), gateway.stateTerm(v)]));
+        return send(res, 200, gateway.find(principal, gateway.term(type), state));
       }
       case 'POST ask': {
         const { question, earlier, about } = (await body(req)) as { question?: unknown; earlier?: unknown; about?: unknown };
@@ -224,30 +227,30 @@ export async function handle(gateway: Gateway, options: HttpOptions, req: Incomi
       case 'GET objects/:/methods':
         return send(res, 200, await gateway.methods(principal, parts[2]));
       case 'GET objects/:/methods/:':
-        return send(res, 200, await gateway.compose(principal, parts[2], expand(parts[4], NS.ls)));
+        return send(res, 200, await gateway.compose(principal, parts[2], gateway.term(parts[4])));
       case 'POST objects/:/methods/:/preview': {
         const { inputs = {} } = (await body(req)) as { inputs?: Record<string, string> };
-        return send(res, 200, await gateway.preview(principal, parts[2], expand(parts[4], NS.ls), inputs));
+        return send(res, 200, await gateway.preview(principal, parts[2], gateway.term(parts[4]), inputs));
       }
       case 'POST objects/:/methods/:/propose':
-        return send(res, 201, await gateway.propose(principal, [parts[2]], expand(parts[4], NS.ls)));
+        return send(res, 201, await gateway.propose(principal, [parts[2]], gateway.term(parts[4])));
       case 'POST objects/:/methods/:/draft':
-        return send(res, 201, await gateway.draft(principal, parts[2], expand(parts[4], NS.ls)));
+        return send(res, 201, await gateway.draft(principal, parts[2], gateway.term(parts[4])));
       case 'POST objects/:/methods/:': {
         const { inputs = {}, signature, draft, proposal } = (await body(req)) as { inputs?: Record<string, string>; signature?: { typedName: string }; draft?: { draft: string; text: string }; proposal?: unknown };
-        return send(res, 201, await gateway.commit(principal, parts[2], expand(parts[4], NS.ls), inputs, signature, draft, checkProposal(proposal)));
+        return send(res, 201, await gateway.commit(principal, parts[2], gateway.term(parts[4]), inputs, signature, draft, checkProposal(proposal)));
       }
       case 'GET types/:':
-        return send(res, 200, gateway.describeType(principal, expand(parts[2], NS.ls)));
+        return send(res, 200, gateway.describeType(principal, gateway.term(parts[2])));
       case 'GET types/:/form':
-        return send(res, 200, gateway.createForm(principal, expand(parts[2], NS.ls), url.searchParams.get('parent') ?? undefined));
+        return send(res, 200, gateway.createForm(principal, gateway.term(parts[2]), url.searchParams.get('parent') ?? undefined));
       case 'POST types/:/preview': {
         const given = await body(req);
-        return send(res, 200, await gateway.previewCreate(principal, expand(parts[2], NS.ls), checkValues(given), checkParent(given)));
+        return send(res, 200, await gateway.previewCreate(principal, gateway.term(parts[2]), checkValues(given), checkParent(given)));
       }
       case 'POST types/:': {
         const given = await body(req);
-        return send(res, 201, await gateway.create(principal, expand(parts[2], NS.ls), checkValues(given), checkParent(given)));
+        return send(res, 201, await gateway.create(principal, gateway.term(parts[2]), checkValues(given), checkParent(given)));
       }
       case 'GET objects/:/editable':
         return send(res, 200, { blocks: await gateway.editBlocks(principal, parts[2]) });
@@ -262,17 +265,17 @@ export async function handle(gateway: Gateway, options: HttpOptions, req: Incomi
       case 'POST sets':
         return send(res, 200, await gateway.setMethods(principal, checkObjects(await body(req))));
       case 'POST sets/:': {
-        return send(res, 200, await gateway.composeSet(principal, checkObjects(await body(req)), expand(parts[2], NS.ls)));
+        return send(res, 200, await gateway.composeSet(principal, checkObjects(await body(req)), gateway.term(parts[2])));
       }
       case 'POST sets/:/preview': {
         const given = await body(req);
-        return send(res, 200, await gateway.previewSet(principal, checkObjects(given), expand(parts[2], NS.ls), checkInputs(given)));
+        return send(res, 200, await gateway.previewSet(principal, checkObjects(given), gateway.term(parts[2]), checkInputs(given)));
       }
       case 'POST sets/:/propose':
-        return send(res, 201, await gateway.propose(principal, checkObjects(await body(req)), expand(parts[2], NS.ls)));
+        return send(res, 201, await gateway.propose(principal, checkObjects(await body(req)), gateway.term(parts[2])));
       case 'POST sets/:/commit': {
         const given = await body(req);
-        return send(res, 201, await gateway.commitSet(principal, checkObjects(given), expand(parts[2], NS.ls), checkInputs(given), checkProposal((given as { proposal?: unknown })?.proposal)));
+        return send(res, 201, await gateway.commitSet(principal, checkObjects(given), gateway.term(parts[2]), checkInputs(given), checkProposal((given as { proposal?: unknown })?.proposal)));
       }
       case 'GET drafts/:':
         return send(res, 200, gateway.getDraft(principal, parts[2]));

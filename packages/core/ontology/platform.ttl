@@ -694,6 +694,18 @@ p:isDeadline a rdf:Property ;
   rdfs:domain rdf:Property ;
   rdfs:range xsd:boolean .
 
+p:namespace a owl:DatatypeProperty ;
+  rdfs:label "namespace" ;
+  rdfs:comment "Declared on a world's ontology: the namespace of its types, properties, methods and metrics, in which short names in requests and addresses are read (platform spec 3.1, Namespace)." ;
+  rdfs:domain owl:Ontology ;
+  rdfs:range xsd:anyURI .
+
+p:stateNamespace a owl:DatatypeProperty ;
+  rdfs:label "state namespace" ;
+  rdfs:comment "Declared on a world's ontology: the namespace of its coded values, such as states, in which short state values are read. Without one, they are read in its namespace (platform spec 3.1, Namespace)." ;
+  rdfs:domain owl:Ontology ;
+  rdfs:range xsd:anyURI .
+
 p:identifier a owl:DatatypeProperty ;
   rdfs:label "identifier" ;
   rdfs:comment "Every object's stable reference for people and agents, such as SC-003, the same property in every domain (platform spec 3.1, Identifier)." ;

@@ -179,6 +179,14 @@ export interface NavigationDomain {
 }
 
 /** Each person's homepage (spec 5.1, Home): their world's health, where things stand, and how they are keeping up. */
+/** The world a gateway serves, as its ontology declares it (platform spec 3.1, Namespace). */
+export interface World {
+  /** Where its types, properties, methods and metrics are named; short names are read here. */
+  namespace: string;
+  /** Where its coded values, such as states, are named; short state values are read here. */
+  stateNamespace: string;
+}
+
 export interface HomeView {
   /** The metrics the person's roles watch, as they stand today. */
   metrics: { metric: string; label: string; comment: string; type: string; typeLabel: string; pluralLabel: string; count: number; total: number; health?: 'on track' | 'watch' | 'at risk' }[];
@@ -811,6 +819,26 @@ export class Gateway {
       current = this.queue;
       await current;
     } while (current !== this.queue);
+  }
+
+  /**
+   * The served world's namespaces, read from the graph: the one ontology that declares p:namespace (platform spec 3.1,
+   * Namespace). A world that declares none, or several, cannot be addressed by short names.
+   */
+  world(): World {
+    const declared = this.q(`SELECT ?namespace ?states WHERE { ?o a owl:Ontology ; p:namespace ?namespace OPTIONAL { ?o p:stateNamespace ?states } }`);
+    if (declared.length !== 1) throw new Error(`The world's ontology must declare exactly one namespace (p:namespace); it declares ${declared.length}`);
+    return { namespace: declared[0].namespace, stateNamespace: declared[0].states ?? declared[0].namespace };
+  }
+
+  /** A type, property, method or metric by its short name in the world's namespace, or by its full address as given. */
+  term(name: string): string {
+    return name.includes('://') ? name : `${this.world().namespace}${name}`;
+  }
+
+  /** A coded value, such as a state, by its short name in the world's state namespace, or by its full address as given. */
+  stateTerm(name: string): string {
+    return name.includes('://') ? name : `${this.world().stateNamespace}${name}`;
   }
 
   private get dataNamespace() {
@@ -2377,7 +2405,7 @@ export class Gateway {
   /** A metric and exactly the objects it counts, for its own page (spec 5.1, Home, From a metric to its objects). */
   metricObjects(principal: Principal, metricId: string): { metric: HomeView['metrics'][number]; objects: ObjectSummary[] } {
     this.authorize(principal);
-    const metric = metricId.includes('://') ? metricId : `${NS.ls}${metricId}`;
+    const metric = this.term(metricId);
     const m = this.q(`SELECT ?label ?comment ?type ?plural ?watch ?risk ?more WHERE { <${metric}> a p:Metric ; rdfs:label ?label ; rdfs:comment ?comment ; p:metricOf ?type .
         ?type p:pluralLabel ?plural OPTIONAL { <${metric}> p:watchAt ?watch } OPTIONAL { <${metric}> p:riskAt ?risk } OPTIONAL { <${metric}> p:moreIsBetter ?more } }`)[0];
     if (!m) throw new GatewayError(404, ['No such metric']);

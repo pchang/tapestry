@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { gatewayClient, RefusedError, type GatewayClient, type Me, type Person, type Principal } from '../data/client';
 import { rolesLabel } from '../chrome/peopleByDomain';
 import { SignInPage } from './SignInPage';
+import { setWorld } from '../routing';
 
 /**
  * Who the experience is acting as (platform spec 3.4, Identity; design system spec 4.1). A signed-in account acts as its
@@ -51,6 +52,8 @@ export function PrincipalProvider({ children, fallback }: { children: ReactNode;
           if (error instanceof RefusedError && (error.status === 401 || error.status === 403)) return { signIn: error.status === 403 ? error.reasons : [] };
           throw error;
         }
+        // Short names in addresses are read in the served world's namespace, so it is known before any route is.
+        setWorld(await client.world());
         return { client, me, people: me.mode === 'signed-in' ? [me.person] : await client.people() };
       })
       .then(

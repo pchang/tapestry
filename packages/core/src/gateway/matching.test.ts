@@ -39,17 +39,17 @@ const given = (tokens: string[]): Permissions => permissionsFrom(tokens);
 
 /** What the match proposed: each proposal's role or variant, difference and status, by identifier. */
 const proposals = (g: Gateway, match: string) =>
-  select(storeOf(g), `SELECT ?id ?held ?n ?status WHERE { ?x p:proposalOf ?m ; ls:identifier ?id ; p:proposes ?held ; p:proposalDifference ?n ; p:proposalStatus ?status .
-      ?m ls:identifier "${match}" } ORDER BY ?id`).map((r) => ({ id: r.id, held: r.held, difference: Number(r.n), status: r.status.split('-').pop() }));
+  select(storeOf(g), `SELECT ?id ?held ?n ?status WHERE { ?x p:proposalOf ?m ; p:identifier ?id ; p:proposes ?held ; p:proposalDifference ?n ; p:proposalStatus ?status .
+      ?m p:identifier "${match}" } ORDER BY ?id`).map((r) => ({ id: r.id, held: r.held, difference: Number(r.n), status: r.status.split('-').pop() }));
 
 const matchOf = (g: Gateway, match: string) =>
-  select(storeOf(g), `SELECT ?status ?n ?closest ?given WHERE { ?m ls:identifier "${match}" ; p:matchStatus ?status OPTIONAL { ?m p:matchDifference ?n } OPTIONAL { ?m p:closestRole ?closest }
+  select(storeOf(g), `SELECT ?status ?n ?closest ?given WHERE { ?m p:identifier "${match}" ; p:matchStatus ?status OPTIONAL { ?m p:matchDifference ?n } OPTIONAL { ?m p:closestRole ?closest }
       OPTIONAL { ?m p:permissionsGiven ?given } }`).map((r) => ({ status: r.status.split('-').pop(), difference: r.n === undefined ? undefined : Number(r.n), closest: r.closest, given: Number(r.given) }))[0];
 
 /** Kai makes a role match for a person, and returns its identifier. */
 async function newMatch(g: Gateway, person = HANA) {
   const created = await g.create(kai, p('RoleMatch'), { matchFor: person, matchReason: 'Joins as a monitor from the CRO' });
-  return select(storeOf(g), `SELECT ?id WHERE { <${created.created[0]}> ls:identifier ?id }`)[0].id;
+  return select(storeOf(g), `SELECT ?id WHERE { <${created.created[0]}> p:identifier ?id }`)[0].id;
 }
 
 describe('closeness', () => {

@@ -18,6 +18,7 @@ type Rule = (method: string, store: Store) => boolean;
 const RULES: Record<string, Rule> = {
   ReviewAndSign: (m, s) => ask(s, `ASK { <${m}> p:requiresSignature true }`),
   StartAndTrack: (m, s) => ask(s, `ASK { <${m}> p:runsInBackground true }`),
+  TalkItThrough: (m, s) => ask(s, `ASK { ?skill p:serves <${m}> ; p:asks true }`),
   CompareAndDecide: (m, s) => ask(s, `ASK { <${m}> p:appliesTo ?t ; p:input/p:objectOf ?t }`),
   ReviewADraft: (m, s) => ask(s, `ASK { <${m}> p:producesDraft true }`),
   ChooseAnObject: (m, s) => ask(s, `ASK { <${m}> p:appliesTo ?t ; p:input/p:objectOf ?o FILTER(?o != ?t) }`),

@@ -27,7 +27,7 @@ d:person-dev a p:Person ;
 # A variant (platform spec 3.3; domain spec section 11, Many hats and a variant): the sponsor lets one physician per study
 # unblind, so Dev holds the Drug Safety Physician role without Unblind patient.
 d:variant-dsp-no-unblinding a p:Variant ;
-  ls:identifier "Variant-1" ;
+  p:identifier "Variant-1" ;
   rdfs:label "Drug Safety Physician who does not unblind" ;
   p:variantOf ls:DrugSafetyPhysician ;
   p:removes d:variant-dsp-no-unblinding-removes .
@@ -47,7 +47,7 @@ d:person-sam a p:Person ;
 # Manager registered its query agent, and the Clinical Operations Lead approved it.
 
 d:ORG-1 a p:Organization ;
-  ls:identifier "ORG-1" ;
+  p:identifier "ORG-1" ;
   p:organizationName "Northbridge CRO" .
 
 d:person-mira a p:Person ;
@@ -55,7 +55,7 @@ d:person-mira a p:Person ;
   p:memberOf d:ORG-1 .
 
 d:agent-northbridge a p:Agent ;
-  ls:identifier "AG-1" ;
+  p:identifier "AG-1" ;
   rdfs:label "Northbridge query agent" ;
   p:actsAs ls:ExternalCROAgent ;
   p:operatedBy d:ORG-1 ;
@@ -66,7 +66,7 @@ d:agent-northbridge a p:Agent ;
 
 # Its proposal to close an answered query at the second site, waiting for Mira (External agent journey, step 3).
 d:AgentProposal-1 a p:AgentProposal ;
-  ls:identifier "AgentProposal-1" ;
+  p:identifier "AgentProposal-1" ;
   p:agentProposalStatus p:AgentProposalStatus-pending ;
   p:proposingAgent d:agent-northbridge ;
   p:proposedMethod ls:CloseQuery ;
@@ -75,7 +75,7 @@ d:AgentProposal-1 a p:AgentProposal ;
   p:agentVersion "northbridge-query-agent 1.4.0" .
 
 d:ASG-1 a p:Assignment ;
-  ls:identifier "ASG-1" ;
+  p:identifier "ASG-1" ;
   p:assignee d:ORG-1 ;
   p:inScope d:ST-01, d:SITE-1, d:SITE-2 ;
   p:assignedFrom "2026-01-05"^^xsd:date ;
@@ -85,13 +85,13 @@ d:ASG-1 a p:Assignment ;
 # Site staff work at their own sites: the coordinator at the first, the associate monitoring the first two.
 
 d:ASG-2 a p:Assignment ;
-  ls:identifier "ASG-2" ;
+  p:identifier "ASG-2" ;
   p:assignee d:person-sam ;
   p:inScope d:ST-01, d:SITE-1 ;
   p:assignedFrom "2026-01-05"^^xsd:date .
 
 d:ASG-3 a p:Assignment ;
-  ls:identifier "ASG-3" ;
+  p:identifier "ASG-3" ;
   p:assignee d:person-priya ;
   p:inScope d:ST-01, d:SITE-1, d:SITE-2 ;
   p:assignedFrom "2026-01-05"^^xsd:date .
@@ -99,53 +99,53 @@ d:ASG-3 a p:Assignment ;
 # Scientific Innovation: 5 compounds, including 1 candidate and 2 analogs
 
 d:C-101 a ls:Compound ;
-  ls:identifier "C-101" ;
+  p:identifier "C-101" ;
   ls:compoundStage lst:CompoundStage-candidate ;
   ls:compoundRegistration lst:CompoundRegistration-registered ;
   ls:compoundName "LSH-4471, JAK1 inhibitor" .
 
 d:C-102 a ls:Compound ;
-  ls:identifier "C-102" ;
+  p:identifier "C-102" ;
   ls:compoundStage lst:CompoundStage-tested ;
   ls:compoundRegistration lst:CompoundRegistration-registered ;
   ls:compoundName "LSH-4388, JAK1 inhibitor" .
 
 d:C-103 a ls:Compound ;
-  ls:identifier "C-103" ;
+  p:identifier "C-103" ;
   ls:compoundStage lst:CompoundStage-synthesized ;
   ls:compoundRegistration lst:CompoundRegistration-unregistered ;
   ls:compoundName "LSH-4502, JAK1 inhibitor" .
 
 d:C-104 a ls:Compound ;
-  ls:identifier "C-104" ;
+  p:identifier "C-104" ;
   ls:compoundStage lst:CompoundStage-designed ;
   ls:compoundRegistration lst:CompoundRegistration-unregistered ;
   ls:derivedFrom d:C-101 ;
   ls:compoundName "LSH-4471-F2, fluorinated analog" .
 
 d:C-105 a ls:Compound ;
-  ls:identifier "C-105" ;
+  p:identifier "C-105" ;
   ls:compoundStage lst:CompoundStage-designed ;
   ls:compoundRegistration lst:CompoundRegistration-unregistered ;
   ls:derivedFrom d:C-101 ;
   ls:compoundName "LSH-4471-M1, methyl analog" .
 
 d:SIM-1 a ls:Simulation ;
-  ls:identifier "SIM-1" ;
+  p:identifier "SIM-1" ;
   ls:predicts d:C-101 ;
   ls:simulationRun lst:SimulationRun-complete ;
   ls:simulationReview lst:SimulationReview-accepted ;
   ls:modelType "ADMET" .
 
 d:SIM-2 a ls:Simulation ;
-  ls:identifier "SIM-2" ;
+  p:identifier "SIM-2" ;
   ls:predicts d:C-102 ;
   ls:simulationRun lst:SimulationRun-complete ;
   ls:simulationReview lst:SimulationReview-unreviewed ;
   ls:modelType "Aqueous solubility" .
 
 d:EXP-1 a ls:Experiment ;
-  ls:identifier "EXP-1" ;
+  p:identifier "EXP-1" ;
   ls:tests d:C-101 ;
   ls:produces d:AR-1, d:AR-2 ;
   ls:experimentRecord lst:ExperimentRecord-complete ;
@@ -153,7 +153,7 @@ d:EXP-1 a ls:Experiment ;
   ls:aim "Kinase selectivity panel" .
 
 d:EXP-2 a ls:Experiment ;
-  ls:identifier "EXP-2" ;
+  p:identifier "EXP-2" ;
   ls:tests d:C-102 ;
   ls:produces d:AR-3 ;
   ls:experimentRecord lst:ExperimentRecord-complete ;
@@ -161,35 +161,35 @@ d:EXP-2 a ls:Experiment ;
   ls:aim "Thermodynamic solubility study" .
 
 d:AR-1 a ls:AssayResult ;
-  ls:identifier "AR-1" ;
+  p:identifier "AR-1" ;
   ls:assayResultValidity lst:AssayResultValidity-valid ;
   ls:resultValue "JAK1 IC50 4.2 nM" .
 
 d:AR-2 a ls:AssayResult ;
-  ls:identifier "AR-2" ;
+  p:identifier "AR-2" ;
   ls:assayResultValidity lst:AssayResultValidity-valid ;
   ls:resultValue "JAK1 over JAK2 selectivity 38-fold" .
 
 d:AR-3 a ls:AssayResult ;
-  ls:identifier "AR-3" ;
+  p:identifier "AR-3" ;
   ls:assayResultValidity lst:AssayResultValidity-valid ;
   ls:resultValue "Aqueous solubility 42 µg/mL at pH 6.8" .
 
 d:F-101 a ls:Formulation ;
-  ls:identifier "F-101" ;
+  p:identifier "F-101" ;
   ls:contains d:C-101 ;
   ls:formulationStage lst:FormulationStage-underTest ;
   ls:formulationName "Velcorin 25 mg film-coated tablet" .
 
 d:PR-1 a ls:Process ;
-  ls:identifier "PR-1" ;
+  p:identifier "PR-1" ;
   ls:manufactures d:F-101 ;
   ls:processStatus lst:ProcessStatus-validated .
 
 # 3 batches. B-002 starts J3: complete, pending quality, high deviation risk, with an open quality event.
 
 d:B-001 a ls:Batch ;
-  ls:identifier "B-001" ;
+  p:identifier "B-001" ;
   ls:follows d:PR-1 ;
   ls:batchProduction lst:BatchProduction-complete ;
   ls:batchQuality lst:BatchQuality-released ;
@@ -197,7 +197,7 @@ d:B-001 a ls:Batch ;
   ls:lotNumber "VL25-2409-01" .
 
 d:B-002 a ls:Batch ;
-  ls:identifier "B-002" ;
+  p:identifier "B-002" ;
   ls:follows d:PR-1 ;
   ls:batchProduction lst:BatchProduction-complete ;
   ls:batchQuality lst:BatchQuality-pending ;
@@ -205,7 +205,7 @@ d:B-002 a ls:Batch ;
   ls:lotNumber "VL25-2410-02" .
 
 d:B-003 a ls:Batch ;
-  ls:identifier "B-003" ;
+  p:identifier "B-003" ;
   ls:follows d:PR-1 ;
   ls:batchProduction lst:BatchProduction-inProduction ;
   ls:batchQuality lst:BatchQuality-pending ;
@@ -217,7 +217,7 @@ d:B-003 a ls:Batch ;
 # VELOCITY-2's protocol in three versions: 1.0 superseded, 2.0 approved and in force, 3.0 a draft amendment.
 
 d:PROT-1 a ls:Protocol ;
-  ls:identifier "PROT-1" ;
+  p:identifier "PROT-1" ;
   ls:protocolStatus lst:ProtocolStatus-superseded ;
   ls:protocolVersion "1.0" ;
   ls:primaryObjective "Compare ACR20 response at Week 12 between Velcorin 25 mg once daily and placebo" ;
@@ -226,7 +226,7 @@ d:PROT-1 a ls:Protocol ;
   ls:protocolName "VELOCITY-2 protocol" .
 
 d:PROT-2 a ls:Protocol ;
-  ls:identifier "PROT-2" ;
+  p:identifier "PROT-2" ;
   ls:protocolStatus lst:ProtocolStatus-approved ;
   ls:amends d:PROT-1 ;
   ls:protocolVersion "2.0" ;
@@ -237,7 +237,7 @@ d:PROT-2 a ls:Protocol ;
   ls:protocolName "VELOCITY-2 protocol" .
 
 d:PROT-3 a ls:Protocol ;
-  ls:identifier "PROT-3" ;
+  p:identifier "PROT-3" ;
   ls:protocolStatus lst:ProtocolStatus-draft ;
   ls:amends d:PROT-2 ;
   ls:protocolVersion "3.0" ;
@@ -247,7 +247,7 @@ d:PROT-3 a ls:Protocol ;
   ls:protocolName "VELOCITY-2 protocol" .
 
 d:ST-01 a ls:Study ;
-  ls:identifier "ST-01" ;
+  p:identifier "ST-01" ;
   ls:conductedUnder d:PROT-2 ;
   ls:tests d:F-101 ;
   ls:runsAt d:SITE-1, d:SITE-2, d:SITE-3 ;
@@ -257,25 +257,25 @@ d:ST-01 a ls:Study ;
   ls:studyTitle "VELOCITY-2: Velcorin in moderate to severe rheumatoid arthritis" .
 
 d:SITE-1 a ls:Site ;
-  ls:identifier "SITE-1" ;
+  p:identifier "SITE-1" ;
   ls:siteStatus lst:SiteStatus-activated ;
   ls:sitePayment lst:SitePayment-current ;
   ls:siteName "Northfield General Hospital" .
 
 d:SITE-2 a ls:Site ;
-  ls:identifier "SITE-2" ;
+  p:identifier "SITE-2" ;
   ls:siteStatus lst:SiteStatus-activated ;
   ls:sitePayment lst:SitePayment-current ;
   ls:siteName "Lakeside Clinical Research Center" .
 
 d:SITE-3 a ls:Site ;
-  ls:identifier "SITE-3" ;
+  p:identifier "SITE-3" ;
   ls:siteStatus lst:SiteStatus-activated ;
   ls:sitePayment lst:SitePayment-overdue ;
   ls:siteName "St. Brendan's University Hospital" .
 
 d:PT-01 a ls:Patient ;
-  ls:identifier "PT-01" ;
+  p:identifier "PT-01" ;
   ls:enrolledIn d:ST-01 ;
   ls:enrolledAt d:SITE-1 ;
   ls:patientArmVisibility lst:PatientArmVisibility-hidden ;
@@ -285,7 +285,7 @@ d:PT-01 a ls:Patient ;
   ls:receives d:B-002 .
 
 d:PT-02 a ls:Patient ;
-  ls:identifier "PT-02" ;
+  p:identifier "PT-02" ;
   ls:enrolledIn d:ST-01 ;
   ls:enrolledAt d:SITE-2 ;
   ls:patientArmVisibility lst:PatientArmVisibility-hidden ;
@@ -295,7 +295,7 @@ d:PT-02 a ls:Patient ;
   ls:receives d:B-002 .
 
 d:PT-03 a ls:Patient ;
-  ls:identifier "PT-03" ;
+  p:identifier "PT-03" ;
   ls:enrolledIn d:ST-01 ;
   ls:enrolledAt d:SITE-3 ;
   ls:patientArmVisibility lst:PatientArmVisibility-hidden ;
@@ -305,7 +305,7 @@ d:PT-03 a ls:Patient ;
   ls:receives d:B-002 .
 
 d:PT-04 a ls:Patient ;
-  ls:identifier "PT-04" ;
+  p:identifier "PT-04" ;
   ls:enrolledIn d:ST-01 ;
   ls:enrolledAt d:SITE-1 ;
   ls:patientArmVisibility lst:PatientArmVisibility-hidden ;
@@ -315,7 +315,7 @@ d:PT-04 a ls:Patient ;
   ls:receives d:B-002 .
 
 d:PT-05 a ls:Patient ;
-  ls:identifier "PT-05" ;
+  p:identifier "PT-05" ;
   ls:enrolledIn d:ST-01 ;
   ls:enrolledAt d:SITE-2 ;
   ls:patientArmVisibility lst:PatientArmVisibility-hidden ;
@@ -325,7 +325,7 @@ d:PT-05 a ls:Patient ;
   ls:receives d:B-002 .
 
 d:PT-06 a ls:Patient ;
-  ls:identifier "PT-06" ;
+  p:identifier "PT-06" ;
   ls:enrolledIn d:ST-01 ;
   ls:enrolledAt d:SITE-3 ;
   ls:patientArmVisibility lst:PatientArmVisibility-hidden ;
@@ -335,7 +335,7 @@ d:PT-06 a ls:Patient ;
   ls:receives d:B-001 .
 
 d:PT-07 a ls:Patient ;
-  ls:identifier "PT-07" ;
+  p:identifier "PT-07" ;
   ls:enrolledIn d:ST-01 ;
   ls:enrolledAt d:SITE-1 ;
   ls:patientArmVisibility lst:PatientArmVisibility-hidden ;
@@ -345,7 +345,7 @@ d:PT-07 a ls:Patient ;
   ls:receives d:B-001 .
 
 d:PT-08 a ls:Patient ;
-  ls:identifier "PT-08" ;
+  p:identifier "PT-08" ;
   ls:enrolledIn d:ST-01 ;
   ls:enrolledAt d:SITE-2 ;
   ls:patientArmVisibility lst:PatientArmVisibility-hidden ;
@@ -355,7 +355,7 @@ d:PT-08 a ls:Patient ;
   ls:receives d:B-001 .
 
 d:PT-09 a ls:Patient ;
-  ls:identifier "PT-09" ;
+  p:identifier "PT-09" ;
   ls:enrolledIn d:ST-01 ;
   ls:enrolledAt d:SITE-3 ;
   ls:patientArmVisibility lst:PatientArmVisibility-hidden ;
@@ -365,7 +365,7 @@ d:PT-09 a ls:Patient ;
   ls:receives d:B-001 .
 
 d:PT-10 a ls:Patient ;
-  ls:identifier "PT-10" ;
+  p:identifier "PT-10" ;
   ls:enrolledIn d:ST-01 ;
   ls:enrolledAt d:SITE-1 ;
   ls:patientArmVisibility lst:PatientArmVisibility-hidden ;
@@ -375,7 +375,7 @@ d:PT-10 a ls:Patient ;
   ls:receives d:B-001 .
 
 d:PT-11 a ls:Patient ;
-  ls:identifier "PT-11" ;
+  p:identifier "PT-11" ;
   ls:enrolledIn d:ST-01 ;
   ls:enrolledAt d:SITE-2 ;
   ls:patientArmVisibility lst:PatientArmVisibility-hidden ;
@@ -383,7 +383,7 @@ d:PT-11 a ls:Patient ;
   ls:patientArm lst:PatientArm-unassigned .
 
 d:PT-12 a ls:Patient ;
-  ls:identifier "PT-12" ;
+  p:identifier "PT-12" ;
   ls:enrolledIn d:ST-01 ;
   ls:enrolledAt d:SITE-3 ;
   ls:patientArmVisibility lst:PatientArmVisibility-hidden ;
@@ -395,7 +395,7 @@ d:PT-12 a ls:Patient ;
 # Queries: 3 open (the site answers), 3 answered (data management closes or re-queries), 2 closed.
 
 d:V-01-1 a ls:Visit ;
-  ls:identifier "V-01-1" ;
+  p:identifier "V-01-1" ;
   ls:scheduledFrom d:PV-W4 ;
   ls:visitFor d:PT-01 ;
   ls:visitStatus lst:VisitStatus-completed ;
@@ -403,21 +403,21 @@ d:V-01-1 a ls:Visit ;
   ls:visitName "Week 4 visit" .
 
 d:DR-001 a ls:DataRecord ;
-  ls:identifier "DR-001" ;
+  p:identifier "DR-001" ;
   ls:capturedAt d:V-01-1 ;
   ls:dataRecordEntry lst:DataRecordEntry-verified ;
   ls:dataRecordSource lst:DataRecordSource-patient ;
   ls:recordedValue "Heart rate 72 bpm" .
 
 d:DR-002 a ls:DataRecord ;
-  ls:identifier "DR-002" ;
+  p:identifier "DR-002" ;
   ls:capturedAt d:V-01-1 ;
   ls:dataRecordEntry lst:DataRecordEntry-verified ;
   ls:dataRecordSource lst:DataRecordSource-device ;
   ls:recordedValue "ALT 34 U/L" .
 
 d:V-01-2 a ls:Visit ;
-  ls:identifier "V-01-2" ;
+  p:identifier "V-01-2" ;
   ls:scheduledFrom d:PV-W8 ;
   ls:visitFor d:PT-01 ;
   ls:visitStatus lst:VisitStatus-completed ;
@@ -425,21 +425,21 @@ d:V-01-2 a ls:Visit ;
   ls:visitName "Week 8 visit" .
 
 d:DR-003 a ls:DataRecord ;
-  ls:identifier "DR-003" ;
+  p:identifier "DR-003" ;
   ls:capturedAt d:V-01-2 ;
   ls:dataRecordEntry lst:DataRecordEntry-verified ;
   ls:dataRecordSource lst:DataRecordSource-healthRecord ;
   ls:recordedValue "Body weight 71.2 kg" .
 
 d:DR-004 a ls:DataRecord ;
-  ls:identifier "DR-004" ;
+  p:identifier "DR-004" ;
   ls:capturedAt d:V-01-2 ;
   ls:dataRecordEntry lst:DataRecordEntry-verified ;
   ls:dataRecordSource lst:DataRecordSource-site ;
   ls:recordedValue "Diary: no pain reported" .
 
 d:V-02-1 a ls:Visit ;
-  ls:identifier "V-02-1" ;
+  p:identifier "V-02-1" ;
   ls:scheduledFrom d:PV-W4 ;
   ls:visitFor d:PT-02 ;
   ls:visitStatus lst:VisitStatus-completed ;
@@ -447,21 +447,21 @@ d:V-02-1 a ls:Visit ;
   ls:visitName "Week 4 visit" .
 
 d:DR-005 a ls:DataRecord ;
-  ls:identifier "DR-005" ;
+  p:identifier "DR-005" ;
   ls:capturedAt d:V-02-1 ;
   ls:dataRecordEntry lst:DataRecordEntry-entered ;
   ls:dataRecordSource lst:DataRecordSource-patient ;
   ls:recordedValue "Step count 6,410" .
 
 d:DR-006 a ls:DataRecord ;
-  ls:identifier "DR-006" ;
+  p:identifier "DR-006" ;
   ls:capturedAt d:V-02-1 ;
   ls:dataRecordEntry lst:DataRecordEntry-verified ;
   ls:dataRecordSource lst:DataRecordSource-device ;
   ls:recordedValue "Temperature 36.8 °C" .
 
 d:V-02-2 a ls:Visit ;
-  ls:identifier "V-02-2" ;
+  p:identifier "V-02-2" ;
   ls:scheduledFrom d:PV-W8 ;
   ls:visitFor d:PT-02 ;
   ls:visitStatus lst:VisitStatus-completed ;
@@ -469,21 +469,21 @@ d:V-02-2 a ls:Visit ;
   ls:visitName "Week 8 visit" .
 
 d:DR-007 a ls:DataRecord ;
-  ls:identifier "DR-007" ;
+  p:identifier "DR-007" ;
   ls:capturedAt d:V-02-2 ;
   ls:dataRecordEntry lst:DataRecordEntry-verified ;
   ls:dataRecordSource lst:DataRecordSource-healthRecord ;
   ls:recordedValue "Haemoglobin 13.9 g/dL" .
 
 d:DR-008 a ls:DataRecord ;
-  ls:identifier "DR-008" ;
+  p:identifier "DR-008" ;
   ls:capturedAt d:V-02-2 ;
   ls:dataRecordEntry lst:DataRecordEntry-verified ;
   ls:dataRecordSource lst:DataRecordSource-site ;
   ls:recordedValue "Systolic blood pressure 128 mmHg" .
 
 d:V-03-1 a ls:Visit ;
-  ls:identifier "V-03-1" ;
+  p:identifier "V-03-1" ;
   ls:scheduledFrom d:PV-W4 ;
   ls:visitFor d:PT-03 ;
   ls:visitStatus lst:VisitStatus-completed ;
@@ -491,21 +491,21 @@ d:V-03-1 a ls:Visit ;
   ls:visitName "Week 4 visit" .
 
 d:DR-009 a ls:DataRecord ;
-  ls:identifier "DR-009" ;
+  p:identifier "DR-009" ;
   ls:capturedAt d:V-03-1 ;
   ls:dataRecordEntry lst:DataRecordEntry-verified ;
   ls:dataRecordSource lst:DataRecordSource-patient ;
   ls:recordedValue "Heart rate 72 bpm" .
 
 d:DR-010 a ls:DataRecord ;
-  ls:identifier "DR-010" ;
+  p:identifier "DR-010" ;
   ls:capturedAt d:V-03-1 ;
   ls:dataRecordEntry lst:DataRecordEntry-entered ;
   ls:dataRecordSource lst:DataRecordSource-device ;
   ls:recordedValue "ALT 34 U/L" .
 
 d:V-03-2 a ls:Visit ;
-  ls:identifier "V-03-2" ;
+  p:identifier "V-03-2" ;
   ls:scheduledFrom d:PV-W8 ;
   ls:visitFor d:PT-03 ;
   ls:visitStatus lst:VisitStatus-completed ;
@@ -513,21 +513,21 @@ d:V-03-2 a ls:Visit ;
   ls:visitName "Week 8 visit" .
 
 d:DR-011 a ls:DataRecord ;
-  ls:identifier "DR-011" ;
+  p:identifier "DR-011" ;
   ls:capturedAt d:V-03-2 ;
   ls:dataRecordEntry lst:DataRecordEntry-verified ;
   ls:dataRecordSource lst:DataRecordSource-healthRecord ;
   ls:recordedValue "Body weight 71.2 kg" .
 
 d:DR-012 a ls:DataRecord ;
-  ls:identifier "DR-012" ;
+  p:identifier "DR-012" ;
   ls:capturedAt d:V-03-2 ;
   ls:dataRecordEntry lst:DataRecordEntry-verified ;
   ls:dataRecordSource lst:DataRecordSource-site ;
   ls:recordedValue "Diary: no pain reported" .
 
 d:V-04-1 a ls:Visit ;
-  ls:identifier "V-04-1" ;
+  p:identifier "V-04-1" ;
   ls:scheduledFrom d:PV-W4 ;
   ls:visitFor d:PT-04 ;
   ls:visitStatus lst:VisitStatus-completed ;
@@ -535,21 +535,21 @@ d:V-04-1 a ls:Visit ;
   ls:visitName "Week 4 visit" .
 
 d:DR-013 a ls:DataRecord ;
-  ls:identifier "DR-013" ;
+  p:identifier "DR-013" ;
   ls:capturedAt d:V-04-1 ;
   ls:dataRecordEntry lst:DataRecordEntry-verified ;
   ls:dataRecordSource lst:DataRecordSource-patient ;
   ls:recordedValue "Step count 6,410" .
 
 d:DR-014 a ls:DataRecord ;
-  ls:identifier "DR-014" ;
+  p:identifier "DR-014" ;
   ls:capturedAt d:V-04-1 ;
   ls:dataRecordEntry lst:DataRecordEntry-verified ;
   ls:dataRecordSource lst:DataRecordSource-device ;
   ls:recordedValue "Temperature 36.8 °C" .
 
 d:V-04-2 a ls:Visit ;
-  ls:identifier "V-04-2" ;
+  p:identifier "V-04-2" ;
   ls:scheduledFrom d:PV-W8 ;
   ls:visitFor d:PT-04 ;
   ls:visitStatus lst:VisitStatus-completed ;
@@ -557,21 +557,21 @@ d:V-04-2 a ls:Visit ;
   ls:visitName "Week 8 visit" .
 
 d:DR-015 a ls:DataRecord ;
-  ls:identifier "DR-015" ;
+  p:identifier "DR-015" ;
   ls:capturedAt d:V-04-2 ;
   ls:dataRecordEntry lst:DataRecordEntry-entered ;
   ls:dataRecordSource lst:DataRecordSource-healthRecord ;
   ls:recordedValue "Haemoglobin 13.9 g/dL" .
 
 d:DR-016 a ls:DataRecord ;
-  ls:identifier "DR-016" ;
+  p:identifier "DR-016" ;
   ls:capturedAt d:V-04-2 ;
   ls:dataRecordEntry lst:DataRecordEntry-verified ;
   ls:dataRecordSource lst:DataRecordSource-site ;
   ls:recordedValue "Systolic blood pressure 128 mmHg" .
 
 d:V-05-1 a ls:Visit ;
-  ls:identifier "V-05-1" ;
+  p:identifier "V-05-1" ;
   ls:scheduledFrom d:PV-W4 ;
   ls:visitFor d:PT-05 ;
   ls:visitStatus lst:VisitStatus-completed ;
@@ -579,21 +579,21 @@ d:V-05-1 a ls:Visit ;
   ls:visitName "Week 4 visit" .
 
 d:DR-017 a ls:DataRecord ;
-  ls:identifier "DR-017" ;
+  p:identifier "DR-017" ;
   ls:capturedAt d:V-05-1 ;
   ls:dataRecordEntry lst:DataRecordEntry-verified ;
   ls:dataRecordSource lst:DataRecordSource-patient ;
   ls:recordedValue "Heart rate 72 bpm" .
 
 d:DR-018 a ls:DataRecord ;
-  ls:identifier "DR-018" ;
+  p:identifier "DR-018" ;
   ls:capturedAt d:V-05-1 ;
   ls:dataRecordEntry lst:DataRecordEntry-verified ;
   ls:dataRecordSource lst:DataRecordSource-device ;
   ls:recordedValue "ALT 34 U/L" .
 
 d:V-05-2 a ls:Visit ;
-  ls:identifier "V-05-2" ;
+  p:identifier "V-05-2" ;
   ls:scheduledFrom d:PV-W8 ;
   ls:visitFor d:PT-05 ;
   ls:visitStatus lst:VisitStatus-completed ;
@@ -601,21 +601,21 @@ d:V-05-2 a ls:Visit ;
   ls:visitName "Week 8 visit" .
 
 d:DR-019 a ls:DataRecord ;
-  ls:identifier "DR-019" ;
+  p:identifier "DR-019" ;
   ls:capturedAt d:V-05-2 ;
   ls:dataRecordEntry lst:DataRecordEntry-verified ;
   ls:dataRecordSource lst:DataRecordSource-healthRecord ;
   ls:recordedValue "Body weight 71.2 kg" .
 
 d:DR-020 a ls:DataRecord ;
-  ls:identifier "DR-020" ;
+  p:identifier "DR-020" ;
   ls:capturedAt d:V-05-2 ;
   ls:dataRecordEntry lst:DataRecordEntry-entered ;
   ls:dataRecordSource lst:DataRecordSource-site ;
   ls:recordedValue "Diary: no pain reported" .
 
 d:V-06-1 a ls:Visit ;
-  ls:identifier "V-06-1" ;
+  p:identifier "V-06-1" ;
   ls:scheduledFrom d:PV-W4 ;
   ls:visitFor d:PT-06 ;
   ls:visitStatus lst:VisitStatus-completed ;
@@ -623,21 +623,21 @@ d:V-06-1 a ls:Visit ;
   ls:visitName "Week 4 visit" .
 
 d:DR-021 a ls:DataRecord ;
-  ls:identifier "DR-021" ;
+  p:identifier "DR-021" ;
   ls:capturedAt d:V-06-1 ;
   ls:dataRecordEntry lst:DataRecordEntry-verified ;
   ls:dataRecordSource lst:DataRecordSource-patient ;
   ls:recordedValue "Step count 6,410" .
 
 d:DR-022 a ls:DataRecord ;
-  ls:identifier "DR-022" ;
+  p:identifier "DR-022" ;
   ls:capturedAt d:V-06-1 ;
   ls:dataRecordEntry lst:DataRecordEntry-verified ;
   ls:dataRecordSource lst:DataRecordSource-device ;
   ls:recordedValue "Temperature 36.8 °C" .
 
 d:V-06-2 a ls:Visit ;
-  ls:identifier "V-06-2" ;
+  p:identifier "V-06-2" ;
   ls:scheduledFrom d:PV-W8 ;
   ls:visitFor d:PT-06 ;
   ls:visitStatus lst:VisitStatus-completed ;
@@ -645,21 +645,21 @@ d:V-06-2 a ls:Visit ;
   ls:visitName "Week 8 visit" .
 
 d:DR-023 a ls:DataRecord ;
-  ls:identifier "DR-023" ;
+  p:identifier "DR-023" ;
   ls:capturedAt d:V-06-2 ;
   ls:dataRecordEntry lst:DataRecordEntry-verified ;
   ls:dataRecordSource lst:DataRecordSource-healthRecord ;
   ls:recordedValue "Haemoglobin 13.9 g/dL" .
 
 d:DR-024 a ls:DataRecord ;
-  ls:identifier "DR-024" ;
+  p:identifier "DR-024" ;
   ls:capturedAt d:V-06-2 ;
   ls:dataRecordEntry lst:DataRecordEntry-verified ;
   ls:dataRecordSource lst:DataRecordSource-site ;
   ls:recordedValue "Systolic blood pressure 128 mmHg" .
 
 d:V-07-1 a ls:Visit ;
-  ls:identifier "V-07-1" ;
+  p:identifier "V-07-1" ;
   ls:scheduledFrom d:PV-W4 ;
   ls:visitFor d:PT-07 ;
   ls:visitStatus lst:VisitStatus-completed ;
@@ -667,21 +667,21 @@ d:V-07-1 a ls:Visit ;
   ls:visitName "Week 4 visit" .
 
 d:DR-025 a ls:DataRecord ;
-  ls:identifier "DR-025" ;
+  p:identifier "DR-025" ;
   ls:capturedAt d:V-07-1 ;
   ls:dataRecordEntry lst:DataRecordEntry-entered ;
   ls:dataRecordSource lst:DataRecordSource-patient ;
   ls:recordedValue "Heart rate 72 bpm" .
 
 d:DR-026 a ls:DataRecord ;
-  ls:identifier "DR-026" ;
+  p:identifier "DR-026" ;
   ls:capturedAt d:V-07-1 ;
   ls:dataRecordEntry lst:DataRecordEntry-verified ;
   ls:dataRecordSource lst:DataRecordSource-device ;
   ls:recordedValue "ALT 34 U/L" .
 
 d:V-07-2 a ls:Visit ;
-  ls:identifier "V-07-2" ;
+  p:identifier "V-07-2" ;
   ls:scheduledFrom d:PV-W8 ;
   ls:visitFor d:PT-07 ;
   ls:visitStatus lst:VisitStatus-completed ;
@@ -689,21 +689,21 @@ d:V-07-2 a ls:Visit ;
   ls:visitName "Week 8 visit" .
 
 d:DR-027 a ls:DataRecord ;
-  ls:identifier "DR-027" ;
+  p:identifier "DR-027" ;
   ls:capturedAt d:V-07-2 ;
   ls:dataRecordEntry lst:DataRecordEntry-entered ;
   ls:dataRecordSource lst:DataRecordSource-healthRecord ;
   ls:recordedValue "Body weight 71.2 kg" .
 
 d:DR-028 a ls:DataRecord ;
-  ls:identifier "DR-028" ;
+  p:identifier "DR-028" ;
   ls:capturedAt d:V-07-2 ;
   ls:dataRecordEntry lst:DataRecordEntry-entered ;
   ls:dataRecordSource lst:DataRecordSource-site ;
   ls:recordedValue "Diary: no pain reported" .
 
 d:V-08-1 a ls:Visit ;
-  ls:identifier "V-08-1" ;
+  p:identifier "V-08-1" ;
   ls:scheduledFrom d:PV-W4 ;
   ls:visitFor d:PT-08 ;
   ls:visitStatus lst:VisitStatus-completed ;
@@ -711,21 +711,21 @@ d:V-08-1 a ls:Visit ;
   ls:visitName "Week 4 visit" .
 
 d:DR-029 a ls:DataRecord ;
-  ls:identifier "DR-029" ;
+  p:identifier "DR-029" ;
   ls:capturedAt d:V-08-1 ;
   ls:dataRecordEntry lst:DataRecordEntry-verified ;
   ls:dataRecordSource lst:DataRecordSource-patient ;
   ls:recordedValue "Step count 6,410" .
 
 d:DR-030 a ls:DataRecord ;
-  ls:identifier "DR-030" ;
+  p:identifier "DR-030" ;
   ls:capturedAt d:V-08-1 ;
   ls:dataRecordEntry lst:DataRecordEntry-entered ;
   ls:dataRecordSource lst:DataRecordSource-device ;
   ls:recordedValue "Temperature 36.8 °C" .
 
 d:V-08-2 a ls:Visit ;
-  ls:identifier "V-08-2" ;
+  p:identifier "V-08-2" ;
   ls:scheduledFrom d:PV-W8 ;
   ls:visitFor d:PT-08 ;
   ls:visitStatus lst:VisitStatus-completed ;
@@ -733,21 +733,21 @@ d:V-08-2 a ls:Visit ;
   ls:visitName "Week 8 visit" .
 
 d:DR-031 a ls:DataRecord ;
-  ls:identifier "DR-031" ;
+  p:identifier "DR-031" ;
   ls:capturedAt d:V-08-2 ;
   ls:dataRecordEntry lst:DataRecordEntry-entered ;
   ls:dataRecordSource lst:DataRecordSource-healthRecord ;
   ls:recordedValue "Haemoglobin 13.9 g/dL" .
 
 d:DR-032 a ls:DataRecord ;
-  ls:identifier "DR-032" ;
+  p:identifier "DR-032" ;
   ls:capturedAt d:V-08-2 ;
   ls:dataRecordEntry lst:DataRecordEntry-entered ;
   ls:dataRecordSource lst:DataRecordSource-site ;
   ls:recordedValue "Systolic blood pressure 128 mmHg" .
 
 d:V-09-1 a ls:Visit ;
-  ls:identifier "V-09-1" ;
+  p:identifier "V-09-1" ;
   ls:scheduledFrom d:PV-W4 ;
   ls:visitFor d:PT-09 ;
   ls:visitStatus lst:VisitStatus-completed ;
@@ -755,21 +755,21 @@ d:V-09-1 a ls:Visit ;
   ls:visitName "Week 4 visit" .
 
 d:DR-033 a ls:DataRecord ;
-  ls:identifier "DR-033" ;
+  p:identifier "DR-033" ;
   ls:capturedAt d:V-09-1 ;
   ls:dataRecordEntry lst:DataRecordEntry-verified ;
   ls:dataRecordSource lst:DataRecordSource-patient ;
   ls:recordedValue "Heart rate 72 bpm" .
 
 d:DR-034 a ls:DataRecord ;
-  ls:identifier "DR-034" ;
+  p:identifier "DR-034" ;
   ls:capturedAt d:V-09-1 ;
   ls:dataRecordEntry lst:DataRecordEntry-verified ;
   ls:dataRecordSource lst:DataRecordSource-device ;
   ls:recordedValue "ALT 34 U/L" .
 
 d:V-09-2 a ls:Visit ;
-  ls:identifier "V-09-2" ;
+  p:identifier "V-09-2" ;
   ls:scheduledFrom d:PV-W8 ;
   ls:visitFor d:PT-09 ;
   ls:visitStatus lst:VisitStatus-completed ;
@@ -777,21 +777,21 @@ d:V-09-2 a ls:Visit ;
   ls:visitName "Week 8 visit" .
 
 d:DR-035 a ls:DataRecord ;
-  ls:identifier "DR-035" ;
+  p:identifier "DR-035" ;
   ls:capturedAt d:V-09-2 ;
   ls:dataRecordEntry lst:DataRecordEntry-entered ;
   ls:dataRecordSource lst:DataRecordSource-healthRecord ;
   ls:recordedValue "Body weight 71.2 kg" .
 
 d:DR-036 a ls:DataRecord ;
-  ls:identifier "DR-036" ;
+  p:identifier "DR-036" ;
   ls:capturedAt d:V-09-2 ;
   ls:dataRecordEntry lst:DataRecordEntry-entered ;
   ls:dataRecordSource lst:DataRecordSource-site ;
   ls:recordedValue "Diary: no pain reported" .
 
 d:V-10-1 a ls:Visit ;
-  ls:identifier "V-10-1" ;
+  p:identifier "V-10-1" ;
   ls:scheduledFrom d:PV-W4 ;
   ls:visitFor d:PT-10 ;
   ls:visitStatus lst:VisitStatus-completed ;
@@ -799,21 +799,21 @@ d:V-10-1 a ls:Visit ;
   ls:visitName "Week 4 visit" .
 
 d:DR-037 a ls:DataRecord ;
-  ls:identifier "DR-037" ;
+  p:identifier "DR-037" ;
   ls:capturedAt d:V-10-1 ;
   ls:dataRecordEntry lst:DataRecordEntry-verified ;
   ls:dataRecordSource lst:DataRecordSource-patient ;
   ls:recordedValue "Step count 6,410" .
 
 d:DR-038 a ls:DataRecord ;
-  ls:identifier "DR-038" ;
+  p:identifier "DR-038" ;
   ls:capturedAt d:V-10-1 ;
   ls:dataRecordEntry lst:DataRecordEntry-verified ;
   ls:dataRecordSource lst:DataRecordSource-device ;
   ls:recordedValue "Temperature 36.8 °C" .
 
 d:V-10-2 a ls:Visit ;
-  ls:identifier "V-10-2" ;
+  p:identifier "V-10-2" ;
   ls:scheduledFrom d:PV-W8 ;
   ls:visitFor d:PT-10 ;
   ls:visitStatus lst:VisitStatus-completed ;
@@ -821,21 +821,21 @@ d:V-10-2 a ls:Visit ;
   ls:visitName "Week 8 visit" .
 
 d:DR-039 a ls:DataRecord ;
-  ls:identifier "DR-039" ;
+  p:identifier "DR-039" ;
   ls:capturedAt d:V-10-2 ;
   ls:dataRecordEntry lst:DataRecordEntry-entered ;
   ls:dataRecordSource lst:DataRecordSource-healthRecord ;
   ls:recordedValue "Haemoglobin 13.9 g/dL" .
 
 d:DR-040 a ls:DataRecord ;
-  ls:identifier "DR-040" ;
+  p:identifier "DR-040" ;
   ls:capturedAt d:V-10-2 ;
   ls:dataRecordEntry lst:DataRecordEntry-entered ;
   ls:dataRecordSource lst:DataRecordSource-site ;
   ls:recordedValue "Systolic blood pressure 128 mmHg" .
 
 d:V-01-3 a ls:Visit ;
-  ls:identifier "V-01-3" ;
+  p:identifier "V-01-3" ;
   ls:scheduledFrom d:PV-W12 ;
   ls:visitFor d:PT-01 ;
   ls:visitStatus lst:VisitStatus-scheduled ;
@@ -843,7 +843,7 @@ d:V-01-3 a ls:Visit ;
   ls:visitName "Week 12 visit" .
 
 d:V-02-3 a ls:Visit ;
-  ls:identifier "V-02-3" ;
+  p:identifier "V-02-3" ;
   ls:scheduledFrom d:PV-W12 ;
   ls:visitFor d:PT-02 ;
   ls:visitStatus lst:VisitStatus-scheduled ;
@@ -851,7 +851,7 @@ d:V-02-3 a ls:Visit ;
   ls:visitName "Week 12 visit" .
 
 d:V-03-3 a ls:Visit ;
-  ls:identifier "V-03-3" ;
+  p:identifier "V-03-3" ;
   ls:scheduledFrom d:PV-W12 ;
   ls:visitFor d:PT-03 ;
   ls:visitStatus lst:VisitStatus-scheduled ;
@@ -859,7 +859,7 @@ d:V-03-3 a ls:Visit ;
   ls:visitName "Week 12 visit" .
 
 d:V-04-3 a ls:Visit ;
-  ls:identifier "V-04-3" ;
+  p:identifier "V-04-3" ;
   ls:scheduledFrom d:PV-W12 ;
   ls:visitFor d:PT-04 ;
   ls:visitStatus lst:VisitStatus-scheduled ;
@@ -867,7 +867,7 @@ d:V-04-3 a ls:Visit ;
   ls:visitName "Week 12 visit" .
 
 d:V-05-3 a ls:Visit ;
-  ls:identifier "V-05-3" ;
+  p:identifier "V-05-3" ;
   ls:scheduledFrom d:PV-W12 ;
   ls:visitFor d:PT-05 ;
   ls:visitStatus lst:VisitStatus-scheduled ;
@@ -875,7 +875,7 @@ d:V-05-3 a ls:Visit ;
   ls:visitName "Week 12 visit" .
 
 d:V-06-3 a ls:Visit ;
-  ls:identifier "V-06-3" ;
+  p:identifier "V-06-3" ;
   ls:scheduledFrom d:PV-W12 ;
   ls:visitFor d:PT-06 ;
   ls:visitStatus lst:VisitStatus-scheduled ;
@@ -883,7 +883,7 @@ d:V-06-3 a ls:Visit ;
   ls:visitName "Week 12 visit" .
 
 d:V-07-3 a ls:Visit ;
-  ls:identifier "V-07-3" ;
+  p:identifier "V-07-3" ;
   ls:scheduledFrom d:PV-W12 ;
   ls:visitFor d:PT-07 ;
   ls:visitStatus lst:VisitStatus-scheduled ;
@@ -891,7 +891,7 @@ d:V-07-3 a ls:Visit ;
   ls:visitName "Week 12 visit" .
 
 d:V-08-3 a ls:Visit ;
-  ls:identifier "V-08-3" ;
+  p:identifier "V-08-3" ;
   ls:scheduledFrom d:PV-W12 ;
   ls:visitFor d:PT-08 ;
   ls:visitStatus lst:VisitStatus-scheduled ;
@@ -899,7 +899,7 @@ d:V-08-3 a ls:Visit ;
   ls:visitName "Week 12 visit" .
 
 d:V-09-3 a ls:Visit ;
-  ls:identifier "V-09-3" ;
+  p:identifier "V-09-3" ;
   ls:scheduledFrom d:PV-W12 ;
   ls:visitFor d:PT-09 ;
   ls:visitStatus lst:VisitStatus-scheduled ;
@@ -907,7 +907,7 @@ d:V-09-3 a ls:Visit ;
   ls:visitName "Week 12 visit" .
 
 d:V-10-3 a ls:Visit ;
-  ls:identifier "V-10-3" ;
+  p:identifier "V-10-3" ;
   ls:scheduledFrom d:PV-W12 ;
   ls:visitFor d:PT-10 ;
   ls:visitStatus lst:VisitStatus-scheduled ;
@@ -915,49 +915,49 @@ d:V-10-3 a ls:Visit ;
   ls:visitName "Week 12 visit" .
 
 d:Q-01 a ls:DataQuery ;
-  ls:identifier "Q-01" ;
+  p:identifier "Q-01" ;
   ls:raisedOn d:DR-005 ;
   ls:dataQueryStatus lst:DataQueryStatus-open ;
   ls:queryText "Units missing for this value; please confirm against the source" .
 
 d:Q-02 a ls:DataQuery ;
-  ls:identifier "Q-02" ;
+  p:identifier "Q-02" ;
   ls:raisedOn d:DR-010 ;
   ls:dataQueryStatus lst:DataQueryStatus-open ;
   ls:queryText "Value outside the expected range; please confirm or correct" .
 
 d:Q-03 a ls:DataQuery ;
-  ls:identifier "Q-03" ;
+  p:identifier "Q-03" ;
   ls:raisedOn d:DR-015 ;
   ls:dataQueryStatus lst:DataQueryStatus-open ;
   ls:queryText "Date of measurement is after the visit date; please check" .
 
 d:Q-04 a ls:DataQuery ;
-  ls:identifier "Q-04" ;
+  p:identifier "Q-04" ;
   ls:raisedOn d:DR-020 ;
   ls:dataQueryStatus lst:DataQueryStatus-answered ;
   ls:queryText "Source document not on file for this value" .
 
 d:Q-05 a ls:DataQuery ;
-  ls:identifier "Q-05" ;
+  p:identifier "Q-05" ;
   ls:raisedOn d:DR-025 ;
   ls:dataQueryStatus lst:DataQueryStatus-answered ;
   ls:queryText "Value differs from the lab report; please confirm which is correct" .
 
 d:Q-06 a ls:DataQuery ;
-  ls:identifier "Q-06" ;
+  p:identifier "Q-06" ;
   ls:raisedOn d:DR-027 ;
   ls:dataQueryStatus lst:DataQueryStatus-answered ;
   ls:queryText "Reading taken before dosing? Please confirm the time" .
 
 d:Q-07 a ls:DataQuery ;
-  ls:identifier "Q-07" ;
+  p:identifier "Q-07" ;
   ls:raisedOn d:DR-028 ;
   ls:dataQueryStatus lst:DataQueryStatus-closed ;
   ls:queryText "Please confirm the device serial number for this reading" .
 
 d:Q-08 a ls:DataQuery ;
-  ls:identifier "Q-08" ;
+  p:identifier "Q-08" ;
   ls:raisedOn d:DR-030 ;
   ls:dataQueryStatus lst:DataQueryStatus-closed ;
   ls:queryText "Value repeated from the previous visit; please confirm" .
@@ -966,7 +966,7 @@ d:Q-08 a ls:DataQuery ;
 # AE-003 starts J1: serious, verified, not yet reported to safety. AE-004 and AE-005 are new from the site, not yet verified.
 
 d:AE-001 a ls:AdverseEvent ;
-  ls:identifier "AE-001" ;
+  p:identifier "AE-001" ;
   ls:experiencedBy d:PT-02 ;
   ls:adverseEventEntry lst:AdverseEventEntry-verified ;
   ls:adverseEventSeriousness lst:AdverseEventSeriousness-nonSerious ;
@@ -975,7 +975,7 @@ d:AE-001 a ls:AdverseEvent ;
   ls:verbatimTerm "Raised liver enzymes at routine labs, no symptoms" .
 
 d:AE-002 a ls:AdverseEvent ;
-  ls:identifier "AE-002" ;
+  p:identifier "AE-002" ;
   ls:experiencedBy d:PT-04 ;
   ls:adverseEventEntry lst:AdverseEventEntry-verified ;
   ls:adverseEventSeriousness lst:AdverseEventSeriousness-nonSerious ;
@@ -984,7 +984,7 @@ d:AE-002 a ls:AdverseEvent ;
   ls:verbatimTerm "Itchy rash on both forearms and nausea after dosing" .
 
 d:AE-003 a ls:AdverseEvent ;
-  ls:identifier "AE-003" ;
+  p:identifier "AE-003" ;
   ls:experiencedBy d:PT-03 ;
   ls:adverseEventEntry lst:AdverseEventEntry-verified ;
   ls:adverseEventSeriousness lst:AdverseEventSeriousness-serious ;
@@ -993,7 +993,7 @@ d:AE-003 a ls:AdverseEvent ;
   ls:verbatimTerm "Jaundice and raised liver enzymes; admitted to hospital" .
 
 d:AE-004 a ls:AdverseEvent ;
-  ls:identifier "AE-004" ;
+  p:identifier "AE-004" ;
   ls:experiencedBy d:PT-07 ;
   ls:adverseEventEntry lst:AdverseEventEntry-entered ;
   ls:adverseEventSeriousness lst:AdverseEventSeriousness-nonSerious ;
@@ -1002,7 +1002,7 @@ d:AE-004 a ls:AdverseEvent ;
   ls:verbatimTerm "Headache on the evening of dosing" .
 
 d:AE-005 a ls:AdverseEvent ;
-  ls:identifier "AE-005" ;
+  p:identifier "AE-005" ;
   ls:experiencedBy d:PT-09 ;
   ls:adverseEventEntry lst:AdverseEventEntry-entered ;
   ls:adverseEventSeriousness lst:AdverseEventSeriousness-serious ;
@@ -1013,35 +1013,35 @@ d:AE-005 a ls:AdverseEvent ;
 # Safety and Regulatory: 1 investigational product, 4 medical inquiries, 6 safety cases, each coded with its reactions
 
 d:P-101 a ls:Product ;
-  ls:identifier "P-101" ;
+  p:identifier "P-101" ;
   ls:isFormulation d:F-101 ;
   ls:productStatus lst:ProductStatus-investigational ;
   ls:productName "Velcorin 25 mg tablets" .
 
 d:MI-1 a ls:MedicalInquiry ;
-  ls:identifier "MI-1" ;
+  p:identifier "MI-1" ;
   ls:medicalInquiryStatus lst:MedicalInquiryStatus-answered ;
   ls:inquiryText "Patient on Velcorin reports yellowing of the eyes; is this a known effect?" .
 
 d:MI-2 a ls:MedicalInquiry ;
-  ls:identifier "MI-2" ;
+  p:identifier "MI-2" ;
   ls:medicalInquiryStatus lst:MedicalInquiryStatus-answered ;
   ls:inquiryText "Liver enzymes doubled after starting Velcorin; should dosing continue?" .
 
 d:MI-3 a ls:MedicalInquiry ;
-  ls:identifier "MI-3" ;
+  p:identifier "MI-3" ;
   ls:medicalInquiryStatus lst:MedicalInquiryStatus-received ;
   ls:inquiryText "Rash and nausea in the first week of Velcorin: report or wait?" .
 
 d:MI-4 a ls:MedicalInquiry ;
-  ls:identifier "MI-4" ;
+  p:identifier "MI-4" ;
   ls:medicalInquiryStatus lst:MedicalInquiryStatus-received ;
   ls:inquiryText "Widespread rash with headache after the second Velcorin dose" .
 
 # SC-005 reports the same event as SC-002, from a medical inquiry instead of the trial: the duplicate pair, not yet flagged.
 
 d:SC-001 a ls:SafetyCase ;
-  ls:identifier "SC-001" ;
+  p:identifier "SC-001" ;
   ls:originatesFrom d:AE-001 ;
   ls:concerns d:P-101 ;
   ls:safetyCaseWorkflow lst:SafetyCaseWorkflow-assessed ;
@@ -1052,7 +1052,7 @@ d:SC-001 a ls:SafetyCase ;
   ls:reaction lst:Reaction-drugInducedLiverInjury .
 
 d:SC-002 a ls:SafetyCase ;
-  ls:identifier "SC-002" ;
+  p:identifier "SC-002" ;
   ls:originatesFrom d:AE-002 ;
   ls:concerns d:P-101 ;
   ls:safetyCaseWorkflow lst:SafetyCaseWorkflow-triaged ;
@@ -1063,7 +1063,7 @@ d:SC-002 a ls:SafetyCase ;
   ls:reaction lst:Reaction-skinRash, lst:Reaction-nausea .
 
 d:SC-003 a ls:SafetyCase ;
-  ls:identifier "SC-003" ;
+  p:identifier "SC-003" ;
   ls:originatesFrom d:MI-1 ;
   ls:concerns d:P-101 ;
   ls:safetyCaseWorkflow lst:SafetyCaseWorkflow-assessed ;
@@ -1075,7 +1075,7 @@ d:SC-003 a ls:SafetyCase ;
   ls:reaction lst:Reaction-drugInducedLiverInjury .
 
 d:SC-004 a ls:SafetyCase ;
-  ls:identifier "SC-004" ;
+  p:identifier "SC-004" ;
   ls:originatesFrom d:MI-2 ;
   ls:concerns d:P-101 ;
   ls:safetyCaseWorkflow lst:SafetyCaseWorkflow-received ;
@@ -1084,7 +1084,7 @@ d:SC-004 a ls:SafetyCase ;
   ls:reaction lst:Reaction-drugInducedLiverInjury, lst:Reaction-skinRash .
 
 d:SC-005 a ls:SafetyCase ;
-  ls:identifier "SC-005" ;
+  p:identifier "SC-005" ;
   ls:originatesFrom d:MI-3 ;
   ls:concerns d:P-101 ;
   ls:safetyCaseWorkflow lst:SafetyCaseWorkflow-received ;
@@ -1093,7 +1093,7 @@ d:SC-005 a ls:SafetyCase ;
   ls:reaction lst:Reaction-skinRash, lst:Reaction-nausea .
 
 d:SC-006 a ls:SafetyCase ;
-  ls:identifier "SC-006" ;
+  p:identifier "SC-006" ;
   ls:originatesFrom d:MI-4 ;
   ls:concerns d:P-101 ;
   ls:safetyCaseWorkflow lst:SafetyCaseWorkflow-received ;
@@ -1105,12 +1105,12 @@ d:SC-006 a ls:SafetyCase ;
 # Run signal detection on P-101 then finds skin rash (4 cases, PRR 13.3, chi-squared 7.7). Drug-induced liver injury already has SIG-1.
 
 d:P-102 a ls:Product ;
-  ls:identifier "P-102" ;
+  p:identifier "P-102" ;
   ls:productStatus lst:ProductStatus-approved ;
   ls:productName "Duxalate 10 mg tablets" .
 
 d:SC-101 a ls:SafetyCase ;
-  ls:identifier "SC-101" ;
+  p:identifier "SC-101" ;
   ls:concerns d:P-102 ;
   ls:safetyCaseWorkflow lst:SafetyCaseWorkflow-closed ;
   ls:safetyCaseCausality lst:SafetyCaseCausality-possible ;
@@ -1120,7 +1120,7 @@ d:SC-101 a ls:SafetyCase ;
   ls:reaction lst:Reaction-nausea .
 
 d:SC-102 a ls:SafetyCase ;
-  ls:identifier "SC-102" ;
+  p:identifier "SC-102" ;
   ls:concerns d:P-102 ;
   ls:safetyCaseWorkflow lst:SafetyCaseWorkflow-closed ;
   ls:safetyCaseCausality lst:SafetyCaseCausality-possible ;
@@ -1130,7 +1130,7 @@ d:SC-102 a ls:SafetyCase ;
   ls:reaction lst:Reaction-nausea, lst:Reaction-headache .
 
 d:SC-103 a ls:SafetyCase ;
-  ls:identifier "SC-103" ;
+  p:identifier "SC-103" ;
   ls:concerns d:P-102 ;
   ls:safetyCaseWorkflow lst:SafetyCaseWorkflow-closed ;
   ls:safetyCaseCausality lst:SafetyCaseCausality-possible ;
@@ -1140,7 +1140,7 @@ d:SC-103 a ls:SafetyCase ;
   ls:reaction lst:Reaction-headache .
 
 d:SC-104 a ls:SafetyCase ;
-  ls:identifier "SC-104" ;
+  p:identifier "SC-104" ;
   ls:concerns d:P-102 ;
   ls:safetyCaseWorkflow lst:SafetyCaseWorkflow-closed ;
   ls:safetyCaseCausality lst:SafetyCaseCausality-possible ;
@@ -1150,7 +1150,7 @@ d:SC-104 a ls:SafetyCase ;
   ls:reaction lst:Reaction-fatigue .
 
 d:SC-105 a ls:SafetyCase ;
-  ls:identifier "SC-105" ;
+  p:identifier "SC-105" ;
   ls:concerns d:P-102 ;
   ls:safetyCaseWorkflow lst:SafetyCaseWorkflow-closed ;
   ls:safetyCaseCausality lst:SafetyCaseCausality-possible ;
@@ -1160,7 +1160,7 @@ d:SC-105 a ls:SafetyCase ;
   ls:reaction lst:Reaction-nausea, lst:Reaction-dizziness .
 
 d:SC-106 a ls:SafetyCase ;
-  ls:identifier "SC-106" ;
+  p:identifier "SC-106" ;
   ls:concerns d:P-102 ;
   ls:safetyCaseWorkflow lst:SafetyCaseWorkflow-closed ;
   ls:safetyCaseCausality lst:SafetyCaseCausality-possible ;
@@ -1170,7 +1170,7 @@ d:SC-106 a ls:SafetyCase ;
   ls:reaction lst:Reaction-headache .
 
 d:SC-107 a ls:SafetyCase ;
-  ls:identifier "SC-107" ;
+  p:identifier "SC-107" ;
   ls:concerns d:P-102 ;
   ls:safetyCaseWorkflow lst:SafetyCaseWorkflow-closed ;
   ls:safetyCaseCausality lst:SafetyCaseCausality-possible ;
@@ -1180,7 +1180,7 @@ d:SC-107 a ls:SafetyCase ;
   ls:reaction lst:Reaction-diarrhea .
 
 d:SC-108 a ls:SafetyCase ;
-  ls:identifier "SC-108" ;
+  p:identifier "SC-108" ;
   ls:concerns d:P-102 ;
   ls:safetyCaseWorkflow lst:SafetyCaseWorkflow-closed ;
   ls:safetyCaseCausality lst:SafetyCaseCausality-possible ;
@@ -1190,7 +1190,7 @@ d:SC-108 a ls:SafetyCase ;
   ls:reaction lst:Reaction-fatigue, lst:Reaction-headache .
 
 d:SC-109 a ls:SafetyCase ;
-  ls:identifier "SC-109" ;
+  p:identifier "SC-109" ;
   ls:concerns d:P-102 ;
   ls:safetyCaseWorkflow lst:SafetyCaseWorkflow-closed ;
   ls:safetyCaseCausality lst:SafetyCaseCausality-possible ;
@@ -1200,7 +1200,7 @@ d:SC-109 a ls:SafetyCase ;
   ls:reaction lst:Reaction-nausea .
 
 d:SC-110 a ls:SafetyCase ;
-  ls:identifier "SC-110" ;
+  p:identifier "SC-110" ;
   ls:concerns d:P-102 ;
   ls:safetyCaseWorkflow lst:SafetyCaseWorkflow-closed ;
   ls:safetyCaseCausality lst:SafetyCaseCausality-possible ;
@@ -1210,7 +1210,7 @@ d:SC-110 a ls:SafetyCase ;
   ls:reaction lst:Reaction-dizziness .
 
 d:SC-111 a ls:SafetyCase ;
-  ls:identifier "SC-111" ;
+  p:identifier "SC-111" ;
   ls:concerns d:P-102 ;
   ls:safetyCaseWorkflow lst:SafetyCaseWorkflow-closed ;
   ls:safetyCaseCausality lst:SafetyCaseCausality-possible ;
@@ -1220,7 +1220,7 @@ d:SC-111 a ls:SafetyCase ;
   ls:reaction lst:Reaction-skinRash .
 
 d:SC-112 a ls:SafetyCase ;
-  ls:identifier "SC-112" ;
+  p:identifier "SC-112" ;
   ls:concerns d:P-102 ;
   ls:safetyCaseWorkflow lst:SafetyCaseWorkflow-closed ;
   ls:safetyCaseCausality lst:SafetyCaseCausality-possible ;
@@ -1230,7 +1230,7 @@ d:SC-112 a ls:SafetyCase ;
   ls:reaction lst:Reaction-headache .
 
 d:SC-113 a ls:SafetyCase ;
-  ls:identifier "SC-113" ;
+  p:identifier "SC-113" ;
   ls:concerns d:P-102 ;
   ls:safetyCaseWorkflow lst:SafetyCaseWorkflow-closed ;
   ls:safetyCaseCausality lst:SafetyCaseCausality-possible ;
@@ -1240,7 +1240,7 @@ d:SC-113 a ls:SafetyCase ;
   ls:reaction lst:Reaction-diarrhea .
 
 d:SC-114 a ls:SafetyCase ;
-  ls:identifier "SC-114" ;
+  p:identifier "SC-114" ;
   ls:concerns d:P-102 ;
   ls:safetyCaseWorkflow lst:SafetyCaseWorkflow-closed ;
   ls:safetyCaseCausality lst:SafetyCaseCausality-possible ;
@@ -1250,7 +1250,7 @@ d:SC-114 a ls:SafetyCase ;
   ls:reaction lst:Reaction-fatigue .
 
 d:SC-115 a ls:SafetyCase ;
-  ls:identifier "SC-115" ;
+  p:identifier "SC-115" ;
   ls:concerns d:P-102 ;
   ls:safetyCaseWorkflow lst:SafetyCaseWorkflow-closed ;
   ls:safetyCaseCausality lst:SafetyCaseCausality-possible ;
@@ -1260,7 +1260,7 @@ d:SC-115 a ls:SafetyCase ;
   ls:reaction lst:Reaction-nausea .
 
 d:SC-116 a ls:SafetyCase ;
-  ls:identifier "SC-116" ;
+  p:identifier "SC-116" ;
   ls:concerns d:P-102 ;
   ls:safetyCaseWorkflow lst:SafetyCaseWorkflow-closed ;
   ls:safetyCaseCausality lst:SafetyCaseCausality-possible ;
@@ -1270,7 +1270,7 @@ d:SC-116 a ls:SafetyCase ;
   ls:reaction lst:Reaction-drugInducedLiverInjury .
 
 d:SC-117 a ls:SafetyCase ;
-  ls:identifier "SC-117" ;
+  p:identifier "SC-117" ;
   ls:concerns d:P-102 ;
   ls:safetyCaseWorkflow lst:SafetyCaseWorkflow-closed ;
   ls:safetyCaseCausality lst:SafetyCaseCausality-possible ;
@@ -1280,7 +1280,7 @@ d:SC-117 a ls:SafetyCase ;
   ls:reaction lst:Reaction-headache, lst:Reaction-dizziness .
 
 d:SC-118 a ls:SafetyCase ;
-  ls:identifier "SC-118" ;
+  p:identifier "SC-118" ;
   ls:concerns d:P-102 ;
   ls:safetyCaseWorkflow lst:SafetyCaseWorkflow-closed ;
   ls:safetyCaseCausality lst:SafetyCaseCausality-possible ;
@@ -1290,7 +1290,7 @@ d:SC-118 a ls:SafetyCase ;
   ls:reaction lst:Reaction-diarrhea .
 
 d:SC-119 a ls:SafetyCase ;
-  ls:identifier "SC-119" ;
+  p:identifier "SC-119" ;
   ls:concerns d:P-102 ;
   ls:safetyCaseWorkflow lst:SafetyCaseWorkflow-closed ;
   ls:safetyCaseCausality lst:SafetyCaseCausality-possible ;
@@ -1300,7 +1300,7 @@ d:SC-119 a ls:SafetyCase ;
   ls:reaction lst:Reaction-fatigue .
 
 d:SC-120 a ls:SafetyCase ;
-  ls:identifier "SC-120" ;
+  p:identifier "SC-120" ;
   ls:concerns d:P-102 ;
   ls:safetyCaseWorkflow lst:SafetyCaseWorkflow-closed ;
   ls:safetyCaseCausality lst:SafetyCaseCausality-possible ;
@@ -1312,14 +1312,14 @@ d:SC-120 a ls:SafetyCase ;
 # J2 starts with the detected signal, for drug-induced liver injury.
 
 d:SIG-1 a ls:Signal ;
-  ls:identifier "SIG-1" ;
+  p:identifier "SIG-1" ;
   ls:concerns d:P-101 ;
   ls:reaction lst:Reaction-drugInducedLiverInjury ;
   ls:aggregates d:SC-001, d:SC-003, d:SC-004 ;
   ls:signalStatus lst:SignalStatus-detected .
 
 d:SUB-1 a ls:Submission ;
-  ls:identifier "SUB-1" ;
+  p:identifier "SUB-1" ;
   ls:reports d:SC-003 ;
   ls:submissionStatus lst:SubmissionStatus-draft ;
   ls:submissionDeadline lst:SubmissionDeadline-onTrack ;
@@ -1327,7 +1327,7 @@ d:SUB-1 a ls:Submission ;
   ls:dueOn "2026-11-17"^^xsd:date .
 
 d:QE-1 a ls:QualityEvent ;
-  ls:identifier "QE-1" ;
+  p:identifier "QE-1" ;
   ls:raisedOn d:B-002 ;
   ls:qualityEventStatus lst:QualityEventStatus-open ;
   ls:qualityEventSeverity lst:QualityEventSeverity-major ;
@@ -1368,14 +1368,14 @@ d:person-rosa a p:Person ;
   rdfs:label "Rosa Ferreira" .
 
 d:PRG-1 a ls:Program ;
-  ls:identifier "PRG-1" ;
+  p:identifier "PRG-1" ;
   ls:programStatus lst:ProgramStatus-active ;
   ls:programName "Velcorin in immune-mediated inflammatory disease" ;
   ls:develops d:C-101 ;
   ls:aimsAt d:TPP-1 .
 
 d:TPP-1 a ls:TargetProductProfile ;
-  ls:identifier "TPP-1" ;
+  p:identifier "TPP-1" ;
   ls:targetProductProfileStatus lst:TargetProductProfileStatus-endorsed ;
   ls:tppIndication "moderate to severe rheumatoid arthritis" ;
   ls:targetClaim "ACR20 response at Week 24 at least 20 points above placebo on background methotrexate, once-daily oral dosing, no routine liver monitoring after Week 12" ;
@@ -1386,14 +1386,14 @@ d:ST-01 ls:belongsTo d:PRG-1 .
 # The VELOCITY-3 study concept, proposed for the program and being explored.
 
 d:STC-1 a ls:StudyConcept ;
-  ls:identifier "STC-1" ;
+  p:identifier "STC-1" ;
   ls:studyConceptStatus lst:StudyConceptStatus-draft ;
   ls:studyConceptName "VELOCITY-3: Phase III of Velcorin in moderate to severe rheumatoid arthritis" ;
   ls:conceptRationale "VELOCITY-2 shows a dose response at 25 mg. A confirmatory study on background methotrexate is the next step to the target product profile." ;
   ls:proposedFor d:PRG-1 .
 
 d:OT-1 a ls:OutcomeTarget ;
-  ls:identifier "OT-1" ;
+  p:identifier "OT-1" ;
   ls:outcomeTargetStatus lst:OutcomeTargetStatus-agreed ;
   ls:targetMeasure lst:OutcomeMeasure-lastPatientIn ;
   ls:targetComparison "at most" ;
@@ -1402,7 +1402,7 @@ d:OT-1 a ls:OutcomeTarget ;
   ls:targetFor d:STC-1 .
 
 d:OT-2 a ls:OutcomeTarget ;
-  ls:identifier "OT-2" ;
+  p:identifier "OT-2" ;
   ls:outcomeTargetStatus lst:OutcomeTargetStatus-agreed ;
   ls:targetMeasure lst:OutcomeMeasure-probabilityOfSuccess ;
   ls:targetComparison "at least" ;
@@ -1411,7 +1411,7 @@ d:OT-2 a ls:OutcomeTarget ;
   ls:targetFor d:STC-1 .
 
 d:OT-3 a ls:OutcomeTarget ;
-  ls:identifier "OT-3" ;
+  p:identifier "OT-3" ;
   ls:outcomeTargetStatus lst:OutcomeTargetStatus-proposed ;
   ls:targetMeasure lst:OutcomeMeasure-totalCost ;
   ls:targetComparison "at most" ;
@@ -1420,7 +1420,7 @@ d:OT-3 a ls:OutcomeTarget ;
   ls:targetFor d:STC-1 .
 
 d:SSC-1 a ls:StudyScenario ;
-  ls:identifier "SSC-1" ;
+  p:identifier "SSC-1" ;
   ls:studyScenarioStatus lst:StudyScenarioStatus-draft ;
   ls:scenarioName "VELOCITY-3 baseline: 640 patients, 9 countries" ;
   ls:explores d:STC-1 ;
@@ -1429,7 +1429,7 @@ d:SSC-1 a ls:StudyScenario ;
   ls:usesSiteSelection d:SS-1 .
 
 d:SSC-2 a ls:StudyScenario ;
-  ls:identifier "SSC-2" ;
+  p:identifier "SSC-2" ;
   ls:studyScenarioStatus lst:StudyScenarioStatus-draft ;
   ls:scenarioName "VELOCITY-3 with prior biologic use allowed" ;
   ls:scenarioChange "Copied from SSC-1. Allows patients who failed one prior biologic, instead of excluding them." ;
@@ -1439,7 +1439,7 @@ d:SSC-2 a ls:StudyScenario ;
   ls:usesSiteSelection d:SS-2 .
 
 d:SSC-3 a ls:StudyScenario ;
-  ls:identifier "SSC-3" ;
+  p:identifier "SSC-3" ;
   ls:studyScenarioStatus lst:StudyScenarioStatus-draft ;
   ls:scenarioName "VELOCITY-3 without hand MRI, broader country mix" ;
   ls:scenarioChange "Copied from SSC-1. Drops hand MRI at Weeks 12 and 24, and adds sites in Poland and Brazil." ;
@@ -1452,7 +1452,7 @@ d:SSC-3 a ls:StudyScenario ;
 # their structured content is copied once Copy study scenario is built (domain spec section 12).
 
 d:PROT-31 a ls:Protocol ;
-  ls:identifier "PROT-31" ;
+  p:identifier "PROT-31" ;
   ls:protocolStatus lst:ProtocolStatus-draft ;
   ls:protocolName "VELOCITY-3 protocol" ;
   ls:protocolVersion "0.1" ;
@@ -1460,7 +1460,7 @@ d:PROT-31 a ls:Protocol ;
   ls:plannedEnrollment 640 .
 
 d:PROT-32 a ls:Protocol ;
-  ls:identifier "PROT-32" ;
+  p:identifier "PROT-32" ;
   ls:protocolStatus lst:ProtocolStatus-draft ;
   ls:protocolName "VELOCITY-3 protocol, prior biologic variant" ;
   ls:protocolVersion "0.1" ;
@@ -1468,7 +1468,7 @@ d:PROT-32 a ls:Protocol ;
   ls:plannedEnrollment 700 .
 
 d:PROT-33 a ls:Protocol ;
-  ls:identifier "PROT-33" ;
+  p:identifier "PROT-33" ;
   ls:protocolStatus lst:ProtocolStatus-draft ;
   ls:protocolName "VELOCITY-3 protocol, reduced imaging variant" ;
   ls:protocolVersion "0.1" ;
@@ -1476,12 +1476,12 @@ d:PROT-33 a ls:Protocol ;
   ls:plannedEnrollment 640 .
 
 d:POP-1 a ls:Population ;
-  ls:identifier "POP-1" ;
+  p:identifier "POP-1" ;
   ls:populationText "Adults with moderate to severe rheumatoid arthritis and an inadequate response to methotrexate" ;
   ls:specifiedIn d:PROT-31 .
 
 d:EC-1 a ls:EligibilityCriterion ;
-  ls:identifier "EC-1" ;
+  p:identifier "EC-1" ;
   ls:eligibilityCriterionKind lst:EligibilityCriterionKind-inclusion ;
   ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-testable ;
   ls:criterionText "Aged 18 or over, with rheumatoid arthritis by the 2010 ACR/EULAR criteria for at least 6 months" ;
@@ -1489,7 +1489,7 @@ d:EC-1 a ls:EligibilityCriterion ;
   ls:defines d:POP-1 .
 
 d:EC-2 a ls:EligibilityCriterion ;
-  ls:identifier "EC-2" ;
+  p:identifier "EC-2" ;
   ls:eligibilityCriterionKind lst:EligibilityCriterionKind-inclusion ;
   ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-testable ;
   ls:criterionText "At least 6 swollen and 6 tender joints at screening and baseline" ;
@@ -1497,7 +1497,7 @@ d:EC-2 a ls:EligibilityCriterion ;
   ls:defines d:POP-1 .
 
 d:EC-3 a ls:EligibilityCriterion ;
-  ls:identifier "EC-3" ;
+  p:identifier "EC-3" ;
   ls:eligibilityCriterionKind lst:EligibilityCriterionKind-inclusion ;
   ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-testable ;
   ls:criterionText "Inadequate response to methotrexate at a stable dose of 15 to 25 mg weekly for at least 12 weeks" ;
@@ -1505,7 +1505,7 @@ d:EC-3 a ls:EligibilityCriterion ;
   ls:defines d:POP-1 .
 
 d:EC-4 a ls:EligibilityCriterion ;
-  ls:identifier "EC-4" ;
+  p:identifier "EC-4" ;
   ls:eligibilityCriterionKind lst:EligibilityCriterionKind-exclusion ;
   ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-testable ;
   ls:criterionText "Any prior biologic disease-modifying treatment" ;
@@ -1513,7 +1513,7 @@ d:EC-4 a ls:EligibilityCriterion ;
   ls:defines d:POP-1 .
 
 d:EC-5 a ls:EligibilityCriterion ;
-  ls:identifier "EC-5" ;
+  p:identifier "EC-5" ;
   ls:eligibilityCriterionKind lst:EligibilityCriterionKind-exclusion ;
   ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-testable ;
   ls:criterionText "Any prior JAK inhibitor" ;
@@ -1521,7 +1521,7 @@ d:EC-5 a ls:EligibilityCriterion ;
   ls:defines d:POP-1 .
 
 d:EC-6 a ls:EligibilityCriterion ;
-  ls:identifier "EC-6" ;
+  p:identifier "EC-6" ;
   ls:eligibilityCriterionKind lst:EligibilityCriterionKind-exclusion ;
   ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-testable ;
   ls:criterionText "ALT or AST above 1.5 times the upper limit of normal at screening" ;
@@ -1530,32 +1530,32 @@ d:EC-6 a ls:EligibilityCriterion ;
   ls:justifiedBy d:SC-001, d:SC-003 .
 
 d:EC-7 a ls:EligibilityCriterion ;
-  ls:identifier "EC-7" ;
+  p:identifier "EC-7" ;
   ls:eligibilityCriterionKind lst:EligibilityCriterionKind-exclusion ;
   ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-needsData ;
   ls:criterionText "Clinically significant cardiovascular disease" ;
   ls:defines d:POP-1 .
 
 d:OBJ-1 a ls:Objective ;
-  ls:identifier "OBJ-1" ;
+  p:identifier "OBJ-1" ;
   ls:objectiveLevel lst:ObjectiveLevel-primary ;
   ls:objectiveText "Compare ACR20 response at Week 24 between Velcorin 25 mg and placebo, both on background methotrexate" ;
   ls:specifiedIn d:PROT-31 .
 
 d:OBJ-2 a ls:Objective ;
-  ls:identifier "OBJ-2" ;
+  p:identifier "OBJ-2" ;
   ls:objectiveLevel lst:ObjectiveLevel-secondary ;
   ls:objectiveText "Compare disease activity and physical function at Week 24" ;
   ls:specifiedIn d:PROT-31 .
 
 d:OBJ-3 a ls:Objective ;
-  ls:identifier "OBJ-3" ;
+  p:identifier "OBJ-3" ;
   ls:objectiveLevel lst:ObjectiveLevel-secondary ;
   ls:objectiveText "Describe safety and tolerability over 52 weeks" ;
   ls:specifiedIn d:PROT-31 .
 
 d:EST-1 a ls:Estimand ;
-  ls:identifier "EST-1" ;
+  p:identifier "EST-1" ;
   ls:estimandCompleteness lst:EstimandCompleteness-complete ;
   ls:estimandTreatment "Velcorin 25 mg once daily with methotrexate, against placebo with methotrexate" ;
   ls:estimandPopulation "Randomized patients meeting the eligibility criteria" ;
@@ -1565,49 +1565,49 @@ d:EST-1 a ls:Estimand ;
   ls:estimandOf d:OBJ-1 .
 
 d:EP-1 a ls:Endpoint ;
-  ls:identifier "EP-1" ;
+  p:identifier "EP-1" ;
   ls:endpointType lst:EndpointType-efficacy ;
   ls:endpointText "ACR20 response at Week 24" ;
   ls:measures d:OBJ-1 ;
   ls:requires d:AS-1, d:AS-2, d:AS-3 .
 
 d:EP-2 a ls:Endpoint ;
-  ls:identifier "EP-2" ;
+  p:identifier "EP-2" ;
   ls:endpointType lst:EndpointType-efficacy ;
   ls:endpointText "Change from baseline in DAS28-CRP at Week 24" ;
   ls:measures d:OBJ-2 ;
   ls:requires d:AS-1, d:AS-2 .
 
 d:EP-3 a ls:Endpoint ;
-  ls:identifier "EP-3" ;
+  p:identifier "EP-3" ;
   ls:endpointType lst:EndpointType-patientReported ;
   ls:endpointText "Change from baseline in HAQ-DI at Week 24" ;
   ls:measures d:OBJ-2 ;
   ls:requires d:AS-3 .
 
 d:EP-4 a ls:Endpoint ;
-  ls:identifier "EP-4" ;
+  p:identifier "EP-4" ;
   ls:endpointType lst:EndpointType-safety ;
   ls:endpointText "Incidence of treatment-emergent adverse events through Week 52" ;
   ls:measures d:OBJ-3 ;
   ls:requires d:AS-4 .
 
 d:ARM-1 a ls:Arm ;
-  ls:identifier "ARM-1" ;
+  p:identifier "ARM-1" ;
   ls:armRole lst:ArmRole-experimental ;
   ls:armName "Velcorin 25 mg with methotrexate" ;
   ls:allocationRatio 1 ;
   ls:specifiedIn d:PROT-31 .
 
 d:ARM-2 a ls:Arm ;
-  ls:identifier "ARM-2" ;
+  p:identifier "ARM-2" ;
   ls:armRole lst:ArmRole-placeboControl ;
   ls:armName "Placebo with methotrexate" ;
   ls:allocationRatio 1 ;
   ls:specifiedIn d:PROT-31 .
 
 d:INT-1 a ls:Intervention ;
-  ls:identifier "INT-1" ;
+  p:identifier "INT-1" ;
   ls:interventionName "Velcorin 25 mg film-coated tablet" ;
   ls:regimen "25 mg by mouth once daily for 52 weeks" ;
   ls:givenIn d:ARM-1 ;
@@ -1615,56 +1615,56 @@ d:INT-1 a ls:Intervention ;
   ls:specifiedIn d:PROT-31 .
 
 d:INT-2 a ls:Intervention ;
-  ls:identifier "INT-2" ;
+  p:identifier "INT-2" ;
   ls:interventionName "Matching placebo tablet" ;
   ls:regimen "One tablet by mouth once daily for 24 weeks, then Velcorin 25 mg to Week 52" ;
   ls:givenIn d:ARM-2 ;
   ls:specifiedIn d:PROT-31 .
 
 d:PV-1 a ls:PlannedVisit ;
-  ls:identifier "PV-1" ;
+  p:identifier "PV-1" ;
   ls:plannedVisitName "Screening" ;
   ls:studyDay -28 ;
   ls:windowDays 0 ;
   ls:specifiedIn d:PROT-31 .
 
 d:PV-2 a ls:PlannedVisit ;
-  ls:identifier "PV-2" ;
+  p:identifier "PV-2" ;
   ls:plannedVisitName "Baseline" ;
   ls:studyDay 1 ;
   ls:windowDays 0 ;
   ls:specifiedIn d:PROT-31 .
 
 d:PV-3 a ls:PlannedVisit ;
-  ls:identifier "PV-3" ;
+  p:identifier "PV-3" ;
   ls:plannedVisitName "Week 4" ;
   ls:studyDay 29 ;
   ls:windowDays 3 ;
   ls:specifiedIn d:PROT-31 .
 
 d:PV-4 a ls:PlannedVisit ;
-  ls:identifier "PV-4" ;
+  p:identifier "PV-4" ;
   ls:plannedVisitName "Week 12" ;
   ls:studyDay 85 ;
   ls:windowDays 5 ;
   ls:specifiedIn d:PROT-31 .
 
 d:PV-5 a ls:PlannedVisit ;
-  ls:identifier "PV-5" ;
+  p:identifier "PV-5" ;
   ls:plannedVisitName "Week 24" ;
   ls:studyDay 169 ;
   ls:windowDays 7 ;
   ls:specifiedIn d:PROT-31 .
 
 d:PV-6 a ls:PlannedVisit ;
-  ls:identifier "PV-6" ;
+  p:identifier "PV-6" ;
   ls:plannedVisitName "Week 52" ;
   ls:studyDay 365 ;
   ls:windowDays 14 ;
   ls:specifiedIn d:PROT-31 .
 
 d:AS-1 a ls:Assessment ;
-  ls:identifier "AS-1" ;
+  p:identifier "AS-1" ;
   ls:assessmentPurpose lst:AssessmentPurpose-endpoint ;
   ls:assessmentBurden lst:AssessmentBurden-low ;
   ls:assessmentName "Swollen and tender joint count" ;
@@ -1674,7 +1674,7 @@ d:AS-1 a ls:Assessment ;
   ls:specifiedIn d:PROT-31 .
 
 d:AS-2 a ls:Assessment ;
-  ls:identifier "AS-2" ;
+  p:identifier "AS-2" ;
   ls:assessmentPurpose lst:AssessmentPurpose-endpoint ;
   ls:assessmentBurden lst:AssessmentBurden-low ;
   ls:assessmentName "C-reactive protein" ;
@@ -1684,7 +1684,7 @@ d:AS-2 a ls:Assessment ;
   ls:specifiedIn d:PROT-31 .
 
 d:AS-3 a ls:Assessment ;
-  ls:identifier "AS-3" ;
+  p:identifier "AS-3" ;
   ls:assessmentPurpose lst:AssessmentPurpose-endpoint ;
   ls:assessmentBurden lst:AssessmentBurden-low ;
   ls:assessmentName "HAQ-DI and patient global assessment questionnaires" ;
@@ -1694,7 +1694,7 @@ d:AS-3 a ls:Assessment ;
   ls:specifiedIn d:PROT-31 .
 
 d:AS-4 a ls:Assessment ;
-  ls:identifier "AS-4" ;
+  p:identifier "AS-4" ;
   ls:assessmentPurpose lst:AssessmentPurpose-safety ;
   ls:assessmentBurden lst:AssessmentBurden-moderate ;
   ls:assessmentName "Liver function tests" ;
@@ -1704,7 +1704,7 @@ d:AS-4 a ls:Assessment ;
   ls:specifiedIn d:PROT-31 .
 
 d:AS-5 a ls:Assessment ;
-  ls:identifier "AS-5" ;
+  p:identifier "AS-5" ;
   ls:assessmentPurpose lst:AssessmentPurpose-eligibility ;
   ls:assessmentBurden lst:AssessmentBurden-moderate ;
   ls:assessmentName "Chest X-ray and tuberculosis screening" ;
@@ -1715,7 +1715,7 @@ d:AS-5 a ls:Assessment ;
   ls:specifiedIn d:PROT-31 .
 
 d:AS-6 a ls:Assessment ;
-  ls:identifier "AS-6" ;
+  p:identifier "AS-6" ;
   ls:assessmentPurpose lst:AssessmentPurpose-noneRecorded ;
   ls:assessmentBurden lst:AssessmentBurden-high ;
   ls:assessmentName "MRI of both hands" ;
@@ -1728,12 +1728,12 @@ d:AS-6 a ls:Assessment ;
 # PROT-32: the baseline's structure, copied with its one change.
 
 d:POP-1B a ls:Population ;
-  ls:identifier "POP-1B" ;
+  p:identifier "POP-1B" ;
   ls:populationText "Adults with moderate to severe rheumatoid arthritis and an inadequate response to methotrexate" ;
   ls:specifiedIn d:PROT-32 .
 
 d:EC-1B a ls:EligibilityCriterion ;
-  ls:identifier "EC-1B" ;
+  p:identifier "EC-1B" ;
   ls:eligibilityCriterionKind lst:EligibilityCriterionKind-inclusion ;
   ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-testable ;
   ls:criterionText "Aged 18 or over, with rheumatoid arthritis by the 2010 ACR/EULAR criteria for at least 6 months" ;
@@ -1741,7 +1741,7 @@ d:EC-1B a ls:EligibilityCriterion ;
   ls:defines d:POP-1B .
 
 d:EC-2B a ls:EligibilityCriterion ;
-  ls:identifier "EC-2B" ;
+  p:identifier "EC-2B" ;
   ls:eligibilityCriterionKind lst:EligibilityCriterionKind-inclusion ;
   ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-testable ;
   ls:criterionText "At least 6 swollen and 6 tender joints at screening and baseline" ;
@@ -1749,7 +1749,7 @@ d:EC-2B a ls:EligibilityCriterion ;
   ls:defines d:POP-1B .
 
 d:EC-3B a ls:EligibilityCriterion ;
-  ls:identifier "EC-3B" ;
+  p:identifier "EC-3B" ;
   ls:eligibilityCriterionKind lst:EligibilityCriterionKind-inclusion ;
   ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-testable ;
   ls:criterionText "Inadequate response to methotrexate at a stable dose of 15 to 25 mg weekly for at least 12 weeks" ;
@@ -1757,7 +1757,7 @@ d:EC-3B a ls:EligibilityCriterion ;
   ls:defines d:POP-1B .
 
 d:EC-4B a ls:EligibilityCriterion ;
-  ls:identifier "EC-4B" ;
+  p:identifier "EC-4B" ;
   ls:eligibilityCriterionKind lst:EligibilityCriterionKind-exclusion ;
   ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-testable ;
   ls:criterionText "More than one prior biologic disease-modifying treatment" ;
@@ -1765,7 +1765,7 @@ d:EC-4B a ls:EligibilityCriterion ;
   ls:defines d:POP-1B .
 
 d:EC-5B a ls:EligibilityCriterion ;
-  ls:identifier "EC-5B" ;
+  p:identifier "EC-5B" ;
   ls:eligibilityCriterionKind lst:EligibilityCriterionKind-exclusion ;
   ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-testable ;
   ls:criterionText "Any prior JAK inhibitor" ;
@@ -1773,7 +1773,7 @@ d:EC-5B a ls:EligibilityCriterion ;
   ls:defines d:POP-1B .
 
 d:EC-6B a ls:EligibilityCriterion ;
-  ls:identifier "EC-6B" ;
+  p:identifier "EC-6B" ;
   ls:eligibilityCriterionKind lst:EligibilityCriterionKind-exclusion ;
   ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-testable ;
   ls:criterionText "ALT or AST above 1.5 times the upper limit of normal at screening" ;
@@ -1782,32 +1782,32 @@ d:EC-6B a ls:EligibilityCriterion ;
   ls:justifiedBy d:SC-001, d:SC-003 .
 
 d:EC-7B a ls:EligibilityCriterion ;
-  ls:identifier "EC-7B" ;
+  p:identifier "EC-7B" ;
   ls:eligibilityCriterionKind lst:EligibilityCriterionKind-exclusion ;
   ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-needsData ;
   ls:criterionText "Clinically significant cardiovascular disease" ;
   ls:defines d:POP-1B .
 
 d:OBJ-1B a ls:Objective ;
-  ls:identifier "OBJ-1B" ;
+  p:identifier "OBJ-1B" ;
   ls:objectiveLevel lst:ObjectiveLevel-primary ;
   ls:objectiveText "Compare ACR20 response at Week 24 between Velcorin 25 mg and placebo, both on background methotrexate" ;
   ls:specifiedIn d:PROT-32 .
 
 d:OBJ-2B a ls:Objective ;
-  ls:identifier "OBJ-2B" ;
+  p:identifier "OBJ-2B" ;
   ls:objectiveLevel lst:ObjectiveLevel-secondary ;
   ls:objectiveText "Compare disease activity and physical function at Week 24" ;
   ls:specifiedIn d:PROT-32 .
 
 d:OBJ-3B a ls:Objective ;
-  ls:identifier "OBJ-3B" ;
+  p:identifier "OBJ-3B" ;
   ls:objectiveLevel lst:ObjectiveLevel-secondary ;
   ls:objectiveText "Describe safety and tolerability over 52 weeks" ;
   ls:specifiedIn d:PROT-32 .
 
 d:EST-1B a ls:Estimand ;
-  ls:identifier "EST-1B" ;
+  p:identifier "EST-1B" ;
   ls:estimandCompleteness lst:EstimandCompleteness-complete ;
   ls:estimandTreatment "Velcorin 25 mg once daily with methotrexate, against placebo with methotrexate" ;
   ls:estimandPopulation "Randomized patients meeting the eligibility criteria" ;
@@ -1817,49 +1817,49 @@ d:EST-1B a ls:Estimand ;
   ls:estimandOf d:OBJ-1B .
 
 d:EP-1B a ls:Endpoint ;
-  ls:identifier "EP-1B" ;
+  p:identifier "EP-1B" ;
   ls:endpointType lst:EndpointType-efficacy ;
   ls:endpointText "ACR20 response at Week 24" ;
   ls:measures d:OBJ-1B ;
   ls:requires d:AS-1B, d:AS-2B, d:AS-3B .
 
 d:EP-2B a ls:Endpoint ;
-  ls:identifier "EP-2B" ;
+  p:identifier "EP-2B" ;
   ls:endpointType lst:EndpointType-efficacy ;
   ls:endpointText "Change from baseline in DAS28-CRP at Week 24" ;
   ls:measures d:OBJ-2B ;
   ls:requires d:AS-1B, d:AS-2B .
 
 d:EP-3B a ls:Endpoint ;
-  ls:identifier "EP-3B" ;
+  p:identifier "EP-3B" ;
   ls:endpointType lst:EndpointType-patientReported ;
   ls:endpointText "Change from baseline in HAQ-DI at Week 24" ;
   ls:measures d:OBJ-2B ;
   ls:requires d:AS-3B .
 
 d:EP-4B a ls:Endpoint ;
-  ls:identifier "EP-4B" ;
+  p:identifier "EP-4B" ;
   ls:endpointType lst:EndpointType-safety ;
   ls:endpointText "Incidence of treatment-emergent adverse events through Week 52" ;
   ls:measures d:OBJ-3B ;
   ls:requires d:AS-4B .
 
 d:ARM-1B a ls:Arm ;
-  ls:identifier "ARM-1B" ;
+  p:identifier "ARM-1B" ;
   ls:armRole lst:ArmRole-experimental ;
   ls:armName "Velcorin 25 mg with methotrexate" ;
   ls:allocationRatio 1 ;
   ls:specifiedIn d:PROT-32 .
 
 d:ARM-2B a ls:Arm ;
-  ls:identifier "ARM-2B" ;
+  p:identifier "ARM-2B" ;
   ls:armRole lst:ArmRole-placeboControl ;
   ls:armName "Placebo with methotrexate" ;
   ls:allocationRatio 1 ;
   ls:specifiedIn d:PROT-32 .
 
 d:INT-1B a ls:Intervention ;
-  ls:identifier "INT-1B" ;
+  p:identifier "INT-1B" ;
   ls:interventionName "Velcorin 25 mg film-coated tablet" ;
   ls:regimen "25 mg by mouth once daily for 52 weeks" ;
   ls:givenIn d:ARM-1B ;
@@ -1867,56 +1867,56 @@ d:INT-1B a ls:Intervention ;
   ls:specifiedIn d:PROT-32 .
 
 d:INT-2B a ls:Intervention ;
-  ls:identifier "INT-2B" ;
+  p:identifier "INT-2B" ;
   ls:interventionName "Matching placebo tablet" ;
   ls:regimen "One tablet by mouth once daily for 24 weeks, then Velcorin 25 mg to Week 52" ;
   ls:givenIn d:ARM-2B ;
   ls:specifiedIn d:PROT-32 .
 
 d:PV-1B a ls:PlannedVisit ;
-  ls:identifier "PV-1B" ;
+  p:identifier "PV-1B" ;
   ls:plannedVisitName "Screening" ;
   ls:studyDay -28 ;
   ls:windowDays 0 ;
   ls:specifiedIn d:PROT-32 .
 
 d:PV-2B a ls:PlannedVisit ;
-  ls:identifier "PV-2B" ;
+  p:identifier "PV-2B" ;
   ls:plannedVisitName "Baseline" ;
   ls:studyDay 1 ;
   ls:windowDays 0 ;
   ls:specifiedIn d:PROT-32 .
 
 d:PV-3B a ls:PlannedVisit ;
-  ls:identifier "PV-3B" ;
+  p:identifier "PV-3B" ;
   ls:plannedVisitName "Week 4" ;
   ls:studyDay 29 ;
   ls:windowDays 3 ;
   ls:specifiedIn d:PROT-32 .
 
 d:PV-4B a ls:PlannedVisit ;
-  ls:identifier "PV-4B" ;
+  p:identifier "PV-4B" ;
   ls:plannedVisitName "Week 12" ;
   ls:studyDay 85 ;
   ls:windowDays 5 ;
   ls:specifiedIn d:PROT-32 .
 
 d:PV-5B a ls:PlannedVisit ;
-  ls:identifier "PV-5B" ;
+  p:identifier "PV-5B" ;
   ls:plannedVisitName "Week 24" ;
   ls:studyDay 169 ;
   ls:windowDays 7 ;
   ls:specifiedIn d:PROT-32 .
 
 d:PV-6B a ls:PlannedVisit ;
-  ls:identifier "PV-6B" ;
+  p:identifier "PV-6B" ;
   ls:plannedVisitName "Week 52" ;
   ls:studyDay 365 ;
   ls:windowDays 14 ;
   ls:specifiedIn d:PROT-32 .
 
 d:AS-1B a ls:Assessment ;
-  ls:identifier "AS-1B" ;
+  p:identifier "AS-1B" ;
   ls:assessmentPurpose lst:AssessmentPurpose-endpoint ;
   ls:assessmentBurden lst:AssessmentBurden-low ;
   ls:assessmentName "Swollen and tender joint count" ;
@@ -1926,7 +1926,7 @@ d:AS-1B a ls:Assessment ;
   ls:specifiedIn d:PROT-32 .
 
 d:AS-2B a ls:Assessment ;
-  ls:identifier "AS-2B" ;
+  p:identifier "AS-2B" ;
   ls:assessmentPurpose lst:AssessmentPurpose-endpoint ;
   ls:assessmentBurden lst:AssessmentBurden-low ;
   ls:assessmentName "C-reactive protein" ;
@@ -1936,7 +1936,7 @@ d:AS-2B a ls:Assessment ;
   ls:specifiedIn d:PROT-32 .
 
 d:AS-3B a ls:Assessment ;
-  ls:identifier "AS-3B" ;
+  p:identifier "AS-3B" ;
   ls:assessmentPurpose lst:AssessmentPurpose-endpoint ;
   ls:assessmentBurden lst:AssessmentBurden-low ;
   ls:assessmentName "HAQ-DI and patient global assessment questionnaires" ;
@@ -1946,7 +1946,7 @@ d:AS-3B a ls:Assessment ;
   ls:specifiedIn d:PROT-32 .
 
 d:AS-4B a ls:Assessment ;
-  ls:identifier "AS-4B" ;
+  p:identifier "AS-4B" ;
   ls:assessmentPurpose lst:AssessmentPurpose-safety ;
   ls:assessmentBurden lst:AssessmentBurden-moderate ;
   ls:assessmentName "Liver function tests" ;
@@ -1956,7 +1956,7 @@ d:AS-4B a ls:Assessment ;
   ls:specifiedIn d:PROT-32 .
 
 d:AS-5B a ls:Assessment ;
-  ls:identifier "AS-5B" ;
+  p:identifier "AS-5B" ;
   ls:assessmentPurpose lst:AssessmentPurpose-eligibility ;
   ls:assessmentBurden lst:AssessmentBurden-moderate ;
   ls:assessmentName "Chest X-ray and tuberculosis screening" ;
@@ -1967,7 +1967,7 @@ d:AS-5B a ls:Assessment ;
   ls:specifiedIn d:PROT-32 .
 
 d:AS-6B a ls:Assessment ;
-  ls:identifier "AS-6B" ;
+  p:identifier "AS-6B" ;
   ls:assessmentPurpose lst:AssessmentPurpose-noneRecorded ;
   ls:assessmentBurden lst:AssessmentBurden-high ;
   ls:assessmentName "MRI of both hands" ;
@@ -1980,12 +1980,12 @@ d:AS-6B a ls:Assessment ;
 # PROT-33: the baseline's structure, copied with its one change.
 
 d:POP-1C a ls:Population ;
-  ls:identifier "POP-1C" ;
+  p:identifier "POP-1C" ;
   ls:populationText "Adults with moderate to severe rheumatoid arthritis and an inadequate response to methotrexate" ;
   ls:specifiedIn d:PROT-33 .
 
 d:EC-1C a ls:EligibilityCriterion ;
-  ls:identifier "EC-1C" ;
+  p:identifier "EC-1C" ;
   ls:eligibilityCriterionKind lst:EligibilityCriterionKind-inclusion ;
   ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-testable ;
   ls:criterionText "Aged 18 or over, with rheumatoid arthritis by the 2010 ACR/EULAR criteria for at least 6 months" ;
@@ -1993,7 +1993,7 @@ d:EC-1C a ls:EligibilityCriterion ;
   ls:defines d:POP-1C .
 
 d:EC-2C a ls:EligibilityCriterion ;
-  ls:identifier "EC-2C" ;
+  p:identifier "EC-2C" ;
   ls:eligibilityCriterionKind lst:EligibilityCriterionKind-inclusion ;
   ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-testable ;
   ls:criterionText "At least 6 swollen and 6 tender joints at screening and baseline" ;
@@ -2001,7 +2001,7 @@ d:EC-2C a ls:EligibilityCriterion ;
   ls:defines d:POP-1C .
 
 d:EC-3C a ls:EligibilityCriterion ;
-  ls:identifier "EC-3C" ;
+  p:identifier "EC-3C" ;
   ls:eligibilityCriterionKind lst:EligibilityCriterionKind-inclusion ;
   ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-testable ;
   ls:criterionText "Inadequate response to methotrexate at a stable dose of 15 to 25 mg weekly for at least 12 weeks" ;
@@ -2009,7 +2009,7 @@ d:EC-3C a ls:EligibilityCriterion ;
   ls:defines d:POP-1C .
 
 d:EC-4C a ls:EligibilityCriterion ;
-  ls:identifier "EC-4C" ;
+  p:identifier "EC-4C" ;
   ls:eligibilityCriterionKind lst:EligibilityCriterionKind-exclusion ;
   ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-testable ;
   ls:criterionText "Any prior biologic disease-modifying treatment" ;
@@ -2017,7 +2017,7 @@ d:EC-4C a ls:EligibilityCriterion ;
   ls:defines d:POP-1C .
 
 d:EC-5C a ls:EligibilityCriterion ;
-  ls:identifier "EC-5C" ;
+  p:identifier "EC-5C" ;
   ls:eligibilityCriterionKind lst:EligibilityCriterionKind-exclusion ;
   ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-testable ;
   ls:criterionText "Any prior JAK inhibitor" ;
@@ -2025,7 +2025,7 @@ d:EC-5C a ls:EligibilityCriterion ;
   ls:defines d:POP-1C .
 
 d:EC-6C a ls:EligibilityCriterion ;
-  ls:identifier "EC-6C" ;
+  p:identifier "EC-6C" ;
   ls:eligibilityCriterionKind lst:EligibilityCriterionKind-exclusion ;
   ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-testable ;
   ls:criterionText "ALT or AST above 1.5 times the upper limit of normal at screening" ;
@@ -2034,32 +2034,32 @@ d:EC-6C a ls:EligibilityCriterion ;
   ls:justifiedBy d:SC-001, d:SC-003 .
 
 d:EC-7C a ls:EligibilityCriterion ;
-  ls:identifier "EC-7C" ;
+  p:identifier "EC-7C" ;
   ls:eligibilityCriterionKind lst:EligibilityCriterionKind-exclusion ;
   ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-needsData ;
   ls:criterionText "Clinically significant cardiovascular disease" ;
   ls:defines d:POP-1C .
 
 d:OBJ-1C a ls:Objective ;
-  ls:identifier "OBJ-1C" ;
+  p:identifier "OBJ-1C" ;
   ls:objectiveLevel lst:ObjectiveLevel-primary ;
   ls:objectiveText "Compare ACR20 response at Week 24 between Velcorin 25 mg and placebo, both on background methotrexate" ;
   ls:specifiedIn d:PROT-33 .
 
 d:OBJ-2C a ls:Objective ;
-  ls:identifier "OBJ-2C" ;
+  p:identifier "OBJ-2C" ;
   ls:objectiveLevel lst:ObjectiveLevel-secondary ;
   ls:objectiveText "Compare disease activity and physical function at Week 24" ;
   ls:specifiedIn d:PROT-33 .
 
 d:OBJ-3C a ls:Objective ;
-  ls:identifier "OBJ-3C" ;
+  p:identifier "OBJ-3C" ;
   ls:objectiveLevel lst:ObjectiveLevel-secondary ;
   ls:objectiveText "Describe safety and tolerability over 52 weeks" ;
   ls:specifiedIn d:PROT-33 .
 
 d:EST-1C a ls:Estimand ;
-  ls:identifier "EST-1C" ;
+  p:identifier "EST-1C" ;
   ls:estimandCompleteness lst:EstimandCompleteness-complete ;
   ls:estimandTreatment "Velcorin 25 mg once daily with methotrexate, against placebo with methotrexate" ;
   ls:estimandPopulation "Randomized patients meeting the eligibility criteria" ;
@@ -2069,49 +2069,49 @@ d:EST-1C a ls:Estimand ;
   ls:estimandOf d:OBJ-1C .
 
 d:EP-1C a ls:Endpoint ;
-  ls:identifier "EP-1C" ;
+  p:identifier "EP-1C" ;
   ls:endpointType lst:EndpointType-efficacy ;
   ls:endpointText "ACR20 response at Week 24" ;
   ls:measures d:OBJ-1C ;
   ls:requires d:AS-1C, d:AS-2C, d:AS-3C .
 
 d:EP-2C a ls:Endpoint ;
-  ls:identifier "EP-2C" ;
+  p:identifier "EP-2C" ;
   ls:endpointType lst:EndpointType-efficacy ;
   ls:endpointText "Change from baseline in DAS28-CRP at Week 24" ;
   ls:measures d:OBJ-2C ;
   ls:requires d:AS-1C, d:AS-2C .
 
 d:EP-3C a ls:Endpoint ;
-  ls:identifier "EP-3C" ;
+  p:identifier "EP-3C" ;
   ls:endpointType lst:EndpointType-patientReported ;
   ls:endpointText "Change from baseline in HAQ-DI at Week 24" ;
   ls:measures d:OBJ-2C ;
   ls:requires d:AS-3C .
 
 d:EP-4C a ls:Endpoint ;
-  ls:identifier "EP-4C" ;
+  p:identifier "EP-4C" ;
   ls:endpointType lst:EndpointType-safety ;
   ls:endpointText "Incidence of treatment-emergent adverse events through Week 52" ;
   ls:measures d:OBJ-3C ;
   ls:requires d:AS-4C .
 
 d:ARM-1C a ls:Arm ;
-  ls:identifier "ARM-1C" ;
+  p:identifier "ARM-1C" ;
   ls:armRole lst:ArmRole-experimental ;
   ls:armName "Velcorin 25 mg with methotrexate" ;
   ls:allocationRatio 1 ;
   ls:specifiedIn d:PROT-33 .
 
 d:ARM-2C a ls:Arm ;
-  ls:identifier "ARM-2C" ;
+  p:identifier "ARM-2C" ;
   ls:armRole lst:ArmRole-placeboControl ;
   ls:armName "Placebo with methotrexate" ;
   ls:allocationRatio 1 ;
   ls:specifiedIn d:PROT-33 .
 
 d:INT-1C a ls:Intervention ;
-  ls:identifier "INT-1C" ;
+  p:identifier "INT-1C" ;
   ls:interventionName "Velcorin 25 mg film-coated tablet" ;
   ls:regimen "25 mg by mouth once daily for 52 weeks" ;
   ls:givenIn d:ARM-1C ;
@@ -2119,56 +2119,56 @@ d:INT-1C a ls:Intervention ;
   ls:specifiedIn d:PROT-33 .
 
 d:INT-2C a ls:Intervention ;
-  ls:identifier "INT-2C" ;
+  p:identifier "INT-2C" ;
   ls:interventionName "Matching placebo tablet" ;
   ls:regimen "One tablet by mouth once daily for 24 weeks, then Velcorin 25 mg to Week 52" ;
   ls:givenIn d:ARM-2C ;
   ls:specifiedIn d:PROT-33 .
 
 d:PV-1C a ls:PlannedVisit ;
-  ls:identifier "PV-1C" ;
+  p:identifier "PV-1C" ;
   ls:plannedVisitName "Screening" ;
   ls:studyDay -28 ;
   ls:windowDays 0 ;
   ls:specifiedIn d:PROT-33 .
 
 d:PV-2C a ls:PlannedVisit ;
-  ls:identifier "PV-2C" ;
+  p:identifier "PV-2C" ;
   ls:plannedVisitName "Baseline" ;
   ls:studyDay 1 ;
   ls:windowDays 0 ;
   ls:specifiedIn d:PROT-33 .
 
 d:PV-3C a ls:PlannedVisit ;
-  ls:identifier "PV-3C" ;
+  p:identifier "PV-3C" ;
   ls:plannedVisitName "Week 4" ;
   ls:studyDay 29 ;
   ls:windowDays 3 ;
   ls:specifiedIn d:PROT-33 .
 
 d:PV-4C a ls:PlannedVisit ;
-  ls:identifier "PV-4C" ;
+  p:identifier "PV-4C" ;
   ls:plannedVisitName "Week 12" ;
   ls:studyDay 85 ;
   ls:windowDays 5 ;
   ls:specifiedIn d:PROT-33 .
 
 d:PV-5C a ls:PlannedVisit ;
-  ls:identifier "PV-5C" ;
+  p:identifier "PV-5C" ;
   ls:plannedVisitName "Week 24" ;
   ls:studyDay 169 ;
   ls:windowDays 7 ;
   ls:specifiedIn d:PROT-33 .
 
 d:PV-6C a ls:PlannedVisit ;
-  ls:identifier "PV-6C" ;
+  p:identifier "PV-6C" ;
   ls:plannedVisitName "Week 52" ;
   ls:studyDay 365 ;
   ls:windowDays 14 ;
   ls:specifiedIn d:PROT-33 .
 
 d:AS-1C a ls:Assessment ;
-  ls:identifier "AS-1C" ;
+  p:identifier "AS-1C" ;
   ls:assessmentPurpose lst:AssessmentPurpose-endpoint ;
   ls:assessmentBurden lst:AssessmentBurden-low ;
   ls:assessmentName "Swollen and tender joint count" ;
@@ -2178,7 +2178,7 @@ d:AS-1C a ls:Assessment ;
   ls:specifiedIn d:PROT-33 .
 
 d:AS-2C a ls:Assessment ;
-  ls:identifier "AS-2C" ;
+  p:identifier "AS-2C" ;
   ls:assessmentPurpose lst:AssessmentPurpose-endpoint ;
   ls:assessmentBurden lst:AssessmentBurden-low ;
   ls:assessmentName "C-reactive protein" ;
@@ -2188,7 +2188,7 @@ d:AS-2C a ls:Assessment ;
   ls:specifiedIn d:PROT-33 .
 
 d:AS-3C a ls:Assessment ;
-  ls:identifier "AS-3C" ;
+  p:identifier "AS-3C" ;
   ls:assessmentPurpose lst:AssessmentPurpose-endpoint ;
   ls:assessmentBurden lst:AssessmentBurden-low ;
   ls:assessmentName "HAQ-DI and patient global assessment questionnaires" ;
@@ -2198,7 +2198,7 @@ d:AS-3C a ls:Assessment ;
   ls:specifiedIn d:PROT-33 .
 
 d:AS-4C a ls:Assessment ;
-  ls:identifier "AS-4C" ;
+  p:identifier "AS-4C" ;
   ls:assessmentPurpose lst:AssessmentPurpose-safety ;
   ls:assessmentBurden lst:AssessmentBurden-moderate ;
   ls:assessmentName "Liver function tests" ;
@@ -2208,7 +2208,7 @@ d:AS-4C a ls:Assessment ;
   ls:specifiedIn d:PROT-33 .
 
 d:AS-5C a ls:Assessment ;
-  ls:identifier "AS-5C" ;
+  p:identifier "AS-5C" ;
   ls:assessmentPurpose lst:AssessmentPurpose-eligibility ;
   ls:assessmentBurden lst:AssessmentBurden-moderate ;
   ls:assessmentName "Chest X-ray and tuberculosis screening" ;
@@ -2219,61 +2219,61 @@ d:AS-5C a ls:Assessment ;
   ls:specifiedIn d:PROT-33 .
 
 d:CTB-1 a ls:Contribution ;
-  ls:identifier "CTB-1" ;
+  p:identifier "CTB-1" ;
   ls:contributionMapping lst:ContributionMapping-confirmed ;
   ls:contributionName "Statistical methods, written in the protocol" ;
   ls:sourceFormat "authored" ;
   ls:contributesTo d:PROT-31 .
 
 d:CTB-2 a ls:Contribution ;
-  ls:identifier "CTB-2" ;
+  p:identifier "CTB-2" ;
   ls:contributionMapping lst:ContributionMapping-proposed ;
   ls:contributionName "Safety monitoring section, imported from Word" ;
   ls:sourceFormat "Word" ;
   ls:contributesTo d:PROT-31 .
 
 d:DS-1 a ls:DesignSignal ;
-  ls:identifier "DS-1" ;
+  p:identifier "DS-1" ;
   ls:designSignalStatus lst:DesignSignalStatus-raised ;
   ls:designSignalText "In 14 similar rheumatoid arthritis studies, excluding all prior biologic use caused about a third of screen failures" ;
   ls:isAbout d:EC-4 .
 
 d:DS-2 a ls:DesignSignal ;
-  ls:identifier "DS-2" ;
+  p:identifier "DS-2" ;
   ls:designSignalStatus lst:DesignSignalStatus-raised ;
   ls:designSignalText "Hand MRI at three visits served no endpoint, and studies like it took about 2 months longer to activate sites" ;
   ls:isAbout d:AS-6 .
 
 d:SB-1 a ls:StudyBudget ;
-  ls:identifier "SB-1" ;
+  p:identifier "SB-1" ;
   ls:studyBudgetStatus lst:StudyBudgetStatus-draft ;
   ls:budgetName "VELOCITY-3 baseline budget" ;
   ls:budgetCeiling 45.0 .
 
 d:SB-2 a ls:StudyBudget ;
-  ls:identifier "SB-2" ;
+  p:identifier "SB-2" ;
   ls:studyBudgetStatus lst:StudyBudgetStatus-draft ;
   ls:budgetName "VELOCITY-3 budget, prior biologic variant" ;
   ls:budgetCeiling 45.0 .
 
 d:SB-3 a ls:StudyBudget ;
-  ls:identifier "SB-3" ;
+  p:identifier "SB-3" ;
   ls:studyBudgetStatus lst:StudyBudgetStatus-draft ;
   ls:budgetName "VELOCITY-3 budget, reduced imaging variant" ;
   ls:budgetCeiling 45.0 .
 
 d:SITE-4 a ls:Site ;
-  ls:identifier "SITE-4" ;
+  p:identifier "SITE-4" ;
   ls:siteName "Vistula Rheumatology Institute" .
 
 d:SITE-5 a ls:Site ;
-  ls:identifier "SITE-5" ;
+  p:identifier "SITE-5" ;
   ls:siteName "Centro de Pesquisa Clínica Ipê" .
 
 # Proposed sites. Each stands for a named site and the similar sites in its country, as many as its site count.
 
 d:PS-1 a ls:ProposedSite ;
-  ls:identifier "PS-1" ;
+  p:identifier "PS-1" ;
   ls:proposedSiteStatus lst:ProposedSiteStatus-shortlisted ;
   ls:siteCountry "United States" ;
   ls:siteCount 45 ;
@@ -2286,7 +2286,7 @@ d:PS-1 a ls:ProposedSite ;
   ls:proposedIn d:SS-1 .
 
 d:PS-2 a ls:ProposedSite ;
-  ls:identifier "PS-2" ;
+  p:identifier "PS-2" ;
   ls:proposedSiteStatus lst:ProposedSiteStatus-shortlisted ;
   ls:siteCountry "United Kingdom" ;
   ls:siteCount 25 ;
@@ -2299,7 +2299,7 @@ d:PS-2 a ls:ProposedSite ;
   ls:proposedIn d:SS-1 .
 
 d:PS-3 a ls:ProposedSite ;
-  ls:identifier "PS-3" ;
+  p:identifier "PS-3" ;
   ls:proposedSiteStatus lst:ProposedSiteStatus-proposed ;
   ls:siteCountry "Ireland" ;
   ls:siteCount 10 ;
@@ -2312,7 +2312,7 @@ d:PS-3 a ls:ProposedSite ;
   ls:proposedIn d:SS-1 .
 
 d:PS-4 a ls:ProposedSite ;
-  ls:identifier "PS-4" ;
+  p:identifier "PS-4" ;
   ls:proposedSiteStatus lst:ProposedSiteStatus-shortlisted ;
   ls:siteCountry "United States" ;
   ls:siteCount 45 ;
@@ -2325,7 +2325,7 @@ d:PS-4 a ls:ProposedSite ;
   ls:proposedIn d:SS-2 .
 
 d:PS-8 a ls:ProposedSite ;
-  ls:identifier "PS-8" ;
+  p:identifier "PS-8" ;
   ls:proposedSiteStatus lst:ProposedSiteStatus-shortlisted ;
   ls:siteCountry "United Kingdom" ;
   ls:siteCount 25 ;
@@ -2338,7 +2338,7 @@ d:PS-8 a ls:ProposedSite ;
   ls:proposedIn d:SS-2 .
 
 d:PS-9 a ls:ProposedSite ;
-  ls:identifier "PS-9" ;
+  p:identifier "PS-9" ;
   ls:proposedSiteStatus lst:ProposedSiteStatus-proposed ;
   ls:siteCountry "Ireland" ;
   ls:siteCount 10 ;
@@ -2351,7 +2351,7 @@ d:PS-9 a ls:ProposedSite ;
   ls:proposedIn d:SS-2 .
 
 d:PS-10 a ls:ProposedSite ;
-  ls:identifier "PS-10" ;
+  p:identifier "PS-10" ;
   ls:proposedSiteStatus lst:ProposedSiteStatus-shortlisted ;
   ls:siteCountry "United States" ;
   ls:siteCount 35 ;
@@ -2364,7 +2364,7 @@ d:PS-10 a ls:ProposedSite ;
   ls:proposedIn d:SS-3 .
 
 d:PS-5 a ls:ProposedSite ;
-  ls:identifier "PS-5" ;
+  p:identifier "PS-5" ;
   ls:proposedSiteStatus lst:ProposedSiteStatus-shortlisted ;
   ls:siteCountry "Poland" ;
   ls:siteCount 25 ;
@@ -2377,7 +2377,7 @@ d:PS-5 a ls:ProposedSite ;
   ls:proposedIn d:SS-3 .
 
 d:PS-6 a ls:ProposedSite ;
-  ls:identifier "PS-6" ;
+  p:identifier "PS-6" ;
   ls:proposedSiteStatus lst:ProposedSiteStatus-proposed ;
   ls:siteCountry "Brazil" ;
   ls:siteCount 20 ;
@@ -2390,7 +2390,7 @@ d:PS-6 a ls:ProposedSite ;
   ls:proposedIn d:SS-3 .
 
 d:PS-7 a ls:ProposedSite ;
-  ls:identifier "PS-7" ;
+  p:identifier "PS-7" ;
   ls:proposedSiteStatus lst:ProposedSiteStatus-rejected ;
   ls:siteCountry "Ireland" ;
   ls:siteCount 10 ;
@@ -2403,23 +2403,23 @@ d:PS-7 a ls:ProposedSite ;
   ls:proposedIn d:SS-3 .
 
 d:SS-1 a ls:SiteSelection ;
-  ls:identifier "SS-1" ;
+  p:identifier "SS-1" ;
   ls:siteSelectionStatus lst:SiteSelectionStatus-draft ;
   ls:selectionName "VELOCITY-3 baseline sites" .
 
 d:SS-2 a ls:SiteSelection ;
-  ls:identifier "SS-2" ;
+  p:identifier "SS-2" ;
   ls:siteSelectionStatus lst:SiteSelectionStatus-draft ;
   ls:selectionName "VELOCITY-3 sites, prior biologic variant" .
 
 d:SS-3 a ls:SiteSelection ;
-  ls:identifier "SS-3" ;
+  p:identifier "SS-3" ;
   ls:siteSelectionStatus lst:SiteSelectionStatus-draft ;
   ls:selectionName "VELOCITY-3 sites, broader country mix" .
 
 # Portfolio opportunities.
 d:OPP-1 a ls:Opportunity ;
-  ls:identifier "OPP-1" ;
+  p:identifier "OPP-1" ;
   ls:opportunityStatus lst:OpportunityStatus-exploring ;
   ls:opportunityKind lst:OpportunityKind-newAsset ;
   ls:opportunityName "A follow-on JAK1 inhibitor with lower liver risk" ;
@@ -2428,14 +2428,14 @@ d:OPP-1 a ls:Opportunity ;
   ls:aimsAt d:TPP-2 .
 
 d:TPP-2 a ls:TargetProductProfile ;
-  ls:identifier "TPP-2" ;
+  p:identifier "TPP-2" ;
   ls:targetProductProfileStatus lst:TargetProductProfileStatus-draft ;
   ls:tppIndication "moderate to severe rheumatoid arthritis, without routine liver monitoring" ;
   ls:targetClaim "ACR20 response at Week 24 matching Velcorin, with no more liver enzyme elevations than placebo" ;
   ls:minimumClaim "ACR20 response at Week 24 at least 12 points above placebo, with half Velcorin's rate of liver enzyme elevations" .
 
 d:OT-4 a ls:OutcomeTarget ;
-  ls:identifier "OT-4" ;
+  p:identifier "OT-4" ;
   ls:outcomeTargetStatus lst:OutcomeTargetStatus-agreed ;
   ls:targetMeasure lst:OutcomeMeasure-probabilityOfTechnicalAndRegulatorySuccess ;
   ls:targetComparison "at least" ;
@@ -2444,7 +2444,7 @@ d:OT-4 a ls:OutcomeTarget ;
   ls:targetFor d:OPP-1 .
 
 d:OPT-1 a ls:DevelopmentOption ;
-  ls:identifier "OPT-1" ;
+  p:identifier "OPT-1" ;
   ls:developmentOptionStatus lst:DevelopmentOptionStatus-draft ;
   ls:optionName "Develop the lead analog in rheumatoid arthritis" ;
   ls:optionSummary "First-in-human study of the lead analog, then a Phase II dose-ranging study against Velcorin, then Phase III if liver safety holds." ;
@@ -2452,21 +2452,21 @@ d:OPT-1 a ls:DevelopmentOption ;
   ls:plans d:STC-2 .
 
 d:OPT-2 a ls:DevelopmentOption ;
-  ls:identifier "OPT-2" ;
+  p:identifier "OPT-2" ;
   ls:developmentOptionStatus lst:DevelopmentOptionStatus-draft ;
   ls:optionName "No follow-on: manage Velcorin's liver risk with monitoring" ;
   ls:optionSummary "Keep the analogs in discovery and add liver monitoring to Velcorin's studies and label." ;
   ls:optionFor d:OPP-1 .
 
 d:STC-2 a ls:StudyConcept ;
-  ls:identifier "STC-2" ;
+  p:identifier "STC-2" ;
   ls:studyConceptStatus lst:StudyConceptStatus-draft ;
   ls:studyConceptName "First-in-human study of the lead analog in healthy participants" ;
   ls:conceptRationale "Single and multiple ascending doses to find a safe, tolerated dose and the analog's pharmacokinetics before patients." ;
   ls:proposedFor d:OPP-1 .
 
 d:TS-4 a ls:TrialSimulation ;
-  ls:identifier "TS-4" ;
+  p:identifier "TS-4" ;
   ls:trialSimulationRun lst:TrialSimulationRun-complete ;
   ls:simulates d:OPT-1 ;
   ls:scenarioAsOf "2026-11-18"^^xsd:date ;
@@ -2474,7 +2474,7 @@ d:TS-4 a ls:TrialSimulation ;
   ls:assumedEffect "Efficacy as Velcorin, from matched JAK1 potency (AR-1); phase transition rates from historical immunology programs" .
 
 d:FC-8 a ls:Forecast ;
-  ls:identifier "FC-8" ;
+  p:identifier "FC-8" ;
   ls:forecastCurrency lst:ForecastCurrency-current ;
   ls:forecastMeasure lst:OutcomeMeasure-probabilityOfTechnicalAndRegulatorySuccess ;
   ls:forecastAgainstTarget lst:ForecastAgainstTarget-met ;
@@ -2486,7 +2486,7 @@ d:FC-8 a ls:Forecast ;
   ls:measuredAgainst d:OT-4 .
 
 d:FC-9 a ls:Forecast ;
-  ls:identifier "FC-9" ;
+  p:identifier "FC-9" ;
   ls:forecastCurrency lst:ForecastCurrency-current ;
   ls:forecastMeasure lst:OutcomeMeasure-timeToSubmission ;
   ls:forecastAgainstTarget lst:ForecastAgainstTarget-noTarget ;
@@ -2497,7 +2497,7 @@ d:FC-9 a ls:Forecast ;
   ls:forecastFrom d:TS-4 .
 
 d:FC-10 a ls:Forecast ;
-  ls:identifier "FC-10" ;
+  p:identifier "FC-10" ;
   ls:forecastCurrency lst:ForecastCurrency-current ;
   ls:forecastMeasure lst:OutcomeMeasure-developmentCost ;
   ls:forecastAgainstTarget lst:ForecastAgainstTarget-noTarget ;
@@ -2513,7 +2513,7 @@ d:FC-10 a ls:Forecast ;
 # (43 percent). simulation.test.ts runs the model again and checks every figure here against it.
 
 d:TS-1 a ls:TrialSimulation ;
-  ls:identifier "TS-1" ;
+  p:identifier "TS-1" ;
   ls:trialSimulationRun lst:TrialSimulationRun-complete ;
   ls:simulates d:SSC-1 ;
   ls:scenarioAsOf "2026-11-19"^^xsd:date ;
@@ -2528,7 +2528,7 @@ d:TS-1 a ls:TrialSimulation ;
   ls:simulationModel "Reference trial model 1.0: a reference model, not validated for decisions about real studies" .
 
 d:FC-11 a ls:Forecast ;
-  ls:identifier "FC-11" ;
+  p:identifier "FC-11" ;
   ls:forecastCurrency lst:ForecastCurrency-current ;
   ls:forecastMeasure lst:OutcomeMeasure-lastPatientIn ;
   ls:forecastAgainstTarget lst:ForecastAgainstTarget-missed ;
@@ -2540,7 +2540,7 @@ d:FC-11 a ls:Forecast ;
   ls:measuredAgainst d:OT-1 .
 
 d:FC-12 a ls:Forecast ;
-  ls:identifier "FC-12" ;
+  p:identifier "FC-12" ;
   ls:forecastCurrency lst:ForecastCurrency-current ;
   ls:forecastMeasure lst:OutcomeMeasure-totalCost ;
   ls:forecastAgainstTarget lst:ForecastAgainstTarget-missed ;
@@ -2552,7 +2552,7 @@ d:FC-12 a ls:Forecast ;
   ls:measuredAgainst d:OT-3 .
 
 d:FC-13 a ls:Forecast ;
-  ls:identifier "FC-13" ;
+  p:identifier "FC-13" ;
   ls:forecastCurrency lst:ForecastCurrency-current ;
   ls:forecastMeasure lst:OutcomeMeasure-probabilityOfSuccess ;
   ls:forecastAgainstTarget lst:ForecastAgainstTarget-met ;
@@ -2564,7 +2564,7 @@ d:FC-13 a ls:Forecast ;
   ls:measuredAgainst d:OT-2 .
 
 d:FC-14 a ls:Forecast ;
-  ls:identifier "FC-14" ;
+  p:identifier "FC-14" ;
   ls:forecastCurrency lst:ForecastCurrency-current ;
   ls:forecastMeasure lst:OutcomeMeasure-seriousAdverseEvents ;
   ls:forecastAgainstTarget lst:ForecastAgainstTarget-noTarget ;
@@ -2575,7 +2575,7 @@ d:FC-14 a ls:Forecast ;
   ls:forecastFrom d:TS-1 .
 
 d:FC-15 a ls:Forecast ;
-  ls:identifier "FC-15" ;
+  p:identifier "FC-15" ;
   ls:forecastCurrency lst:ForecastCurrency-current ;
   ls:forecastMeasure lst:OutcomeMeasure-patientBurden ;
   ls:forecastAgainstTarget lst:ForecastAgainstTarget-noTarget ;
@@ -2586,7 +2586,7 @@ d:FC-15 a ls:Forecast ;
   ls:forecastFrom d:TS-1 .
 
 d:FC-16 a ls:Forecast ;
-  ls:identifier "FC-16" ;
+  p:identifier "FC-16" ;
   ls:forecastCurrency lst:ForecastCurrency-current ;
   ls:forecastMeasure lst:OutcomeMeasure-siteBurden ;
   ls:forecastAgainstTarget lst:ForecastAgainstTarget-noTarget ;
@@ -2597,7 +2597,7 @@ d:FC-16 a ls:Forecast ;
   ls:forecastFrom d:TS-1 .
 
 d:TS-2 a ls:TrialSimulation ;
-  ls:identifier "TS-2" ;
+  p:identifier "TS-2" ;
   ls:trialSimulationRun lst:TrialSimulationRun-complete ;
   ls:simulates d:SSC-2 ;
   ls:scenarioAsOf "2026-11-19"^^xsd:date ;
@@ -2612,7 +2612,7 @@ d:TS-2 a ls:TrialSimulation ;
   ls:simulationModel "Reference trial model 1.0: a reference model, not validated for decisions about real studies" .
 
 d:FC-17 a ls:Forecast ;
-  ls:identifier "FC-17" ;
+  p:identifier "FC-17" ;
   ls:forecastCurrency lst:ForecastCurrency-current ;
   ls:forecastMeasure lst:OutcomeMeasure-lastPatientIn ;
   ls:forecastAgainstTarget lst:ForecastAgainstTarget-met ;
@@ -2624,7 +2624,7 @@ d:FC-17 a ls:Forecast ;
   ls:measuredAgainst d:OT-1 .
 
 d:FC-18 a ls:Forecast ;
-  ls:identifier "FC-18" ;
+  p:identifier "FC-18" ;
   ls:forecastCurrency lst:ForecastCurrency-current ;
   ls:forecastMeasure lst:OutcomeMeasure-totalCost ;
   ls:forecastAgainstTarget lst:ForecastAgainstTarget-missed ;
@@ -2636,7 +2636,7 @@ d:FC-18 a ls:Forecast ;
   ls:measuredAgainst d:OT-3 .
 
 d:FC-19 a ls:Forecast ;
-  ls:identifier "FC-19" ;
+  p:identifier "FC-19" ;
   ls:forecastCurrency lst:ForecastCurrency-current ;
   ls:forecastMeasure lst:OutcomeMeasure-probabilityOfSuccess ;
   ls:forecastAgainstTarget lst:ForecastAgainstTarget-missed ;
@@ -2648,7 +2648,7 @@ d:FC-19 a ls:Forecast ;
   ls:measuredAgainst d:OT-2 .
 
 d:FC-20 a ls:Forecast ;
-  ls:identifier "FC-20" ;
+  p:identifier "FC-20" ;
   ls:forecastCurrency lst:ForecastCurrency-current ;
   ls:forecastMeasure lst:OutcomeMeasure-seriousAdverseEvents ;
   ls:forecastAgainstTarget lst:ForecastAgainstTarget-noTarget ;
@@ -2659,7 +2659,7 @@ d:FC-20 a ls:Forecast ;
   ls:forecastFrom d:TS-2 .
 
 d:FC-21 a ls:Forecast ;
-  ls:identifier "FC-21" ;
+  p:identifier "FC-21" ;
   ls:forecastCurrency lst:ForecastCurrency-current ;
   ls:forecastMeasure lst:OutcomeMeasure-patientBurden ;
   ls:forecastAgainstTarget lst:ForecastAgainstTarget-noTarget ;
@@ -2670,7 +2670,7 @@ d:FC-21 a ls:Forecast ;
   ls:forecastFrom d:TS-2 .
 
 d:FC-22 a ls:Forecast ;
-  ls:identifier "FC-22" ;
+  p:identifier "FC-22" ;
   ls:forecastCurrency lst:ForecastCurrency-current ;
   ls:forecastMeasure lst:OutcomeMeasure-siteBurden ;
   ls:forecastAgainstTarget lst:ForecastAgainstTarget-noTarget ;
@@ -2681,7 +2681,7 @@ d:FC-22 a ls:Forecast ;
   ls:forecastFrom d:TS-2 .
 
 d:TS-3 a ls:TrialSimulation ;
-  ls:identifier "TS-3" ;
+  p:identifier "TS-3" ;
   ls:trialSimulationRun lst:TrialSimulationRun-complete ;
   ls:simulates d:SSC-3 ;
   ls:scenarioAsOf "2026-11-19"^^xsd:date ;
@@ -2696,7 +2696,7 @@ d:TS-3 a ls:TrialSimulation ;
   ls:simulationModel "Reference trial model 1.0: a reference model, not validated for decisions about real studies" .
 
 d:FC-23 a ls:Forecast ;
-  ls:identifier "FC-23" ;
+  p:identifier "FC-23" ;
   ls:forecastCurrency lst:ForecastCurrency-current ;
   ls:forecastMeasure lst:OutcomeMeasure-lastPatientIn ;
   ls:forecastAgainstTarget lst:ForecastAgainstTarget-met ;
@@ -2708,7 +2708,7 @@ d:FC-23 a ls:Forecast ;
   ls:measuredAgainst d:OT-1 .
 
 d:FC-24 a ls:Forecast ;
-  ls:identifier "FC-24" ;
+  p:identifier "FC-24" ;
   ls:forecastCurrency lst:ForecastCurrency-current ;
   ls:forecastMeasure lst:OutcomeMeasure-totalCost ;
   ls:forecastAgainstTarget lst:ForecastAgainstTarget-met ;
@@ -2720,7 +2720,7 @@ d:FC-24 a ls:Forecast ;
   ls:measuredAgainst d:OT-3 .
 
 d:FC-25 a ls:Forecast ;
-  ls:identifier "FC-25" ;
+  p:identifier "FC-25" ;
   ls:forecastCurrency lst:ForecastCurrency-current ;
   ls:forecastMeasure lst:OutcomeMeasure-probabilityOfSuccess ;
   ls:forecastAgainstTarget lst:ForecastAgainstTarget-met ;
@@ -2732,7 +2732,7 @@ d:FC-25 a ls:Forecast ;
   ls:measuredAgainst d:OT-2 .
 
 d:FC-26 a ls:Forecast ;
-  ls:identifier "FC-26" ;
+  p:identifier "FC-26" ;
   ls:forecastCurrency lst:ForecastCurrency-current ;
   ls:forecastMeasure lst:OutcomeMeasure-seriousAdverseEvents ;
   ls:forecastAgainstTarget lst:ForecastAgainstTarget-noTarget ;
@@ -2743,7 +2743,7 @@ d:FC-26 a ls:Forecast ;
   ls:forecastFrom d:TS-3 .
 
 d:FC-27 a ls:Forecast ;
-  ls:identifier "FC-27" ;
+  p:identifier "FC-27" ;
   ls:forecastCurrency lst:ForecastCurrency-current ;
   ls:forecastMeasure lst:OutcomeMeasure-patientBurden ;
   ls:forecastAgainstTarget lst:ForecastAgainstTarget-noTarget ;
@@ -2754,7 +2754,7 @@ d:FC-27 a ls:Forecast ;
   ls:forecastFrom d:TS-3 .
 
 d:FC-28 a ls:Forecast ;
-  ls:identifier "FC-28" ;
+  p:identifier "FC-28" ;
   ls:forecastCurrency lst:ForecastCurrency-current ;
   ls:forecastMeasure lst:OutcomeMeasure-siteBurden ;
   ls:forecastAgainstTarget lst:ForecastAgainstTarget-noTarget ;
@@ -2765,13 +2765,13 @@ d:FC-28 a ls:Forecast ;
   ls:forecastFrom d:TS-3 .
 
 d:DS-3 a ls:DesignSignal ;
-  ls:identifier "DS-3" ;
+  p:identifier "DS-3" ;
   ls:designSignalStatus lst:DesignSignalStatus-raised ;
   ls:designSignalText "Cannot perform MRI of both hands (MRI), which the protocol needs, so its 10 sites take no part in enrollment" ;
   ls:isAbout d:PS-3 .
 
 d:DS-4 a ls:DesignSignal ;
-  ls:identifier "DS-4" ;
+  p:identifier "DS-4" ;
   ls:designSignalStatus lst:DesignSignalStatus-raised ;
   ls:designSignalText "Cannot perform MRI of both hands (MRI), which the protocol needs, so its 10 sites take no part in enrollment" ;
   ls:isAbout d:PS-9 .
@@ -2786,7 +2786,7 @@ d:SB-3 ls:budgetTotal 37.7 ;
   ls:studyBudgetFit lst:StudyBudgetFit-withinCeiling .
 
 d:OPP-2 a ls:Opportunity ;
-  ls:identifier "OPP-2" ;
+  p:identifier "OPP-2" ;
   ls:opportunityStatus lst:OpportunityStatus-parked ;
   ls:opportunityKind lst:OpportunityKind-newIndication ;
   ls:opportunityName "Velcorin in active psoriatic arthritis" ;
@@ -2795,14 +2795,14 @@ d:OPP-2 a ls:Opportunity ;
   ls:informs d:PRG-1 .
 
 d:DEC-1 a ls:Decision ;
-  ls:identifier "DEC-1" ;
+  p:identifier "DEC-1" ;
   ls:decisionKind lst:DecisionKind-park ;
   ls:decisionRationale "Parked until VELOCITY-3 is designed, so the program does not run two Phase III studies at once" ;
   ls:decidedOn "2026-10-28"^^xsd:date ;
   ls:decidesOn d:OPP-2 .
 
 d:OPP-3 a ls:Opportunity ;
-  ls:identifier "OPP-3" ;
+  p:identifier "OPP-3" ;
   ls:opportunityStatus lst:OpportunityStatus-exploring ;
   ls:opportunityKind lst:OpportunityKind-scientificQuestion ;
   ls:opportunityName "Liver enzyme monitoring across JAK1 inhibitor studies" ;
@@ -2811,7 +2811,7 @@ d:OPP-3 a ls:Opportunity ;
 # VELOCITY-2 runs a study scenario of its own, testing its draft amendment before it goes for review.
 
 d:SSC-4 a ls:StudyScenario ;
-  ls:identifier "SSC-4" ;
+  p:identifier "SSC-4" ;
   ls:studyScenarioStatus lst:StudyScenarioStatus-draft ;
   ls:scenarioName "VELOCITY-2 with the Week 16 safety visit" ;
   ls:scenarioChange "Tests protocol version 3.0, which adds a Week 16 safety visit, before it is sent for review." ;
@@ -2824,28 +2824,28 @@ d:SSC-4 a ls:StudyScenario ;
 # pressure not sent (PT-04, week 8) and one systolic pressure of 310 mmHg (PT-07, week 4).
 
 d:PV-W4 a ls:PlannedVisit ;
-  ls:identifier "PV-W4" ;
+  p:identifier "PV-W4" ;
   ls:plannedVisitName "Week 4 visit" ;
   ls:studyDay 28 ;
   ls:windowDays 3 ;
   ls:specifiedIn d:PROT-2 .
 
 d:PV-W8 a ls:PlannedVisit ;
-  ls:identifier "PV-W8" ;
+  p:identifier "PV-W8" ;
   ls:plannedVisitName "Week 8 visit" ;
   ls:studyDay 56 ;
   ls:windowDays 3 ;
   ls:specifiedIn d:PROT-2 .
 
 d:PV-W12 a ls:PlannedVisit ;
-  ls:identifier "PV-W12" ;
+  p:identifier "PV-W12" ;
   ls:plannedVisitName "Week 12 visit" ;
   ls:studyDay 84 ;
   ls:windowDays 3 ;
   ls:specifiedIn d:PROT-2 .
 
 d:AS-VS a ls:Assessment ;
-  ls:identifier "AS-VS" ;
+  p:identifier "AS-VS" ;
   ls:assessmentPurpose lst:AssessmentPurpose-safety ;
   ls:assessmentBurden lst:AssessmentBurden-low ;
   ls:assessmentName "Vital signs" ;
@@ -2856,7 +2856,7 @@ d:AS-VS a ls:Assessment ;
   p:measures ls:BloodPressure .
 
 d:DSET-1 a p:Dataset ;
-  ls:identifier "DSET-1" ;
+  p:identifier "DSET-1" ;
   p:datasetName "VELOCITY-2 vital signs" ;
   p:standard "SDTM VS" ;
   p:datasetFor d:ST-01 ;
@@ -2867,7 +2867,7 @@ d:DSET-1 a p:Dataset ;
   p:occasionMatch ls:visitName .
 
 d:DSV-1 a p:DatasetVersion ;
-  ls:identifier "DSV-1" ;
+  p:identifier "DSV-1" ;
   p:versionOf d:DSET-1 ;
   p:location "datasets/vs-velocity-2-2026-11-20.json" ;
   p:format "Dataset-JSON 1.1" ;
@@ -2915,7 +2915,7 @@ d:person-yuki a p:Person ;
   rdfs:label "Yuki Tanaka" .
 
 d:variant-cra-requery a p:Variant ;
-  ls:identifier "Variant-2" ;
+  p:identifier "Variant-2" ;
   rdfs:label "Clinical Research Associate who also runs Re-query" ;
   p:variantOf ls:ClinicalResearchAssociate ;
   p:adds d:variant-cra-requery-adds .
@@ -2923,7 +2923,7 @@ d:variant-cra-requery a p:Variant ;
 d:variant-cra-requery-adds p:mayRun ls:Requery .
 
 d:Holding-1 a p:Holding ;
-  ls:identifier "Holding-1" ;
+  p:identifier "Holding-1" ;
   p:holder d:person-ada ;
   p:holds ls:ComputationalChemist ;
   p:heldFrom "2026-01-05"^^xsd:date ;
@@ -2931,7 +2931,7 @@ d:Holding-1 a p:Holding ;
   p:holdingStatus p:HoldingStatus-granted .
 
 d:Holding-2 a p:Holding ;
-  ls:identifier "Holding-2" ;
+  p:identifier "Holding-2" ;
   p:holder d:person-ben ;
   p:holds ls:ClinicalDataManager ;
   p:heldFrom "2026-01-05"^^xsd:date ;
@@ -2939,7 +2939,7 @@ d:Holding-2 a p:Holding ;
   p:holdingStatus p:HoldingStatus-granted .
 
 d:Holding-3 a p:Holding ;
-  ls:identifier "Holding-3" ;
+  p:identifier "Holding-3" ;
   p:holder d:person-chloe ;
   p:holds ls:DrugSafetyPhysician ;
   p:heldFrom "2026-01-05"^^xsd:date ;
@@ -2947,7 +2947,7 @@ d:Holding-3 a p:Holding ;
   p:holdingStatus p:HoldingStatus-granted .
 
 d:Holding-4 a p:Holding ;
-  ls:identifier "Holding-4" ;
+  p:identifier "Holding-4" ;
   p:holder d:person-dev ;
   p:holds d:variant-dsp-no-unblinding ;
   p:heldFrom "2026-01-05"^^xsd:date ;
@@ -2955,7 +2955,7 @@ d:Holding-4 a p:Holding ;
   p:holdingStatus p:HoldingStatus-granted .
 
 d:Holding-5 a p:Holding ;
-  ls:identifier "Holding-5" ;
+  p:identifier "Holding-5" ;
   p:holder d:person-elena ;
   p:holds ls:QualityLead ;
   p:heldFrom "2026-01-05"^^xsd:date ;
@@ -2963,7 +2963,7 @@ d:Holding-5 a p:Holding ;
   p:holdingStatus p:HoldingStatus-granted .
 
 d:Holding-6 a p:Holding ;
-  ls:identifier "Holding-6" ;
+  p:identifier "Holding-6" ;
   p:holder d:person-priya ;
   p:holds ls:ClinicalResearchAssociate ;
   p:heldFrom "2026-01-05"^^xsd:date ;
@@ -2971,7 +2971,7 @@ d:Holding-6 a p:Holding ;
   p:holdingStatus p:HoldingStatus-granted .
 
 d:Holding-7 a p:Holding ;
-  ls:identifier "Holding-7" ;
+  p:identifier "Holding-7" ;
   p:holder d:person-sam ;
   p:holds ls:ClinicalResearchCoordinator ;
   p:heldFrom "2026-01-05"^^xsd:date ;
@@ -2979,7 +2979,7 @@ d:Holding-7 a p:Holding ;
   p:holdingStatus p:HoldingStatus-granted .
 
 d:Holding-8 a p:Holding ;
-  ls:identifier "Holding-8" ;
+  p:identifier "Holding-8" ;
   p:holder d:person-mira ;
   p:holds ls:CRODataManager ;
   p:heldFrom "2026-01-05"^^xsd:date ;
@@ -2987,7 +2987,7 @@ d:Holding-8 a p:Holding ;
   p:holdingStatus p:HoldingStatus-granted .
 
 d:Holding-9 a p:Holding ;
-  ls:identifier "Holding-9" ;
+  p:identifier "Holding-9" ;
   p:holder d:person-nadia ;
   p:holds ls:ClinicalScientist ;
   p:heldFrom "2026-01-05"^^xsd:date ;
@@ -2995,7 +2995,7 @@ d:Holding-9 a p:Holding ;
   p:holdingStatus p:HoldingStatus-granted .
 
 d:Holding-10 a p:Holding ;
-  ls:identifier "Holding-10" ;
+  p:identifier "Holding-10" ;
   p:holder d:person-tomas ;
   p:holds ls:Biostatistician ;
   p:heldFrom "2026-01-05"^^xsd:date ;
@@ -3003,7 +3003,7 @@ d:Holding-10 a p:Holding ;
   p:holdingStatus p:HoldingStatus-granted .
 
 d:Holding-11 a p:Holding ;
-  ls:identifier "Holding-11" ;
+  p:identifier "Holding-11" ;
   p:holder d:person-grace ;
   p:holds ls:MedicalWriter ;
   p:heldFrom "2026-01-05"^^xsd:date ;
@@ -3011,7 +3011,7 @@ d:Holding-11 a p:Holding ;
   p:holdingStatus p:HoldingStatus-granted .
 
 d:Holding-12 a p:Holding ;
-  ls:identifier "Holding-12" ;
+  p:identifier "Holding-12" ;
   p:holder d:person-marcus ;
   p:holds ls:ClinicalOperationsLead ;
   p:heldFrom "2026-01-05"^^xsd:date ;
@@ -3019,7 +3019,7 @@ d:Holding-12 a p:Holding ;
   p:holdingStatus p:HoldingStatus-granted .
 
 d:Holding-13 a p:Holding ;
-  ls:identifier "Holding-13" ;
+  p:identifier "Holding-13" ;
   p:holder d:person-noor ;
   p:holds p:StructureSteward ;
   p:heldFrom "2026-01-05"^^xsd:date ;
@@ -3027,7 +3027,7 @@ d:Holding-13 a p:Holding ;
   p:holdingStatus p:HoldingStatus-granted .
 
 d:Holding-14 a p:Holding ;
-  ls:identifier "Holding-14" ;
+  p:identifier "Holding-14" ;
   p:holder d:person-ingrid ;
   p:holds ls:PortfolioStrategist ;
   p:heldFrom "2026-01-05"^^xsd:date ;
@@ -3035,7 +3035,7 @@ d:Holding-14 a p:Holding ;
   p:holdingStatus p:HoldingStatus-granted .
 
 d:Holding-15 a p:Holding ;
-  ls:identifier "Holding-15" ;
+  p:identifier "Holding-15" ;
   p:holder d:person-kwame ;
   p:holds ls:ProgramLeader ;
   p:heldFrom "2026-01-05"^^xsd:date ;
@@ -3043,7 +3043,7 @@ d:Holding-15 a p:Holding ;
   p:holdingStatus p:HoldingStatus-granted .
 
 d:Holding-16 a p:Holding ;
-  ls:identifier "Holding-16" ;
+  p:identifier "Holding-16" ;
   p:holder d:person-rosa ;
   p:holds ls:ClinicalScientist ;
   p:heldFrom "2026-01-05"^^xsd:date ;
@@ -3051,7 +3051,7 @@ d:Holding-16 a p:Holding ;
   p:holdingStatus p:HoldingStatus-granted .
 
 d:Holding-17 a p:Holding ;
-  ls:identifier "Holding-17" ;
+  p:identifier "Holding-17" ;
   p:holder d:person-rosa ;
   p:holds ls:MedicalWriter ;
   p:heldFrom "2026-01-05"^^xsd:date ;
@@ -3059,7 +3059,7 @@ d:Holding-17 a p:Holding ;
   p:holdingStatus p:HoldingStatus-granted .
 
 d:Holding-18 a p:Holding ;
-  ls:identifier "Holding-18" ;
+  p:identifier "Holding-18" ;
   p:holder d:person-kai ;
   p:holds p:AccessSteward ;
   p:heldFrom "2026-01-05"^^xsd:date ;
@@ -3067,7 +3067,7 @@ d:Holding-18 a p:Holding ;
   p:holdingStatus p:HoldingStatus-granted .
 
 d:Holding-19 a p:Holding ;
-  ls:identifier "Holding-19" ;
+  p:identifier "Holding-19" ;
   p:holder d:person-amara ;
   p:holds p:AccessSteward ;
   p:heldFrom "2026-01-05"^^xsd:date ;
@@ -3077,7 +3077,7 @@ d:Holding-19 a p:Holding ;
 # J8 starts here: Kai's grant of the Clinical Data Manager role to Marcus reaches patient data none of his holdings do,
 # so it waits for the other Access Steward.
 d:Holding-20 a p:Holding ;
-  ls:identifier "Holding-20" ;
+  p:identifier "Holding-20" ;
   p:holder d:person-marcus ;
   p:holds ls:ClinicalDataManager ;
   p:heldFrom "2026-11-01"^^xsd:date ;
@@ -3087,7 +3087,7 @@ d:Holding-20 a p:Holding ;
   p:holdingStatus p:HoldingStatus-proposed .
 
 d:Holding-21 a p:Holding ;
-  ls:identifier "Holding-21" ;
+  p:identifier "Holding-21" ;
   p:holder d:person-lucia ;
   p:holds d:variant-cra-requery ;
   p:heldFrom "2026-03-02"^^xsd:date ;
@@ -3096,7 +3096,7 @@ d:Holding-21 a p:Holding ;
   p:holdingStatus p:HoldingStatus-granted .
 
 d:Holding-22 a p:Holding ;
-  ls:identifier "Holding-22" ;
+  p:identifier "Holding-22" ;
   p:holder d:person-omar ;
   p:holds d:variant-cra-requery ;
   p:heldFrom "2026-03-02"^^xsd:date ;
@@ -3105,7 +3105,7 @@ d:Holding-22 a p:Holding ;
   p:holdingStatus p:HoldingStatus-granted .
 
 d:Holding-23 a p:Holding ;
-  ls:identifier "Holding-23" ;
+  p:identifier "Holding-23" ;
   p:holder d:person-yuki ;
   p:holds d:variant-cra-requery ;
   p:heldFrom "2026-11-16"^^xsd:date ;
@@ -3115,7 +3115,7 @@ d:Holding-23 a p:Holding ;
 
 # J10 starts here: the suggestions the platform raised from the holdings above (platform spec 3.3, Learning from variants).
 d:Suggestion-1 a p:AccessSuggestion ;
-  ls:identifier "Suggestion-1" ;
+  p:identifier "Suggestion-1" ;
   p:suggestionKind p:SuggestionKind-heldByOne ;
   p:suggestionStatus p:SuggestionStatus-open ;
   p:aboutVariant d:variant-dsp-no-unblinding ;
@@ -3125,7 +3125,7 @@ d:Suggestion-1 a p:AccessSuggestion ;
   p:raisedOn "2026-01-05"^^xsd:date .
 
 d:Suggestion-2 a p:AccessSuggestion ;
-  ls:identifier "Suggestion-2" ;
+  p:identifier "Suggestion-2" ;
   p:suggestionKind p:SuggestionKind-common ;
   p:suggestionStatus p:SuggestionStatus-open ;
   p:aboutVariant d:variant-cra-requery ;
@@ -3138,12 +3138,12 @@ d:Suggestion-2 a p:AccessSuggestion ;
 # system, two of its grants mapped. Its export lists three people; EDC Site Admin is not mapped yet.
 
 d:outside-northbridge-edc a p:OutsideSystem ;
-  ls:identifier "OutsideSystem-1" ;
+  p:identifier "OutsideSystem-1" ;
   p:outsideSystemName "Northbridge EDC" ;
   p:outsideAdapter p:OutsideAdapter-grantsExport .
 
 d:grant-edc-monitor a p:OutsideGrant ;
-  ls:identifier "OutsideGrant-1" ;
+  p:identifier "OutsideGrant-1" ;
   p:grantOf d:outside-northbridge-edc ;
   p:outsideGrantName "EDC Monitor" ;
   p:means d:grant-edc-monitor-means .
@@ -3152,7 +3152,7 @@ d:grant-edc-monitor-means rdfs:label "78 permissions" ;
   p:mayRun ls:RaiseQuery, ls:VerifyAdverseEvent, ls:VerifyDataRecord .
 
 d:grant-edc-requery a p:OutsideGrant ;
-  ls:identifier "OutsideGrant-2" ;
+  p:identifier "OutsideGrant-2" ;
   p:grantOf d:outside-northbridge-edc ;
   p:outsideGrantName "EDC Re-query" ;
   p:means d:grant-edc-requery-means .
@@ -3169,11 +3169,11 @@ d:person-rafael a p:Person ;
   p:email "rafael.costa@meridian-clinical.example" .
 
 d:outside-meridian-edc a p:OutsideSystem ;
-  ls:identifier "OutsideSystem-2" ;
+  p:identifier "OutsideSystem-2" ;
   p:outsideSystemName "Meridian EDC" ;
   p:outsideAdapter p:OutsideAdapter-grantsExport .
 d:grant-meridian-dm a p:OutsideGrant ;
-  ls:identifier "OutsideGrant-3" ;
+  p:identifier "OutsideGrant-3" ;
   p:grantOf d:outside-meridian-edc ;
   p:outsideGrantName "Data Manager" ;
   p:means d:grant-meridian-dm-means .
@@ -3183,7 +3183,7 @@ d:grant-meridian-dm-means rdfs:label "79 permissions" ;
   p:mayCreate p:Agent .
 
 d:import-meridian-oct a p:GrantsImport ;
-  ls:identifier "GrantsImport-1" ;
+  p:identifier "GrantsImport-1" ;
   p:importOf d:outside-meridian-edc ;
   p:exportName "meridian-edc-export-2026-10.csv" ;
   p:exportChecksum "b58b9ef23fb5a7b2435c48f6db45c7170b62ee72d70369ffebadcead37851cce" ;
@@ -3191,14 +3191,14 @@ d:import-meridian-oct a p:GrantsImport ;
   p:importReason "Meridian's data managers start on the sponsor's other studies" ;
   p:peopleRead 2 ; p:peopleAdded 2 ; p:matchesMade 2 ; p:peopleStopped 0 ; p:peopleMissing 0 ; p:endingsProposed 0 .
 d:imported-meridian-oct-lena a p:ImportedPerson ;
-  ls:identifier "ImportedPerson-1" ;
+  p:identifier "ImportedPerson-1" ;
   p:importedIn d:import-meridian-oct ;
   p:importedPerson d:person-lena ;
   p:outsideGrantName "Data Manager" ;
   p:importedMatch d:match-meridian-lena ;
   p:importOutcome p:ImportOutcome-matchMade .
 d:match-meridian-lena a p:RoleMatch ;
-  ls:identifier "RoleMatch-1" ;
+  p:identifier "RoleMatch-1" ;
   p:matchFor d:person-lena ;
   p:matchReason "Meridian's data managers start on the sponsor's other studies" ;
   p:fromImport d:import-meridian-oct ;
@@ -3207,28 +3207,28 @@ d:match-meridian-lena a p:RoleMatch ;
   p:closestRole ls:CRODataManager ;
   p:matchDifference 0 .
 d:proposal-meridian-lena a p:ProposedHolding ;
-  ls:identifier "ProposedHolding-1" ;
+  p:identifier "ProposedHolding-1" ;
   p:proposalOf d:match-meridian-lena ;
   p:proposes ls:CRODataManager ;
   p:proposalDifference 0 ;
   p:proposalStatus p:ProposalStatus-granted ;
   p:grantedAs d:Holding-24 .
 d:Holding-24 a p:Holding ;
-  ls:identifier "Holding-24" ;
+  p:identifier "Holding-24" ;
   p:holder d:person-lena ;
   p:holds ls:CRODataManager ;
   p:heldFrom "2026-10-05"^^xsd:date ;
   p:grantReason "Data management for Meridian, from its October export" ;
   p:holdingStatus p:HoldingStatus-granted .
 d:imported-meridian-oct-rafael a p:ImportedPerson ;
-  ls:identifier "ImportedPerson-2" ;
+  p:identifier "ImportedPerson-2" ;
   p:importedIn d:import-meridian-oct ;
   p:importedPerson d:person-rafael ;
   p:outsideGrantName "Data Manager" ;
   p:importedMatch d:match-meridian-rafael ;
   p:importOutcome p:ImportOutcome-matchMade .
 d:match-meridian-rafael a p:RoleMatch ;
-  ls:identifier "RoleMatch-2" ;
+  p:identifier "RoleMatch-2" ;
   p:matchFor d:person-rafael ;
   p:matchReason "Meridian's data managers start on the sponsor's other studies" ;
   p:fromImport d:import-meridian-oct ;
@@ -3237,14 +3237,14 @@ d:match-meridian-rafael a p:RoleMatch ;
   p:closestRole ls:CRODataManager ;
   p:matchDifference 0 .
 d:proposal-meridian-rafael a p:ProposedHolding ;
-  ls:identifier "ProposedHolding-2" ;
+  p:identifier "ProposedHolding-2" ;
   p:proposalOf d:match-meridian-rafael ;
   p:proposes ls:CRODataManager ;
   p:proposalDifference 0 ;
   p:proposalStatus p:ProposalStatus-granted ;
   p:grantedAs d:Holding-25 .
 d:Holding-25 a p:Holding ;
-  ls:identifier "Holding-25" ;
+  p:identifier "Holding-25" ;
   p:holder d:person-rafael ;
   p:holds ls:CRODataManager ;
   p:heldFrom "2026-10-05"^^xsd:date ;

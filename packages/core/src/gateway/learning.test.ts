@@ -50,7 +50,7 @@ function everyonesPermissions(g: Gateway): Record<string, string[]> {
 /** The suggestions, by identifier, with what each is about and where it stands. */
 const suggestions = (g: Gateway) =>
   Object.fromEntries(
-    select(storeOf(g), `SELECT ?id ?kind ?status ?v ?n ?of WHERE { ?s a p:AccessSuggestion ; ls:identifier ?id ; p:suggestionKind ?kind ; p:suggestionStatus ?status ;
+    select(storeOf(g), `SELECT ?id ?kind ?status ?v ?n ?of WHERE { ?s a p:AccessSuggestion ; p:identifier ?id ; p:suggestionKind ?kind ; p:suggestionStatus ?status ;
         p:aboutVariant ?v ; p:variantHolders ?n ; p:roleHolders ?of } ORDER BY ?id`).map((r) => [
       r.id,
       { kind: r.kind.split('-').pop(), status: r.status.split('-').pop(), variant: r.v, holders: `${r.n} of ${r.of}` },

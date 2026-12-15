@@ -14,8 +14,8 @@
 <https://w3id.org/lsh-platform/platform> a owl:Ontology ;
   dcterms:title "LS&H platform vocabulary" ;
   rdfs:comment "Domain-free vocabulary for what SHACL does not describe: object types, state dimensions, methods, inputs, effects, business rules and roles (platform spec section 3.1)." ;
-  owl:versionInfo "0.3.0" ;
-  owl:versionIRI <https://w3id.org/lsh-platform/platform/0.3.0> ;
+  owl:versionInfo "0.4.0" ;
+  owl:versionIRI <https://w3id.org/lsh-platform/platform/0.4.0> ;
   dcterms:created "2026-11-08"^^xsd:date .
 
 p:Domain a rdfs:Class ;
@@ -694,6 +694,11 @@ p:isDeadline a rdf:Property ;
   rdfs:domain rdf:Property ;
   rdfs:range xsd:boolean .
 
+p:identifier a owl:DatatypeProperty ;
+  rdfs:label "identifier" ;
+  rdfs:comment "Every object's stable reference for people and agents, such as SC-003, the same property in every domain (platform spec 3.1, Identifier)." ;
+  rdfs:range xsd:string .
+
 p:pluralLabel a rdf:Property ;
   rdfs:label "plural label" ;
   rdfs:comment "The plural name of an object type, for navigation and lists." ;
@@ -1140,35 +1145,40 @@ p:StartAndTrack a p:Archetype ;
   rdfs:comment "The method runs in the background. The person starts it, follows its progress and is notified when it ends." ;
   p:ruleOrder 2 .
 
+p:TalkItThrough a p:Archetype ;
+  rdfs:label "Talk it through" ;
+  rdfs:comment "The method's skill gathers what it proposes by asking questions. The person answers in their own words, then reviews what the skill proposes." ;
+  p:ruleOrder 3 .
+
 p:CompareAndDecide a p:Archetype ;
   rdfs:label "Compare and decide" ;
   rdfs:comment "An input is another object of the same type. The person sees both side by side, then decides." ;
-  p:ruleOrder 3 .
+  p:ruleOrder 4 .
 
 p:ReviewADraft a p:Archetype ;
   rdfs:label "Review a draft" ;
   rdfs:comment "The method produces a draft. The person reads it, marked as generated, then accepts, edits or discards it." ;
-  p:ruleOrder 4 .
+  p:ruleOrder 5 .
 
 p:ChooseAnObject a p:Archetype ;
   rdfs:label "Choose an object" ;
   rdfs:comment "An input is an object of another type. The person picks it from the objects that qualify." ;
-  p:ruleOrder 5 .
+  p:ruleOrder 6 .
 
 p:StepByStep a p:Archetype ;
   rdfs:label "Step by step" ;
   rdfs:comment "The method needs five or more inputs. The person gives them in steps." ;
-  p:ruleOrder 6 .
+  p:ruleOrder 7 .
 
 p:FillIn a p:Archetype ;
   rdfs:label "Fill in" ;
   rdfs:comment "The method has inputs. The person fills in a short form." ;
-  p:ruleOrder 7 .
+  p:ruleOrder 8 .
 
 p:Confirm a p:Archetype ;
   rdfs:label "Confirm" ;
   rdfs:comment "The method has no inputs. The person confirms the change." ;
-  p:ruleOrder 8 .
+  p:ruleOrder 9 .
 
 # Skills (platform spec 3.3, Skills): an organization's know-how for a method. Context, not ontology.
 
@@ -1198,6 +1208,12 @@ p:serves a rdf:Property ;
   rdfs:comment "The method whose work the skill does." ;
   rdfs:domain p:Skill ;
   rdfs:range p:Method .
+
+p:asks a rdf:Property ;
+  rdfs:label "asks" ;
+  rdfs:comment "True when the skill gathers what it proposes by asking the person questions, one at a time (platform spec 3.3, Asking)." ;
+  rdfs:domain p:Skill ;
+  rdfs:range xsd:boolean .
 
 p:proposesInput a rdf:Property ;
   rdfs:label "proposes input" ;

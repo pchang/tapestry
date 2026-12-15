@@ -39,7 +39,7 @@ async function reasons(promise: Promise<unknown>): Promise<string> {
 const lines = (g: Gateway, importId: string) =>
   Object.fromEntries(
     select(storeOf(g), `SELECT ?name ?outcome (GROUP_CONCAT(DISTINCT ?missing; separator=", ") AS ?notMapped) (SAMPLE(?held) AS ?proposed) WHERE {
-        ?i ls:identifier "${importId}" . ?l p:importedIn ?i ; p:importedPerson/rdfs:label ?name ; p:importOutcome ?outcome .
+        ?i p:identifier "${importId}" . ?l p:importedIn ?i ; p:importedPerson/rdfs:label ?name ; p:importOutcome ?outcome .
         OPTIONAL { ?l p:grantNotMapped ?missing } OPTIONAL { ?l p:importedMatch ?m . ?x p:proposalOf ?m ; p:proposes ?held } } GROUP BY ?name ?outcome`).map((r) => [
       r.name,
       { outcome: r.outcome.split('-').pop(), ...(r.notMapped ? { notMapped: r.notMapped } : {}), ...(r.proposed ? { proposed: r.proposed } : {}) },
@@ -47,7 +47,7 @@ const lines = (g: Gateway, importId: string) =>
   );
 
 const importRow = (g: Gateway, id: string) =>
-  select(storeOf(g), `SELECT ?read ?added ?made ?stopped ?name ?sum ?at WHERE { ?i ls:identifier "${id}" ; p:peopleRead ?read ; p:peopleAdded ?added ; p:matchesMade ?made ;
+  select(storeOf(g), `SELECT ?read ?added ?made ?stopped ?name ?sum ?at WHERE { ?i p:identifier "${id}" ; p:peopleRead ?read ; p:peopleAdded ?added ; p:matchesMade ?made ;
       p:peopleStopped ?stopped ; p:exportName ?name ; p:exportChecksum ?sum ; p:exportLocation ?at }`)[0];
 
 /** Kai maps EDC Site Admin; Amara approves and applies it. Returns the change set. */
@@ -83,7 +83,7 @@ describe('J12: importing a CRO’s people', () => {
     const g = withSeed([], { now: clock, exports });
     const people = select(storeOf(g), `SELECT ?x WHERE { ?x a p:Person }`).length;
     const result = await g.commit(kai, SYSTEM, p('ImportGrantsExport'), { file: file(), reason: 'Northbridge monitors join the Phase II study' });
-    const id = select(storeOf(g), `SELECT ?id WHERE { <${result.created[0]}> ls:identifier ?id }`)[0].id;
+    const id = select(storeOf(g), `SELECT ?id WHERE { <${result.created[0]}> p:identifier ?id }`)[0].id;
     const row = importRow(g, id);
     expect(row).toMatchObject({ read: '3', added: '2', made: '2', stopped: '1', name: 'northbridge-edc-export.csv' });
     // Kept as given, by its checksum; the commit records the file's name and checksum, never its text.
@@ -99,7 +99,7 @@ describe('J12: importing a CRO’s people', () => {
     });
     // Nothing is granted by an import: the matches wait for a person.
     expect(select(storeOf(g), `SELECT ?h WHERE { ?h a p:Holding ; p:holder/p:email ?e FILTER(CONTAINS(?e, "northbridge")) }`)).toEqual([]);
-    const reason = select(storeOf(g), `SELECT ?why WHERE { ?m p:fromImport ?i ; p:matchReason ?why . ?i ls:identifier "${id}" } LIMIT 1`)[0].why;
+    const reason = select(storeOf(g), `SELECT ?why WHERE { ?m p:fromImport ?i ; p:matchReason ?why . ?i p:identifier "${id}" } LIMIT 1`)[0].why;
     expect(reason).toBe('Northbridge monitors join the Phase II study');
   });
 
@@ -127,7 +127,7 @@ describe('J12: importing a CRO’s people', () => {
     expect(impact.notConforming).toEqual([]);
     await g.commit(amara, changeSet, p('ApproveChangeSet'));
     await g.commit(amara, changeSet, p('ApplyChangeSet'));
-    expect(select(storeOf(g), `SELECT ?id WHERE { ?x p:outsideGrantName "EDC Site Admin" ; a p:OutsideGrant ; ls:identifier ?id }`)).toEqual([{ id: 'OutsideGrant-4' }]);
+    expect(select(storeOf(g), `SELECT ?id WHERE { ?x p:outsideGrantName "EDC Site Admin" ; a p:OutsideGrant ; p:identifier ?id }`)).toEqual([{ id: 'OutsideGrant-4' }]);
 
     await g.commit(kai, SYSTEM, p('ImportGrantsExport'), { file: file(), reason: 'Site Admin is mapped now' });
     const again = lines(g, 'GrantsImport-3');
@@ -172,23 +172,23 @@ describe('J13: a CRO’s data manager leaves', () => {
   const december = readFileSync(new URL('../../../../templates/life-sciences/data/exports/meridian-edc-export-2026-12.csv', import.meta.url), 'utf8');
   const october = readFileSync(new URL('../../../../templates/life-sciences/data/exports/meridian-edc-export-2026-10.csv', import.meta.url), 'utf8');
   const lastImport = (g: Gateway) =>
-    select(storeOf(g), `SELECT ?id WHERE { ?i a p:GrantsImport ; p:importOf/ls:identifier "${MERIDIAN}" ; ls:identifier ?id }`).map((r) => r.id).sort().pop()!;
+    select(storeOf(g), `SELECT ?id WHERE { ?i a p:GrantsImport ; p:importOf/p:identifier "${MERIDIAN}" ; p:identifier ?id }`).map((r) => r.id).sort().pop()!;
   const endingOf = (g: Gateway, holding: string) =>
-    select(storeOf(g), `SELECT ?e ?id ?s WHERE { ?e p:endingOf/ls:identifier "${holding}" ; ls:identifier ?id ; p:endingStatus ?s }`)[0];
+    select(storeOf(g), `SELECT ?e ?id ?s WHERE { ?e p:endingOf/p:identifier "${holding}" ; p:identifier ?id ; p:endingStatus ?s }`)[0];
 
   it('names who is missing, proposes ending the holding that came from the system, and skips who is unchanged', async () => {
     const g = withSeed([], { now: clock });
     await g.commit(kai, MERIDIAN, p('ImportGrantsExport'), { file: file(december, 'meridian-edc-export-2026-12.csv'), reason: 'Meridian’s December export', missing: p('ImportConfirmation-few') });
     const id = lastImport(g);
     expect(lines(g, id)).toEqual({ 'Lena Park': { outcome: 'unchanged' }, 'Rafael Costa': { outcome: 'missing' } });
-    expect(select(storeOf(g), `SELECT ?m ?e WHERE { ?i ls:identifier "${id}" ; p:peopleMissing ?m ; p:endingsProposed ?e ; p:matchesMade 0 }`)).toEqual([{ m: '1', e: '1' }]);
+    expect(select(storeOf(g), `SELECT ?m ?e WHERE { ?i p:identifier "${id}" ; p:peopleMissing ?m ; p:endingsProposed ?e ; p:matchesMade 0 }`)).toEqual([{ m: '1', e: '1' }]);
     expect(endingOf(g, 'Holding-25')).toMatchObject({ s: p('EndingStatus-proposed') });
     expect(endingOf(g, 'Holding-24')).toBeUndefined();
     // Nothing ends by the import itself.
-    expect(select(storeOf(g), `SELECT ?u WHERE { ?h ls:identifier "Holding-25" ; p:heldUntil ?u }`)).toEqual([]);
+    expect(select(storeOf(g), `SELECT ?u WHERE { ?h p:identifier "Holding-25" ; p:heldUntil ?u }`)).toEqual([]);
     // Importing the same export again proposes nothing new.
     await g.commit(kai, MERIDIAN, p('ImportGrantsExport'), { file: file(december, 'meridian-edc-export-2026-12.csv'), reason: 'Again', missing: p('ImportConfirmation-few') });
-    expect(select(storeOf(g), `SELECT ?m ?e WHERE { ?i ls:identifier "${lastImport(g)}" ; p:peopleMissing ?m ; p:endingsProposed ?e }`)).toEqual([{ m: '0', e: '0' }]);
+    expect(select(storeOf(g), `SELECT ?m ?e WHERE { ?i p:identifier "${lastImport(g)}" ; p:peopleMissing ?m ; p:endingsProposed ?e }`)).toEqual([{ m: '0', e: '0' }]);
   });
 
   it('ends the holding at once, never for its holder, or keeps it with why', async () => {
@@ -198,7 +198,7 @@ describe('J13: a CRO’s data manager leaves', () => {
     expect(await reasons(g.commit({ person: d('person-rafael') }, ending, p('EndProposedHolding'), { lastDay: TODAY, reason: 'Left' }))).not.toBe('');
     expect(await reasons(g.commit(kai, ending, p('EndProposedHolding'), { lastDay: '2026-09-30', reason: 'Left Meridian' }))).toContain('the holding began on 2026-10-05');
     await g.commit(kai, ending, p('EndProposedHolding'), { lastDay: TODAY, reason: 'Left Meridian' });
-    expect(select(storeOf(g), `SELECT ?u ?why WHERE { ?h ls:identifier "Holding-25" ; p:heldUntil ?u ; p:endReason ?why }`)).toEqual([{ u: TODAY, why: 'Left Meridian' }]);
+    expect(select(storeOf(g), `SELECT ?u ?why WHERE { ?h p:identifier "Holding-25" ; p:heldUntil ?u ; p:endReason ?why }`)).toEqual([{ u: TODAY, why: 'Left Meridian' }]);
     expect(endingOf(g, 'Holding-25').s).toBe(p('EndingStatus-ended'));
     expect(await reasons(g.commit(kai, ending, p('KeepHolding'), { reason: 'Changed my mind' }))).toContain('Only a proposed ending');
 
@@ -206,7 +206,7 @@ describe('J13: a CRO’s data manager leaves', () => {
     await kept.commit(kai, MERIDIAN, p('ImportGrantsExport'), { file: file(december, 'december.csv'), reason: 'December', missing: p('ImportConfirmation-few') });
     await kept.commit(kai, endingOf(kept, 'Holding-25').id, p('KeepHolding'), { reason: 'Moved to Meridian’s safety team, still on our studies' });
     expect(endingOf(kept, 'Holding-25').s).toBe(p('EndingStatus-kept'));
-    expect(select(storeOf(kept), `SELECT ?u WHERE { ?h ls:identifier "Holding-25" ; p:heldUntil ?u }`)).toEqual([]);
+    expect(select(storeOf(kept), `SELECT ?u WHERE { ?h p:identifier "Holding-25" ; p:heldUntil ?u }`)).toEqual([]);
   });
 
   it('asks first when an export leaves out more than the template’s share', async () => {
@@ -216,7 +216,7 @@ describe('J13: a CRO’s data manager leaves', () => {
       "This export leaves out 2 of the 2 people Meridian EDC's last import listed",
     );
     await g.commit(kai, MERIDIAN, p('ImportGrantsExport'), { file: file(nobody), reason: 'Both left', missing: p('ImportConfirmation-many') });
-    expect(select(storeOf(g), `SELECT ?m ?e WHERE { ?i ls:identifier "${lastImport(g)}" ; p:peopleMissing ?m ; p:endingsProposed ?e }`)).toEqual([{ m: '2', e: '2' }]);
+    expect(select(storeOf(g), `SELECT ?m ?e WHERE { ?i p:identifier "${lastImport(g)}" ; p:peopleMissing ?m ; p:endingsProposed ?e }`)).toEqual([{ m: '2', e: '2' }]);
   });
 
   it('sets aside proposals not yet granted, and shows holdings granted by hand without proposing them', async () => {

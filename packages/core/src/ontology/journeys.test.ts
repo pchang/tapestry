@@ -1,8 +1,11 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { methodsFor, validateData } from './methods';
 import { loadLifeSciences as loadOntology } from '../test/lifeSciences';
 import { ask, NS } from './ontology';
+
+// Each check loads the whole ontology, which takes several seconds while the other test files run alongside.
+vi.setConfig({ testTimeout: 30_000 });
 
 /** Example graphs for the journeys in domain spec section 10. Fictional, like the seed graph. */
 const PREFIX = `@prefix ls: <${NS.ls}> . @prefix lst: <${NS.lst}> . @prefix d: <https://example.org/lsh/data/> .\n`;

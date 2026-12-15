@@ -85,8 +85,8 @@ describe('Simulation assumptions, by its reference procedure', () => {
   it('uses the most recent simulation of another scenario of the same study concept when the scenario has none', async () => {
     // A fourth scenario of STC-1, never simulated.
     const g = withSeed([
-      `@prefix ls: <${NS.ls}> . @prefix lst: <${NS.lst}> . @prefix d: <${NS.d}> .
-       d:SSC-9 a ls:StudyScenario ; ls:identifier "SSC-9" ; ls:studyScenarioStatus lst:StudyScenarioStatus-draft ; ls:explores d:STC-1 ;
+      `@prefix p: <${NS.p}> . @prefix ls: <${NS.ls}> . @prefix lst: <${NS.lst}> . @prefix d: <${NS.d}> .
+       d:SSC-9 a ls:StudyScenario ; p:identifier "SSC-9" ; ls:studyScenarioStatus lst:StudyScenarioStatus-draft ; ls:explores d:STC-1 ;
          ls:scenarioChange "Adds a second dose arm" .`,
     ]);
     const { proposals } = await g.propose(marcus, ['SSC-9'], SIMULATE);

@@ -22,7 +22,7 @@ function table(spec: string, heading: string): string[][] {
 }
 
 describe('interaction archetypes (platform spec 5.4)', () => {
-  it('are the eight in the platform spec, in its rule order, each with a rule', () => {
+  it('are the nine in the platform spec, in its rule order, each with a rule', () => {
     const spec = table(read('ai-native-platform-spec.md'), '#### Running a method: interaction archetypes').map(([label]) => label);
     expect(archetypes(graph.store).map((a) => a.label)).toEqual(spec);
     expect(archetypes(graph.store).map((a) => a.archetype.slice(NS.p.length)).sort()).toEqual([...ruleNames].sort());

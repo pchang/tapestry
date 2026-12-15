@@ -1135,7 +1135,7 @@ export class Gateway {
    */
   private shownChanges(method: string, changes: Change[], work: Graph): Change[] {
     if (!this.changesStructure(method)) return changes;
-    return changes.filter((c) => c.property !== `${NS.p}patch` && ask(work.store, `ASK { <${c.subject}> ls:identifier ?i ; a ?t . ?t a p:ObjectType FILTER NOT EXISTS { ?t p:inDomain p:Structure FILTER(?t NOT IN (p:ChangeSet)) } }`));
+    return changes.filter((c) => c.property !== `${NS.p}patch` && ask(work.store, `ASK { <${c.subject}> p:identifier ?i ; a ?t . ?t a p:ObjectType FILTER NOT EXISTS { ?t p:inDomain p:Structure FILTER(?t NOT IN (p:ChangeSet)) } }`));
   }
 
   /** Whether a method changes the structure itself (spec 3.7). */
@@ -1330,13 +1330,13 @@ export class Gateway {
 
   /** Whether a node is an object of an object type with an identifier, rather than a value or a record. */
   private isObjectNode(node: string): boolean {
-    return ask(this.graph.store, `ASK { <${node}> ls:identifier ?id ; a ?t . ?t a p:ObjectType }`);
+    return ask(this.graph.store, `ASK { <${node}> p:identifier ?id ; a ?t . ?t a p:ObjectType }`);
   }
 
   /** Resolves an object IRI or identifier, such as SC-003, to its IRI. */
   resolve(idOrIri: string): string {
     if (idOrIri.includes('://')) return idOrIri;
-    const match = this.q(`SELECT ?o WHERE { ?o ls:identifier ${JSON.stringify(idOrIri)} }`);
+    const match = this.q(`SELECT ?o WHERE { ?o p:identifier ${JSON.stringify(idOrIri)} }`);
     if (!match.length) throw new GatewayError(404, [`No object ${idOrIri}`]);
     return match[0].o;
   }
@@ -1365,7 +1365,7 @@ export class Gateway {
     this.authorize(principal);
     if (!this.canRead(principal, type)) throw this.isAgent(principal) ? new GatewayError(404, ['No such type']) : new GatewayError(403, ['Your role cannot read this type']);
     const filters = Object.entries(state).map(([dim, value]) => `?o <${dim}> <${value}> .`).join(' ');
-    const found = this.q(`SELECT ?o WHERE { ?o a <${type}> ; ls:identifier ?id . ${filters} ${this.scopeFilter(principal, '?o')} } ORDER BY ?id`).map((r) => this.summary(r.o));
+    const found = this.q(`SELECT ?o WHERE { ?o a <${type}> ; p:identifier ?id . ${filters} ${this.scopeFilter(principal, '?o')} } ORDER BY ?id`).map((r) => this.summary(r.o));
     this.recordAgentReads(principal, found.map((o) => o.iri));
     return found;
   }
@@ -1377,7 +1377,7 @@ export class Gateway {
 
   private summary(object: string): ObjectSummary {
     const { type, typeLabel } = this.typeOf(object);
-    const identifier = this.q(`SELECT ?id WHERE { <${object}> ls:identifier ?id }`)[0]?.id ?? object;
+    const identifier = this.q(`SELECT ?id WHERE { <${object}> p:identifier ?id }`)[0]?.id ?? object;
     const state = Object.fromEntries(
       this.q(`SELECT ?dim ?value WHERE { ?d p:dimensionOf <${type}> ; rdfs:label ?dim . <${object}> ?d ?v . ?v skos:prefLabel ?value }`).map((r) => [r.dim, r.value]),
     );
@@ -1465,7 +1465,7 @@ export class Gateway {
       .filter((end) => !unreadableTypes.has(end.type))
       .map((end) => {
         const pattern = end.direction === 'out' ? `<${object}> <${end.relationship}> ?o` : `?o <${end.relationship}> <${object}>`;
-        const objects = this.q(`SELECT ?o WHERE { ${pattern} . ?o a <${end.type}> ; ls:identifier ?id ${this.scopeFilter(principal, '?o')} } ORDER BY ?id`).map((r) => this.summary(r.o));
+        const objects = this.q(`SELECT ?o WHERE { ${pattern} . ?o a <${end.type}> ; p:identifier ?id ${this.scopeFilter(principal, '?o')} } ORDER BY ?id`).map((r) => this.summary(r.o));
         return { ...end, objects, ...(end.kind === 'contains' && !end.one && this.mayCreate(principal, end.type) ? { canAdd: true } : {}) };
       });
     // Coded values show their labels, people their names; a property with several values shows them all, in order.
@@ -1474,8 +1474,8 @@ export class Gateway {
     for (const r of this.q(`SELECT ?prop ?label ?value ?valueLabel WHERE { <${object}> ?prop ?value .
           OPTIONAL { ?prop rdfs:label ?own } OPTIONAL { ?shape (sh:targetClass|p:describes) <${summary.type}> ; sh:property ?ps . ?ps sh:path ?prop ; sh:name ?named }
           BIND(COALESCE(?own, ?named) AS ?label) FILTER(BOUND(?label))
-          OPTIONAL { ?value skos:prefLabel ?valueLabel } OPTIONAL { ?value a p:Person ; rdfs:label ?valueLabel } OPTIONAL { ?value ls:identifier ?valueLabel } OPTIONAL { ?value p:order ?order }
-          FILTER (NOT EXISTS { ?prop a p:Relationship } || EXISTS { ?value a p:Person }) FILTER NOT EXISTS { ?prop a p:StateDimension } FILTER(?prop != ls:identifier) } ORDER BY ?label ?order ?value`)) {
+          OPTIONAL { ?value skos:prefLabel ?valueLabel } OPTIONAL { ?value a p:Person ; rdfs:label ?valueLabel } OPTIONAL { ?value p:identifier ?valueLabel } OPTIONAL { ?value p:order ?order }
+          FILTER (NOT EXISTS { ?prop a p:Relationship } || EXISTS { ?value a p:Person }) FILTER NOT EXISTS { ?prop a p:StateDimension } FILTER(?prop != p:identifier) } ORDER BY ?label ?order ?value`)) {
       if (hidden.has(r.prop)) continue;
       const value = r.valueLabel ?? r.value;
       properties[r.label] = properties[r.label] ? `${properties[r.label]}, ${value}` : value;
@@ -1512,7 +1512,7 @@ export class Gateway {
    * when and why, and its reads, newest first.
    */
   private activityOf(agent: string): AgentActivity {
-    const idOf = (o: string) => this.q(`SELECT ?id WHERE { <${o}> ls:identifier ?id }`)[0]?.id ?? o;
+    const idOf = (o: string) => this.q(`SELECT ?id WHERE { <${o}> p:identifier ?id }`)[0]?.id ?? o;
     const label = (o: string) => this.q(`SELECT ?l WHERE { <${o}> rdfs:label ?l }`)[0]?.l ?? o;
     const commits = this.q(`SELECT ?c ?method ?target ?at ?reason WHERE { GRAPH ?c { ?c a p:Commit ; prov:wasAssociatedWith <${agent}> ; p:method ?method ; p:target ?target ;
         prov:startedAtTime ?at OPTIONAL { ?c p:agentReason ?reason } } } ORDER BY DESC(?at) DESC(STRLEN(STR(?c))) DESC(?c)`);
@@ -1551,7 +1551,7 @@ export class Gateway {
     const states = this.q(`SELECT ?dimension ?dimensionLabel ?type ?value ?label WHERE { ?dimension p:dimensionOf ?type ; rdfs:label ?dimensionLabel ; p:valuesFrom ?scheme .
         ?value skos:inScheme ?scheme ; skos:prefLabel ?label }`).filter((v) => readable.has(v.type)) as never;
     const identifiers = new Map(
-      this.q(`SELECT ?o ?id ?type WHERE { ?o ls:identifier ?id ; a ?type . ?type a p:ObjectType }`)
+      this.q(`SELECT ?o ?id ?type WHERE { ?o p:identifier ?id ; a ?type . ?type a p:ObjectType }`)
         .filter((r) => readable.has(r.type) && this.visible(principal, r.o))
         .map((r) => [normalize(r.id), { iri: r.o, identifier: r.id }]),
     );
@@ -1784,7 +1784,7 @@ export class Gateway {
       for (const end of this.ends(this.typeOf(o).type)) {
         if (!this.canRead(principal, end.type)) continue;
         const pattern = end.direction === 'out' ? `<${o}> <${end.relationship}> ?x` : `?x <${end.relationship}> <${o}>`;
-        for (const { x } of this.q(`SELECT DISTINCT ?x WHERE { ${pattern} . ?x a <${end.type}> ; ls:identifier ?id } ORDER BY ?id`)) {
+        for (const { x } of this.q(`SELECT DISTINCT ?x WHERE { ${pattern} . ?x a <${end.type}> ; p:identifier ?id } ORDER BY ?id`)) {
           if (touched.has(x) || linked.has(x) || !this.visible(principal, x)) continue;
           const text = why.kind === 'created' ? `Linked to ${why.identifier}, just created` : why.kind === 'state' ? `Linked to ${why.identifier}, whose ${why.text[0].toLowerCase()}${why.text.slice(1)}` : `Linked to ${why.identifier}, which just changed`;
           linked.set(x, text);
@@ -1977,7 +1977,7 @@ export class Gateway {
     const personal = new Set(this.q(`SELECT ?prop WHERE { ?prop p:identifiesPerson true }`).map((r) => r.prop));
     // A value's label first, then a term's, then an object's identifier: values and terms of the structure have identifiers too.
     const label = (term: string) =>
-      this.q(`SELECT (COALESCE(?pref, ?name, ?id) AS ?l) WHERE { OPTIONAL { <${term}> skos:prefLabel ?pref } OPTIONAL { <${term}> rdfs:label ?name } OPTIONAL { <${term}> ls:identifier ?id } } LIMIT 1`)[0]?.l;
+      this.q(`SELECT (COALESCE(?pref, ?name, ?id) AS ?l) WHERE { OPTIONAL { <${term}> skos:prefLabel ?pref } OPTIONAL { <${term}> rdfs:label ?name } OPTIONAL { <${term}> p:identifier ?id } } LIMIT 1`)[0]?.l;
     const lines: string[] = [];
     for (const commit of commits) {
       const head = this.q(`SELECT ?method ?ml ?target WHERE { GRAPH <${commit}> { <${commit}> p:method ?method ; p:target ?target } OPTIONAL { ?method rdfs:label ?ml } }`)[0];
@@ -2024,7 +2024,7 @@ export class Gateway {
       for (const r of states) dims.set(r.dim, [...(dims.get(r.dim) ?? []), r.value]);
       // Names only, and only of properties the role may read: an unreadable property is not even named.
       const properties = this.q(`SELECT DISTINCT ?prop ?label WHERE { ?shape (sh:targetClass|p:describes) <${t.type}> ; sh:property/sh:path ?prop . ?prop rdfs:label ?label .
-          FILTER NOT EXISTS { ?prop a p:Relationship } FILTER NOT EXISTS { ?prop a p:StateDimension } FILTER(?prop != ls:identifier) } ORDER BY ?label`)
+          FILTER NOT EXISTS { ?prop a p:Relationship } FILTER NOT EXISTS { ?prop a p:StateDimension } FILTER(?prop != p:identifier) } ORDER BY ?label`)
         .filter((r) => !hidden.has(r.prop))
         .map((r) => r.label);
       const links = this.ends(t.type)
@@ -2093,7 +2093,7 @@ export class Gateway {
           const type = vocabulary.type(text('type'));
           if (!type) return { content: `There is no type you may read called "${text('type')}". Use a name from the list you were given.`, isError: true };
           const states = strings('states').flatMap((n) => vocabulary.states(n, [type.type]));
-          let objects = this.q(`SELECT ?o WHERE { ?o a <${type.type}> ; ls:identifier ?id ${this.scopeFilter(principal, '?o')} } ORDER BY ?id`).map((r) => this.summary(r.o));
+          let objects = this.q(`SELECT ?o WHERE { ?o a <${type.type}> ; p:identifier ?id ${this.scopeFilter(principal, '?o')} } ORDER BY ?id`).map((r) => this.summary(r.o));
           const byDimension = new Map<string, Set<string>>();
           for (const s of states) byDimension.set(s.dimensionLabel, (byDimension.get(s.dimensionLabel) ?? new Set()).add(s.label));
           objects = objects.filter((o) => [...byDimension].every(([d, values]) => values.has(o.state[d])));
@@ -2108,7 +2108,7 @@ export class Gateway {
             if (!end) return { content: `"${text('group_by')}" is neither a state nor a link of ${type.label}. Use one from the list you were given.`, isError: true };
             for (const o of objects) {
               const pattern = end.direction === 'out' ? `<${o.iri}> <${end.relationship}> ?x` : `?x <${end.relationship}> <${o.iri}>`;
-              const others = this.q(`SELECT ?x ?id WHERE { ${pattern} . ?x a <${end.type}> ; ls:identifier ?id ${this.scopeFilter(principal, '?x')} } ORDER BY ?id`);
+              const others = this.q(`SELECT ?x ?id WHERE { ${pattern} . ?x a <${end.type}> ; p:identifier ?id ${this.scopeFilter(principal, '?x')} } ORDER BY ?id`);
               if (!others.length) groups.set('none', (groups.get('none') ?? 0) + 1);
               for (const x of others) {
                 meet({ iri: x.x, identifier: x.id });
@@ -2200,7 +2200,7 @@ export class Gateway {
         return allStates.filter((s) => normalize(s.label) === value && (!dim || normalize(s.dimensionLabel) === dim) && (!of.length || of.includes(s.type)));
       },
       identifier: (id: string) => {
-        const r = this.q(`SELECT ?o ?id ?type WHERE { ?o ls:identifier ?id ; a ?type . ?type a p:ObjectType FILTER(LCASE(STR(?id)) = ${JSON.stringify(normalize(id))}) }`)[0];
+        const r = this.q(`SELECT ?o ?id ?type WHERE { ?o p:identifier ?id ; a ?type . ?type a p:ObjectType FILTER(LCASE(STR(?id)) = ${JSON.stringify(normalize(id))}) }`)[0];
         return r && readable.has(r.type) ? { iri: r.o, identifier: r.id } : undefined;
       },
     };
@@ -2421,13 +2421,13 @@ export class Gateway {
     const shapes = this.q(`SELECT ?ps ?path ?dt ?max ?min ?name ?label ?order WHERE { ?shape (sh:targetClass|p:describes) <${type}> ; sh:property ?ps . ?ps sh:path ?path .
         OPTIONAL { ?ps sh:datatype ?dt } OPTIONAL { ?ps sh:maxCount ?max } OPTIONAL { ?ps sh:minCount ?min } OPTIONAL { ?ps sh:name ?name } OPTIONAL { ?path rdfs:label ?label } OPTIONAL { ?path p:order ?order }
         OPTIONAL { ?ps sh:order ?shapeOrder }
-        FILTER(?path != ls:identifier) FILTER NOT EXISTS { ?path p:setOnCreateFrom ?from } FILTER NOT EXISTS { ?path p:setOnlyByMethods true } } ORDER BY ?shapeOrder`);
+        FILTER(?path != p:identifier) FILTER NOT EXISTS { ?path p:setOnCreateFrom ?from } FILTER NOT EXISTS { ?path p:setOnlyByMethods true } } ORDER BY ?shapeOrder`);
     const current = (property: string) => (object ? this.q(`SELECT ?v WHERE { <${object}> <${property}> ?v }`)[0]?.v : undefined);
     // Only objects that meet the property's node shapes qualify, such as a role for agents.
     const objectChoices = (types: string[], ps: string) => {
       const nodeShapes = this.q(`SELECT ?n WHERE { <${ps}> sh:node ?n }`).map((r) => r.n);
       const objects = types.filter((t) => t !== `${NS.p}Person` && this.canRead(principal, t))
-        .flatMap((t) => this.q(`SELECT ?o WHERE { ?o a <${t}> ; ls:identifier ?id ${this.scopeFilter(principal, '?o')} } ORDER BY ?id`).map((r) => this.summary(r.o)))
+        .flatMap((t) => this.q(`SELECT ?o WHERE { ?o a <${t}> ; p:identifier ?id ${this.scopeFilter(principal, '?o')} } ORDER BY ?id`).map((r) => this.summary(r.o)))
         .filter((o) => nodeShapes.every((n) => this.conformsSync(o.iri, n)))
         .map((o) => ({ value: o.iri, label: o.title && o.title !== o.identifier ? `${o.identifier} · ${o.title}` : o.identifier }));
       // People are known by name, not identifier, such as the person an assignment assigns.
@@ -2602,7 +2602,7 @@ export class Gateway {
 
   /** An object's identifier, such as Holding-21, read from the graph given or the live one. */
   private identifierOf(iri: string, graph?: Graph): string {
-    return this.q(`SELECT ?id WHERE { <${iri}> ls:identifier ?id }`, graph)[0]?.id ?? iri;
+    return this.q(`SELECT ?id WHERE { <${iri}> p:identifier ?id }`, graph)[0]?.id ?? iri;
   }
 
   /** The day before a date, as an ISO date. */
@@ -2754,7 +2754,7 @@ export class Gateway {
     const mapping = this.outsideGrants(system, work);
     // Who left (spec 3.3, Who left): this import is compared with the system's last import.
     const today = this.today();
-    const last = this.q(`SELECT ?i ?id WHERE { ?i a p:GrantsImport ; p:importOf <${system}> ; ls:identifier ?id }`, work)
+    const last = this.q(`SELECT ?i ?id WHERE { ?i a p:GrantsImport ; p:importOf <${system}> ; p:identifier ?id }`, work)
       .sort((a, b) => Number(b.id.split('-').pop()) - Number(a.id.split('-').pop()))[0]?.i;
     const lastListed = new Map<string, { person: string; grants: string; outcome: string }>();
     if (last) {
@@ -3694,7 +3694,7 @@ export class Gateway {
         p:observedAlong ?observedAlong ; p:measuresAlong ?measuresAlong OPTIONAL { ?e p:occasionState ?state } OPTIONAL { ?e p:scopeAlong ?scopeAlong } }`)) {
       const occasions = this.q(`SELECT ?occasion ?key ?observed ?observedId (GROUP_CONCAT(STR(?measure); separator=" ") AS ?measures) WHERE {
           ?occasion a <${ds.occasionType}> ; <${ds.occasionMatch}> ?key ; <${e.observedAlong}> ?observed ; ${e.measuresAlong} ?measure .
-          ?observed a <${ds.observedType}> ; ls:identifier ?observedId .
+          ?observed a <${ds.observedType}> ; p:identifier ?observedId .
           ${e.state ? `?occasion ?stateDim <${e.state}> .` : ''}
           ${e.scopeAlong && ds.for ? `?occasion ${e.scopeAlong} <${ds.for}> .` : ''} } GROUP BY ?occasion ?key ?observed ?observedId ORDER BY ?observedId ?key`);
       for (const o of occasions) {
@@ -3761,17 +3761,17 @@ export class Gateway {
    * identified by its local name, such as StudyScenario; where two share one, by its namespace's prefix as well.
    */
   private identifyStructure(): void {
-    const rows = this.q(`SELECT DISTINCT ?r WHERE { ?t a p:ObjectType ; p:inDomain p:Structure . ?r a ?t FILTER(isIRI(?r)) FILTER NOT EXISTS { ?r ls:identifier ?i } }`);
+    const rows = this.q(`SELECT DISTINCT ?r WHERE { ?t a p:ObjectType ; p:inDomain p:Structure . ?r a ?t FILTER(isIRI(?r)) FILTER NOT EXISTS { ?r p:identifier ?i } }`);
     if (!rows.length) return;
     const local = (iri: string) => iri.slice(Math.max(iri.lastIndexOf('#'), iri.lastIndexOf('/')) + 1);
-    const taken = new Set(this.q(`SELECT ?i WHERE { ?r ls:identifier ?i }`).map((r) => r.i));
+    const taken = new Set(this.q(`SELECT ?i WHERE { ?r p:identifier ?i }`).map((r) => r.i));
     const byLocal = new Map<string, string[]>();
     for (const { r } of rows) byLocal.set(local(r), [...(byLocal.get(local(r)) ?? []), r]);
     const prefixOf = (iri: string) => Object.entries(NS).find(([, ns]) => iri.startsWith(ns) && !iri.slice(ns.length).includes('/'))?.[0] ?? 'x';
     for (const [name, iris] of byLocal) {
       for (const iri of iris) {
         const identifier = iris.length > 1 || taken.has(name) ? `${prefixOf(iri)}:${name}` : name;
-        this.graph.store.add(quad(namedNode(iri), namedNode(`${NS.ls}identifier`), literal(identifier), defaultGraph()));
+        this.graph.store.add(quad(namedNode(iri), namedNode(`${NS.p}identifier`), literal(identifier), defaultGraph()));
       }
     }
     this.graph.dataset = defaultGraphDataset(this.graph.store);
@@ -3779,7 +3779,7 @@ export class Gateway {
 
   /** The operations of a change set, in the order they were added. */
   private operationsOf(changeSet: string, graph: Graph = this.graph) {
-    return this.q(`SELECT ?op ?id ?kind ?set ?value ?label ?replacement ?created ?role ?variant ?system ?grantName ?mapsTo WHERE { ?op p:operationOf <${changeSet}> ; ls:identifier ?id ; p:operationKind ?kind .
+    return this.q(`SELECT ?op ?id ?kind ?set ?value ?label ?replacement ?created ?role ?variant ?system ?grantName ?mapsTo WHERE { ?op p:operationOf <${changeSet}> ; p:identifier ?id ; p:operationKind ?kind .
         OPTIONAL { ?op p:onValueSet ?set } OPTIONAL { ?op p:onValue ?value } OPTIONAL { ?op p:newLabel ?label } OPTIONAL { ?op p:replacement ?replacement }
         OPTIONAL { ?op p:createdValue ?created } OPTIONAL { ?op p:onRole ?role } OPTIONAL { ?op p:fromVariant ?variant }
         OPTIONAL { ?op p:onSystem ?system } OPTIONAL { ?op p:outsideGrantName ?grantName } OPTIONAL { ?op p:mapsTo ?mapsTo } }`, graph).sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }));
@@ -3872,7 +3872,7 @@ export class Gateway {
     const proposal = this.resolveFor(principal, idOrIri);
     const own = await this.plan(principal, proposal, method, {});
     freeStore(own.work.store);
-    const r = this.q(`SELECT ?method ?target ?agent ?id WHERE { <${proposal}> p:proposedMethod ?method ; p:proposalTarget ?target ; p:proposingAgent ?agent ; ls:identifier ?id }`)[0];
+    const r = this.q(`SELECT ?method ?target ?agent ?id WHERE { <${proposal}> p:proposedMethod ?method ; p:proposalTarget ?target ; p:proposingAgent ?agent ; p:identifier ?id }`)[0];
     const inputs = Object.fromEntries(this.q(`SELECT ?name ?value WHERE { <${proposal}> p:inputValue ?iv . ?iv p:forInput ?i ; rdf:value ?value . ?i p:inputName ?name }`).map((x) => [x.name, x.value]));
     const confirming = (work: Graph, changes: Change[]) => {
       this.set(work, proposal, `${NS.p}agentProposalStatus`, namedNode(`${NS.p}AgentProposalStatus-confirmed`), changes);
@@ -3894,7 +3894,7 @@ export class Gateway {
     freeStore(planned.work.store);
     // One proposal at a time for the same method on the same object: the first still waits for its decision.
     const waiting = this.q(`SELECT ?id WHERE { ?x a p:AgentProposal ; p:proposingAgent <${principal.person}> ; p:proposedMethod <${method}> ;
-        p:proposalTarget <${planned.object}> ; p:agentProposalStatus p:AgentProposalStatus-pending ; ls:identifier ?id }`)[0];
+        p:proposalTarget <${planned.object}> ; p:agentProposalStatus p:AgentProposalStatus-pending ; p:identifier ?id }`)[0];
     if (waiting) throw new GatewayError(400, [`${waiting.id} already proposes this and waits for a decision`]);
     const work: Graph = { store: this.workingCopy(), dataset: this.graph.dataset };
     const changes: Change[] = [];
@@ -3922,7 +3922,7 @@ export class Gateway {
     }
     const result = this.commitPlanned(principal, proposal, `${NS.p}Create`, work, changes, [proposal]);
     const accountable = this.q(`SELECT ?person ?name WHERE { <${principal.person}> p:accountablePerson ?person . ?person rdfs:label ?name }`)[0];
-    const identifier = this.q(`SELECT ?id WHERE { <${proposal}> ls:identifier ?id }`)[0].id;
+    const identifier = this.q(`SELECT ?id WHERE { <${proposal}> p:identifier ?id }`)[0].id;
     return { ...result, proposedTo: { proposal, identifier, accountablePerson: accountable.person, accountablePersonName: accountable.name } };
   }
 
@@ -3963,12 +3963,12 @@ export class Gateway {
         const members = q(`SELECT ?v ?order WHERE { ?v skos:inScheme <${op.set}> OPTIONAL { ?v p:order ?order } }`);
         const order = Math.max(0, ...members.map((m) => Number(m.order ?? 0))) + 1;
         let identifier = local(value);
-        if (ask(work.store, `ASK { ?x ls:identifier "${identifier}" }`)) identifier = `${changeSet.split('/').pop()}:${identifier}`;
+        if (ask(work.store, `ASK { ?x p:identifier "${identifier}" }`)) identifier = `${changeSet.split('/').pop()}:${identifier}`;
         this.addStatement(work, value, RDF_TYPE, namedNode(`${NS.skos}Concept`), changes);
         this.addStatement(work, value, `${NS.skos}inScheme`, namedNode(op.set), changes);
         this.addStatement(work, value, `${NS.skos}prefLabel`, literal(op.label.trim()), changes);
         this.addStatement(work, value, `${NS.p}order`, literal(String(order), namedNode(`${NS.xsd}integer`)), changes);
-        this.addStatement(work, value, `${NS.ls}identifier`, literal(identifier), changes);
+        this.addStatement(work, value, `${NS.p}identifier`, literal(identifier), changes);
         this.addStatement(work, op.op, `${NS.p}createdValue`, namedNode(value), changes);
         // Every shape that allows each value of the set now allows this one too. Shapes that allow only some, such as a
         // precondition's, are left as they are: the impact names them.
@@ -4055,7 +4055,7 @@ export class Gateway {
     const problems: string[] = [];
     for (const value of removed) {
       const label = this.q(`SELECT ?l WHERE { <${value}> skos:prefLabel ?l }`)[0]?.l ?? value;
-      const holders = this.q(`SELECT ?id WHERE { ?o ?dim <${value}> . ?dim a p:StateDimension . ?o ls:identifier ?id } ORDER BY ?id`, work).map((r) => r.id);
+      const holders = this.q(`SELECT ?id WHERE { ?o ?dim <${value}> . ?dim a p:StateDimension . ?o p:identifier ?id } ORDER BY ?id`, work).map((r) => r.id);
       if (holders.length) problems.push(`${holders.join(', ')} ${holders.length === 1 ? 'holds' : 'hold'} ${label}, which rolling back would remove. Move ${holders.length === 1 ? 'it' : 'them'} first.`);
     }
     // A role's defaults cannot go back once a holding of the role or its variants has changed since: the inverse would
@@ -4063,7 +4063,7 @@ export class Gateway {
     const appliedIn = Number(this.q(`SELECT ?c WHERE { GRAPH ?c { ?c p:target <${changeSet}> ; p:method p:ApplyChangeSet } } ORDER BY DESC(STRLEN(STR(?c))) DESC(STR(?c)) LIMIT 1`)[0]?.c.split('/').pop());
     for (const op of this.operationsOf(changeSet).filter((o) => o.role)) {
       const since = this.q(`SELECT DISTINCT ?c ?id WHERE { GRAPH ?c { ?c a p:Commit ; p:change ?ch . ?ch p:changedSubject ?h }
-          ?h a p:Holding ; ls:identifier ?id . { ?h p:holds/p:variantOf <${op.role}> } UNION { ?h p:holds <${op.role}> } }`)
+          ?h a p:Holding ; p:identifier ?id . { ?h p:holds/p:variantOf <${op.role}> } UNION { ?h p:holds <${op.role}> } }`)
         .filter((r) => Number(r.c.split('/').pop()) > appliedIn)
         .map((r) => r.id);
       const ids = [...new Set(since)].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
@@ -4092,7 +4092,7 @@ export class Gateway {
     // Structure is named as people read it; objects by their identifiers.
     const label = (iri: string, graph: Graph = work) =>
       this.q(`SELECT ?l WHERE { { <${iri}> skos:prefLabel ?l } UNION { <${iri}> rdfs:label ?l FILTER NOT EXISTS { <${iri}> skos:prefLabel ?x } } } LIMIT 1`, graph)[0]?.l ?? iri.split(/[#/]/).pop()!;
-    const identifier = (iri: string) => this.q(`SELECT ?id WHERE { <${iri}> ls:identifier ?id }`, work)[0]?.id ?? iri;
+    const identifier = (iri: string) => this.q(`SELECT ?id WHERE { <${iri}> p:identifier ?id }`, work)[0]?.id ?? iri;
     const lines: string[] = [];
     for (const op of this.operationsOf(changeSet)) {
       const kind = op.kind.slice(`${NS.p}OperationKind-`.length);
@@ -4109,7 +4109,7 @@ export class Gateway {
           ? `${systemName}: ${op.grantName} ${before ? 'is mapped again, to' : 'is mapped to'} ${count} permission${count === 1 ? '' : 's'}`
           : `${systemName}: ${op.grantName} goes back to what it meant before, or is no longer mapped`);
         // The people of earlier imports who hold the grant read differently (spec 3.3, Both directions).
-        for (const r of this.q(`SELECT DISTINCT ?name ?id WHERE { ?line p:importedIn ?i ; p:outsideGrantName ?g ; p:importedPerson/rdfs:label ?name . ?i p:importOf <${op.system}> ; ls:identifier ?id
+        for (const r of this.q(`SELECT DISTINCT ?name ?id WHERE { ?line p:importedIn ?i ; p:outsideGrantName ?g ; p:importedPerson/rdfs:label ?name . ?i p:importOf <${op.system}> ; p:identifier ?id
             FILTER(STR(?g) = ${JSON.stringify(op.grantName)}) } ORDER BY ?name ?id`)) {
           lines.push(`${r.name}, imported in ${r.id}: holds ${op.grantName}, so an import reads them differently`);
         }
@@ -4135,7 +4135,7 @@ export class Gateway {
     }
     // Objects whose state moves: a change along a state dimension of an object with an identifier.
     const moves = changes
-      .filter((c) => c.newValue && ask(work.store, `ASK { <${c.property}> a p:StateDimension }`) && ask(work.store, `ASK { <${c.subject}> ls:identifier ?i ; a ?t . ?t a p:ObjectType FILTER NOT EXISTS { ?t p:inDomain p:Structure } }`))
+      .filter((c) => c.newValue && ask(work.store, `ASK { <${c.property}> a p:StateDimension }`) && ask(work.store, `ASK { <${c.subject}> p:identifier ?i ; a ?t . ?t a p:ObjectType FILTER NOT EXISTS { ?t p:inDomain p:Structure } }`))
       .map((c) => {
         const removed = changes.find((o) => o.subject === c.subject && o.property === c.property && o.oldValue);
         return { identifier: identifier(c.subject), from: removed?.oldValue ? label(removed.oldValue.value, this.graph) : '', to: label(c.newValue!.value) };
@@ -4143,7 +4143,7 @@ export class Gateway {
     const problems = refused.length ? [] : await validateData(work);
     const identifierOf = (problem: string) => {
       const [focus, ...rest] = problem.split(': ');
-      return `${this.q(`SELECT ?id WHERE { <${focus}> ls:identifier ?id }`, work)[0]?.id ?? focus}: ${rest.join(': ')}`;
+      return `${this.q(`SELECT ?id WHERE { <${focus}> p:identifier ?id }`, work)[0]?.id ?? focus}: ${rest.join(': ')}`;
     };
     // What refers to the value sets touched, or their values: preconditions, effects, metrics and titles.
     const sets = this.valueSetsTouched(changeSet);
@@ -4278,7 +4278,7 @@ export class Gateway {
     const wanted = skill.inputs.filter((i) => sources.some((s) => s.input === i.input));
     const known = sources.map((s) => `<${s.from}>`).join(' ');
     const latest = (of: string) =>
-      this.q(`SELECT ?result ?of ?at WHERE { ?result <${p.along}> ?of ; <${p.latest}> ?at ; ls:identifier ?id . VALUES ?of { ${of} }
+      this.q(`SELECT ?result ?of ?at WHERE { ?result <${p.along}> ?of ; <${p.latest}> ?at ; p:identifier ?id . VALUES ?of { ${of} }
           FILTER EXISTS { ?result ?prop ?v VALUES ?prop { ${known} } } } ORDER BY DESC(?at) DESC(?id) LIMIT 1`)[0];
     const self = this.summary(object);
     let found = latest(`<${object}>`);
@@ -4565,7 +4565,7 @@ export class Gateway {
           p:draftStatus ?status ; prov:wasAssociatedWith ?person }
         ?method rdfs:label ?methodLabel . OPTIONAL { ?person rdfs:label ?name } }`)[0];
     if (!r) throw new GatewayError(404, [`No draft ${draft}`]);
-    const identifier = (o: string) => this.q(`SELECT ?id WHERE { <${o}> ls:identifier ?id }`)[0]?.id ?? o;
+    const identifier = (o: string) => this.q(`SELECT ?id WHERE { <${o}> p:identifier ?id }`)[0]?.id ?? o;
     const given = this.q(`SELECT ?o WHERE { GRAPH <${draft}> { <${draft}> p:given ?o } }`).map((g) => ({ iri: g.o, identifier: identifier(g.o) }));
     return {
       draft,
@@ -4659,7 +4659,7 @@ export class Gateway {
 
   /** A variant's difference, named for the variant it belongs to, such as "Variant-2 removes" (spec 3.3, Variants). */
   private differenceOwner(node: string, graph: Graph): string | undefined {
-    const r = this.q(`SELECT ?id ?side WHERE { ?v ?side <${node}> ; ls:identifier ?id . VALUES ?side { p:adds p:removes } } LIMIT 1`, graph)[0];
+    const r = this.q(`SELECT ?id ?side WHERE { ?v ?side <${node}> ; p:identifier ?id . VALUES ?side { p:adds p:removes } } LIMIT 1`, graph)[0];
     return r ? `${r.id} ${r.side.slice(NS.p.length)}` : undefined;
   }
 
@@ -4669,7 +4669,7 @@ export class Gateway {
       if (!term) return undefined;
       if (term.termType === 'Literal') return term.value;
       // A coded value or a term by its label, a person by name, an object by its identifier.
-      const r = this.q(`SELECT ?pref ?id ?l WHERE { OPTIONAL { <${term.value}> skos:prefLabel ?pref } OPTIONAL { <${term.value}> ls:identifier ?id } OPTIONAL { <${term.value}> rdfs:label ?l } } LIMIT 1`, graph)[0];
+      const r = this.q(`SELECT ?pref ?id ?l WHERE { OPTIONAL { <${term.value}> skos:prefLabel ?pref } OPTIONAL { <${term.value}> p:identifier ?id } OPTIONAL { <${term.value}> rdfs:label ?l } } LIMIT 1`, graph)[0];
       return r?.pref ?? r?.l ?? r?.id ?? term.value;
     };
     return {
@@ -4740,8 +4740,8 @@ export class Gateway {
         return { ...base, kind: 'person', choices: asChoices(people), ...(self ? { default: self } : {}) };
       }
       const candidates = (input.choicesAlong
-        ? this.q(`SELECT ?value ?label WHERE { <${object}> ${this.pathSparql(input.choicesAlong)} ?value . ?value ls:identifier ?label ${this.scopeFilter(principal, '?value')} } ORDER BY ?label`)
-        : this.q(`SELECT ?value ?label WHERE { ?value a <${input.objectOf}> ; ls:identifier ?label FILTER(?value != <${object}>) ${this.scopeFilter(principal, '?value')} } ORDER BY ?label`)
+        ? this.q(`SELECT ?value ?label WHERE { <${object}> ${this.pathSparql(input.choicesAlong)} ?value . ?value p:identifier ?label ${this.scopeFilter(principal, '?value')} } ORDER BY ?label`)
+        : this.q(`SELECT ?value ?label WHERE { ?value a <${input.objectOf}> ; p:identifier ?label FILTER(?value != <${object}>) ${this.scopeFilter(principal, '?value')} } ORDER BY ?label`)
       ).map((c) => {
         // An object reads as its identifier, with its title where it says more, such as a value's label.
         const title = titleOf(this.graph.store, c.value);
@@ -4916,11 +4916,11 @@ export class Gateway {
   private mint(work: Graph, type: string, changes: Change[]): string {
     const prefix = this.q(`SELECT ?l WHERE { <${type}> rdfs:label ?l }`)[0].l.replace(/[^A-Za-z]+/g, '');
     let n = Number(this.q(`SELECT (COUNT(?o) AS ?n) WHERE { ?o a <${type}> }`, work)[0].n) + 1;
-    while (ask(work.store, `ASK { ?o ls:identifier "${prefix}-${n}" }`)) n++;
+    while (ask(work.store, `ASK { ?o p:identifier "${prefix}-${n}" }`)) n++;
     const identifier = `${prefix}-${n}`;
     const created = `${this.dataNamespace}${identifier}`;
     this.set(work, created, RDF_TYPE, namedNode(type), changes, false);
-    this.set(work, created, `${NS.ls}identifier`, literal(identifier), changes, false);
+    this.set(work, created, `${NS.p}identifier`, literal(identifier), changes, false);
     return created;
   }
 
@@ -5071,7 +5071,7 @@ export class Gateway {
       this.set(work, iri, e.outcomeAs, namedNode(f.outcome), changes, false);
       for (const x of f.objects) this.set(work, iri, e.aggregatesBy, namedNode(x), changes, false);
       created.push(iri);
-      const identifier = this.q(`SELECT ?id WHERE { <${iri}> ls:identifier ?id }`, work)[0].id;
+      const identifier = this.q(`SELECT ?id WHERE { <${iri}> p:identifier ?id }`, work)[0].id;
       found.push(`${identifier} for ${f.outcomeLabel}, in ${f.a} ${e.countsPlural.toLowerCase()} (${stats(f)})`);
     }
     this.progress.set(run, 1);
@@ -5184,7 +5184,7 @@ export class Gateway {
     if (!r) throw new GatewayError(404, [`No run ${run}`]);
     const status = r.status.slice(`${NS.p}RunStatus-`.length) as RunStatus;
     const created = r.result
-      ? this.q(`SELECT ?iri ?identifier WHERE { GRAPH <${r.result}> { <${r.result}> prov:generated ?iri } ?iri ls:identifier ?identifier } ORDER BY ?identifier`).map((c) => ({ iri: c.iri, identifier: c.identifier }))
+      ? this.q(`SELECT ?iri ?identifier WHERE { GRAPH <${r.result}> { <${r.result}> prov:generated ?iri } ?iri p:identifier ?identifier } ORDER BY ?identifier`).map((c) => ({ iri: c.iri, identifier: c.identifier }))
       : [];
     const progress = this.progress.get(run);
     return {
@@ -5192,7 +5192,7 @@ export class Gateway {
       method: r.method,
       methodLabel: r.methodLabel,
       object: r.target,
-      objectIdentifier: this.q(`SELECT ?id WHERE { <${r.target}> ls:identifier ?id }`)[0]?.id ?? r.target,
+      objectIdentifier: this.q(`SELECT ?id WHERE { <${r.target}> p:identifier ?id }`)[0]?.id ?? r.target,
       status,
       ...(status === 'running' && progress !== undefined ? { progress } : {}),
       startedBy: r.person,
@@ -5228,7 +5228,7 @@ export class Gateway {
     this.authorize(principal);
     return this.q(`SELECT ?n ?title ?message ?run ?status ?warning ?target ?id ?at ?readAt WHERE { GRAPH ?n { ?n a p:Notification ; p:recipient <${principal.person}> ; p:title ?title ;
         p:message ?message ; p:target ?target ; prov:generatedAtTime ?at OPTIONAL { ?n p:about ?run } OPTIONAL { ?n p:readAt ?readAt } OPTIONAL { ?n p:isWarning ?warning } }
-        OPTIONAL { GRAPH ?run { ?run p:runStatus ?status } } OPTIONAL { ?target ls:identifier ?id } } ORDER BY DESC(?at) DESC(STRLEN(STR(?n))) DESC(?n)`).map((r) => ({
+        OPTIONAL { GRAPH ?run { ?run p:runStatus ?status } } OPTIONAL { ?target p:identifier ?id } } ORDER BY DESC(?at) DESC(STRLEN(STR(?n))) DESC(?n)`).map((r) => ({
       notification: r.n,
       title: r.title,
       message: r.message,

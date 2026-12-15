@@ -47,6 +47,8 @@ The frame (`tapestry-studio.md`) and the shape, assembled for kickoff. Time is f
 
 **Tests.** Unit tests for the compiler, the identifier move and many worlds; fake model interfaces for the guide, as for every model-backed feature, and one recorded run against Claude; browser tests for the journey from a new project to a preview, and for Talk it through surviving a reload.
 
+**An evaluation set measures the guide.** Two sessions say whether people liked it, not whether the model was good. The likely failure is a plausible but shallow model, everything an item with a status. So before the guide is built, a small set of reference worlds is written: life sciences, an insurance claims process and a hiring pipeline, each as a description in a person's words and a reference model of what a good modeler would draw from it. Each change to the guide's skill or compiler runs against the set and is scored on the types, relationships, states and methods it finds, missed and invented. The set lives in the repository beside the Studio template and grows as sessions find new kinds of world.
+
 All technical claims here were checked against the code only; no second engineer has reviewed them.
 
 ### How it lands
@@ -55,11 +57,13 @@ All technical claims here were checked against the code only; no second engineer
 
 **Stage 2, about 6 weeks** (sketched, at lower resolution; not decided): curating a project's methods, skills, tools, agents and MCP apps, as objects in the Studio; a curated method moving a real object in a previewed world; the same object served in a Claude chat; and whether to emit A2UI's own format for other channels, given that the platform already follows A2UI's declarative model (platform spec 5.4). Stage 1's sessions may reorder it: if the guide does not work for people who think actions first, stage 2 becomes the guide again.
 
+**Adversarial review at each checkpoint.** At the end of each stage, before Paul decides whether to go on, models from other families than the one that built it review the work, each with a role and a target: a security attacker on the gateway, a sceptical ontologist on the compiler and the vocabulary, a UX critic on the generated views of a drafted world, and an investor on the PR/FAQ. Each finding must come with evidence, a failing test, a reproduction or a quoted line of the spec, and is triaged against the frame. Reviewers work on a copy, with no secrets and no write access. At the stage 2 checkpoint, a person with depth in ontologies and one in security each review it too, because models agreeing is not independent confirmation.
+
 **Stage 3, about a quarter** (named only): organizations, sign-up and onboarding, hosting, draft and live environments with structure change sets, and tenant isolation.
 
 ### What can go
 
-Stage 1 fails without: the identifier move, many worlds, the compiler, Talk it through, the modeling skill, the Studio template and Preview. If it runs hot, these go first, in this order, as Paul agreed:
+Stage 1 fails without: the identifier move, many worlds, the compiler, Talk it through, the modeling skill, the Studio template, Preview and the evaluation set. The evaluation set takes time from the 2 weeks; if it runs hot, the list below absorbs it. If it runs hot, these go first, in this order, as Paul agreed:
 
 1. Showing what changed between versions: a refinement gives a new version to review whole.
 2. The sentence each part came from: the draft is reviewed without citations.
@@ -80,6 +84,16 @@ Stage 1 fails without: the identifier move, many worlds, the compiler, Talk it t
 - Can the guide take someone who thinks actions first to a world model they recognize? Stage 1's sessions answer it.
 - How well the compiler's retry holds on a messy description is unknown until the recorded run.
 - Hosting and sign-in for stage 3: Supabase is a candidate. Decided at the stage 2 checkpoint.
+
+## Risks carried
+
+- **Who owns Tapestry.** Paul's to settle outside this work, with someone who knows employment law, before any investor sees it.
+- **Self-review.** The code and its tests were written by the model that checked them; adversarial review at each checkpoint answers it.
+- **One domain so far.** Core and the generated views were refined against life sciences only. The first drafted worlds will surface more hidden dependencies, and show whether generated views hold up without hand-tuning.
+- **Performance.** Every request runs many graph queries, and every world is held in memory. Fine for stage 1; a stage 3 risk.
+- **Words become structure.** Descriptions and example data can carry prompt injection. The compiler stays an allowlist and never passes ontology text through; development mode never leaves one's own machine.
+- **Young standards.** A2UI and MCP Apps are new and changing; the platform follows their models before their formats.
+- **Spec size.** The platform spec is long enough to drift from the code unseen; it will need splitting or a summary layer.
 
 ## Shape Go
 

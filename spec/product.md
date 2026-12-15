@@ -1,6 +1,6 @@
 # Product Spec: Tapestry
 
-Version 0.6. December 12, 2026. Builds on: Ontology-Driven AI Platform Prompt Specification v0.47 (`spec/ai-native-platform-spec.md`).
+Version 0.7. December 15, 2026. Builds on: Ontology-Driven AI Platform Prompt Specification v0.59 (`spec/ai-native-platform-spec.md`).
 
 The platform spec describes how one ontology becomes a working, AI-native application: object types, methods, roles and journeys, all generated from the ontology, never hand-coded. The life sciences thread proved it on real work.
 
@@ -66,9 +66,9 @@ Who may sign in is the product's concern; what they may do in a project is the p
 
 The hardest part for a customer is the first ontology. The product makes it a conversation, not a modeling exercise.
 
-1. **Describe.** The modeler writes, or pastes, how the work goes: a process document, a spreadsheet's columns, a few example records, or plain sentences.
-2. **Draft.** A model proposes object types, states, relationships, methods and roles. It explains each one in the company's own words and cites the sentence it came from.
-3. **See it working.** The draft runs at once, as a preview application with a few generated example objects, so the modeler judges it by using it, not by reading a diagram.
+1. **Describe.** The modeler talks it through with a guide that asks what an object-oriented designer would, one question at a time: the things the team manages, how they relate, what happens to them, who does what and the rules (platform spec 5.4, Talk it through; `spec/domain-studio.md`, The Guide). Pasting a process document or a few example records is a way to answer.
+2. **Draft.** The guide proposes a world description: object types, states, relationships, methods and roles, compiled into an ontology (platform spec 3.1, From a description). It explains each part in the company's own words and cites the sentence it came from.
+3. **See it working.** The draft runs at once, as a preview world (platform spec 3.4, Many worlds) in the same generated application with a few generated example objects, so the modeler judges it by using it, not by reading a diagram.
 4. **Refine.** The modeler changes the draft in words ("a claim can be reopened after it is closed"), or directly, field by field. Every change is a change set with its impact shown.
 5. **Approve and go live.** The owners approve. The change set is applied to live as a new ontology version.
 
@@ -79,7 +79,7 @@ Templates shorten step 1: start from life sciences, then describe what is differ
 - **Control plane.** Organizations, accounts, members, projects, environments, templates, packs, model connections, keys and billing, in **Postgres**. It also holds each project's **journal**, durably, which closes deployment spec section 4's open item.
 - **Data plane.** Each project environment's ontology and graph in **Oxigraph**, loaded from its journal. A project's people, the roles they hold, variants and assignments are objects in its graph, so they are journaled and audited like any other. RDF and SHACL stay the model's language. The gateway serves one project environment per request, chosen by the signed-in member and the URL.
 - **One gateway, many tenants.** Every request names its organization, project and environment. The gateway checks the member's access, then applies the project's own roles, scope and policy (platform spec 3.3 and 3.4). Tenant isolation is tested on every release.
-- **Studio and application.** Two web apps on the same design system contract: the **Studio** for admins, modelers, designers and builders; and the **generated application** for end users.
+- **The Studio is generated too.** The Studio is a world of its own, with an ontology, a seed and roles (`spec/domain-studio.md`), run by the same platform and drawn by the same generated application as every customer's world. It has no hand-built screens: a project, its world model and its versions are objects, and shaping a world is a method. What Tapestry asks of its customers, it does itself.
 - **Secrets.** Model keys and identity provider secrets live in a secret manager, never in Postgres or the repository.
 - **Stack.** TypeScript end to end. Node for the gateway, React for the web apps. Postgres and Oxigraph. Containers, deployable to any cloud; Google Cloud Run first, as the deployment spec says.
 
@@ -105,7 +105,7 @@ Out of scope for this release: billing, a marketplace of templates and packs, si
   - `templates/`: domain packs, life sciences first. A template holds its ontology, seed graph, datasets and examples; its domain spec stays in `spec/`.
   - `adapters/`: model connections, Claude first. An adapter implements the gateway's model interfaces for one provider.
   - `apps/server`: the deployable service. It brings together core, the adapters a deployment connects and the templates it serves.
-  - `apps/studio` and `apps/app`: the two web apps. The app renders through a pack and can run the gateway inside the page for previews.
+  - `apps/app`: the web app. It renders through a pack, draws whichever world it is pointed at, the Studio's or a customer's, and can run the gateway inside the page for previews. There is no separate Studio app: the Studio is `templates/studio`.
 
   It started with the platform carried in whole, as `packages/platform`, and was split into that layout one package at a time, each split keeping the tests green. Core's own tests still run on the life sciences template, as a development dependency only, until a domain-free test template exists (section 9).
 - **The specs lead,** at the root, in `spec/`: this spec, the platform spec, the design system spec, the deployment spec, and each template's domain spec.
@@ -125,9 +125,12 @@ The platform spec's quality requirements (section 7) apply to every project. The
 
 ## 9. Open Questions
 
+The Studio's first stages are framed, tested as a PR/FAQ and shaped in `spec/frames/`: the frame, the PR/FAQ and the PRD.
+
+
 - Is the product sold as a hosted service only, or also run in a customer's own cloud?
 - How are templates versioned and upgraded in projects that started from an older version?
-- The engine still leans on the life sciences template. It names every object's identifier with `ls:identifier`, and its namespace table, the gateway's MCP and HTTP transports and the app's routes take the life sciences namespace as the default for short names, such as `AnswerQuery`. A customer's ontology must not need a template's vocabulary: the identifier moves into the platform vocabulary, and short names resolve against the project's own namespace. Until then, a new ontology borrows `ls:identifier`, and core is tested on the life sciences template.
+- Core is still tested on the life sciences template. Once the identifier is the platform's and short names are read in each world's namespace (platform spec 0.59), a domain-free test template, or the Studio's, can take its place.
 - The reference trial model, a life sciences model, is code in core. Should a template be able to ship code for its models, or only declare them, with the platform implementing each kind of model once?
 - Should sharing variant shapes always be a free choice, or may a plan include it, and should organizations that share see more, such as how their roles compare?
 - How does a person who belongs to two organizations switch between them, if at all, without the two ever meeting?
@@ -144,3 +147,4 @@ The platform spec's quality requirements (section 7) apply to every project. The
 | 0.4 | 2026-12-12 | The monorepo's target layout in full: what each package holds and what it may depend on, with `apps/server` for the deployable service. Two open questions found while splitting: the identifier the engine borrows from life sciences, and domain-specific code in core. |
 | 0.5 | 2026-12-12 | The split into the target layout is done: `packages/core`, `packs/patternfly`, `templates/life-sciences`, `adapters/anthropic`, `apps/server` and `apps/app`. Core's tests borrow the life sciences template until a domain-free test template exists. |
 | 0.6 | 2026-12-12 | Members and access: accounts from the organization's identity provider, membership and invitations, project membership as a person in the graph holding roles or their variants, who manages access, and acting as another person only in demos and development. Learning from role variants within an organization, and across organizations by consent: only variant shapes, custom terms generalized, never fewer than five organizations, suggestions applied only by a person. The one exception to tenants never meeting. Builds on platform spec 0.47. |
+| 0.7 | 2026-12-15 | The Studio is generated too: a world of its own (`spec/domain-studio.md`, `templates/studio`), drawn by the same app, with no hand-built screens; `apps/studio` leaves the layout. Gentle modeling describes through a guide that asks (Talk it through) and drafts a world description compiled into an ontology, previewed as a preview world. The identifier open question narrows: the identifier moves into the platform vocabulary (platform spec 0.59). Points to the frame, PR/FAQ and PRD in `spec/frames/`. Builds on platform spec 0.59. |

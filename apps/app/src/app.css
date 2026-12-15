@@ -44,7 +44,9 @@ html:root {
 
 /* A sticky list bar takes the content area's own surface, so it reads as part of the page, not a strip over it. */
 .app-page .pf-v6-c-toolbar.pf-m-sticky {
-  --pf-v6-c-toolbar--m-sticky--BackgroundColor: var(--app-content--BackgroundColor);
+  /* As glass, so the wash and the cards scrolling beneath show through it (design system spec 1, Translucent surfaces). */
+  --pf-v6-c-toolbar--m-sticky--BackgroundColor: var(--app-glass--content);
+  backdrop-filter: var(--app-glass--BackdropFilter);
   /* Low, like Gmail's: just enough room for its controls (design system spec 4.3). */
   --pf-v6-c-toolbar--m-sticky--PaddingBlockStart: var(--pf-t--global--spacer--xs);
   --pf-v6-c-toolbar--m-sticky--PaddingBlockEnd: var(--pf-t--global--spacer--xs);
@@ -64,9 +66,130 @@ html:root {
   --pf-v6-c-page__main-section--BackgroundColor: transparent;
 }
 
-/* PatternFly's small shadow at half the blur and half the opacity. Plain cards have no surface, so no shadow. */
+/*
+ * Translucent surfaces (design system spec 1, Visual style): cards and the containers that float over the page are
+ * frosted glass, with a hairline edge a little brighter than the surface, a faint highlight along the top, and a soft
+ * shadow that lifts them. The geometry stays PatternFly's. Mixed from tokens only, so dark mode follows.
+ */
+html:root {
+  /* How opaque the glass is: enough that text keeps its contrast whatever shows through. */
+  --app-glass--opacity: 72%;
+  /* PatternFly's glass blurs by 16px; it is the medium spacer here, as PatternFly's own glass token is set only in its glass theme. */
+  --app-glass--BackdropFilter: blur(var(--pf-t--global--spacer--md)) saturate(160%);
+  --app-glass--edge: color-mix(in srgb, var(--pf-t--global--background--color--primary--default) 85%, transparent);
+  --app-glass--highlight: color-mix(in srgb, var(--pf-t--global--background--color--primary--default) 90%, transparent);
+  /* The brand's subtle tint, which PatternFly turns to its dark tint in dark mode. */
+  --app-wash: var(--pf-t--global--color--brand--subtle--default);
+  /* The 1px card shadow, and below it a wide, faint one that lifts the glass off the page. */
+  --app-glass--BoxShadow: inset 0 var(--pf-t--global--box-shadow--Y--500) 0 0 var(--app-glass--highlight), var(--app-card--BoxShadow),
+    0 var(--pf-t--global--box-shadow--Y--700) var(--pf-t--global--box-shadow--blur--lg) var(--pf-t--global--box-shadow--spread--300)
+      var(--pf-t--global--box-shadow--color--sm--default);
+  /* Each surface, as glass. Without backdrop blur, or with reduced transparency, they stay opaque (below). */
+  --app-glass--card: var(--pf-t--global--background--color--primary--default);
+  --app-glass--floating: var(--pf-t--global--background--color--floating--default);
+  --app-glass--content: var(--app-content--BackgroundColor);
+}
+/* In dark mode the edge and highlight are light on dark, and the wash is softer. */
+html.pf-v6-theme-dark {
+  /* The dark tint at full strength reads as a green cast over the dark content area; half of it is a wash. */
+  --app-wash: color-mix(in srgb, var(--pf-t--global--color--brand--subtle--default) 50%, transparent);
+  --app-glass--edge: color-mix(in srgb, var(--pf-t--global--text--color--regular) 12%, transparent);
+  --app-glass--highlight: color-mix(in srgb, var(--pf-t--global--text--color--regular) 8%, transparent);
+}
+@supports (backdrop-filter: blur(1px)) {
+  @media not (prefers-reduced-transparency: reduce) {
+    html:root {
+      --app-glass--card: color-mix(in srgb, var(--pf-t--global--background--color--primary--default) var(--app-glass--opacity), transparent);
+      --app-glass--floating: color-mix(in srgb, var(--pf-t--global--background--color--floating--default) var(--app-glass--opacity), transparent);
+      --app-glass--content: color-mix(in srgb, var(--app-content--BackgroundColor) var(--app-glass--opacity), transparent);
+    }
+  }
+}
+
+/* The wash the glass shows: the brand's lightest tint from two corners of the content area, held still as it scrolls. */
+.app-page .pf-v6-c-page__main-container {
+  background-image: radial-gradient(80rem 50rem at 0% 0%, var(--app-wash), transparent 75%),
+    radial-gradient(70rem 50rem at 100% 100%, var(--app-wash), transparent 75%);
+  background-attachment: fixed;
+}
+
+/* Cards. Plain cards have no surface, so no glass and no shadow. A chosen or highlighted card keeps its own outline. */
 html body .pf-v6-c-card:not(.pf-m-plain) {
-  box-shadow: var(--app-card--BoxShadow);
+  --pf-v6-c-card--BackgroundColor: var(--app-glass--card);
+  --pf-v6-c-card--BorderColor: var(--app-glass--edge);
+  box-shadow: var(--app-glass--BoxShadow);
+  backdrop-filter: var(--app-glass--BackdropFilter);
+}
+
+/*
+ * Dialogs, menus and popovers float over the page as glass too. The object panel stays opaque: it is read at length and
+ * lies over the list, whose text would show through it. It takes the glass's edge.
+ */
+html body .pf-v6-c-drawer__panel {
+  --pf-v6-c-drawer__panel--BorderColor: var(--app-glass--edge);
+}
+html body .pf-v6-c-modal-box {
+  --pf-v6-c-modal-box--BackgroundColor: var(--app-glass--floating);
+  box-shadow: var(--app-glass--BoxShadow);
+  backdrop-filter: var(--app-glass--BackdropFilter);
+}
+html body .pf-v6-c-menu,
+html body .pf-v6-c-popover__content {
+  --pf-v6-c-menu--BackgroundColor: var(--app-glass--floating);
+  --pf-v6-c-popover__content--BackgroundColor: var(--app-glass--floating);
+  backdrop-filter: var(--app-glass--BackdropFilter);
+}
+
+/*
+ * Room inside containers (design system spec 4.5): PatternFly's padding at 110%, so content has a little more air. Only
+ * padding: the distances between things and the radii stay as they are. A compact card grows by the same tenth.
+ */
+html:root {
+  --app-padding--scale: 1.1;
+}
+html body .pf-v6-c-card {
+  --pf-v6-c-card--first-child--PaddingBlockStart: calc(var(--pf-t--global--spacer--lg) * var(--app-padding--scale));
+  --pf-v6-c-card--child--PaddingInlineEnd: calc(var(--pf-t--global--spacer--lg) * var(--app-padding--scale));
+  --pf-v6-c-card--child--PaddingBlockEnd: calc(var(--pf-t--global--spacer--lg) * var(--app-padding--scale));
+  --pf-v6-c-card--child--PaddingInlineStart: calc(var(--pf-t--global--spacer--lg) * var(--app-padding--scale));
+  --pf-v6-c-card--m-compact--first-child--PaddingBlockStart: calc(var(--pf-t--global--spacer--md) * var(--app-padding--scale));
+  --pf-v6-c-card--m-compact--child--PaddingInlineEnd: calc(var(--pf-t--global--spacer--md) * var(--app-padding--scale));
+  --pf-v6-c-card--m-compact--child--PaddingBlockEnd: calc(var(--pf-t--global--spacer--md) * var(--app-padding--scale));
+  --pf-v6-c-card--m-compact--child--PaddingInlineStart: calc(var(--pf-t--global--spacer--md) * var(--app-padding--scale));
+}
+html body .pf-v6-c-drawer {
+  --pf-v6-c-drawer__head--PaddingBlockStart: calc(var(--pf-t--global--spacer--sm) * var(--app-padding--scale));
+  --pf-v6-c-drawer__head--PaddingBlockEnd: calc(var(--pf-t--global--spacer--sm) * var(--app-padding--scale));
+  --pf-v6-c-drawer__head--PaddingInlineStart: calc(var(--pf-t--global--spacer--md) * var(--app-padding--scale));
+  --pf-v6-c-drawer__head--PaddingInlineEnd: calc(var(--pf-t--global--spacer--md) * var(--app-padding--scale));
+  --pf-v6-c-drawer__body--PaddingBlockStart--base: calc(var(--pf-t--global--spacer--md) * var(--app-padding--scale));
+  --pf-v6-c-drawer__body--PaddingInlineEnd--base: calc(var(--pf-t--global--spacer--md) * var(--app-padding--scale));
+  --pf-v6-c-drawer__body--PaddingBlockEnd--base: calc(var(--pf-t--global--spacer--md) * var(--app-padding--scale));
+  --pf-v6-c-drawer__body--PaddingInlineStart--base: calc(var(--pf-t--global--spacer--md) * var(--app-padding--scale));
+}
+html body .pf-v6-c-modal-box {
+  --pf-v6-c-modal-box__header--PaddingBlockStart: calc(var(--pf-t--global--spacer--lg) * var(--app-padding--scale));
+  --pf-v6-c-modal-box__header--PaddingInlineEnd: calc(var(--pf-t--global--spacer--lg) * var(--app-padding--scale));
+  --pf-v6-c-modal-box__header--PaddingInlineStart: calc(var(--pf-t--global--spacer--lg) * var(--app-padding--scale));
+  --pf-v6-c-modal-box__body--PaddingInlineEnd: calc(var(--pf-t--global--spacer--lg) * var(--app-padding--scale));
+  --pf-v6-c-modal-box__body--PaddingInlineStart: calc(var(--pf-t--global--spacer--lg) * var(--app-padding--scale));
+  --pf-v6-c-modal-box__body--last-child--PaddingBlockEnd: calc(var(--pf-t--global--spacer--lg) * var(--app-padding--scale));
+  --pf-v6-c-modal-box__footer--PaddingBlockStart: calc(var(--pf-t--global--spacer--lg) * var(--app-padding--scale));
+  --pf-v6-c-modal-box__footer--PaddingInlineEnd: calc(var(--pf-t--global--spacer--lg) * var(--app-padding--scale));
+  --pf-v6-c-modal-box__footer--PaddingBlockEnd: calc(var(--pf-t--global--spacer--lg) * var(--app-padding--scale));
+  --pf-v6-c-modal-box__footer--PaddingInlineStart: calc(var(--pf-t--global--spacer--lg) * var(--app-padding--scale));
+}
+html body .pf-v6-c-popover {
+  --pf-v6-c-popover__content--PaddingBlockStart: calc(var(--pf-t--global--spacer--md) * var(--app-padding--scale));
+  --pf-v6-c-popover__content--PaddingInlineEnd: calc(var(--pf-t--global--spacer--md) * var(--app-padding--scale));
+  --pf-v6-c-popover__content--PaddingBlockEnd: calc(var(--pf-t--global--spacer--md) * var(--app-padding--scale));
+  --pf-v6-c-popover__content--PaddingInlineStart: calc(var(--pf-t--global--spacer--md) * var(--app-padding--scale));
+}
+html body .pf-v6-c-page {
+  --pf-v6-c-page__main-section--PaddingBlockStart: calc(var(--pf-t--global--spacer--md) * var(--app-padding--scale));
+  --pf-v6-c-page__main-section--PaddingInlineEnd: calc(var(--pf-t--global--spacer--lg) * var(--app-padding--scale));
+  --pf-v6-c-page__main-section--PaddingBlockEnd: calc(var(--pf-t--global--spacer--md) * var(--app-padding--scale));
+  --pf-v6-c-page__main-section--PaddingInlineStart: calc(var(--pf-t--global--spacer--lg) * var(--app-padding--scale));
 }
 
 /*

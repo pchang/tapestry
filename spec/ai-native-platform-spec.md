@@ -1,6 +1,6 @@
 # Ontology-Driven AI Platform: Prompt Specification
 
-Version 0.58. December 14, 2026. Author: Paul Chang.
+Version 0.59. December 15, 2026. Author: Paul Chang.
 
 This is a living prompt. It drives the development of the platform. The spec leads and the code follows: every change starts here and is then built. When the platform falls short, the gap is closed in the spec first, then in the code. The spec is the asset.
 
@@ -58,6 +58,7 @@ The ontology is written in **RDF 1.2 with SHACL**, in Turtle files under `ontolo
 | Precondition | A SHACL shape the object must conform to. Its messages explain a block |
 | Effect | State changes and new objects, declared in the platform vocabulary and applied by the gateway in one transaction |
 | Drafting | A value a connected model drafts and a person accepts, declared with the property it fills, the model's instructions and the linked objects it may draw on (section 3.4, Generated drafts) |
+| Identifier | Every object's stable reference for people and agents, such as SC-003: one platform property (`p:identifier`), the same in every domain, never a domain's own. Search, links, titles and agents find objects by it |
 | Title | How a type names its objects for people: one or more templates over the object's properties, coded values and links, declared with the type. The first template whose values are all present is used, so new objects are titled without anyone naming them. A title may use only what no role or rule hides. The identifier stays the stable reference |
 | Analysis | Background work the platform computes, such as a disproportionality analysis or a model run, declared in the platform vocabulary with its parameters (section 3.4, Background runs) |
 | Input | What a method needs from the person, declared with its kind. A choice from a concept scheme may take **many values**, such as the measures to simulate; it is sent as its chosen values separated by spaces, and an input's shape may narrow the scheme |
@@ -83,9 +84,18 @@ Modeling rules:
 - **Provenance.** Each commit is a named graph with PROV-O provenance. Statement-level provenance uses RDF 1.2 reifiers.
 - **Additive evolution.** Each ontology carries a semantic version. Published terms keep their meaning; they are deprecated, never deleted, and point to their replacement.
 
+#### From a description
+
+An ontology can be written by hand, as a domain's files, or compiled from a **world description**: a structured account of a world that a person gives in words and a model, or a person, puts into a fixed form. It is how a new world starts without anyone writing Turtle.
+
+- **What it holds.** Object types, each with its properties and an identifier prefix; relationships, with their inverse labels and containment; state dimensions and their values, in order, with exits; methods that move objects from one state to another, each with its inputs and the precondition it needs; which types may be created and edited; roles, each with the types it reaches and the methods it may run; and a few example objects. Each part may cite the sentence it came from.
+- **What it does not hold, yet.** Signatures, background runs, drafting, measures, skills, rules beyond preconditions, sensitive properties and variants. A world that needs them is written by hand, or gains them later through change sets (section 3.7).
+- **Compiled, never copied.** A compiler in the platform turns the description into Turtle in the platform vocabulary and a seed graph, by an allowlist: every term it writes is one the platform defines or the description names, checked as a name, and nothing in the description is passed through as Turtle. The result is loaded and validated like any ontology; a description that does not compile, or whose result does not validate, is refused with the reasons, each naming the part of the description it comes from.
+- **The same world every time.** Compiling the same description gives the same ontology, so two versions of a description compare as their parts.
+
 Runtime: the gateway holds the graph in **Oxigraph** and validates with a JavaScript SHACL engine.
 
-Namespace: every term lives under **`https://w3id.org/lsh-platform/`**, a permanent identifier from the w3id.org redirection service, so term addresses survive any change of host or repository. Each ontology has its own path, such as `https://w3id.org/lsh-platform/platform#` and `https://w3id.org/lsh-platform/life-sciences#`. The redirect sends software to the Turtle file and people to its documentation.
+Namespace: every term lives under **`https://w3id.org/lsh-platform/`**, a permanent identifier from the w3id.org redirection service, so term addresses survive any change of host or repository. Each ontology has its own path, such as `https://w3id.org/lsh-platform/platform#` and `https://w3id.org/lsh-platform/life-sciences#`. A short name, such as a metric's or a method's in a request, is read in the namespace of the world being served, never in a particular domain's. The redirect sends software to the Turtle file and people to its documentation.
 
 ### 3.2 Knowledge Graph Layer
 Holds the instances. The ontology defines types. The knowledge graph holds every actual object, its relationships and its history.
@@ -186,6 +196,7 @@ A method says what can change and what it needs. A **skill** says how to do that
   - **With a connected model,** the model follows the instructions, reads through the gateway's read-only tools, and gives its proposal in a fixed form. It may cite only objects it read for this proposal. The gateway checks every proposed value as it checks an input, and drops what does not pass.
   - **Without one,** a skill may declare a **reference procedure**: a plain, deterministic procedure the platform implements once for every domain, with its parameters declared on the skill, such as reusing the inputs recorded on the most recent result of the same method, or ranking a set by its comparison. A reference procedure says it is one, and never pretends to judgment it does not have.
   - A skill with neither is not offered, and its method runs as it would without it.
+- **Asking.** A skill may gather what it proposes by asking the person questions (`p:asks`), rather than reading only the graph. Its method then runs as Talk it through (section 5.4). Its instructions say what to find out and in what order; the person's answers are the conversation the proposal rests on, recorded with it.
 - **Starting points.** A skill may serve creating objects of one type (section 5.3) instead of a method. It names the ways a person may begin, in order, such as authoring from scratch, starting from a template or importing a document. Each starting point uses a **beginning** the platform implements once for every domain: the create form, a template, or a document read into structure. The platform offers those it can run and shows the others as not yet available, with why, so an organization's way of working is visible before all of it is built. A skill with starting points is used by the roles that may create its type.
 - **A person decides.** The proposal pre-fills the method's inputs and highlights what it recommends; the person may change anything, and only their commit changes the graph. The commit records which proposal it came from and, for each proposed input, whether the person kept the value or changed it.
 
@@ -273,6 +284,8 @@ A database server can later hold the current state for larger data or several ga
 **Skill proposals.** A skill's proposal (section 3.3, Skills) is recorded before it is shown, as a draft is: the skill and its version, the method and the objects, who asked and the holdings that allowed it, how it ran (the model as the provider reports it, or the reference procedure), the proposed values, the recommendation, the reasoning, the objects it rests on and the time. A proposal changes nothing. A commit that names it records that it came from it and, for each proposed input, whether the value was kept or changed; the person who commits is accountable for every value. When a model fails or declines, a skill with a reference procedure falls back to it and says so; otherwise the reasons are returned and nothing is recorded.
 
 **Transport.** The gateway serves JSON over HTTP for the experience layer, and the Model Context Protocol for agents. Both use the same contract.
+
+**Many worlds.** One gateway can serve several worlds. A **world** is an ontology, its graph and its journal; a request names the world it is for by its address, and nothing in one world reaches another: not an object, a person, a permission or a search result. A world's ontology comes from a domain's files or from a compiled world description (section 3.1, From a description). A world built to try a description, a **preview world**, has no journal: it holds its example objects and whatever is done in it until the gateway stops. An object type may hold a world description (`p:worldDescription`); every object of it then offers **Preview**, to anyone who may read it, which opens its preview world in a new place of its own, acting as any of that world's people, as in development. Preview changes nothing on the object.
 
 **Previews.** For reviewing the experience on any device without a server, the same gateway code can run inside the page, with the seed graph, in development mode and without a journal. Nothing a preview does is saved.
 
@@ -512,6 +525,7 @@ Every method has exactly one **interaction archetype**, derived from what the on
 |---|---|---|
 | Review and sign | The method requires an electronic signature | Review what will be signed, then sign with its meaning |
 | Start and track | The method runs in the background | Start it, then follow its progress and get notified when it ends |
+| Talk it through | The method's skill gathers what it proposes by asking questions | Answer the skill's questions in words, one at a time, until it has enough; then review what it proposes |
 | Compare and decide | An input is another object of the same type | See both objects side by side, then decide |
 | Review a draft | The method produces a draft | Read the generated draft, marked as such, then accept, edit or discard it |
 | Choose an object | An input is an object of another type | Pick it from a list of the objects that qualify |
@@ -519,6 +533,12 @@ Every method has exactly one **interaction archetype**, derived from what the on
 | Fill in | The method has inputs | Fill in a short form |
 | Confirm | The method has no inputs | Confirm the change |
 
+- **Talk it through.** For work a person can describe better than they can fill in, such as how their world works or what happened at an intake. Its skill (section 3.3, Skills) asks.
+  - **One question at a time.** The skill asks; the person answers in words. Each question comes with why it is asked, and the person may answer, say they do not know, or ask for an example.
+  - **Kept on the server.** The conversation is held as the method's draft on its object, so a break, a reload or setting the method aside loses nothing, and the person picks up where they left off. Discarding the draft ends it.
+  - **The skill says when it has enough.** It then gives its proposal, and the interaction continues as Review a draft: the person reads what is proposed, part by part with what it came from, and accepts, edits or discards it. The commit records the conversation it came from.
+  - **Only with a connected model.** A method in this archetype needs one; without it, the method is not offered, and says why. No fixed questionnaire stands in for it.
+  - Records reach the model as data, and nothing a person types is followed as an instruction to the platform.
 - Deriving the archetype by rule means a new domain gets its interactions without designing them method by method. A method may override its archetype in the ontology when a rule gives the wrong one; overrides are recorded and rare.
 - Each archetype has one pattern in the design system (design system spec 5.1). The same archetype always looks and behaves the same way.
 - Every archetype ends the same way: a preview of each value that will change and each object that will be created, the commit, and the outcome. A blocked commit shows the gateway's reasons.
@@ -623,6 +643,8 @@ To resolve in future versions of this spec.
 - How does the platform resolve conflicting context?
 - What is the trust model for federated platforms? Outside agents have one (section 3.4); a platform that links its graph acts for many principals at once, which an agent's rules do not cover.
 - How is the generated UI tested for consistency and accessibility at scale?
+- How long is a Talk it through conversation kept after its commit: with the commit as its record, or only until the draft is decided?
+- Which more of the ontology should a world description hold, and in what order: rules, sensitive properties, signatures, drafting, measures, skills?
 - Should the view spec adopt A2UI's message format, such as surfaces and data model updates, for multi-step interactions, or stay our own format following A2UI's model?
 - Do irreversible methods, such as locking a study, need a distinct variant of their archetype?
 - How does the identity provider authenticate a person again at the moment of signing?
@@ -724,3 +746,4 @@ To resolve in future versions of this spec.
 | 0.56 | 2026-12-13 | Who left (section 3.3, Both directions): an import names the people the system's last import listed and this one does not, proposes ending each holding that came from the system, and sets aside their proposals not yet granted; a person listed again with the same grants is unchanged and skipped; the Access Steward ends or keeps each, under the usual rules, so an ending never waits; holdings granted any other way are shown, never proposed for ending; an export that leaves out more than the template's share asks for confirmation first. Answers the open question on ending holdings; two new ones. |
 | 0.57 | 2026-12-13 | Next steps (section 5.4): the journey across objects is never stitched into a place of its own. After a commit, the platform offers where the person is up to three methods they can run now that the change opened, on the objects it changed or created or those linked to them, each marked with whether the change opened it (its precondition did not hold before); a connected model chooses them with the domain's knowledge and says why, and may reach further along the graph, the gateway checking each, or else the tasks the change opened come in To do's order. Core loop step 7 and the method sequence's last step say so; the gateway answers sixteen requests. The open question on showing a journey across objects is replaced by four narrower ones. |
 | 0.58 | 2026-12-14 | Next steps (section 5.4) gain Add, creating an object inside one the change touched, opened when that object is new, and Handed on: the tasks the change opened that are someone else's, with who holds them (the people the change named, else the roles that may run them), why they are not the person's when a rule stops them, and a plain statement when nobody holds them. The Next steps gateway request answers both. Two open questions are resolved; their remainders, cross-domain follow-up and naming the people behind a role, stay open. |
+| 0.59 | 2026-12-15 | Identifier (section 3.1): every object's identifier is one platform property, `p:identifier`, never a domain's; short names are read in the served world's namespace. From a description (section 3.1): an ontology compiled from a structured world description by an allowlist compiler, what a description holds and does not yet, refused with reasons when it does not compile or validate. Many worlds (section 3.4): one gateway serves several worlds, each an ontology, graph and journal, named by address and isolated; preview worlds have no journal, and an object holding a world description (`p:worldDescription`) offers Preview. Talk it through (section 5.4), the ninth archetype, and asking skills (`p:asks`, section 3.3): a skill gathers what it proposes by asking one question at a time, the conversation kept as the method's draft, ending in Review a draft; only with a connected model. From the Tapestry Studio PRD (`spec/frames/tapestry-studio-prd.md`). |

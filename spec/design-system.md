@@ -1,6 +1,6 @@
 # Design System Spec
 
-Version 0.92. December 14, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.58, sections 3.6, 3.7, 5.1, 5.4 and 7.
+Version 0.93. December 15, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.59, sections 3.6, 3.7, 5.1, 5.4 and 7.
 
 This spec chooses the design system for the platform and defines how agents read it. It is platform-level and domain-free.
 
@@ -322,9 +322,19 @@ Each interaction archetype has one pattern. On phones, every surface below takes
 | Choose an object | Modal, medium | A searchable list of the objects that qualify, each by its identifier and title, then the preview |
 | Step by step | Wizard | One step per group of inputs, a review step with the preview, then commit |
 | Compare and decide | Page; a modal for a set | The objects side by side as cards, differences marked; they stack on phones. For a set, the comparison's rows first, such as each alternative's forecasts against their targets, a missed target marked as a warning; then the other differences. The decision, then the preview |
+| Talk it through | Page | A conversation, then Review a draft on the same page (Talk it through, below) |
 | Review a draft | Page | The draft, marked as generated until accepted (rule 5); Accept, Edit and Discard |
 | Review and sign | Wizard | A review step with the preview, then a signature step showing the signer, the time and the meaning of the signature |
 | Start and track | Modal, then the object | Confirm the start; progress then shows on the object, and Notifications tells the person when it ends |
+
+**Talk it through** (platform spec 5.4) is a page titled with the method and the object, such as "Shape the world model · WM-1", built from PatternFly's chatbot components (`@patternfly/chatbot`), the same as the chat panel's, laid in the page rather than docked:
+
+- **The conversation.** A Message box of Messages: the skill's questions as bot messages, with PatternFly's robot avatar, as every chatbot uses; the person's answers as user messages. Each question carries why it is asked, in small text under it. Quick responses under the latest question offer "I don't know" and "Give me an example"; choosing one sends it as the person's answer.
+- **Answering.** A Message bar at the foot, its placeholder "Answer in your own words". Sending shows the answer at once and a typing indicator while the next question comes.
+- **Leaving and coming back.** Minimize sets the process aside, like any process (5.1), with how far along it is as "N questions answered". The conversation is kept on the server, so a reload or a restore opens it where it was. Discard ends it, after a confirmation.
+- **When the skill has enough,** a last bot message says so, and the page continues as Review a draft below the conversation: the proposal, marked "Suggested by AI" with PatternFly's AI label and the model in its Tooltip, part by part, each with the sentence it came from as a quote under it; then Accept and Discard. Where the proposal changes a version, each part says whether it was added, changed or removed.
+- **When it fails,** the reasons appear as a bot message in the person's words, and the conversation goes on.
+- On phones, the page takes the full width and the Message bar stays at the foot of the screen.
 
 **Starting points** (platform spec 3.3, Skills). When a skill names the ways to begin creating a type, New opens first on a choice, a medium modal titled New and the type (pattern `choose-a-starting-point`): the line "How do you want to start?", then one card per starting point, in order, its name as the title and what it does as its line. A starting point the platform can run is a selectable card; one it cannot yet is a plain card with a "Coming soon" label and why, in small text, so it is seen but cannot be chosen. Continue, disabled until one is chosen, opens what it begins, such as the create form below; Cancel closes. When only one starting point can run, it is chosen to begin with.
 
@@ -586,3 +596,4 @@ A page at `#/catalog` shows the whole catalog so people can review it on any dev
 | 0.90 | 2026-12-14 | Next steps (platform spec 0.58): an Add step is named for the type and the object it goes inside, such as "Add Visit to PT-08", and opens the create form there. Handed on follows the next steps in the outcome's Alert, set apart, as plain text: the work, who holds it and, when a rule stops the person, why; work nobody holds carries a warning icon. |
 | 0.91 | 2026-12-14 | Brand color (section 1, Visual style): charts that run a ramp, such as Where things stand's lifecycle bars, take the brand's greens in place of PatternFly's blue, through PatternFly's chart green tokens, in each mode. Ask's speech bubbles are in the brand icon color wherever they appear, setting the way into the AI apart from the plain icon buttons. |
 | 0.92 | 2026-12-14 | The masthead's Ask goes back to the regular icon color, like its sibling icon buttons; Ask about this keeps the brand icon color after an object's actions. The process dock can be collapsed: its heading, with the count, is an expandable section toggle, kept on the device; collapsed, only a slim heading bar shows, and setting more aside does not reopen it. |
+| 0.93 | 2026-12-15 | Talk it through (section 5.1, platform spec 0.59): a page titled with the method and the object, made of PatternFly's chatbot components laid in the page: the skill's questions as bot messages with the robot avatar and why each is asked, quick responses "I don't know" and "Give me an example", a Message bar, Minimize to the dock with "N questions answered", kept on the server; then Review a draft on the same page, marked Suggested by AI, each part with its source sentence and whether it was added, changed or removed. |

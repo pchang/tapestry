@@ -1,6 +1,6 @@
 # Domain Spec: Life Sciences Thread
 
-Version 0.51. December 14, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.58.
+Version 0.52. December 15, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.59.
 
 This spec applies the abstract platform pattern to three related life sciences domains. It defines the domains, their object types, the links between them, the personas, the journeys the platform must support and the regulatory obligations it must meet. It is the first domain applied under section 6 of the platform spec.
 
@@ -1177,3 +1177,4 @@ Patients, visits, data records, data queries, adverse events, safety cases and m
 | 0.49 | 2026-12-13 | Who left (platform spec 0.56): an import asks for confirmation before treating more than half of its system's last import as gone; J13, a CRO's data manager missing from its later export, whose holding Kai ends at once; the seed holds Meridian's earlier import and the holdings granted from it, and its later export. |
 | 0.50 | 2026-12-13 | Next steps (platform spec 0.57): J14, Chloé taking SC-004 from triage to a submission sent for review, each step offered by the one before. J1, J2 and J3 now say which next steps are offered and to whom; work that falls to another persona reaches their To do. |
 | 0.51 | 2026-12-14 | Next steps (platform spec 0.58): J14's last step says where the submission went, Handed on to Dev Raman, the reviewer Chloé named, and why it is not hers (rule 5). New J15: Sam Whitfield adds a patient and is offered Add Visit to them, while types that come only through methods are not offered. |
+| 0.52 | 2026-12-15 | Every object's identifier, such as SC-003, is the platform's identifier property (platform spec 0.59), no longer one of this domain's terms; identifiers and their prefixes are unchanged. |

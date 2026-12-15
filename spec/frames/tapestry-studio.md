@@ -120,3 +120,5 @@ Reported against the criteria; the decision is Paul's.
 
 - **The problem and outcome are tight enough to shape:** met. The problem, the person, the stakes, a staged appetite, boundaries and observable signals are agreed.
 - **A direction apparently worth shaping:** met, with named risks. The direction is concrete and technically grounded in a platform that already runs this way. The largest risks, guiding people who do not think in objects and where A2UI fits, are named as questions for stage 1 and for shaping.
+
+**Decision, December 15, 2026:** Paul gave Frame Go, after the PR/FAQ. The work moves to shaping.

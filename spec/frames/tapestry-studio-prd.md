@@ -102,3 +102,5 @@ Reported against the criteria; the decision is Paul's.
 - **No material unknowns in the interaction:** met for stage 1. The flow is walked from a new project to a preview and a refinement, with Talk it through and Review a draft at its centre.
 - **No material unknowns in the technical approach:** every rabbit hole found is solved or cut, but the solutions are checked against the code only. There was no independent engineering review, by Paul's choice.
 - **Stage 2 and stage 3 are sketched,** not shaped; Shape Go covers stage 1 only.
+
+**Decision, December 15, 2026:** Paul gave Shape Go for stage 1. The build starts with the spec changes.

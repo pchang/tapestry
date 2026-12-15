@@ -1,7 +1,7 @@
 import * as oxigraph from 'oxigraph';
 import { analysisDescriptions, analysisOf, backgroundBlocks, planDisproportionality } from '../ontology/analyses';
 import { CONNECTED_MODELS } from '../ontology/models';
-import { templateProperties } from '../ontology/titles';
+import { templateProperties, titlePrefixes } from '../ontology/titles';
 import { DraftingError, sha256, type Drafter } from './drafting';
 import { containsWords, interpret, normalize, type Interpretation, type SearchModel, type SearchPlan } from './search';
 import { PROPOSAL_TOOL, type SkillModel } from './skills';
@@ -2443,7 +2443,7 @@ export class Gateway {
   private formFields(principal: Principal, type: string, mode: 'create' | 'edit', object?: string): FormField[] {
     const hidden = this.hidden(principal);
     const template = this.q(`SELECT ?t WHERE { <${type}> p:titleTemplate ?t }`)[0]?.t ?? '';
-    const titled = new Set(templateProperties(template.split(' | ')[0]));
+    const titled = new Set(templateProperties(template.split(' | ')[0], titlePrefixes(this.graph.store)));
     const parent = this.parentLinkOf(type);
     // Properties set from the principal or only by methods, such as who answers for an agent or why it was suspended, are in no form.
     const shapes = this.q(`SELECT ?ps ?path ?dt ?max ?min ?name ?label ?order WHERE { ?shape (sh:targetClass|p:describes) <${type}> ; sh:property ?ps . ?ps sh:path ?path .
@@ -4940,9 +4940,10 @@ export class Gateway {
     return created;
   }
 
-  /** A new object of a type: its identifier, from the type's name and the next free number, and its type. */
+  /** A new object of a type: its identifier, from the type's prefix (or else its name) and the next free number, and its type. */
   private mint(work: Graph, type: string, changes: Change[]): string {
-    const prefix = this.q(`SELECT ?l WHERE { <${type}> rdfs:label ?l }`)[0].l.replace(/[^A-Za-z]+/g, '');
+    const named = this.q(`SELECT ?l ?prefix WHERE { <${type}> rdfs:label ?l OPTIONAL { <${type}> p:identifierPrefix ?prefix } }`)[0];
+    const prefix = named.prefix ?? named.l.replace(/[^A-Za-z]+/g, '');
     let n = Number(this.q(`SELECT (COUNT(?o) AS ?n) WHERE { ?o a <${type}> }`, work)[0].n) + 1;
     while (ask(work.store, `ASK { ?o p:identifier "${prefix}-${n}" }`)) n++;
     const identifier = `${prefix}-${n}`;

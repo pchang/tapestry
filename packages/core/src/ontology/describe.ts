@@ -1,0 +1,801 @@
+import { NS } from './ontology';
+
+/**
+ * From a description (platform spec 3.1): a world description, one JSON document of words, compiled into Turtle in the
+ * platform vocabulary and a seed graph. The compiler is an allowlist: every term it writes is one the platform defines or
+ * one it makes from the description's words, and every value is written as an escaped literal, so nothing in a
+ * description is ever passed through as Turtle. The same description always compiles to the same text.
+ */
+
+/** A world description in its fixed form. Every name is words as a person reads them, never a term. */
+export interface WorldDescription {
+  world: { name: string; label: string; purpose: string; source?: string };
+  types: TypeDescription[];
+  relationships?: RelationshipDescription[];
+  methods?: MethodDescription[];
+  roles: RoleDescription[];
+  people: PersonDescription[];
+  examples?: ExampleDescription[];
+}
+
+export type PropertyKind = 'text' | 'number' | 'whole number' | 'date';
+
+export interface TypeDescription {
+  label: string;
+  plural: string;
+  purpose: string;
+  /** Two to five capital letters, such as CLM. */
+  prefix: string;
+  properties?: { label: string; kind: PropertyKind; deadline?: boolean; source?: string }[];
+  states?: StatesDescription[];
+  source?: string;
+}
+
+export interface StatesDescription {
+  label: string;
+  /** In order: a lifecycle starts at the first. */
+  values: { label: string; exit?: boolean; source?: string }[];
+  /** True when the dimension classifies its objects, chosen when one is created, rather than being a lifecycle. */
+  classifies?: boolean;
+  source?: string;
+}
+
+export interface RelationshipDescription {
+  label: string;
+  inverse: string;
+  from: string;
+  to: string;
+  /** True when an object links to at most one. */
+  one?: boolean;
+  /** True when an object of `from` is part of the one it links to. */
+  partOf?: boolean;
+  source?: string;
+}
+
+export interface MethodDescription {
+  label: string;
+  purpose: string;
+  on: string;
+  inputs?: { label: string; kind: PropertyKind; source?: string }[];
+  needs?: { states: string; values: string[]; source?: string }[];
+  moves: { states: string; to: string; source?: string }[];
+  source?: string;
+}
+
+export interface RoleDescription {
+  label: string;
+  purpose: string;
+  reaches: string[];
+  runs?: string[];
+  creates?: string[];
+  edits?: string[];
+  source?: string;
+}
+
+export interface PersonDescription {
+  name: string;
+  roles: string[];
+  source?: string;
+}
+
+export interface ExampleDescription {
+  type: string;
+  identifier: string;
+  properties?: Record<string, string | number>;
+  states?: Record<string, string>;
+  links?: Record<string, string | string[]>;
+  source?: string;
+}
+
+/** A compiled world: its name in addresses, its namespaces and its Turtle, the ontology and the seed graph. */
+export interface CompiledWorld {
+  name: string;
+  label: string;
+  namespace: string;
+  stateNamespace: string;
+  ontology: string;
+  seed: string;
+}
+
+/** A description that does not compile, with every reason, each naming the part it comes from. */
+export class DescriptionError extends Error {
+  constructor(readonly reasons: string[]) {
+    super(`The world description does not compile:\n- ${reasons.join('\n- ')}`);
+  }
+}
+
+/** Bounds on a description (platform spec 3.1, The form), so it cannot be made to exhaust the gateway. */
+export const LIMITS = { types: 40, examples: 200, people: 20, text: 2000, list: 100 } as const;
+
+const BASE = 'https://w3id.org/lsh-platform/worlds/';
+const WORLD_NAME = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+const PREFIX = /^[A-Z]{2,5}$/;
+const IDENTIFIER = /^([A-Z]{2,5})-([1-9][0-9]{0,5})$/;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+/** Half of a character, which no text may hold, since it cannot be written as a literal. */
+const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+const KINDS: Record<PropertyKind, string> = { text: 'string', number: 'decimal', 'whole number': 'integer', date: 'date' };
+/** The prefix a compiled world's titles use for its own terms (platform spec section 2, Title). */
+const WORLD_PREFIX = 'w';
+
+/** The letters and digits of words, as they are written in a term: each word capitalized, joined. */
+function pascal(words: string): string {
+  return words
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .split(/[^A-Za-z0-9]+/)
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join('');
+}
+const camel = (words: string) => {
+  const p = pascal(words);
+  return p.charAt(0).toLowerCase() + p.slice(1);
+};
+
+/** A string as a Turtle literal: escaped, never passed through. */
+const lit = (text: string) => JSON.stringify(text);
+const typed = (text: string, datatype: string) => `${lit(text)}^^<${NS.xsd}${datatype}>`;
+const ref = (iri: string) => `<${iri}>`;
+const P = (local: string) => ref(`${NS.p}${local}`);
+
+/** Compiles a world description, or throws a DescriptionError naming every part that does not compile. */
+export function compileWorld(input: unknown): CompiledWorld {
+  const reasons: string[] = [];
+  const d = shape(input, reasons);
+  if (!d) throw new DescriptionError(reasons);
+  const c = new Compiler(d, reasons);
+  const world = c.compile();
+  if (reasons.length) throw new DescriptionError(reasons);
+  return world;
+}
+
+// ---------------------------------------------------------------- the form, checked before anything is made of it
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** Checks the description's form: the parts it must have, their kinds and the bounds. Unknown fields are refused. */
+function shape(input: unknown, reasons: string[]): WorldDescription | undefined {
+  if (!isObject(input)) {
+    reasons.push('The description is not a JSON object');
+    return undefined;
+  }
+  const text = (where: string, v: unknown, required = true): boolean => {
+    if (v === undefined && !required) return true;
+    if (typeof v !== 'string' || !v.trim()) {
+      reasons.push(`${where} is missing`);
+      return false;
+    }
+    if (v.length > LIMITS.text) reasons.push(`${where} is longer than ${LIMITS.text} characters`);
+    if (LONE_SURROGATE.test(v)) reasons.push(`${where} is not well-formed text`);
+    return true;
+  };
+  const words = (where: string, v: unknown): boolean => {
+    if (!text(where, v)) return false;
+    if (!/[A-Za-z0-9]/.test((v as string).normalize('NFD'))) reasons.push(`${where} needs at least one letter or digit from A to Z`);
+    else if ((v as string).length > 80) reasons.push(`${where} is longer than 80 characters`);
+    return true;
+  };
+  const only = (where: string, o: Record<string, unknown>, allowed: string[]) => {
+    for (const k of Object.keys(o)) if (!allowed.includes(k)) reasons.push(`${where} has an unknown part: ${k}`);
+  };
+  const list = (where: string, v: unknown, required: boolean, max: number = LIMITS.list): unknown[] => {
+    if (v === undefined && !required) return [];
+    if (!Array.isArray(v)) {
+      reasons.push(`${where} is missing`);
+      return [];
+    }
+    if (v.length > max) reasons.push(`${where} has more than ${max}`);
+    return v;
+  };
+  const wordsList = (where: string, v: unknown, required = false) => list(where, v, required).forEach((x, i) => words(`${where} ${i + 1}`, x));
+  const kind = (where: string, v: unknown) => {
+    if (!(typeof v === 'string' && v in KINDS)) reasons.push(`${where} is not one of ${Object.keys(KINDS).join(', ')}`);
+  };
+
+  only('The description', input, ['world', 'types', 'relationships', 'methods', 'roles', 'people', 'examples']);
+  if (!isObject(input.world)) reasons.push('The world is missing');
+  else {
+    only('The world', input.world, ['name', 'label', 'purpose', 'source']);
+    if (typeof input.world.name !== 'string' || !WORLD_NAME.test(input.world.name)) reasons.push("The world's name is not lowercase letters, digits and hyphens, at most 63");
+    words("The world's label", input.world.label);
+    text("The world's purpose", input.world.purpose);
+    text("The world's source", input.world.source, false);
+  }
+  const types = list('Types', input.types, true, LIMITS.types);
+  if (Array.isArray(input.types) && !types.length) reasons.push('The description has no types');
+  types.forEach((t, i) => {
+    const where = `Type ${i + 1}`;
+    if (!isObject(t)) return reasons.push(`${where} is not an object`);
+    only(where, t, ['label', 'plural', 'purpose', 'prefix', 'properties', 'states', 'source']);
+    const at = typeof t.label === 'string' ? `Type ${t.label}` : where;
+    words(`${at}: its label`, t.label);
+    words(`${at}: its plural`, t.plural);
+    text(`${at}: its purpose`, t.purpose);
+    text(`${at}: its source`, t.source, false);
+    if (typeof t.prefix !== 'string' || !PREFIX.test(t.prefix)) reasons.push(`${at}: its identifier prefix is not two to five capital letters`);
+    list(`${at}: its properties`, t.properties, false).forEach((p, j) => {
+      if (!isObject(p)) return reasons.push(`${at}: property ${j + 1} is not an object`);
+      only(`${at}: property ${j + 1}`, p, ['label', 'kind', 'deadline', 'source']);
+      words(`${at}: property ${j + 1}'s label`, p.label);
+      kind(`${at}: property ${String(p.label ?? j + 1)}'s kind`, p.kind);
+      if (p.deadline !== undefined && typeof p.deadline !== 'boolean') reasons.push(`${at}: property ${String(p.label)}: deadline is not true or false`);
+      if (p.deadline && p.kind !== 'date') reasons.push(`${at}: property ${String(p.label)} is a deadline but not a date`);
+      text(`${at}: property ${String(p.label)}'s source`, p.source, false);
+    });
+    list(`${at}: its states`, t.states, false).forEach((s, j) => {
+      if (!isObject(s)) return reasons.push(`${at}: states ${j + 1} is not an object`);
+      only(`${at}: states ${j + 1}`, s, ['label', 'values', 'classifies', 'source']);
+      words(`${at}: states ${j + 1}'s label`, s.label);
+      if (s.classifies !== undefined && typeof s.classifies !== 'boolean') reasons.push(`${at}: ${String(s.label)}: classifies is not true or false`);
+      text(`${at}: ${String(s.label)}'s source`, s.source, false);
+      const values = list(`${at}: ${String(s.label)}'s values`, s.values, true);
+      if (Array.isArray(s.values) && values.length < 2) reasons.push(`${at}: ${String(s.label)} has fewer than two values`);
+      values.forEach((v, k) => {
+        if (!isObject(v)) return reasons.push(`${at}: ${String(s.label)}: value ${k + 1} is not an object`);
+        only(`${at}: ${String(s.label)}: value ${k + 1}`, v, ['label', 'exit', 'source']);
+        words(`${at}: ${String(s.label)}: value ${k + 1}'s label`, v.label);
+        if (v.exit !== undefined && typeof v.exit !== 'boolean') reasons.push(`${at}: ${String(s.label)}: ${String(v.label)}: exit is not true or false`);
+        text(`${at}: ${String(s.label)}: ${String(v.label)}'s source`, v.source, false);
+      });
+    });
+  });
+  list('Relationships', input.relationships, false).forEach((r, i) => {
+    if (!isObject(r)) return reasons.push(`Relationship ${i + 1} is not an object`);
+    only(`Relationship ${i + 1}`, r, ['label', 'inverse', 'from', 'to', 'one', 'partOf', 'source']);
+    const at = typeof r.label === 'string' ? `Relationship ${r.label}` : `Relationship ${i + 1}`;
+    for (const k of ['label', 'inverse', 'from', 'to']) words(`${at}: its ${k}`, r[k]);
+    for (const k of ['one', 'partOf']) if (r[k] !== undefined && typeof r[k] !== 'boolean') reasons.push(`${at}: ${k} is not true or false`);
+    text(`${at}: its source`, r.source, false);
+  });
+  list('Methods', input.methods, false).forEach((m, i) => {
+    if (!isObject(m)) return reasons.push(`Method ${i + 1} is not an object`);
+    only(`Method ${i + 1}`, m, ['label', 'purpose', 'on', 'inputs', 'needs', 'moves', 'source']);
+    const at = typeof m.label === 'string' ? `Method ${m.label}` : `Method ${i + 1}`;
+    words(`${at}: its label`, m.label);
+    text(`${at}: its purpose`, m.purpose);
+    words(`${at}: the type it is on`, m.on);
+    text(`${at}: its source`, m.source, false);
+    list(`${at}: its inputs`, m.inputs, false).forEach((x, j) => {
+      if (!isObject(x)) return reasons.push(`${at}: input ${j + 1} is not an object`);
+      only(`${at}: input ${j + 1}`, x, ['label', 'kind', 'source']);
+      words(`${at}: input ${j + 1}'s label`, x.label);
+      kind(`${at}: input ${String(x.label ?? j + 1)}'s kind`, x.kind);
+      text(`${at}: input ${String(x.label)}'s source`, x.source, false);
+    });
+    list(`${at}: what it needs`, m.needs, false).forEach((n, j) => {
+      if (!isObject(n)) return reasons.push(`${at}: need ${j + 1} is not an object`);
+      only(`${at}: need ${j + 1}`, n, ['states', 'values', 'source']);
+      words(`${at}: need ${j + 1}'s states`, n.states);
+      const values = list(`${at}: need ${j + 1}'s values`, n.values, true);
+      if (Array.isArray(n.values) && !values.length) reasons.push(`${at}: need ${j + 1} has no values`);
+      values.forEach((v, k) => words(`${at}: need ${j + 1}'s value ${k + 1}`, v));
+      text(`${at}: need ${j + 1}'s source`, n.source, false);
+    });
+    const moves = list(`${at}: what it moves`, m.moves, true);
+    if (Array.isArray(m.moves) && !moves.length) reasons.push(`${at} moves nothing`);
+    moves.forEach((x, j) => {
+      if (!isObject(x)) return reasons.push(`${at}: move ${j + 1} is not an object`);
+      only(`${at}: move ${j + 1}`, x, ['states', 'to', 'source']);
+      words(`${at}: move ${j + 1}'s states`, x.states);
+      words(`${at}: move ${j + 1}'s value`, x.to);
+      text(`${at}: move ${j + 1}'s source`, x.source, false);
+    });
+  });
+  const roles = list('Roles', input.roles, true);
+  if (Array.isArray(input.roles) && !roles.length) reasons.push('The description has no roles');
+  roles.forEach((r, i) => {
+    if (!isObject(r)) return reasons.push(`Role ${i + 1} is not an object`);
+    only(`Role ${i + 1}`, r, ['label', 'purpose', 'reaches', 'runs', 'creates', 'edits', 'source']);
+    const at = typeof r.label === 'string' ? `Role ${r.label}` : `Role ${i + 1}`;
+    words(`${at}: its label`, r.label);
+    text(`${at}: its purpose`, r.purpose);
+    wordsList(`${at}: the types it reaches`, r.reaches, true);
+    wordsList(`${at}: the methods it runs`, r.runs);
+    wordsList(`${at}: the types it creates`, r.creates);
+    wordsList(`${at}: the types it edits`, r.edits);
+    text(`${at}: its source`, r.source, false);
+  });
+  list('People', input.people, true, LIMITS.people).forEach((p, i) => {
+    if (!isObject(p)) return reasons.push(`Person ${i + 1} is not an object`);
+    only(`Person ${i + 1}`, p, ['name', 'roles', 'source']);
+    const at = typeof p.name === 'string' ? `Person ${p.name}` : `Person ${i + 1}`;
+    words(`${at}: their name`, p.name);
+    wordsList(`${at}: their roles`, p.roles, true);
+    if (Array.isArray(p.roles) && !p.roles.length) reasons.push(`${at} holds no role`);
+    text(`${at}: their source`, p.source, false);
+  });
+  list('Examples', input.examples, false, LIMITS.examples).forEach((e, i) => {
+    if (!isObject(e)) return reasons.push(`Example ${i + 1} is not an object`);
+    only(`Example ${i + 1}`, e, ['type', 'identifier', 'properties', 'states', 'links', 'source']);
+    const at = typeof e.identifier === 'string' ? `Example ${e.identifier}` : `Example ${i + 1}`;
+    words(`${at}: its type`, e.type);
+    if (typeof e.identifier !== 'string' || !IDENTIFIER.test(e.identifier)) reasons.push(`${at}: its identifier is not a prefix and a number, such as CLM-1`);
+    text(`${at}: its source`, e.source, false);
+    for (const k of ['properties', 'states', 'links']) {
+      const part = e[k];
+      if (part === undefined) continue;
+      if (!isObject(part)) {
+        reasons.push(`${at}: its ${k} are not an object`);
+        continue;
+      }
+      if (Object.keys(part).length > LIMITS.list) reasons.push(`${at}: it has more than ${LIMITS.list} ${k}`);
+      for (const [name, v] of Object.entries(part)) {
+        words(`${at}: ${k.slice(0, -1)} ${name}`, name);
+        if (k === 'properties' && typeof v === 'number') {
+          if (!Number.isFinite(v)) reasons.push(`${at}: ${name} is not a number`);
+        } else if (k === 'links' && Array.isArray(v)) {
+          if (v.length > LIMITS.list) reasons.push(`${at}: ${name} links to more than ${LIMITS.list}`);
+          v.forEach((x, j) => text(`${at}: ${name} ${j + 1}`, x));
+        } else text(`${at}: ${name}`, v);
+      }
+    }
+  });
+  return reasons.length ? undefined : (input as unknown as WorldDescription);
+}
+
+// ---------------------------------------------------------------- compiling
+
+interface Dimension {
+  description: StatesDescription;
+  iri: string;
+  scheme: string;
+  values: Map<string, { iri: string; order: number; exit: boolean }>;
+}
+
+interface Type {
+  description: TypeDescription;
+  iri: string;
+  local: string;
+  properties: Map<string, { iri: string; kind: PropertyKind; deadline: boolean; label: string }>;
+  dimensions: Map<string, Dimension>;
+}
+
+class Compiler {
+  private readonly ns: string;
+  private readonly terms: string;
+  private readonly shapes: string;
+  private readonly types = new Map<string, Type>();
+  private readonly relationships = new Map<string, { description: RelationshipDescription; iri: string; from: Type; to: Type }>();
+  private readonly methods = new Map<string, { description: MethodDescription; iri: string; on: Type }>();
+  private readonly roles = new Map<string, { description: RoleDescription; iri: string }>();
+
+  constructor(
+    private readonly d: WorldDescription,
+    private readonly reasons: string[],
+  ) {
+    this.ns = `${BASE}${d.world.name}#`;
+    this.terms = `${BASE}${d.world.name}/term#`;
+    this.shapes = `${BASE}${d.world.name}/shape#`;
+  }
+
+  private refuse(reason: string) {
+    this.reasons.push(reason);
+  }
+
+  /** Each part's term, once: two parts of one kind that make the same term are refused. */
+  private claim(kind: string, label: string, term: string, taken: Map<string, string>): boolean {
+    const by = taken.get(term);
+    if (by !== undefined) {
+      this.refuse(by === label ? `${kind} ${label} is given twice` : `${kind} ${label} and ${kind.toLowerCase()} ${by} make the same term; name them apart`);
+      return false;
+    }
+    taken.set(term, label);
+    return true;
+  }
+
+  private type(where: string, label: string): Type | undefined {
+    const t = this.types.get(label);
+    if (!t) this.refuse(`${where}: there is no type ${label}`);
+    return t;
+  }
+
+  compile(): CompiledWorld {
+    this.read();
+    const ontology = this.reasons.length ? '' : this.ontology();
+    const seed = this.reasons.length ? '' : this.seed();
+    return { name: this.d.world.name, label: this.d.world.label, namespace: this.ns, stateNamespace: this.terms, ontology, seed };
+  }
+
+  /** Names every part and checks every reference between them. */
+  private read() {
+    const typeTerms = new Map<string, string>();
+    const prefixes = new Map<string, string>();
+    for (const t of this.d.types) {
+      const local = pascal(t.label);
+      if (!this.claim('Type', t.label, local, typeTerms)) continue;
+      const other = prefixes.get(t.prefix);
+      if (other) this.refuse(`Type ${t.label}: its prefix ${t.prefix} is also type ${other}'s`);
+      prefixes.set(t.prefix, t.label);
+      const type: Type = { description: t, iri: `${this.ns}${local}`, local, properties: new Map(), dimensions: new Map() };
+      const propertyTerms = new Map<string, string>();
+      for (const p of t.properties ?? []) {
+        const iri = `${this.ns}${camel(t.label)}${pascal(p.label)}`;
+        if (this.claim(`Type ${t.label}: property`, p.label, iri, propertyTerms)) type.properties.set(p.label, { iri, kind: p.kind, deadline: Boolean(p.deadline), label: p.label });
+      }
+      for (const s of t.states ?? []) {
+        const iri = `${this.ns}${camel(t.label)}${pascal(s.label)}`;
+        if (!this.claim(`Type ${t.label}: property or states`, s.label, iri, propertyTerms)) continue;
+        const scheme = `${this.terms}${local}${pascal(s.label)}`;
+        const dim: Dimension = { description: s, iri, scheme, values: new Map() };
+        const valueTerms = new Map<string, string>();
+        s.values.forEach((v, i) => {
+          const value = `${scheme}-${camel(v.label)}`;
+          if (this.claim(`Type ${t.label}: ${s.label}: value`, v.label, value, valueTerms)) dim.values.set(v.label, { iri: value, order: i + 1, exit: Boolean(v.exit) });
+        });
+        if (s.classifies && s.values.some((v) => v.exit)) this.refuse(`Type ${t.label}: ${s.label} classifies its objects, so it has no exits`);
+        if (!s.classifies && s.values[0]?.exit) this.refuse(`Type ${t.label}: ${s.label} starts at ${s.values[0].label}, which is an exit`);
+        type.dimensions.set(s.label, dim);
+      }
+      this.types.set(t.label, type);
+    }
+
+    const relationshipTerms = new Map<string, string>();
+    for (const r of this.d.relationships ?? []) {
+      const where = `Relationship ${r.label}`;
+      const from = this.type(where, r.from);
+      const to = this.type(where, r.to);
+      const iri = `${this.ns}${camel(r.label)}`;
+      if (!this.claim('Relationship', r.label, iri, relationshipTerms)) continue;
+      for (const t of this.types.values()) {
+        for (const p of [...t.properties.values(), ...[...t.dimensions.values()].map((x) => ({ iri: x.iri }))]) {
+          if (p.iri === iri) this.refuse(`${where} makes the same term as a property of type ${t.description.label}; name them apart`);
+        }
+      }
+      if (from && to) this.relationships.set(r.label, { description: r, iri, from, to });
+    }
+
+    const methodTerms = new Map<string, string>();
+    for (const m of this.d.methods ?? []) {
+      const where = `Method ${m.label}`;
+      const on = this.type(where, m.on);
+      const local = pascal(m.label);
+      if (!this.claim('Method', m.label, local, methodTerms)) continue;
+      if (this.types.has(m.label) || [...this.types.values()].some((t) => t.local === local)) this.refuse(`${where} makes the same term as a type; name them apart`);
+      if (!on) continue;
+      const inputTerms = new Map<string, string>();
+      for (const x of m.inputs ?? []) this.claim(`${where}: input`, x.label, camel(x.label), inputTerms);
+      const needed = new Set<string>();
+      for (const n of m.needs ?? []) {
+        const dim = on.dimensions.get(n.states);
+        if (!dim) {
+          this.refuse(`${where}: type ${on.description.label} has no states ${n.states}`);
+          continue;
+        }
+        if (needed.has(n.states)) this.refuse(`${where} needs ${n.states} twice; give its values once`);
+        needed.add(n.states);
+        for (const v of n.values) if (!dim.values.has(v)) this.refuse(`${where}: needs ${n.states} to be ${v}, which ${n.states} does not have`);
+      }
+      const moved = new Set<string>();
+      for (const x of m.moves) {
+        const dim = on.dimensions.get(x.states);
+        if (!dim) {
+          this.refuse(`${where}: type ${on.description.label} has no states ${x.states}`);
+          continue;
+        }
+        if (dim.description.classifies) this.refuse(`${where}: ${x.states} classifies its objects, so no method moves it; it is chosen when one is created`);
+        if (moved.has(x.states)) this.refuse(`${where} moves ${x.states} twice`);
+        moved.add(x.states);
+        if (!dim.values.has(x.to)) this.refuse(`${where}: moves ${x.states} to ${x.to}, which ${x.states} does not have`);
+        const need = m.needs?.find((n) => n.states === x.states);
+        if (need && need.values.length === 1 && need.values[0] === x.to) this.refuse(`${where}: needs ${x.states} to be ${x.to} and moves it there, so it changes nothing`);
+      }
+      this.methods.set(m.label, { description: m, iri: `${this.ns}${local}`, on });
+    }
+
+    const roleTerms = new Map<string, string>();
+    for (const r of this.d.roles) {
+      const where = `Role ${r.label}`;
+      const local = pascal(r.label);
+      if (!this.claim('Role', r.label, local, roleTerms)) continue;
+      if ([...this.types.values()].some((t) => t.local === local) || [...this.methods.values()].some((m) => m.iri === `${this.ns}${local}`)) {
+        this.refuse(`${where} makes the same term as a type or method; name them apart`);
+      }
+      const reached = new Set(r.reaches.filter((t) => this.type(`${where}: reaches`, t)));
+      for (const m of r.runs ?? []) {
+        const method = this.methods.get(m);
+        if (!method) this.refuse(`${where}: there is no method ${m}`);
+        else if (!reached.has(method.on.description.label)) this.refuse(`${where} runs ${m}, but does not reach ${method.on.description.label}`);
+      }
+      for (const [verb, list] of [['creates', r.creates], ['edits', r.edits]] as const) {
+        for (const t of list ?? []) if (this.type(`${where}: ${verb}`, t) && !reached.has(t)) this.refuse(`${where} ${verb} ${t}, but does not reach it`);
+      }
+      this.roles.set(r.label, { description: r, iri: `${this.ns}${local}` });
+    }
+
+    const people = new Map<string, string>();
+    for (const p of this.d.people) {
+      this.claim('Person', p.name, personLocal(p.name), people);
+      for (const r of p.roles) if (!this.d.roles.some((x) => x.label === r)) this.refuse(`Person ${p.name}: there is no role ${r}`);
+    }
+    for (const r of this.d.roles) if (!this.d.people.some((p) => p.roles.includes(r.label))) this.refuse(`Role ${r.label}: nobody holds it, so the world cannot be acted in as it`);
+
+    this.readExamples();
+  }
+
+  private readExamples() {
+    const ids = new Map<string, string>();
+    for (const e of this.d.examples ?? []) {
+      const where = `Example ${e.identifier}`;
+      const type = this.type(where, e.type);
+      if (ids.has(e.identifier)) this.refuse(`${where} is given twice`);
+      ids.set(e.identifier, e.type);
+      if (!type) continue;
+      if (IDENTIFIER.exec(e.identifier)?.[1] !== type.description.prefix) this.refuse(`${where}: a ${e.type}'s identifier starts with ${type.description.prefix}`);
+      for (const [name, v] of Object.entries(e.properties ?? {})) {
+        const p = type.properties.get(name);
+        if (!p) {
+          this.refuse(`${where}: type ${e.type} has no property ${name}`);
+          continue;
+        }
+        const problem = literalProblem(p.kind, v);
+        if (problem) this.refuse(`${where}: ${name} ${problem}`);
+      }
+      for (const [name, v] of Object.entries(e.states ?? {})) {
+        const dim = type.dimensions.get(name);
+        if (!dim) this.refuse(`${where}: type ${e.type} has no states ${name}`);
+        else if (!dim.values.has(v)) this.refuse(`${where}: ${name} has no value ${v}`);
+      }
+      for (const [dimLabel, dim] of type.dimensions) {
+        if (dim.description.classifies && !(e.states && dimLabel in e.states)) this.refuse(`${where}: ${dimLabel} classifies it, so it must be given`);
+      }
+    }
+    for (const e of this.d.examples ?? []) {
+      const where = `Example ${e.identifier}`;
+      for (const [name, v] of Object.entries(e.links ?? {})) {
+        const r = this.relationships.get(name);
+        if (!r) {
+          this.refuse(`${where}: there is no relationship ${name}`);
+          continue;
+        }
+        if (r.from.description.label !== e.type) this.refuse(`${where}: ${name} links a ${r.from.description.label}, not a ${e.type}`);
+        const targets = Array.isArray(v) ? v : [v];
+        if (r.description.one && targets.length > 1) this.refuse(`${where}: ${name} links to at most one`);
+        for (const target of targets) {
+          const of = ids.get(target);
+          if (!of) this.refuse(`${where}: ${name} links to ${target}, which is not an example`);
+          else if (of !== r.to.description.label) this.refuse(`${where}: ${name} links to a ${r.to.description.label}, and ${target} is a ${of}`);
+        }
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- writing Turtle
+
+  private ontology(): string {
+    const w = this.d.world;
+    const ontologyIri = `${BASE}${w.name}`;
+    const domain = `${this.ns}_domain`;
+    const out: string[] = [
+      `# Compiled from the world description of ${JSON.stringify(w.label).slice(1, -1).replace(/[\r\n]/g, ' ')} (platform spec 3.1, From a description). Do not edit; compile again.`,
+      '',
+      `${ref(ontologyIri)} a ${ref(`${NS.owl}Ontology`)} ;`,
+      `  ${ref(`${NS.dcterms}title`)} ${lit(w.label)} ;`,
+      `  ${ref(`${NS.rdfs}comment`)} ${lit(w.purpose)} ;`,
+      `  ${P('namespace')} ${typed(this.ns, 'anyURI')} ;`,
+      `  ${P('stateNamespace')} ${typed(this.terms, 'anyURI')} ;`,
+      `  ${ref(`${NS.sh}declare`)} ${ref(`${this.shapes}prefix`)} ;`,
+      `  ${ref(`${NS.owl}versionInfo`)} ${lit('1.0.0')} .`,
+      `${ref(`${this.shapes}prefix`)} a ${ref(`${NS.sh}PrefixDeclaration`)} ; ${ref(`${NS.sh}prefix`)} ${lit(WORLD_PREFIX)} ; ${ref(`${NS.sh}namespace`)} ${typed(this.ns, 'anyURI')} .`,
+      '',
+      `${ref(domain)} a ${P('Domain')} ; ${ref(`${NS.rdfs}label`)} ${lit(w.label)} .`,
+    ];
+    const label = (text: string) => `${ref(`${NS.rdfs}label`)} ${lit(text)}`;
+    const comment = (text: string) => `${ref(`${NS.rdfs}comment`)} ${lit(text)}`;
+    const a = (...classes: string[]) => `a ${classes.join(', ')}`;
+
+    for (const t of this.types.values()) {
+      const td = t.description;
+      const firstText = [...t.properties.values()].find((p) => p.kind === 'text');
+      out.push(
+        '',
+        `${ref(t.iri)} ${a(P('ObjectType'), ref(`${NS.rdfs}Class`))} ;`,
+        `  ${label(td.label)} ; ${P('pluralLabel')} ${lit(td.plural)} ; ${comment(td.purpose)} ;`,
+        `  ${P('inDomain')} ${ref(domain)} ; ${P('identifierPrefix')} ${lit(td.prefix)}${firstText ? ` ;\n  ${P('titleTemplate')} ${lit(`{${WORLD_PREFIX}:${firstText.iri.slice(this.ns.length)}}`)}` : ''} .`,
+      );
+      for (const p of t.properties.values()) {
+        out.push(`${ref(p.iri)} a ${ref(`${NS.owl}DatatypeProperty`)} ; ${label(p.label)}${p.deadline ? ` ; ${P('isDeadline')} true` : ''} .`);
+      }
+      let order = 0;
+      for (const [dimLabel, dim] of t.dimensions) {
+        order++;
+        out.push(
+          `${ref(dim.iri)} ${a(P('StateDimension'), ref(`${NS.owl}ObjectProperty`))} ;`,
+          `  ${label(dimLabel)} ; ${P('dimensionOf')} ${ref(t.iri)} ; ${P('valuesFrom')} ${ref(dim.scheme)} ; ${P('order')} ${order}${dim.description.classifies ? ` ; ${P('chosenOnCreate')} true` : ''} .`,
+          `${ref(dim.scheme)} a ${ref(`${NS.skos}ConceptScheme`)} ; ${ref(`${NS.skos}prefLabel`)} ${lit(`${td.label} ${dimLabel.toLowerCase()}`)} .`,
+        );
+        for (const [valueLabel, v] of dim.values) {
+          out.push(
+            `${ref(v.iri)} a ${ref(`${NS.skos}Concept`)} ; ${ref(`${NS.skos}inScheme`)} ${ref(dim.scheme)} ; ${ref(`${NS.skos}prefLabel`)} ${lit(valueLabel)} ; ${P('order')} ${v.order}${v.exit ? ` ; ${P('exit')} true` : ''} .`,
+          );
+        }
+      }
+    }
+
+    let order = 0;
+    for (const r of this.relationships.values()) {
+      order++;
+      const rd = r.description;
+      out.push(
+        '',
+        `${ref(r.iri)} ${a(P('Relationship'), ref(`${NS.owl}ObjectProperty`))} ;`,
+        `  ${label(rd.label)} ; ${P('inverseLabel')} ${lit(rd.inverse)} ; ${P('order')} ${order}${rd.partOf ? ` ; ${P('partOf')} true` : ''} .`,
+      );
+    }
+
+    // Each type's shape: its identifier, properties, states and the relationships it links along.
+    for (const t of this.types.values()) {
+      const shape = `${this.shapes}${t.local}`;
+      const props: string[] = [];
+      const property = (name: string, body: string[]) => {
+        const iri = `${shape}-${name}`;
+        props.push(ref(iri));
+        out.push(`${ref(iri)} a ${ref(`${NS.sh}PropertyShape`)} ;\n  ${body.join(' ;\n  ')} .`);
+      };
+      out.push('');
+      property('identifier', [`${ref(`${NS.sh}path`)} ${P('identifier')}`, `${ref(`${NS.sh}datatype`)} ${ref(`${NS.xsd}string`)}`, `${ref(`${NS.sh}maxCount`)} 1`]);
+      for (const p of t.properties.values()) {
+        property(p.iri.slice(this.ns.length), [
+          `${ref(`${NS.sh}path`)} ${ref(p.iri)}`,
+          `${ref(`${NS.sh}datatype`)} ${ref(`${NS.xsd}${KINDS[p.kind]}`)}`,
+          `${ref(`${NS.sh}maxCount`)} 1`,
+          `${ref(`${NS.sh}name`)} ${lit(p.label)}`,
+        ]);
+      }
+      for (const [dimLabel, dim] of t.dimensions) {
+        property(dim.iri.slice(this.ns.length), [
+          `${ref(`${NS.sh}path`)} ${ref(dim.iri)}`,
+          `${ref(`${NS.sh}in`)} ( ${[...dim.values.values()].map((v) => ref(v.iri)).join(' ')} )`,
+          `${ref(`${NS.sh}maxCount`)} 1`,
+          `${ref(`${NS.sh}name`)} ${lit(dimLabel)}`,
+        ]);
+      }
+      for (const r of this.relationships.values()) {
+        if (r.from !== t) continue;
+        property(r.iri.slice(this.ns.length), [
+          `${ref(`${NS.sh}path`)} ${ref(r.iri)}`,
+          `${ref(`${NS.sh}class`)} ${ref(r.to.iri)}`,
+          ...(r.description.one ? [`${ref(`${NS.sh}maxCount`)} 1`] : []),
+          `${ref(`${NS.sh}name`)} ${lit(r.description.label)}`,
+        ]);
+      }
+      out.push(`${ref(shape)} a ${ref(`${NS.sh}NodeShape`)} ; ${ref(`${NS.sh}targetClass`)} ${ref(t.iri)} ;\n  ${ref(`${NS.sh}property`)} ${props.join(', ')} .`);
+    }
+
+    for (const m of this.methods.values()) out.push('', ...this.method(m));
+
+    for (const r of this.roles.values()) {
+      const rd = r.description;
+      const list = (labels: string[] | undefined, lookup: (l: string) => string | undefined) =>
+        (labels ?? []).map(lookup).filter((x): x is string => Boolean(x)).map(ref).join(', ');
+      const typeIri = (l: string) => this.types.get(l)?.iri;
+      const lines = [`${label(rd.label)}`, comment(rd.purpose), `${P('worksIn')} ${ref(domain)}`];
+      const reaches = list(rd.reaches, typeIri);
+      if (reaches) lines.push(`${P('mayAccess')} ${reaches}`);
+      const runs = list(rd.runs, (l) => this.methods.get(l)?.iri);
+      if (runs) lines.push(`${P('mayRun')} ${runs}`);
+      const creates = list(rd.creates, typeIri);
+      if (creates) lines.push(`${P('mayCreate')} ${creates}`);
+      const edits = list(rd.edits, typeIri);
+      if (edits) lines.push(`${P('mayEdit')} ${edits}`);
+      out.push('', `${ref(r.iri)} a ${P('Role')} ;\n  ${lines.join(' ;\n  ')} .`);
+    }
+    return `${out.join('\n')}\n`;
+  }
+
+  /** A method: its inputs, its precondition on the states it needs and its effects on the states it moves. */
+  private method(m: { description: MethodDescription; iri: string; on: Type }): string[] {
+    const md = m.description;
+    const out: string[] = [];
+    const local = m.iri.slice(this.ns.length);
+    const inputs = (md.inputs ?? []).map((x, i) => {
+      const iri = `${this.ns}${local}-${camel(x.label)}`;
+      out.push(`${ref(iri)} a ${P('Input')} ; ${P('inputName')} ${lit(camel(x.label))} ; ${ref(`${NS.rdfs}label`)} ${lit(x.label)} ; ${P('order')} ${i + 1} ;\n  ${P('datatype')} ${ref(`${NS.xsd}${KINDS[x.kind]}`)} ; ${P('perObject')} true .`);
+      return iri;
+    });
+    const effects = md.moves.map((x, i) => {
+      const iri = `${this.ns}${local}-effect${i + 1}`;
+      const dim = m.on.dimensions.get(x.states)!;
+      out.push(`${ref(iri)} a ${P('StateChange')} ; ${P('dimension')} ${ref(dim.iri)} ; ${P('value')} ${ref(dim.values.get(x.to)!.iri)} .`);
+      return iri;
+    });
+    let precondition: string | undefined;
+    if (md.needs?.length) {
+      precondition = `${this.shapes}${local}-pre`;
+      const parts = md.needs.map((n) => {
+        const dim = m.on.dimensions.get(n.states)!;
+        const iri = `${this.shapes}${local}-pre-${camel(n.states)}`;
+        const values = n.values.map((v) => ref(dim.values.get(v)!.iri));
+        const constraint = values.length === 1 ? `${ref(`${NS.sh}hasValue`)} ${values[0]}` : `${ref(`${NS.sh}in`)} ( ${values.join(' ')} )`;
+        out.push(
+          `${ref(iri)} a ${ref(`${NS.sh}PropertyShape`)} ; ${ref(`${NS.sh}path`)} ${ref(dim.iri)} ; ${constraint} ; ${ref(`${NS.sh}minCount`)} 1 ;\n  ${ref(`${NS.sh}message`)} ${lit(`${n.states} is not ${orList(n.values)}`)} .`,
+        );
+        return ref(iri);
+      });
+      out.push(`${ref(precondition)} a ${ref(`${NS.sh}NodeShape`)} ; ${ref(`${NS.rdfs}label`)} ${lit(`Precondition of ${md.label}`)} ; ${ref(`${NS.sh}property`)} ${parts.join(', ')} .`);
+    }
+    const lines = [`${ref(`${NS.rdfs}label`)} ${lit(md.label)}`, `${ref(`${NS.rdfs}comment`)} ${lit(md.purpose)}`, `${P('appliesTo')} ${ref(m.on.iri)}`];
+    if (inputs.length) lines.push(`${P('input')} ${inputs.map(ref).join(', ')}`);
+    if (precondition) lines.push(`${P('precondition')} ${ref(precondition)}`);
+    lines.push(`${P('effect')} ${effects.map(ref).join(', ')}`);
+    if (!this.isTask(m)) lines.push(`${P('onDemand')} true`);
+    out.push(`${ref(m.iri)} a ${P('Method')} ;\n  ${lines.join(' ;\n  ')} .`);
+    return out;
+  }
+
+  /** A task moves a lifecycle forward along its main path from every value it needs (platform spec 3.1, The form). */
+  private isTask(m: { description: MethodDescription; on: Type }): boolean {
+    return m.description.moves.some((x) => {
+      const dim = m.on.dimensions.get(x.states)!;
+      const to = dim.values.get(x.to)!;
+      const need = m.description.needs?.find((n) => n.states === x.states);
+      if (!need || to.exit) return false;
+      return need.values.every((v) => {
+        const from = dim.values.get(v)!;
+        return !from.exit && from.order < to.order;
+      });
+    });
+  }
+
+  private seed(): string {
+    const out: string[] = [`# The example people and objects of ${JSON.stringify(this.d.world.label).slice(1, -1).replace(/[\r\n]/g, ' ')}, compiled from its world description. Fictional.`];
+    const d = (local: string) => ref(`${NS.d}${local}`);
+    let holding = 0;
+    for (const p of this.d.people) {
+      out.push('', `${d(personLocal(p.name))} a ${P('Person')} ; ${ref(`${NS.rdfs}label`)} ${lit(p.name)} .`);
+      for (const r of p.roles) {
+        holding++;
+        out.push(
+          `${d(`Holding-${holding}`)} a ${P('Holding')} ; ${P('identifier')} ${lit(`Holding-${holding}`)} ; ${P('holder')} ${d(personLocal(p.name))} ; ${P('holds')} ${ref(this.roles.get(r)!.iri)} ;`,
+          `  ${P('heldFrom')} ${typed('2000-01-01', 'date')} ; ${P('grantReason')} ${lit('An example person in the world description')} ; ${P('holdingStatus')} ${P('HoldingStatus-granted')} .`,
+        );
+      }
+    }
+    for (const e of this.d.examples ?? []) {
+      const type = this.types.get(e.type)!;
+      const lines = [`${P('identifier')} ${lit(e.identifier)}`];
+      for (const [name, v] of Object.entries(e.properties ?? {})) {
+        const p = type.properties.get(name)!;
+        lines.push(`${ref(p.iri)} ${literal(p.kind, v)}`);
+      }
+      for (const [dimLabel, dim] of type.dimensions) {
+        const value = e.states?.[dimLabel] ?? dim.description.values[0].label;
+        lines.push(`${ref(dim.iri)} ${ref(dim.values.get(value)!.iri)}`);
+      }
+      for (const [name, v] of Object.entries(e.links ?? {})) {
+        const r = this.relationships.get(name)!;
+        lines.push(`${ref(r.iri)} ${(Array.isArray(v) ? v : [v]).map((x) => d(x)).join(', ')}`);
+      }
+      out.push('', `${d(e.identifier)} a ${ref(type.iri)} ;\n  ${lines.join(' ;\n  ')} .`);
+    }
+    return `${out.join('\n')}\n`;
+  }
+}
+
+/** A person's local name in the data namespace, such as person-ava-lindqvist. */
+function personLocal(name: string): string {
+  return `person-${name
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean)
+    .join('-')}`;
+}
+
+const orList = (values: string[]) => (values.length === 1 ? values[0] : `${values.slice(0, -1).join(', ')} or ${values[values.length - 1]}`);
+
+/** What is wrong with a value for a property of a kind, if anything. */
+function literalProblem(kind: PropertyKind, v: string | number): string | undefined {
+  const s = String(v).trim();
+  if (kind === 'number') return /^-?\d+(\.\d+)?$/.test(s) ? undefined : 'is not a number';
+  if (kind === 'whole number') return /^-?\d+$/.test(s) ? undefined : 'is not a whole number';
+  if (kind === 'date') return DATE.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`)) ? undefined : 'is not a date, such as 2026-03-01';
+  return s ? undefined : 'is empty';
+}
+
+/** A checked value as a typed literal. */
+function literal(kind: PropertyKind, v: string | number): string {
+  const s = String(v).trim();
+  return kind === 'text' ? lit(s) : typed(s, KINDS[kind]);
+}

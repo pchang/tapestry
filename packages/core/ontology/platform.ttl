@@ -14,8 +14,8 @@
 <https://w3id.org/lsh-platform/platform> a owl:Ontology ;
   dcterms:title "LS&H platform vocabulary" ;
   rdfs:comment "Domain-free vocabulary for what SHACL does not describe: object types, state dimensions, methods, inputs, effects, business rules and roles (platform spec section 3.1)." ;
-  owl:versionInfo "0.4.0" ;
-  owl:versionIRI <https://w3id.org/lsh-platform/platform/0.4.0> ;
+  owl:versionInfo "0.5.0" ;
+  owl:versionIRI <https://w3id.org/lsh-platform/platform/0.5.0> ;
   dcterms:created "2026-11-08"^^xsd:date .
 
 p:Domain a rdfs:Class ;
@@ -709,6 +709,12 @@ p:stateNamespace a owl:DatatypeProperty ;
 p:identifier a owl:DatatypeProperty ;
   rdfs:label "identifier" ;
   rdfs:comment "Every object's stable reference for people and agents, such as SC-003, the same property in every domain (platform spec 3.1, Identifier)." ;
+  rdfs:range xsd:string .
+
+p:identifierPrefix a owl:DatatypeProperty ;
+  rdfs:label "identifier prefix" ;
+  rdfs:comment "The capital letters a type's identifiers start with, such as CLM in CLM-12; objects created later take it too. A type without one takes its label's letters (platform spec 3.1, From a description)." ;
+  rdfs:domain p:ObjectType ;
   rdfs:range xsd:string .
 
 p:pluralLabel a rdf:Property ;

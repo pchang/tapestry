@@ -15,19 +15,29 @@ const PLACEHOLDER = /\{([a-z]+):([A-Za-z0-9]+)(:id)?\}/g;
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
-/** The placeholders a template uses, as property IRIs, so tests can check no title uses a hidden value. */
-export function templateProperties(template: string): string[] {
-  return [...template.matchAll(PLACEHOLDER)].map(([, prefix, local]) => `${(NS as Record<string, string>)[prefix]}${local}`);
+/**
+ * The prefixes a template may use: the platform's own, then those the world's ontology declares (`sh:declare`), so a new
+ * world's titles need no code (platform spec section 2, Title). The platform's own are never redefined.
+ */
+export function titlePrefixes(store: oxigraph.Store): Record<string, string> {
+  const declared = select(store, `SELECT ?prefix ?namespace WHERE { ?o sh:declare ?d . ?d sh:prefix ?prefix ; sh:namespace ?namespace }`);
+  return { ...Object.fromEntries(declared.map((r) => [r.prefix, r.namespace])), ...NS };
+}
+
+/** The placeholders a template uses, as property IRIs, so tests can check no title uses a hidden value. Unknown prefixes are left out. */
+export function templateProperties(template: string, prefixes: Record<string, string> = NS): string[] {
+  return [...template.matchAll(PLACEHOLDER)].filter(([, prefix]) => prefixes[prefix]).map(([, prefix, local]) => `${prefixes[prefix]}${local}`);
 }
 
 /** An object's title from its type's template; undefined when the type has none or no alternative is complete. */
 export function titleOf(store: oxigraph.Store, object: string, depth = 1): string | undefined {
   const template = select(store, `SELECT ?t WHERE { <${object}> a ?type . ?type a p:ObjectType ; p:titleTemplate ?t }`)[0]?.t;
   if (!template) return undefined;
+  const prefixes = titlePrefixes(store);
   for (const alternative of template.split(' | ')) {
     let complete = true;
     const text = alternative.replace(PLACEHOLDER, (_match, prefix: string, local: string, id?: string) => {
-      const namespace = (NS as Record<string, string>)[prefix];
+      const namespace = prefixes[prefix];
       if (!namespace) {
         complete = false;
         return '';

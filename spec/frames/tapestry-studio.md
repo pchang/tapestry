@@ -106,6 +106,14 @@ Google's A2UI is a candidate for how agents describe interfaces for default patt
 - Hosting and sign-in for stage 3: Supabase is a candidate, against Google Cloud's own Postgres and a separate sign-in service. Decided at the stage 2 checkpoint.
 - What is it worth, and who pays? Unknown.
 
+## What the PR/FAQ changed
+
+`tapestry-studio-prfaq.md` tested the bet against a claim: describe your world once, and every new agent, method and channel plugs in, with no screen designed for it.
+
+- **The claim shrank** to what stage 2 proves: a new agent, a new method and a Claude chat, not every channel. The appetite did not move.
+- **The internal FAQ surfaced three risks the frame lacked.** The product is a change of mindset, from designing actions first to objects first, and the one colleague who has seen it pushed back on that. Buyers may read it as low-code or Palantir's Ontology again. Without a connection to existing systems, early users may treat it as a design tool rather than their platform.
+- **Still unknown:** whether guided modeling works for people who think actions first, which stage 1 tests, and the price.
+
 ## Frame Go
 
 Reported against the criteria; the decision is Paul's.

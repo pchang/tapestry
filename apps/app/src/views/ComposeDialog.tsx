@@ -4,6 +4,7 @@ import { RefusedError, type CommitResult, type DraftView, type MethodComposition
 import { fillEmpty, leadingProposal, type ProposalState } from './proposalView';
 import type { ProcessRecord, ProcessSnapshot } from '../processes/processes';
 import { usePrincipal } from '../principal/PrincipalProvider';
+import { TalkPage } from './TalkPage';
 import { ViewRenderer } from '@tapestry/pack-patternfly/renderer';
 import {
   buildCompareView,
@@ -78,7 +79,8 @@ export function ComposeDialog({
   const [other, setOther] = useState<ObjectView>();
   const isPage = Boolean(composition && PAGE_ARCHETYPES.has(composition.archetype.label));
   const isDraft = composition?.archetype.label === 'Review a draft';
-  const isCompare = isPage && !isDraft;
+  const isTalk = composition?.archetype.label === 'Talk it through';
+  const isCompare = composition?.archetype.label === 'Compare and decide';
   const picked = composition?.inputs.find((i) => i.kind === 'object');
   const pickedValue = picked ? values[picked.name] : undefined;
   // A skill's proposal (platform spec 3.3, Skills). A restored process keeps the one it started from, and does not ask again.
@@ -87,7 +89,7 @@ export function ComposeDialog({
   const proposing = useRef<Promise<SkillProposals>>(undefined);
   // Whether the dialog opened on a process that was set aside with values given: decided once, when it opens.
   const [restored] = useState(() => Boolean(process?.run || process?.proposal || Object.values(process?.values ?? {}).some((v) => v?.trim())));
-  const wantsProposal = Boolean(composition?.skills?.length) && !isDraft && !restored;
+  const wantsProposal = Boolean(composition?.skills?.length) && !isDraft && !isTalk && !restored;
 
   useEffect(() => {
     if (!isCompare) return;
@@ -161,8 +163,8 @@ export function ComposeDialog({
   // Preview as soon as every input has a value; again whenever a value changes.
   const complete = useMemo(() => Boolean(composition?.inputs.every((i) => inputs[i.name]?.trim())), [composition, inputs]);
   useEffect(() => {
-    // A draft's commit needs the draft, so Review a draft previews nothing until the person accepts.
-    if (!composition || composition.archetype.label === 'Review a draft') return;
+    // A draft's commit needs the draft, so Review a draft previews nothing until the person accepts; Talk it through likewise.
+    if (!composition || composition.archetype.label === 'Review a draft' || composition.archetype.label === 'Talk it through') return;
     if (!complete) {
       setState({ status: 'incomplete' });
       return;
@@ -198,7 +200,7 @@ export function ComposeDialog({
 
   // Keep what has been given, and how far along it is, for the dock.
   useEffect(() => {
-    if (!composition || composition.archetype.label === 'Review a draft') return;
+    if (!composition || composition.archetype.label === 'Review a draft' || composition.archetype.label === 'Talk it through') return;
     onChange?.({ values, run: run?.run, ...(proposalId ? { proposal: proposalId } : {}), progress: processProgress(composition, state, values, { run }) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [composition, values, state, run, proposalId]);
@@ -221,6 +223,7 @@ export function ComposeDialog({
   if (error) return <ViewRenderer view={buildRefusedView(error)} host={{ onIntent: () => onCancel() }} />;
   if (!composition) return null;
 
+  if (isTalk) return <TalkPage composition={composition} onDone={onDone} onCancel={onCancel} process={process} onChange={onChange} onMinimize={onMinimize} />;
   if (isDraft) return <DraftPage composition={composition} onDone={onDone} onCancel={onCancel} process={process} onChange={onChange} onMinimize={onMinimize} />;
   if (isPage && !self) return null;
   const isStart = composition.archetype.label === 'Start and track';

@@ -104,3 +104,17 @@ export async function compiledWorld(description: unknown, options: Omit<GatewayO
   if (reasons.length) throw new DescriptionError(reasons);
   return { world, gateway: new Gateway(graph, { ...options, developmentSignatures: true }) };
 }
+
+/**
+ * Why a world description does not pass, for an input that takes one (platform spec 3.3, Asking): the reasons a compiled
+ * world gives, each naming its part, or none. A deployment gives it to the gateway as its checkWorld option.
+ */
+export async function checkWorldDescription(description: unknown): Promise<string[]> {
+  try {
+    await compiledWorld(description);
+    return [];
+  } catch (e) {
+    if (e instanceof DescriptionError) return e.reasons;
+    throw e;
+  }
+}

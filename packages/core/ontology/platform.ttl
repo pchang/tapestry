@@ -1208,6 +1208,37 @@ p:ReferenceProcedure a rdfs:Class ;
   rdfs:label "reference procedure" ;
   rdfs:comment "A plain, deterministic procedure the platform implements once for every domain, which a skill may declare for when no model is connected. Its parameters are declared on the skill." .
 
+p:WorldDescription a rdfs:Datatype ;
+  rdfs:label "world description" ;
+  rdfs:comment "A world description, as JSON text in its fixed form (platform spec 3.1, From a description). An input that takes one checks it by compiling it and checking it as a world." .
+
+p:Conversation a rdfs:Class ;
+  rdfs:label "conversation" ;
+  rdfs:comment "An asking skill's conversation with one person about one object and method: its questions and the person's answers, in order, kept in its own named graph as it goes (platform spec 3.3, Skills, Asking). It changes nothing." ;
+  rdfs:subClassOf prov:Entity .
+
+p:Turn a rdfs:Class ;
+  rdfs:label "turn" ;
+  rdfs:comment "One message in a conversation: the skill's question with why it asks, the person's answer, or the skill's reasons when what it proposed did not pass." .
+
+p:conversationOf a rdf:Property ; rdfs:label "conversation of" ; rdfs:comment "The object the conversation is about." ; rdfs:domain p:Conversation .
+p:askedBy a rdf:Property ; rdfs:label "asked by" ; rdfs:comment "The asking skill holding the conversation." ; rdfs:domain p:Conversation ; rdfs:range p:Skill .
+p:turn a rdf:Property ; rdfs:label "turn" ; rdfs:comment "A turn of the conversation." ; rdfs:domain p:Conversation ; rdfs:range p:Turn .
+p:speaker a rdf:Property ; rdfs:label "speaker" ; rdfs:comment "Who said the turn: the skill or the person." ; rdfs:domain p:Turn ; rdfs:range p:Speaker .
+p:why a rdf:Property ; rdfs:label "why" ; rdfs:comment "Why the skill asks its question, in a sentence." ; rdfs:domain p:Turn ; rdfs:range xsd:string .
+p:conversationStatus a rdf:Property ; rdfs:label "status" ; rdfs:comment "Whether the conversation is open, closed by the commit that used its proposal, or discarded." ; rdfs:domain p:Conversation .
+p:quotes a rdf:Property ; rdfs:label "quotes" ; rdfs:comment "The person's words a proposed value came from, quoted word for word from their answers in the conversation." ; rdfs:domain p:ProposedValue ; rdfs:range xsd:string .
+p:fromConversation a rdf:Property ; rdfs:label "from conversation" ; rdfs:comment "The conversation a proposal came from." ; rdfs:domain p:Proposal ; rdfs:range p:Conversation .
+
+p:Speaker a skos:ConceptScheme ; skos:prefLabel "Speaker" ; skos:definition "Who says a turn of a conversation." .
+p:Speaker-skill a skos:Concept ; skos:inScheme p:Speaker ; skos:prefLabel "skill" ; p:order 1 .
+p:Speaker-person a skos:Concept ; skos:inScheme p:Speaker ; skos:prefLabel "person" ; p:order 2 .
+
+p:ConversationStatus a skos:ConceptScheme ; skos:prefLabel "Conversation status" ; skos:definition "Where a conversation is." .
+p:ConversationStatus-open a skos:Concept ; skos:inScheme p:ConversationStatus ; skos:prefLabel "open" ; skos:definition "Being had; asking again carries it on." ; p:order 1 .
+p:ConversationStatus-closed a skos:Concept ; skos:inScheme p:ConversationStatus ; skos:prefLabel "closed" ; skos:definition "A commit used its proposal." ; p:order 2 .
+p:ConversationStatus-discarded a skos:Concept ; skos:inScheme p:ConversationStatus ; skos:prefLabel "discarded" ; skos:definition "The person discarded it." ; p:order 3 .
+
 p:InputSource a rdfs:Class ;
   rdfs:label "input source" ;
   rdfs:comment "For a skill that reuses recorded inputs: the input it proposes and the property of an earlier result it reads the value from." .

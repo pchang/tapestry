@@ -1,9 +1,9 @@
-import { askModelFromEnvironment, drafterFromEnvironment, nextStepModelFromEnvironment, searchModelFromEnvironment, skillModelFromEnvironment } from '@tapestry/adapter-anthropic';
+import { askingModelFromEnvironment, askModelFromEnvironment, drafterFromEnvironment, nextStepModelFromEnvironment, searchModelFromEnvironment, skillModelFromEnvironment } from '@tapestry/adapter-anthropic';
 import { signInFromEnvironment } from '@tapestry/core/gateway/auth';
 import { agentTokensFromEnvironment } from '@tapestry/core/gateway/agentTokens';
 import { createGatewayServer } from '@tapestry/core/gateway/http';
 import { LIFE_SCIENCES } from '@tapestry/template-life-sciences';
-import { openGateway } from '@tapestry/core/gateway/node';
+import { checkWorldDescription, openGateway } from '@tapestry/core/gateway/node';
 import { Worlds } from '@tapestry/core/gateway/worlds';
 
 /**
@@ -38,13 +38,14 @@ if (developmentMode && signIn) {
 }
 
 const drafter = drafterFromEnvironment();
+const askingModel = askingModelFromEnvironment();
 const searchModel = searchModelFromEnvironment();
 const askModel = askModelFromEnvironment();
 const skillModel = skillModelFromEnvironment();
 const nextStepModel = nextStepModelFromEnvironment();
 // Development signatures are never valid; they are taken only on one's own machine or in a demo deployment (platform spec 3.4).
 // The life sciences template, until projects choose their own (product spec section 3).
-const gateway = openGateway(journal, LIFE_SCIENCES, { developmentSignatures: developmentMode || (Boolean(signIn) && demoPersonas), drafter, searchModel, askModel, skillModel, nextStepModel });
+const gateway = openGateway(journal, LIFE_SCIENCES, { developmentSignatures: developmentMode || (Boolean(signIn) && demoPersonas), drafter, searchModel, askModel, skillModel, nextStepModel, askingModel, checkWorld: checkWorldDescription });
 // The main world, at /worlds/<name>/ and at the root (deployment.md, Worlds). Preview worlds join it as they are asked for.
 const worlds = new Worlds({ name: LIFE_SCIENCES.world, gateway });
 const server = createGatewayServer(worlds, { developmentMode, signIn, demoPersonas, staticDir, agentTokens });
@@ -57,6 +58,7 @@ server.listen(port, () => {
   console.log(searchModel ? `Searches understood by ${searchModel.model}.` : 'No search model is connected: searches are read against the ontology.');
   console.log(askModel ? `Questions answered by ${askModel.model}.` : 'No ask model is connected: questions are searched.');
   console.log(skillModel ? `Skills run by ${skillModel.model}.` : 'No skill model is connected: skills run their reference procedures.');
+  console.log(askingModel ? `Conversations held by ${askingModel.model}.` : 'No asking model is connected: Talk it through methods are refused.');
   console.log(nextStepModel ? `Next steps chosen by ${nextStepModel.model}.` : 'No next step model is connected: next steps come in To do order.');
   console.log(agentTokens ? `Outside agents: tokens from ${agentTokens.metadata().authorization_servers[0]}.` : 'No outside agents: no token issuer is set.');
   console.log(

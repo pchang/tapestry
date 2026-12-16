@@ -5,6 +5,7 @@ import { templateProperties, titlePrefixes } from '../ontology/titles';
 import { DraftingError, sha256, type Drafter } from './drafting';
 import { containsWords, interpret, normalize, type Interpretation, type SearchModel, type SearchPlan } from './search';
 import { PROPOSAL_TOOL, type SkillModel } from './skills';
+import { ASKING_LIMITS, isQuestion, type AskingInputSpec, type AskingModel, type AskingTurn } from './asking';
 import { MAX_NEXT_STEPS, NEXT_STEPS_TOOL, type NextStepCandidate, type NextStepModel } from './nextSteps';
 import { ANSWER_TOOL, DRAFT_CHANGE_TOOL, checkTurns, MAX_ABOUT, type AnswerStatus, type AskModel, type AskTool, type AskToolOutput, type AskTurn } from './ask';
 import { archetypeOf, type Archetype } from '../ontology/archetypes';
@@ -445,11 +446,28 @@ export interface ProposalView {
   fellBack?: string;
   reasoning: string;
   /** A value for each input the skill could ground, in the method's input order. */
-  values: { name: string; label: string; value: string; valueLabel: string; restsOn: { iri: string; identifier: string }[] }[];
+  values: { name: string; label: string; value: string; valueLabel: string; restsOn: { iri: string; identifier: string }[]; quotes?: string[] }[];
   /** The object of the set it recommends, for a skill that recommends. */
   recommended?: { iri: string; identifier: string };
   restsOn: { iri: string; identifier: string }[];
   generatedAt: string;
+}
+
+/** An asking skill's conversation (spec 3.3, Asking), as the person having it sees it. */
+export interface ConversationView {
+  conversation: string;
+  skill: string;
+  skillLabel: string;
+  method: string;
+  methodLabel: string;
+  object: string;
+  objectIdentifier: string;
+  status: 'open' | 'closed' | 'discarded';
+  /** Every turn, oldest first. */
+  turns: { speaker: 'skill' | 'person'; text: string; why?: string; at: string }[];
+  questionsAnswered: number;
+  /** The proposal the conversation last gave, once the skill has enough. */
+  proposal?: ProposalView;
 }
 
 /** The skills that serve a method, for the principal: each one's proposal, or why it did not run. */
@@ -533,10 +551,14 @@ export interface JournalWriter {
 }
 
 /** What a journal entry records: a commit, a recorded read, a run's change of status, or notifications read. */
-export type JournalKind = 'commit' | 'read' | 'run' | 'notification' | 'draft' | 'proposal';
+export type JournalKind = 'conversation' | 'commit' | 'read' | 'run' | 'notification' | 'draft' | 'proposal';
 
 const RUN_STATUS = (status: RunStatus) => namedNode(`${NS.p}RunStatus-${status}`);
 const WORKER = `${NS.p}BackgroundWorker`;
+/** What an input takes, as an asking model is told it. */
+const askingKind = (datatype?: string): AskingInputSpec['kind'] =>
+  datatype === `${NS.p}WorldDescription` ? 'world description' : [`${NS.xsd}decimal`, `${NS.xsd}integer`].includes(datatype ?? '') ? 'number' : datatype === `${NS.xsd}date` ? 'date' : 'text';
+
 const xsdDateTime = (at: Date) => literal(at.toISOString(), namedNode(`${NS.xsd}dateTime`));
 /** Lets readers in while a worker runs, between steps of its work. */
 const yieldToReaders = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -558,6 +580,13 @@ export interface GatewayOptions {
   skillModel?: SkillModel;
   /** The model connected to choose next steps (spec 5.4, Next steps). Without one, they come in To do's order. */
   nextStepModel?: NextStepModel;
+  /** The model connected to hold asking skills' conversations (spec 3.3, Asking). Without one, Talk it through is not offered. */
+  askingModel?: AskingModel;
+  /**
+   * Checks a world description as a world (spec 3.1, From a description): the reasons it does not compile or validate,
+   * or none. The server supplies it; without one, an input that takes a world description cannot be checked.
+   */
+  checkWorld?: (description: unknown) => Promise<string[]>;
   /**
    * The adapter that reads a dataset version's file by its location (spec 3.2, Measures and observations): its text, or
    * undefined when there is no such file. Without one, dataset versions cannot be read.
@@ -777,6 +806,7 @@ export class Gateway {
   private notificationCount = 0;
   private draftCount = 0;
   private proposalCount = 0;
+  private conversationCount = 0;
   /** Each running run's progress, from 0 to 1. Reported while it runs, not kept (spec 3.4). */
   private readonly progress = new Map<string, number>();
   /** Commits and background work run one at a time, in the order they arrive. */
@@ -796,6 +826,7 @@ export class Gateway {
     this.notificationCount = Number(this.q(`SELECT (COUNT(?x) AS ?n) WHERE { GRAPH ?x { ?x a p:Notification } }`)[0].n);
     this.draftCount = Number(this.q(`SELECT (COUNT(?x) AS ?n) WHERE { GRAPH ?x { ?x a p:Draft } }`)[0].n);
     this.proposalCount = Number(this.q(`SELECT (COUNT(?x) AS ?n) WHERE { GRAPH ?x { ?x a p:Proposal } }`)[0].n);
+    this.conversationCount = Number(this.q(`SELECT (COUNT(?x) AS ?n) WHERE { GRAPH ?x { ?x a p:Conversation } }`)[0].n);
     // An ontology whose grants depend on ones the role lacks is refused before anyone reads it (spec 3.3).
     checkAccess(graph.store);
     this.identifyStructure();
@@ -2297,14 +2328,20 @@ export class Gateway {
     if (!this.canRead(principal, this.typeOf(object).type)) throw new GatewayError(403, ['Your role cannot read this object']);
     // Methods the platform cannot run yet, for want of a worker or a connected model, are blocked with that reason.
     return (await methodsFor(this.graph, object, (method) => this.capacities(principal, method, object).length > 0)).map((m) => {
-      const missing = [...this.draftBlocks(m.method, true), ...this.ownerBlocks(principal, object, m.method)].filter((b) => !m.blocks.includes(b));
+      const missing = [...this.draftBlocks(m.method, true), ...this.askingBlocks(m.method), ...this.ownerBlocks(principal, object, m.method)].filter((b) => !m.blocks.includes(b));
       return missing.length ? { ...m, available: false, blocks: [...missing, ...m.blocks] } : m;
     });
   }
 
   /** Why the platform cannot run a method at all yet: no worker for its background work, or no model to draft it. */
   private unavailable(method: string): string[] {
-    return [...backgroundBlocks(this.graph.store, method), ...this.draftBlocks(method, true)];
+    return [...backgroundBlocks(this.graph.store, method), ...this.draftBlocks(method, true), ...this.askingBlocks(method)];
+  }
+
+  /** Why a Talk it through method cannot run (spec 5.4): it needs a connected model, and no questionnaire stands in for one. */
+  private askingBlocks(method: string): string[] {
+    if (!ask(this.graph.store, `ASK { ?skill p:serves <${method}> ; p:asks true }`)) return [];
+    return this.options.askingModel ? [] : ['No model is connected to talk this through. A deployment connects one.'];
   }
 
   /**
@@ -3622,6 +3659,13 @@ export class Gateway {
       if (fromProposal.followedRecommendation !== undefined) {
         added.push(quad(g, namedNode(`${NS.p}followedRecommendation`), literal(String(fromProposal.followedRecommendation), namedNode(`${NS.xsd}boolean`)), g));
       }
+      // A proposal from a conversation closes it, in the same entry (spec 3.3, Asking).
+      const conversation = this.q(`SELECT ?c WHERE { GRAPH <${fromProposal.proposal}> { <${fromProposal.proposal}> p:fromConversation ?c } GRAPH ?c { ?c p:conversationStatus p:ConversationStatus-open } }`)[0]?.c;
+      if (conversation) {
+        const c = namedNode(conversation);
+        removed.push(quad(c, namedNode(`${NS.p}conversationStatus`), namedNode(`${NS.p}ConversationStatus-open`), c));
+        added.push(quad(c, namedNode(`${NS.p}conversationStatus`), namedNode(`${NS.p}ConversationStatus-closed`), c));
+      }
     }
     this.options.journal?.append('commit', at, removed, added);
     for (const q of removed) this.graph.store.delete(q);
@@ -4269,6 +4313,7 @@ export class Gateway {
     return this.q(`SELECT ?skill ?label ?version ?instructions ?procedure ?procedureLabel ?recommends WHERE {
         ?skill a p:Skill ; p:serves <${method}> ; rdfs:label ?label ; p:skillVersion ?version ; p:approvedOn ?approved ; p:instructions ?instructions .
         FILTER(STR(?approved) <= "${today}")
+        FILTER NOT EXISTS { ?skill p:asks true }
         FILTER(NOT EXISTS { ?skill p:usableBy ?r } || EXISTS { ${this.rolesValues(principal, '?held')} ?skill p:usableBy ?held })
         OPTIONAL { ?skill p:referenceProcedure ?procedure . ?procedure rdfs:label ?procedureLabel }
         OPTIONAL { ?skill p:recommends ?recommends } } ORDER BY ?label`)
@@ -4424,7 +4469,7 @@ export class Gateway {
   }
 
   /** Records a proposal before it is shown, through the queue like every write (spec 3.4, Skill proposals). */
-  private recordProposal(principal: Principal, skill: SkillRow, method: string, objects: string[], made: MadeProposal): Promise<ProposalView> {
+  private recordProposal(principal: Principal, skill: SkillRow, method: string, objects: string[], made: MadeProposal, conversation?: string): Promise<ProposalView> {
     return this.enqueue(async () => {
       const proposal = `${this.dataNamespace}proposal/${this.proposalCount + 1}`;
       const at = this.now();
@@ -4445,6 +4490,7 @@ export class Gateway {
         ...made.restsOn.map((r) => add(proposal, `${NS.p}restsOn`, namedNode(r.iri))),
         ...(made.recommended ? [add(proposal, `${NS.p}recommended`, namedNode(made.recommended.iri))] : []),
         add(proposal, `${NS.prov}generatedAtTime`, xsdDateTime(at)),
+        ...(conversation ? [add(proposal, `${NS.p}fromConversation`, namedNode(conversation))] : []),
       ];
       for (const v of made.values) {
         const input = skill.inputs.find((i) => i.name === v.name)!;
@@ -4455,6 +4501,7 @@ export class Gateway {
           add(node, `${NS.p}valueOf`, namedNode(input.input)),
           add(node, `${NS.p}proposedAs`, input.among ? namedNode(v.value) : literal(v.value, namedNode(input.datatype ?? `${NS.xsd}string`))),
           ...v.restsOn.map((r) => add(node, `${NS.p}restsOn`, namedNode(r.iri))),
+          ...(v.quotes ?? []).map((q) => add(node, `${NS.p}quotes`, literal(q))),
         );
       }
       this.options.journal?.append('proposal', at, [], quads);
@@ -4504,6 +4551,282 @@ export class Gateway {
   private dateLabel(value: string): string | undefined {
     const d = new Date(`${value.slice(0, 10)}T00:00:00Z`);
     return Number.isNaN(d.getTime()) ? undefined : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  }
+
+  // ---------------------------------------------------------------- Talk it through (spec 3.3, Asking; 5.4)
+
+  /**
+   * Starts or carries on the principal's conversation with a method's asking skill on an object. A new conversation, or
+   * one whose last word was the person's, asks the model what comes next.
+   */
+  async talk(principal: Principal, idOrIri: string, method: string): Promise<ConversationView> {
+    const { object, skill } = await this.askingCheck(principal, idOrIri, method);
+    let conversation = this.openConversation(principal, object, method);
+    if (!conversation) conversation = await this.startConversation(principal, object, method, skill);
+    const turns = this.turnsOf(conversation);
+    if (!turns.length || turns[turns.length - 1].speaker === 'person') await this.nextTurn(principal, conversation, object, method, skill);
+    return this.conversationView(conversation);
+  }
+
+  /** The person answers the skill's question in words; the skill asks its next, or proposes once it has enough. */
+  async answer(principal: Principal, conversationId: string, text: string): Promise<ConversationView> {
+    const conversation = this.conversationFor(principal, conversationId);
+    const view = this.conversationView(conversation);
+    if (view.status !== 'open') throw new GatewayError(400, [`This conversation is ${view.status}`]);
+    const { skill } = await this.askingCheck(principal, view.object, view.method);
+    const answer = text.trim();
+    if (!answer) throw new GatewayError(400, ['Give an answer']);
+    if (answer.length > ASKING_LIMITS.answer) throw new GatewayError(400, [`An answer is at most ${ASKING_LIMITS.answer} characters`]);
+    if (view.turns.length && view.turns[view.turns.length - 1].speaker === 'person') throw new GatewayError(400, ['The skill has not answered yet. Ask for the conversation again.']);
+    // The answer is kept before the model is asked, so a failure loses nothing the person said.
+    await this.addTurns(conversation, [{ speaker: 'person', text: answer }]);
+    await this.nextTurn(principal, conversation, view.object, view.method, skill);
+    return this.conversationView(conversation);
+  }
+
+  /** Reads a conversation back, such as after a reload. Only the person whose conversation it is reads it. */
+  conversation(principal: Principal, conversationId: string): ConversationView {
+    return this.conversationView(this.conversationFor(principal, conversationId));
+  }
+
+  /** Discards a conversation: recorded, and nothing else changes. */
+  async discardConversation(principal: Principal, conversationId: string): Promise<ConversationView> {
+    const conversation = this.conversationFor(principal, conversationId);
+    return this.enqueue(async () => {
+      if (this.conversationView(conversation).status !== 'open') throw new GatewayError(400, ['This conversation is no longer open']);
+      const c = namedNode(conversation);
+      const removed = [quad(c, namedNode(`${NS.p}conversationStatus`), namedNode(`${NS.p}ConversationStatus-open`), c)];
+      const added = [quad(c, namedNode(`${NS.p}conversationStatus`), namedNode(`${NS.p}ConversationStatus-discarded`), c)];
+      this.options.journal?.append('conversation', this.now(), removed, added);
+      for (const q of removed) this.graph.store.delete(q);
+      for (const q of added) this.graph.store.add(q);
+      return this.conversationView(conversation);
+    });
+  }
+
+  /** The asking skill the principal may use for a method on an object, once every check of running it passes. */
+  private async askingCheck(principal: Principal, idOrIri: string, method: string): Promise<{ object: string; skill: SkillRow }> {
+    this.authorize(principal);
+    if (this.isAgent(principal)) throw new GatewayError(403, ['Only a person talks a method through. Agents may not.']);
+    const object = this.resolveFor(principal, idOrIri);
+    const { type } = this.typeOf(object);
+    if (!this.canRead(principal, type)) throw new GatewayError(403, ['Your role cannot read this object']);
+    if (!ask(this.graph.store, `ASK { <${method}> a p:Method ; p:appliesTo <${type}> }`)) throw new GatewayError(400, ['This method does not apply to this object']);
+    if (!this.capacities(principal, method, object).length) throw new GatewayError(403, ['Your role cannot run this method']);
+    const blocks = this.askingBlocks(method);
+    if (blocks.length) throw new GatewayError(400, blocks);
+    const preconditions = this.q(`SELECT ?pre WHERE { <${method}> p:precondition ?pre }`).map((r) => r.pre);
+    const problems = await conformanceProblems(this.graph, object, preconditions);
+    if (problems.length) throw new GatewayError(400, problems);
+    const today = this.now().toISOString().slice(0, 10);
+    const row = this.q(`SELECT ?skill ?label ?version ?instructions WHERE {
+        ?skill a p:Skill ; p:serves <${method}> ; p:asks true ; rdfs:label ?label ; p:skillVersion ?version ; p:approvedOn ?approved ; p:instructions ?instructions .
+        FILTER(STR(?approved) <= "${today}")
+        FILTER(NOT EXISTS { ?skill p:usableBy ?r } || EXISTS { ${this.rolesValues(principal, '?held')} ?skill p:usableBy ?held }) } ORDER BY ?label LIMIT 1`)[0];
+    if (!row) throw new GatewayError(400, ['No approved skill you may use talks this method through']);
+    return { object, skill: { skill: row.skill, label: row.label, version: row.version, instructions: row.instructions, recommends: false, inputs: this.proposedInputs(row.skill, method) } };
+  }
+
+  /** The principal's open conversation on an object and method, if there is one. */
+  private openConversation(principal: Principal, object: string, method: string): string | undefined {
+    return this.q(`SELECT ?c WHERE { GRAPH ?c { ?c a p:Conversation ; p:conversationOf <${object}> ; p:method <${method}> ;
+        prov:wasAssociatedWith <${principal.person}> ; p:conversationStatus p:ConversationStatus-open } }`)[0]?.c;
+  }
+
+  private startConversation(principal: Principal, object: string, method: string, skill: SkillRow): Promise<string> {
+    return this.enqueue(async () => {
+      // Another request may have started it while this one waited.
+      const already = this.openConversation(principal, object, method);
+      if (already) return already;
+      const conversation = `${this.dataNamespace}conversation/${this.conversationCount + 1}`;
+      const at = this.now();
+      const g = namedNode(conversation);
+      const add = (p: string, o: Term) => quad(g, namedNode(p), o, g);
+      const quads = [
+        add(RDF_TYPE, namedNode(`${NS.p}Conversation`)),
+        add(`${NS.p}conversationOf`, namedNode(object)),
+        add(`${NS.p}method`, namedNode(method)),
+        add(`${NS.p}askedBy`, namedNode(skill.skill)),
+        add(`${NS.p}skillVersion`, literal(skill.version)),
+        add(`${NS.prov}wasAssociatedWith`, namedNode(principal.person)),
+        ...this.actedAs(principal, method, object).map((holding) => add(`${NS.p}actedAs`, namedNode(holding))),
+        ...(principal.account ? [add(`${NS.p}signedInAs`, literal(principal.account))] : []),
+        add(`${NS.prov}generatedAtTime`, xsdDateTime(at)),
+        add(`${NS.p}conversationStatus`, namedNode(`${NS.p}ConversationStatus-open`)),
+      ];
+      this.options.journal?.append('conversation', at, [], quads);
+      for (const q of quads) this.graph.store.add(q);
+      this.conversationCount++;
+      return conversation;
+    });
+  }
+
+  /** Adds turns to a conversation, in order, through the queue like every write. */
+  private addTurns(conversation: string, turns: { speaker: 'skill' | 'person'; text: string; why?: string }[]): Promise<void> {
+    return this.enqueue(async () => {
+      const at = this.now();
+      const g = namedNode(conversation);
+      let n = this.turnsOf(conversation).length;
+      const quads: oxigraph.Quad[] = [];
+      for (const t of turns) {
+        n++;
+        const turn = `${conversation}/turn/${n}`;
+        const add = (s: string, p: string, o: Term) => quads.push(quad(namedNode(s), namedNode(p), o, g));
+        add(conversation, `${NS.p}turn`, namedNode(turn));
+        add(turn, RDF_TYPE, namedNode(`${NS.p}Turn`));
+        add(turn, `${NS.p}order`, literal(String(n), namedNode(`${NS.xsd}integer`)));
+        add(turn, `${NS.p}speaker`, namedNode(`${NS.p}Speaker-${t.speaker}`));
+        add(turn, `${NS.p}text`, literal(t.text));
+        if (t.why) add(turn, `${NS.p}why`, literal(t.why));
+        add(turn, `${NS.prov}generatedAtTime`, xsdDateTime(at));
+      }
+      this.options.journal?.append('conversation', at, [], quads);
+      for (const q of quads) this.graph.store.add(q);
+    });
+  }
+
+  private turnsOf(conversation: string): ConversationView['turns'] {
+    return this.q(`SELECT ?order ?speaker ?text ?why ?at WHERE { GRAPH <${conversation}> { <${conversation}> p:turn ?t . ?t p:order ?order ; p:speaker ?speaker ; p:text ?text ;
+        prov:generatedAtTime ?at OPTIONAL { ?t p:why ?why } } } ORDER BY ?order`).map((r) => ({
+      speaker: r.speaker === `${NS.p}Speaker-person` ? 'person' : 'skill',
+      text: r.text,
+      ...(r.why ? { why: r.why } : {}),
+      at: r.at,
+    }));
+  }
+
+  /**
+   * Asks the model what comes next and records it: a question, or a proposal checked as its inputs would check it. A
+   * proposal that does not pass goes back to the model with the reasons, at most three times; then the reasons are the
+   * skill's message and the conversation goes on (spec 3.3, Asking).
+   */
+  private async nextTurn(principal: Principal, conversation: string, object: string, method: string, skill: SkillRow): Promise<void> {
+    const model = this.options.askingModel!;
+    const methodLabel = this.q(`SELECT ?l ?c WHERE { <${method}> rdfs:label ?l OPTIONAL { <${method}> rdfs:comment ?c } }`)[0];
+    const records = [JSON.stringify(this.recordFor(this.read(principal, object)), null, 2)];
+    const inputs: AskingInputSpec[] = skill.inputs.map((i) => ({ name: i.name, label: i.label, kind: askingKind(i.datatype) }));
+    const turns: AskingTurn[] = this.turnsOf(conversation).map((t) => ({ speaker: t.speaker, text: t.text, ...(t.why ? { why: t.why } : {}) }));
+    const mustPropose = turns.length >= ASKING_LIMITS.turns;
+    let problems: string[] | undefined;
+    for (let attempt = 0; attempt <= ASKING_LIMITS.retries; attempt++) {
+      let reply;
+      try {
+        reply = await model.next({ instructions: skill.instructions, method: `${methodLabel.l}${methodLabel.c ? `: ${methodLabel.c}` : ''}`, inputs, records, turns, ...(problems ? { problems } : {}), mustPropose });
+      } catch (error) {
+        console.warn(`The asking model could not carry on ${skill.label}.`, error instanceof Error ? error.message : error);
+        throw new GatewayError(502, ['The model could not carry on the conversation. What you said is kept; try again.']);
+      }
+      if (isQuestion(reply)) {
+        if (mustPropose) {
+          problems = [`The conversation has reached ${ASKING_LIMITS.turns} turns, so propose now from what you have`];
+          continue;
+        }
+        const question = reply.question.trim();
+        if (!question) throw new GatewayError(502, ['The model asked nothing. What you said is kept; try again.']);
+        await this.addTurns(conversation, [{ speaker: 'skill', text: question, ...(reply.why.trim() ? { why: reply.why.trim() } : {}) }]);
+        return;
+      }
+      const checked = await this.checkProposed(skill, reply.values, turns);
+      if (checked.problems.length) {
+        problems = checked.problems;
+        continue;
+      }
+      const made: MadeProposal = { values: checked.values, reasoning: reply.reasoning.trim(), restsOn: [{ iri: object, identifier: this.summary(object).identifier }], ranBy: { model: reply.model } };
+      await this.addTurns(conversation, [{ speaker: 'skill', text: 'I have enough to propose. Review it below.' }]);
+      await this.recordProposal(principal, skill, method, [object], made, conversation);
+      return;
+    }
+    await this.addTurns(conversation, [{ speaker: 'skill', text: `I could not put a proposal together yet: ${problems!.join('; ')}. Tell me more and I will try again.` }]);
+  }
+
+  /** Each proposed value checked as its input would check it; every input the skill proposes must be given. */
+  private async checkProposed(skill: SkillRow, given: { name: string; value: string; quotes?: string[] }[], turns: AskingTurn[]): Promise<{ values: MadeProposal['values']; problems: string[] }> {
+    // Only words the person said, word for word, are kept as a value's quotes: a part never cites what they did not say.
+    const said = turns.filter((t) => t.speaker === 'person').map((t) => t.text.replace(/\s+/g, ' '));
+    const grounded = (quotes: string[] = []) => [...new Set(quotes.map((q) => q.replace(/\s+/g, ' ').trim()).filter((q) => q && said.some((s) => s.includes(q))))];
+    const problems: string[] = [];
+    const values: MadeProposal['values'] = [];
+    for (const i of skill.inputs) {
+      const v = given.find((x) => x.name === i.name)?.value?.trim();
+      if (!v) {
+        problems.push(`${i.label} is missing`);
+        continue;
+      }
+      if (i.datatype === `${NS.p}WorldDescription`) problems.push(...(await this.worldDescriptionProblems(i.label, v)));
+      else if ([`${NS.xsd}decimal`, `${NS.xsd}integer`].includes(i.datatype ?? '') && !/^-?\d+(\.\d+)?$/.test(v)) problems.push(`${i.label} must be a number`);
+      else if (i.datatype === `${NS.xsd}date` && !/^\d{4}-\d{2}-\d{2}$/.test(v)) problems.push(`${i.label} must be a date, such as 2026-03-01`);
+      const quotes = grounded(given.find((x) => x.name === i.name)?.quotes);
+      values.push({ name: i.name, label: i.label, value: v, valueLabel: v, restsOn: [], ...(quotes.length ? { quotes } : {}) });
+    }
+    for (const x of given) if (!skill.inputs.some((i) => i.name === x.name)) problems.push(`${x.name} is not an input this skill proposes`);
+    return { values, problems };
+  }
+
+  /** Why a world description does not pass: not JSON, or not a world once compiled and checked (spec 3.1). */
+  private async worldDescriptionProblems(label: string, text: string): Promise<string[]> {
+    let description: unknown;
+    try {
+      description = JSON.parse(text);
+    } catch {
+      return [`${label} is not a world description in its fixed form`];
+    }
+    if (!this.options.checkWorld) return [`${label} cannot be checked here: this deployment has no way to check a world description`];
+    return this.options.checkWorld(description);
+  }
+
+  private conversationFor(principal: Principal, id: string): string {
+    this.authorize(principal);
+    const conversation = id.includes('://') ? id : `${this.dataNamespace}conversation/${id}`;
+    const owner = this.q(`SELECT ?p WHERE { GRAPH <${conversation}> { <${conversation}> a p:Conversation ; prov:wasAssociatedWith ?p } }`)[0]?.p;
+    // Someone else's conversation is answered as if it did not exist.
+    if (!owner || owner !== principal.person) throw new GatewayError(404, [`No conversation ${id}`]);
+    return conversation;
+  }
+
+  private conversationView(conversation: string): ConversationView {
+    const r = this.q(`SELECT ?object ?method ?methodLabel ?skill ?skillLabel ?status WHERE { GRAPH <${conversation}> { <${conversation}> p:conversationOf ?object ; p:method ?method ;
+        p:askedBy ?skill ; p:conversationStatus ?status } ?method rdfs:label ?methodLabel . ?skill rdfs:label ?skillLabel }`)[0];
+    const turns = this.turnsOf(conversation);
+    const proposal = this.q(`SELECT ?p WHERE { GRAPH ?p { ?p a p:Proposal ; p:fromConversation <${conversation}> ; prov:generatedAtTime ?at } } ORDER BY DESC(?at) DESC(STRLEN(STR(?p))) DESC(?p) LIMIT 1`)[0]?.p;
+    return {
+      conversation,
+      skill: r.skill,
+      skillLabel: r.skillLabel,
+      method: r.method,
+      methodLabel: r.methodLabel,
+      object: r.object,
+      objectIdentifier: this.summary(r.object).identifier,
+      status: r.status.slice(`${NS.p}ConversationStatus-`.length) as ConversationView['status'],
+      turns,
+      questionsAnswered: turns.filter((t) => t.speaker === 'person').length,
+      ...(proposal ? { proposal: this.proposalViewOf(proposal) } : {}),
+    };
+  }
+
+  /** A recorded proposal, read back as it was shown. */
+  private proposalViewOf(proposal: string): ProposalView {
+    const head = this.q(`SELECT ?skill ?label ?version ?method ?ranBy ?reasoning ?at ?fellBack WHERE { GRAPH <${proposal}> { <${proposal}> p:proposedBy ?skill ; p:skillVersion ?version ;
+        p:method ?method ; p:ranBy ?ranBy ; p:reasoning ?reasoning ; prov:generatedAtTime ?at OPTIONAL { <${proposal}> p:fellBack ?fellBack } } ?skill rdfs:label ?label }`)[0];
+    const procedure = this.q(`SELECT ?l WHERE { ?pr rdfs:label ?l FILTER(STR(?l) = ${JSON.stringify(head.ranBy)}) . <${head.skill}> p:referenceProcedure ?pr }`)[0];
+    const values = this.q(`SELECT ?v ?name ?label ?value WHERE { GRAPH <${proposal}> { <${proposal}> p:proposedValue ?v . ?v p:valueOf ?input ; p:proposedAs ?value } ?input p:inputName ?name ; rdfs:label ?label ; p:order ?order } ORDER BY ?order`);
+    const quotes = (v: string) => this.q(`SELECT ?q WHERE { GRAPH <${proposal}> { <${v}> p:quotes ?q } }`).map((r) => r.q).sort();
+    const restsOn = this.q(`SELECT ?o WHERE { GRAPH <${proposal}> { <${proposal}> p:restsOn ?o } }`).map((r) => ({ iri: r.o, identifier: this.summary(r.o).identifier }));
+    return {
+      proposal,
+      skill: head.skill,
+      label: head.label,
+      version: head.version,
+      method: head.method,
+      ranBy: procedure ? { procedure: head.ranBy } : { model: head.ranBy },
+      ...(head.fellBack ? { fellBack: head.fellBack } : {}),
+      reasoning: head.reasoning,
+      values: values.map((v) => {
+        const q = quotes(v.v);
+        return { name: v.name, label: v.label, value: v.value, valueLabel: v.value, restsOn: [], ...(q.length ? { quotes: q } : {}) };
+      }),
+      restsOn,
+      generatedAt: head.at,
+    };
   }
 
   // ---------------------------------------------------------------- generated drafts (spec 3.4)
@@ -4800,6 +5123,11 @@ export class Gateway {
         continue;
       }
       let value: Term;
+      if (input.datatype === `${NS.p}WorldDescription`) {
+        problems.push(...(await this.worldDescriptionProblems(input.label, raw)));
+        resolved.set(input.input, literal(raw, namedNode(input.datatype)));
+        continue;
+      }
       if (input.datatype) {
         if (input.datatype === `${NS.xsd}anyURI` && !URL.canParse(raw)) problems.push(`${input.label} must be a web address`);
         const numeric = [`${NS.xsd}decimal`, `${NS.xsd}integer`].includes(input.datatype);

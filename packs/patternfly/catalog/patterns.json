@@ -203,6 +203,40 @@
       "responsive": "A small modal on wide screens; on phones, the full width less the standard margin. The progress bar takes the modal's width."
     },
     {
+      "id": "talk-it-through",
+      "purpose": "A conversation in which an asking skill asks the person questions, one at a time, then proposes the method's inputs for the person to review, accept or discard (archetype Talk it through).",
+      "template": "page",
+      "coreLoopSteps": [
+        "compose",
+        "commit"
+      ],
+      "fitsWhen": [
+        "The method's archetype is Talk it through"
+      ],
+      "slots": [
+        {
+          "name": "heading",
+          "accepts": [
+            "Title",
+            "Flex"
+          ]
+        },
+        {
+          "name": "review",
+          "accepts": [
+            "Stack"
+          ]
+        },
+        {
+          "name": "actions",
+          "accepts": [
+            "Button"
+          ]
+        }
+      ],
+      "responsive": "Takes the place of the view at every width. The conversation is the chat panel's Message box laid in the page, with the Message bar at its foot; on phones the actions wrap onto as many rows as they need."
+    },
+    {
       "id": "review-a-draft",
       "purpose": "Shows text a connected model drafted, marked as generated, for a person to accept, edit or discard (archetype Review a draft).",
       "template": "page",

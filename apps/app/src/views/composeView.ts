@@ -1,6 +1,6 @@
 import { proposedSection, type ProposalState } from './proposalView';
 import type { ViewNode, ViewSpec } from '@tapestry/pack-patternfly/catalog';
-import type { CommitResult, DraftView, MethodComposition, ObjectView, RunView } from '../data/client';
+import type { CommitResult, ConversationView, DraftView, MethodComposition, ObjectView, RunView } from '../data/client';
 import type { ComposedInput, StructureImpact } from '@tapestry/core/gateway/gateway';
 import type { Progress } from '../processes/processes';
 import { dialogBody } from './layout';
@@ -11,7 +11,7 @@ import { dialogBody } from './layout';
  */
 
 /** The archetypes built so far. Tasks of other archetypes are shown as text until their pattern exists. */
-export const BUILT_ARCHETYPES = new Set(['Confirm', 'Fill in', 'Choose an object', 'Compare and decide', 'Review and sign', 'Start and track', 'Review a draft']);
+export const BUILT_ARCHETYPES = new Set(['Confirm', 'Fill in', 'Choose an object', 'Compare and decide', 'Review and sign', 'Start and track', 'Review a draft', 'Talk it through']);
 
 /** The field that searches an object input's choices, such as "valueSetSearch". It is never an input. */
 export const SEARCH_SUFFIX = 'Search';
@@ -22,7 +22,7 @@ const SEARCH_FROM = 8;
 export const SIGNATURE_FIELD = 'signatureName';
 
 /** Archetypes whose pattern takes the place of the view, rather than opening over it (design system spec 5.1). */
-export const PAGE_ARCHETYPES = new Set(['Compare and decide', 'Review a draft']);
+export const PAGE_ARCHETYPES = new Set(['Compare and decide', 'Review a draft', 'Talk it through']);
 
 /** The field that holds a draft's text while the person edits it (design system spec 5.1, Review a draft). Not a method input. */
 export const DRAFT_FIELD = 'draftText';
@@ -33,7 +33,7 @@ export type PreviewState =
   | { status: 'ready'; preview: Omit<CommitResult, 'commit'> }
   | { status: 'refused'; reasons: string[] };
 
-const text = (label: string, component?: 'p' | 'small'): ViewNode => ({ component: 'Content', props: component ? { label, component } : { label } });
+const text = (label: string, component?: 'p' | 'small' | 'blockquote'): ViewNode => ({ component: 'Content', props: component ? { label, component } : { label } });
 const stack = (items: ViewNode[][]): ViewNode => ({ component: 'Stack', props: { hasGutter: true }, children: items.map((children) => ({ component: 'StackItem', children })) });
 /** Up to this many values show as radio buttons; more as a select (design system spec 5.1). */
 const MAX_RADIOS = 5;
@@ -425,6 +425,109 @@ export function buildDraftView(
 }
 
 /** After a draft is discarded (design system spec 5.1, Review a draft, step 5). */
+// ---------------------------------------------------------------- Talk it through (design system spec 5.1)
+
+/** A Talk it through page's title: the method and the object, such as "Assess claim · CLM-1". */
+export const talkTitle = (composition: MethodComposition) => `${composition.label} · ${composition.object.identifier}`;
+
+/** The quick responses under the latest question; choosing one sends it as the person's answer. */
+export const QUICK_RESPONSES = ["I don't know", 'Give me an example'];
+
+export type TalkState =
+  | { status: 'starting' }
+  | { status: 'refused'; reasons: string[] }
+  | { status: 'open'; conversation: ConversationView };
+
+/** The page's heading: its title, the object's title under it, and Minimize when it can be set aside. */
+export function buildTalkHeading(composition: MethodComposition, minimizable: boolean): ViewSpec {
+  return {
+    pattern: 'talk-it-through',
+    because: `An asking skill talks ${composition.label} through: a Talk it through method (platform spec 5.4)`,
+    root: stack([pageTitle(talkTitle(composition), composition.object.title, minimizable)]),
+  };
+}
+
+/**
+ * What follows the conversation: why it cannot start, or, once the skill has enough, its proposal to review, marked
+ * Suggested by AI with the model in a Tooltip, part by part, each with the person's words it came from; then Accept,
+ * Discard and Back. While the conversation goes on, only Discard and Back.
+ */
+export function buildTalkReview(
+  composition: MethodComposition,
+  state: TalkState,
+  options: { submitting?: boolean; problems?: string[]; confirmingDiscard?: boolean } = {},
+): ViewSpec {
+  const back: ViewNode = { component: 'Button', props: { label: 'Back', variant: 'link' }, intent: 'cancel' };
+  const { submitting = false } = options;
+  const items: ViewNode[][] = [];
+  if (state.status === 'refused') {
+    items.push([{ component: 'Alert', props: { variant: 'danger', title: `${composition.label} cannot be talked through`, isInline: true, component: 'h2' }, children: state.reasons.map((r) => text(r)) }]);
+    items.push([back]);
+    return { pattern: 'talk-it-through', because: 'The gateway refused to start the conversation', root: stack(items) };
+  }
+  if (options.problems?.length) {
+    items.push([{ component: 'Alert', props: { variant: 'danger', title: 'The gateway refused it', isInline: true, component: 'h2' }, children: options.problems.map((r) => text(r)) }]);
+  }
+  const proposal = state.status === 'open' && state.conversation.status === 'open' ? state.conversation.proposal : undefined;
+  if (proposal) {
+    const model = 'model' in proposal.ranBy ? proposal.ranBy.model : proposal.ranBy.procedure;
+    items.push([
+      {
+        component: 'Flex',
+        props: { gap: { default: 'gapSm' }, alignItems: { default: 'alignItemsCenter' }, flexWrap: { default: 'wrap' } },
+        children: [
+          { component: 'Title', props: { label: 'Review the proposal', headingLevel: 'h2', size: 'lg' } },
+          // Generated content is marked as such until a person accepts it (rule 5).
+          { component: 'Tooltip', props: { content: `Suggested by ${model}` }, children: [{ component: 'Label', props: { label: 'Suggested by AI', color: 'purple', isCompact: true } }] },
+        ],
+      },
+      text(proposal.reasoning, 'p'),
+      {
+        component: 'DescriptionList',
+        props: { isCompact: false },
+        children: proposal.values.map((v) => ({
+          component: 'DescriptionListGroup',
+          children: [
+            { component: 'DescriptionListTerm', props: { label: v.label } },
+            {
+              component: 'DescriptionListDescription',
+              children: [
+                stack([
+                  ...v.valueLabel.split(/\n\s*\n/).map((paragraph) => [text(paragraph.trim(), 'p')]),
+                  // Each part with the words it came from, as the person said them.
+                  ...(v.quotes ?? []).map((q) => [text(`“${q}”`, 'blockquote')]),
+                ]),
+              ],
+            },
+          ],
+        })),
+      },
+    ]);
+  }
+  const actions: ViewNode[] = options.confirmingDiscard
+    ? [
+        text('Discard this conversation? What you said stays in the record, and nothing on the object changes.', 'p'),
+        { component: 'Button', props: { label: 'Discard', variant: 'danger', isDisabled: submitting }, intent: 'discard' },
+        { component: 'Button', props: { label: 'Keep talking', variant: 'link', isDisabled: submitting }, intent: 'edit' },
+      ]
+    : [
+        ...(proposal ? [{ component: 'Button', props: { label: 'Accept', variant: 'primary', isDisabled: submitting }, intent: 'submit' } as ViewNode] : []),
+        ...(state.status === 'open' ? [{ component: 'Button', props: { label: 'Discard', variant: 'tertiary', isDisabled: submitting }, intent: 'discard' } as ViewNode] : []),
+        back,
+      ];
+  items.push([{ component: 'Flex', props: { gap: { default: 'gapMd' }, flexWrap: { default: 'wrap' }, alignItems: { default: 'alignItemsCenter' } }, children: actions }]);
+  return { pattern: 'talk-it-through', because: proposal ? 'The skill has enough and proposes the inputs' : 'The conversation goes on', root: stack(items) };
+}
+
+/** Said once a conversation is discarded: it is recorded and nothing else changed. */
+export function discardedConversationNotice(conversation: ConversationView): ViewNode {
+  return {
+    component: 'Alert',
+    props: { variant: 'info', title: `${conversation.methodLabel} conversation discarded for ${conversation.objectIdentifier}`, isInline: true, component: 'p' },
+    children: [text('Nothing on the object changed. The conversation stays in the record.')],
+  };
+}
+
 export function discardedNotice(draft: DraftView): ViewNode {
   return {
     component: 'Alert',
@@ -667,9 +770,18 @@ export function processProgress(
   composition: MethodComposition,
   state: PreviewState,
   values: Record<string, string>,
-  extra: { run?: RunView; draft?: DraftState; editing?: boolean } = {},
+  extra: { run?: RunView; draft?: DraftState; editing?: boolean; talk?: TalkState } = {},
 ): Progress {
   const archetype = composition.archetype.label;
+  if (archetype === 'Talk it through') {
+    const talk = extra.talk;
+    if (!talk || talk.status === 'starting') return { fraction: null, words: 'Starting' };
+    if (talk.status === 'refused') return { fraction: 0, words: 'Cannot be talked through', status: 'danger' };
+    if (talk.conversation.proposal) return { fraction: 1, words: 'Proposal ready' };
+    const n = talk.conversation.questionsAnswered;
+    // How far along it is, in the archetype's terms: questions answered (design system spec 5.1).
+    return { fraction: null, words: `${n} ${n === 1 ? 'question' : 'questions'} answered` };
+  }
   if (archetype === 'Review a draft') {
     const draft = extra.draft;
     if (!draft || draft.status === 'drafting') return { fraction: null, words: 'Drafting' };

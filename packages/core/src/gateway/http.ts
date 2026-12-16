@@ -25,6 +25,7 @@ import { Worlds } from './worlds';
  *   POST /api/objects/:id/methods/:method/preview   preview a method; body { "inputs": { ... } }
  *   POST /api/objects/:id/methods/:method    commit a method; body { "inputs": { ... }, "signature": { "typedName": "..." }, "draft": { "draft": "...", "text": "..." } }
  *   POST /api/objects/:id/methods/:method/draft     a connected model drafts the method; recorded, changes nothing
+ *   POST /api/objects/:id/methods/:method/talk      start or carry on talking the method through with its asking skill (people only)
  *   GET  /api/types/:type/form?parent=:id    the form to create an object of a type, inside a parent when given
  *   POST /api/types/:type/preview            preview a create; body { "values": { ... }, "parent": "..." }
  *   POST /api/types/:type                    create an object; body { "values": { ... }, "parent": "..." }
@@ -40,6 +41,9 @@ import { Worlds } from './worlds';
  *   POST /api/sets/:method/commit            commit a set method once; body { "objects": [...], "inputs": { ... } }
  *   GET  /api/drafts/:draft                  read a draft back, such as /api/drafts/1
  *   POST /api/drafts/:draft/discard          discard a draft, such as /api/drafts/1/discard
+ *   GET  /api/conversations/:c               read one's own conversation back, such as /api/conversations/1
+ *   POST /api/conversations/:c/answer        answer the skill's question; body { "text": "..." }
+ *   POST /api/conversations/:c/discard       discard one's own conversation
  *   GET  /api/runs?object=P-101&active=true  track background runs, optionally on one object, or only those not ended
  *   GET  /api/runs/:run                      one run, such as /api/runs/1
  *   GET  /api/notifications                  the principal's notifications, newest first
@@ -262,6 +266,8 @@ async function serveWorld(gateway: Gateway, options: HttpOptions, parts: string[
       }
       case 'POST objects/:/methods/:/propose':
         return send(res, 201, await gateway.propose(principal, [parts[2]], gateway.term(parts[4])));
+      case 'POST objects/:/methods/:/talk':
+        return send(res, 200, await gateway.talk(principal, parts[2], gateway.term(parts[4])));
       case 'POST objects/:/methods/:/draft':
         return send(res, 201, await gateway.draft(principal, parts[2], gateway.term(parts[4])));
       case 'POST objects/:/methods/:': {
@@ -309,6 +315,15 @@ async function serveWorld(gateway: Gateway, options: HttpOptions, parts: string[
         return send(res, 200, gateway.getDraft(principal, parts[2]));
       case 'POST drafts/:/discard':
         return send(res, 200, await gateway.discardDraft(principal, parts[2]));
+      case 'GET conversations/:':
+        return send(res, 200, gateway.conversation(principal, parts[2]));
+      case 'POST conversations/:/answer': {
+        const { text } = ((await body(req)) ?? {}) as { text?: unknown };
+        if (typeof text !== 'string') throw new GatewayError(400, ['Give your answer as text']);
+        return send(res, 200, await gateway.answer(principal, parts[2], text));
+      }
+      case 'POST conversations/:/discard':
+        return send(res, 200, await gateway.discardConversation(principal, parts[2]));
       case 'GET runs':
         return send(res, 200, gateway.runs(principal, { object: url.searchParams.get('object') ?? undefined, active: url.searchParams.get('active') === 'true' }));
       case 'GET runs/:':

@@ -173,6 +173,7 @@ function ObjectContent({
   const chat = useChat();
   const [loaded, setLoaded] = useState<{ view: ObjectView; methods: MethodOption[]; related: Map<string, MethodOption[]>; editable: boolean }>();
   const [refused, setRefused] = useState<string[]>();
+  const [preview, setPreview] = useState<{ building: boolean; refused?: string[] }>({ building: false });
   const runs = useActiveRuns([object, processes.changes, changes]);
   // The open tab's objects are an object list like any other: cards or a list, selection and batch actions (design system spec 4.4).
   const listed = useMemo(() => loaded?.view.links.find((end) => endKey(end) === tab)?.objects ?? NONE, [loaded, tab]);
@@ -214,7 +215,7 @@ function ObjectContent({
         root: { component: 'Alert', props: { variant: 'danger', title: 'This object cannot be shown', isInline: true }, children: refused.map((r) => ({ component: 'Content', props: { label: r } })) },
       }
     : loaded
-      ? buildObjectView(loaded.view, { methods: loaded.methods, related: loaded.related, runs, notice: processes.notice, controls: list.controls, editable: loaded.editable })
+      ? buildObjectView(loaded.view, { methods: loaded.methods, related: loaded.related, runs, notice: processes.notice, controls: list.controls, editable: loaded.editable, preview })
       : loadingView;
 
   useEffect(() => {
@@ -245,6 +246,23 @@ function ObjectContent({
           onAction: (action) => openMethod(action.target, action.method),
           onOpen: (target, origin) => panel.moveIn(target, origin),
           onAsk: chat.askAbout,
+          // Preview opens the object's preview world in a new tab (design system spec 4.4). The tab is opened at once, as the
+          // click allows, and sent to the world once it is built; if it cannot be, the tab closes and the reasons are shown.
+          onPreview: async (target) => {
+            const tab = window.open('', '_blank');
+            setPreview({ building: true });
+            try {
+              const { address } = await client.previewWorld(principal, target);
+              if (tab) {
+                tab.opener = null;
+                tab.location.href = address;
+              } else window.open(address, '_blank', 'noopener');
+              setPreview({ building: false });
+            } catch (error) {
+              tab?.close();
+              setPreview({ building: false, refused: error instanceof RefusedError ? error.reasons : [String(error)] });
+            }
+          },
           // Following a type's name shows that type's list: the panel steps aside so it is seen (design system spec 4.3, Type links).
           onList: panel.close,
         }}

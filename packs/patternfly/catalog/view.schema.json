@@ -135,6 +135,11 @@
           "pattern": "^([a-z][a-z0-9-]*:[A-Za-z0-9._-]+|https?://[^\\s]+)$",
           "description": "A graph object a Button opens the edit form for (platform spec 5.3; design system 4.4)."
         },
+        "previews": {
+          "type": "string",
+          "pattern": "^([a-z][a-z0-9-]*:[A-Za-z0-9._-]+|https?://[^\\s]+)$",
+          "description": "A graph object holding a world description whose preview world a Button opens in a new tab (platform spec 3.4, Many worlds; design system 4.4)."
+        },
         "lists": {
           "type": "string",
           "pattern": "^([a-z][a-z0-9-]*:[A-Za-z0-9._-]+|https?://[^\\s]+)$",

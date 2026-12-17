@@ -1,4 +1,5 @@
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import { createHash } from 'node:crypto';
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { extname, join, normalize as normalizePath, sep } from 'node:path';
@@ -8,7 +9,9 @@ import { checkAbout, checkTurns } from './ask';
 import type { SignIn } from './auth';
 import { AgentTokens } from './agentTokens';
 import { createMcpServer } from './mcp';
-import { Worlds } from './worlds';
+import { compiledWorld } from './node';
+import { DescriptionError } from '../ontology/describe';
+import { Worlds, type Admits, type ServedWorld } from './worlds';
 
 /**
  * JSON over HTTP for the experience layer (platform spec section 3.4, Transport).
@@ -26,6 +29,7 @@ import { Worlds } from './worlds';
  *   POST /api/objects/:id/methods/:method    commit a method; body { "inputs": { ... }, "signature": { "typedName": "..." }, "draft": { "draft": "...", "text": "..." } }
  *   POST /api/objects/:id/methods/:method/draft     a connected model drafts the method; recorded, changes nothing
  *   POST /api/objects/:id/methods/:method/talk      start or carry on talking the method through with its asking skill (people only)
+ *   POST /api/objects/:id/preview-world      open the preview world of the world description the object holds (people only): { "world", "address" }
  *   GET  /api/types/:type/form?parent=:id    the form to create an object of a type, inside a parent when given
  *   POST /api/types/:type/preview            preview a create; body { "values": { ... }, "parent": "..." }
  *   POST /api/types/:type                    create an object; body { "values": { ... }, "parent": "..." }
@@ -204,13 +208,49 @@ export async function handle(served: Worlds | Gateway, options: HttpOptions, req
     }
     // In a preview world anyone it admits acts as any of its people, as in development, and no outside agent acts.
     const worldOptions: HttpOptions = world.preview ? { ...options, demoPersonas: Boolean(options.signIn), agentTokens: undefined } : options;
-    return await serveWorld(world.gateway, worldOptions, rest, url, req, res);
+    return await serveWorld(world.gateway, worldOptions, rest, url, req, res, { world, worlds, options });
   } catch (error) {
     return refuse(error, options, res);
   }
 }
 
-async function serveWorld(gateway: Gateway, options: HttpOptions, parts: string[], url: URL, req: IncomingMessage, res: ServerResponse) {
+/**
+ * Opens the preview world of the description an object holds (platform spec 3.4, Preview, in detail): named by the digest of
+ * the description, built once, connected to the models of the world it is opened from but no asking model, and admitting
+ * whoever may read the object there, in development anyone, and in a demo deployment any signed-in account.
+ */
+async function openPreview(from: ServedWorld, worlds: Worlds, options: HttpOptions, principal: Principal, id: string, req: IncomingMessage) {
+  if (AgentTokens.bearer(req)) throw new GatewayError(403, ['Preview is for people: an outside agent cannot act in a preview world']);
+  const { object, text } = from.gateway.worldDescription(principal, id);
+  const name = `preview-${createHash('sha256').update(text, 'utf8').digest('hex').slice(0, 16)}`;
+  const gateway = from.gateway;
+  const signIn = options.signIn;
+  const admits: Admits = async (r) => {
+    if (!signIn) return options.developmentMode;
+    const account = await signIn.account(r);
+    if (!account) return false;
+    if (options.demoPersonas) return true;
+    const own = gateway.personWithEmail(account.email);
+    return Boolean(own && gateway.mayRead({ person: own.person, account: account.email }, object));
+  };
+  const world = await worlds.openPreview(name, { object: `${from.name} ${object}`, admits }, async () => {
+    let description: unknown;
+    try {
+      description = JSON.parse(text);
+    } catch {
+      throw new GatewayError(400, ['The world description is not in its fixed form']);
+    }
+    try {
+      return (await compiledWorld(description, gateway.previewModels())).gateway;
+    } catch (error) {
+      if (error instanceof DescriptionError) throw new GatewayError(400, error.reasons);
+      throw error;
+    }
+  });
+  return { world: world.name, address: `/worlds/${world.name}/` };
+}
+
+async function serveWorld(gateway: Gateway, options: HttpOptions, parts: string[], url: URL, req: IncomingMessage, res: ServerResponse, served: { world: ServedWorld; worlds: Worlds; options: HttpOptions }) {
   try {
     if (parts[0] === 'mcp') return await mcp(gateway, await principalFrom(gateway, req, options), req, res);
     if (req.method === 'GET' && parts[1] === 'me' && parts.length === 2) return send(res, 200, await me(gateway, req, options));
@@ -256,6 +296,8 @@ async function serveWorld(gateway: Gateway, options: HttpOptions, parts: string[
         return send(res, 200, await gateway.search(principal, url.searchParams.get('q') ?? '', { understand: url.searchParams.get('understand') === 'ontology' ? 'ontology' : 'model' }));
       case 'GET objects/:':
         return send(res, 200, gateway.read(principal, parts[2]));
+      case 'POST objects/:/preview-world':
+        return send(res, 200, await openPreview(served.world, served.worlds, served.options, principal, parts[2], req));
       case 'GET objects/:/methods':
         return send(res, 200, await gateway.methods(principal, parts[2]));
       case 'GET objects/:/methods/:':

@@ -42,6 +42,7 @@ export function httpClient(base = '/api'): GatewayClient {
     answer: (p, conversation, text) => request(`/conversations/${encodeURIComponent(conversation.split('/').pop()!)}/answer`, p, { text }),
     conversation: (p, conversation) => request(`/conversations/${encodeURIComponent(conversation.split('/').pop()!)}`, p),
     discardConversation: (p, conversation) => request(`/conversations/${encodeURIComponent(conversation.split('/').pop()!)}/discard`, p, {}),
+    previewWorld: (p, object) => request(`/objects/${encodeURIComponent(object)}/preview-world`, p, {}),
     methods: (p, object) => request(`/objects/${encodeURIComponent(object)}/methods`, p),
     describeType: (p, type) => request(`/types/${encodeURIComponent(type)}`, p),
     createForm: (p, type, parent) => request(`/types/${encodeURIComponent(type)}/form${parent ? `?parent=${encodeURIComponent(parent)}` : ''}`, p),

@@ -105,6 +105,8 @@ export interface GatewayClient {
   /** Reads a conversation back, such as when a set-aside process is restored. */
   conversation(principal: Principal, conversation: string): Promise<ConversationView>;
   discardConversation(principal: Principal, conversation: string): Promise<ConversationView>;
+  /** Opens the preview world of the world description an object holds (platform spec 3.4, Many worlds): its name and address. */
+  previewWorld(principal: Principal, object: string): Promise<{ world: string; address: string }>;
   /** Background runs on objects the principal may read, newest first. */
   runs(principal: Principal, filter?: { object?: string; active?: boolean }): Promise<RunView[]>;
   run(principal: Principal, run: string): Promise<RunView>;

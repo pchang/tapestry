@@ -151,6 +151,8 @@ export interface ObjectView extends ObjectSummary {
   byOutsideAgents?: Record<string, string>;
   /** On an outside agent's own page (spec 3.4, Outside agents, Audit): what it committed and proposed, and what it read, newest first. */
   activity?: AgentActivity;
+  /** True when the object holds a world description, so it offers Preview (spec 3.4, Many worlds). The description is not among its properties. */
+  offersPreview?: boolean;
 }
 
 /** An outside agent's activity, from the audit trail: the latest fifty of each, with the totals. */
@@ -1508,6 +1510,32 @@ export class Gateway {
     return view;
   }
 
+  /** The world description an object holds, read as the principal may read the object: what its Preview opens (spec 3.4, Many worlds). */
+  worldDescription(principal: Principal, idOrIri: string): { object: string; text: string } {
+    const view = this.read(principal, idOrIri);
+    const text = this.q(`SELECT ?d WHERE { <${view.iri}> p:worldDescription ?d } LIMIT 1`)[0]?.d;
+    if (text === undefined) throw new GatewayError(400, [`${view.identifier} holds no world description to preview`]);
+    return { object: view.iri, text };
+  }
+
+  /** Whether the principal may read the object now, with nothing recorded: who a preview world opened from it admits. */
+  mayRead(principal: Principal, idOrIri: string): boolean {
+    try {
+      this.authorize(principal);
+      this.view(principal, this.resolveFor(principal, idOrIri));
+      return true;
+    } catch (error) {
+      if (error instanceof GatewayError) return false;
+      throw error;
+    }
+  }
+
+  /** The models a preview world opened from this world is connected to: every one but asking (spec 3.4, Preview, in detail). */
+  previewModels(): Pick<GatewayOptions, 'drafter' | 'searchModel' | 'askModel' | 'skillModel' | 'nextStepModel'> {
+    const { drafter, searchModel, askModel, skillModel, nextStepModel } = this.options;
+    return Object.fromEntries(Object.entries({ drafter, searchModel, askModel, skillModel, nextStepModel }).filter(([, m]) => m !== undefined));
+  }
+
   /** An object as the principal may see it, with nothing recorded: reads and searches decide what to audit. */
   private view(principal: Principal, object: string): ObjectView {
     const summary = this.summary(object);
@@ -1534,7 +1562,7 @@ export class Gateway {
           OPTIONAL { ?prop rdfs:label ?own } OPTIONAL { ?shape (sh:targetClass|p:describes) <${summary.type}> ; sh:property ?ps . ?ps sh:path ?prop ; sh:name ?named }
           BIND(COALESCE(?own, ?named) AS ?label) FILTER(BOUND(?label))
           OPTIONAL { ?value skos:prefLabel ?valueLabel } OPTIONAL { ?value a p:Person ; rdfs:label ?valueLabel } OPTIONAL { ?value p:identifier ?valueLabel } OPTIONAL { ?value p:order ?order }
-          FILTER (NOT EXISTS { ?prop a p:Relationship } || EXISTS { ?value a p:Person }) FILTER NOT EXISTS { ?prop a p:StateDimension } FILTER(?prop != p:identifier) } ORDER BY ?label ?order ?value`)) {
+          FILTER (NOT EXISTS { ?prop a p:Relationship } || EXISTS { ?value a p:Person }) FILTER NOT EXISTS { ?prop a p:StateDimension } FILTER(?prop NOT IN (p:identifier, p:worldDescription)) } ORDER BY ?label ?order ?value`)) {
       if (hidden.has(r.prop)) continue;
       const value = r.valueLabel ?? r.value;
       properties[r.label] = properties[r.label] ? `${properties[r.label]}, ${value}` : value;
@@ -1563,6 +1591,7 @@ export class Gateway {
       ...summary, domainLabel, urgency: this.urgencyOf(object), ...(deadline ? { deadline } : {}), links, properties, ...(journey ? { journey } : {}), ...(lastChange ? { lastChange } : {}),
       ...(Object.keys(byOutsideAgents).length ? { byOutsideAgents } : {}),
       ...(this.isAgent(object) ? { activity: this.activityOf(object) } : {}),
+      ...(ask(this.graph.store, `ASK { <${object}> p:worldDescription ?d }`) ? { offersPreview: true } : {}),
     };
   }
 

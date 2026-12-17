@@ -22,13 +22,63 @@ export interface ServedWorld {
 
 const NAME = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
+/** How many preview worlds are served at once (platform spec 3.4, Preview, in detail). */
+export const PREVIEW_LIMIT = 20;
+
+/** Who may reach a preview world, as seen from one object it was opened from. */
+export type Admits = (req: IncomingMessage) => boolean | Promise<boolean>;
+
 export class Worlds {
   private readonly served = new Map<string, ServedWorld>();
   /** The deployment's main world, also served at the root addresses: /, /api and /mcp. */
   readonly main: ServedWorld;
 
-  constructor(main: { name: string; gateway: Gateway }) {
+  /** Preview worlds by when they were last opened, longest ago first. */
+  private readonly opened: string[] = [];
+  /** Preview worlds being built, so two opens of one description build it once. */
+  private readonly building = new Map<string, Promise<ServedWorld>>();
+  /** For each preview world, who may reach it from each object it was opened from: whoever any of them admits. */
+  private readonly sources = new Map<string, Map<string, Admits>>();
+
+  constructor(main: { name: string; gateway: Gateway }, private readonly previewLimit = PREVIEW_LIMIT) {
     this.main = this.serve(main.name, main.gateway);
+  }
+
+  /**
+   * Opens a preview world (platform spec 3.4, Preview, in detail): the one already served under the name, or one built now.
+   * It admits whoever any object it was opened from admits. Opening one past the limit stops the one opened longest ago.
+   */
+  async openPreview(name: string, source: { object: string; admits: Admits }, build: () => Promise<Gateway>): Promise<ServedWorld> {
+    const sources = this.sources.get(name) ?? new Map<string, Admits>();
+    sources.set(source.object, source.admits);
+    let world = this.served.get(name);
+    if (world && !world.preview) throw new Error(`A world named ${name} is already served`);
+    if (!world) {
+      let pending = this.building.get(name);
+      if (!pending) {
+        pending = (async () => {
+          const gateway = await build();
+          this.sources.set(name, sources);
+          return this.serve(name, gateway, {
+            preview: true,
+            admits: async (req) => {
+              for (const admits of this.sources.get(name)?.values() ?? []) if (await admits(req)) return true;
+              return false;
+            },
+          });
+        })().finally(() => this.building.delete(name));
+        this.building.set(name, pending);
+      }
+      world = await pending;
+    }
+    // Sources added while it was built are kept, and it moves to the end of the order.
+    const kept = this.sources.get(name)!;
+    for (const [object, admits] of sources) kept.set(object, admits);
+    const at = this.opened.indexOf(name);
+    if (at >= 0) this.opened.splice(at, 1);
+    this.opened.push(name);
+    while (this.opened.length > this.previewLimit) this.stop(this.opened[0]);
+    return world;
   }
 
   /** Serves a world at /worlds/<name>/. Refuses a name already served, or one an address cannot hold. */
@@ -50,6 +100,9 @@ export class Worlds {
     const world = this.served.get(name);
     if (!world) return false;
     if (!world.preview) throw new Error(`Only a preview world can be stopped: ${name} is not one`);
+    const at = this.opened.indexOf(name);
+    if (at >= 0) this.opened.splice(at, 1);
+    this.sources.delete(name);
     return this.served.delete(name);
   }
 

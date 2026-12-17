@@ -39,6 +39,8 @@ export interface RenderHost {
   onCreate?: (type: string, within?: string) => void;
   /** Opens the form to edit an object (platform spec 5.3). */
   onEdit?: (object: string) => void;
+  /** Opens the preview world of the world description an object holds (platform spec 3.4, Many worlds). */
+  onPreview?: (object: string) => void;
   /** The address of a metric's page, so a Button that shows it is a real link (platform spec 5.1, Home). */
   metricHref?: (metric: string) => string;
   /** Called when a type link is followed, so the host can step aside, as the object panel does (design system spec 4.3, Type links). */
@@ -706,6 +708,10 @@ function Node({ node, host, ref }: { node: ViewNode; host: RenderHost; ref?: Ref
   if (entry.id === 'Button' && node.edits) {
     const object = node.edits;
     props.onClick = () => host.onEdit?.(object);
+  }
+  if (entry.id === 'Button' && node.previews) {
+    const object = node.previews;
+    props.onClick = () => host.onPreview?.(object);
   }
   if (entry.id === 'Button' && node.asks) {
     const object = node.asks;

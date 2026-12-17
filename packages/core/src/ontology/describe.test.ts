@@ -156,3 +156,79 @@ describe('a description', () => {
     expect(await refused(withChange((d) => (d.world.purpose = 'x'.repeat(LIMITS.text + 1))))).toContain(`The world's purpose is longer than ${LIMITS.text} characters`);
   });
 });
+
+describe('domains (platform spec 3.1, From a description, Domains)', () => {
+  /** The claims world in two areas of work: policies in underwriting, claims in claims handling. */
+  const twoAreas = () =>
+    withChange((d) => {
+      d.domains = [
+        { label: 'Underwriting', purpose: 'Writing and renewing policies.' },
+        { label: 'Claims handling', purpose: 'Assessing and settling claims.', source: 'Claims is its own team.' },
+      ];
+      d.types[0].domain = 'Underwriting';
+      d.types[1].domain = 'Claims handling';
+      d.roles[0].worksIn = ['Claims handling'];
+      d.roles[1].worksIn = ['Claims handling', 'Underwriting'];
+    });
+
+  it('stay one world, its types in their domains and each role working in its own, mainly in the first', async () => {
+    const { gateway } = await compiledWorld(twoAreas());
+    // Tomás, an adjuster, works in claims handling only: claims are listed there, as the top of that domain.
+    expect(gateway.navigation(tomas).map((d) => [d.label, d.types.map((t) => t.label)])).toEqual([['Claims handling', ['Claim']]]);
+    // Ava, a claims manager, works in both, ordered by name.
+    expect(gateway.navigation(ava).map((d) => [d.label, d.types.map((t) => t.label)])).toEqual([
+      ['Claims handling', ['Claim']],
+      ['Underwriting', ['Policy']],
+    ]);
+    // Mainly in the first domain named.
+    expect(gateway.people().find((p) => p.name === 'Ava Lindqvist')?.roles[0]).toMatchObject({ label: 'Claims manager', domainLabel: 'Claims handling' });
+    // One graph: a claim still links to its policy across the two domains.
+    expect(gateway.read(tomas, 'CLM-1').links.find((l) => l.label === 'made under')?.objects.map((o) => o.identifier)).toEqual(['POL-1']);
+    const compiled = compileWorld(twoAreas());
+    const store = loadOntology([compiled.ontology, compiled.seed]).store;
+    expect(select(store, `SELECT ?c WHERE { ?d a <${NS.p}Domain> ; <${NS.rdfs}comment> ?c FILTER(STRSTARTS(STR(?d), "${CLAIMS}")) } ORDER BY ?c`).map((r) => r.c)).toEqual([
+      'Assessing and settling claims.',
+      'Writing and renewing policies.',
+    ]);
+  });
+
+  it('are optional: without them, the world is one domain under its label, compiled as before', () => {
+    const without = compileWorld(claimsDescription()).ontology;
+    expect(without).toContain(`<${CLAIMS}_domain> a <${NS.p}Domain> ; <${NS.rdfs}label> "Claims" .`);
+    expect(without).not.toContain('mainlyIn');
+  });
+
+  it('are named for every type and role, or for none, and only domains the description gives', async () => {
+    expect(
+      await refused(
+        withChange((d) => {
+          d.domains = [
+            { label: 'Underwriting', purpose: 'Policies.' },
+            { label: 'Claims handling', purpose: 'Claims.' },
+            { label: 'Fraud', purpose: 'Investigations.' },
+          ];
+          d.types[0].domain = 'Underwriting';
+          d.roles[0].worksIn = ['Claims handling', 'Claims handling'];
+          d.roles[1].worksIn = ['Recoveries'];
+        }),
+      ),
+    ).toEqual([
+      'Type Claim: names no domain; with domains, each type is in one',
+      'Role Adjuster: works in Claims handling twice',
+      'Role Claims manager: there is no domain Recoveries',
+      'Domain Claims handling: no type is in it',
+      'Domain Fraud: no type is in it',
+    ]);
+    expect(
+      await refused(
+        withChange((d) => {
+          d.types[0].domain = 'Underwriting';
+          d.roles[0].worksIn = ['Underwriting'];
+        }),
+      ),
+    ).toEqual(['Type Policy: names domain Underwriting, but the description names no domains', 'Role Adjuster: works in Underwriting, but the description names no domains']);
+    expect(await refused(withChange((d) => (d.domains = Array.from({ length: LIMITS.domains + 1 }, (_, i) => ({ label: `Area ${i + 1}`, purpose: 'An area.' })))))).toContain(
+      `Domains has more than ${LIMITS.domains}`,
+    );
+  });
+});

@@ -10,6 +10,8 @@ import { NS } from './ontology';
 /** A world description in its fixed form. Every name is words as a person reads them, never a term. */
 export interface WorldDescription {
   world: { name: string; label: string; purpose: string; source?: string };
+  /** The areas of work the world spans, if more than one. Without them, the world is one domain, named by its label. */
+  domains?: DomainDescription[];
   types: TypeDescription[];
   relationships?: RelationshipDescription[];
   methods?: MethodDescription[];
@@ -20,12 +22,21 @@ export interface WorldDescription {
 
 export type PropertyKind = 'text' | 'number' | 'whole number' | 'date';
 
+/** An area of work within the world (platform spec 3.1, From a description, Domains). It stays one world with the others. */
+export interface DomainDescription {
+  label: string;
+  purpose: string;
+  source?: string;
+}
+
 export interface TypeDescription {
   label: string;
   plural: string;
   purpose: string;
   /** Two to five capital letters, such as CLM. */
   prefix: string;
+  /** The domain it belongs to: given exactly when the description names domains. */
+  domain?: string;
   properties?: { label: string; kind: PropertyKind; deadline?: boolean; source?: string }[];
   states?: StatesDescription[];
   source?: string;
@@ -69,6 +80,8 @@ export interface RoleDescription {
   runs?: string[];
   creates?: string[];
   edits?: string[];
+  /** The domains it works in, the first the one it is mainly in: given exactly when the description names domains. */
+  worksIn?: string[];
   source?: string;
 }
 
@@ -105,7 +118,7 @@ export class DescriptionError extends Error {
 }
 
 /** Bounds on a description (platform spec 3.1, The form), so it cannot be made to exhaust the gateway. */
-export const LIMITS = { types: 40, examples: 200, people: 20, text: 2000, list: 100 } as const;
+export const LIMITS = { domains: 12, types: 40, examples: 200, people: 20, text: 2000, list: 100 } as const;
 
 const BASE = 'https://w3id.org/lsh-platform/worlds/';
 const WORLD_NAME = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
@@ -193,7 +206,7 @@ function shape(input: unknown, reasons: string[]): WorldDescription | undefined 
     if (!(typeof v === 'string' && v in KINDS)) reasons.push(`${where} is not one of ${Object.keys(KINDS).join(', ')}`);
   };
 
-  only('The description', input, ['world', 'types', 'relationships', 'methods', 'roles', 'people', 'examples']);
+  only('The description', input, ['world', 'domains', 'types', 'relationships', 'methods', 'roles', 'people', 'examples']);
   if (!isObject(input.world)) reasons.push('The world is missing');
   else {
     only('The world', input.world, ['name', 'label', 'purpose', 'source']);
@@ -202,17 +215,26 @@ function shape(input: unknown, reasons: string[]): WorldDescription | undefined 
     text("The world's purpose", input.world.purpose);
     text("The world's source", input.world.source, false);
   }
+  list('Domains', input.domains, false, LIMITS.domains).forEach((dm, i) => {
+    if (!isObject(dm)) return reasons.push(`Domain ${i + 1} is not an object`);
+    only(`Domain ${i + 1}`, dm, ['label', 'purpose', 'source']);
+    const at = typeof dm.label === 'string' ? `Domain ${dm.label}` : `Domain ${i + 1}`;
+    words(`${at}: its label`, dm.label);
+    text(`${at}: its purpose`, dm.purpose);
+    text(`${at}: its source`, dm.source, false);
+  });
   const types = list('Types', input.types, true, LIMITS.types);
   if (Array.isArray(input.types) && !types.length) reasons.push('The description has no types');
   types.forEach((t, i) => {
     const where = `Type ${i + 1}`;
     if (!isObject(t)) return reasons.push(`${where} is not an object`);
-    only(where, t, ['label', 'plural', 'purpose', 'prefix', 'properties', 'states', 'source']);
+    only(where, t, ['label', 'plural', 'purpose', 'prefix', 'domain', 'properties', 'states', 'source']);
     const at = typeof t.label === 'string' ? `Type ${t.label}` : where;
     words(`${at}: its label`, t.label);
     words(`${at}: its plural`, t.plural);
     text(`${at}: its purpose`, t.purpose);
     text(`${at}: its source`, t.source, false);
+    if (t.domain !== undefined) words(`${at}: its domain`, t.domain);
     if (typeof t.prefix !== 'string' || !PREFIX.test(t.prefix)) reasons.push(`${at}: its identifier prefix is not two to five capital letters`);
     list(`${at}: its properties`, t.properties, false).forEach((p, j) => {
       if (!isObject(p)) return reasons.push(`${at}: property ${j + 1} is not an object`);
@@ -286,7 +308,7 @@ function shape(input: unknown, reasons: string[]): WorldDescription | undefined 
   if (Array.isArray(input.roles) && !roles.length) reasons.push('The description has no roles');
   roles.forEach((r, i) => {
     if (!isObject(r)) return reasons.push(`Role ${i + 1} is not an object`);
-    only(`Role ${i + 1}`, r, ['label', 'purpose', 'reaches', 'runs', 'creates', 'edits', 'source']);
+    only(`Role ${i + 1}`, r, ['label', 'purpose', 'reaches', 'runs', 'creates', 'edits', 'worksIn', 'source']);
     const at = typeof r.label === 'string' ? `Role ${r.label}` : `Role ${i + 1}`;
     words(`${at}: its label`, r.label);
     text(`${at}: its purpose`, r.purpose);
@@ -294,6 +316,7 @@ function shape(input: unknown, reasons: string[]): WorldDescription | undefined 
     wordsList(`${at}: the methods it runs`, r.runs);
     wordsList(`${at}: the types it creates`, r.creates);
     wordsList(`${at}: the types it edits`, r.edits);
+    wordsList(`${at}: the domains it works in`, r.worksIn);
     text(`${at}: its source`, r.source, false);
   });
   list('People', input.people, true, LIMITS.people).forEach((p, i) => {
@@ -359,6 +382,8 @@ class Compiler {
   private readonly relationships = new Map<string, { description: RelationshipDescription; iri: string; from: Type; to: Type }>();
   private readonly methods = new Map<string, { description: MethodDescription; iri: string; on: Type }>();
   private readonly roles = new Map<string, { description: RoleDescription; iri: string }>();
+  /** The world's domains by label; with none named, the one domain the world is, under its own label. */
+  private readonly domains = new Map<string, { description: DomainDescription; iri: string }>();
 
   constructor(
     private readonly d: WorldDescription,
@@ -397,8 +422,40 @@ class Compiler {
     return { name: this.d.world.name, label: this.d.world.label, namespace: this.ns, stateNamespace: this.terms, ontology, seed };
   }
 
+  /** The domain a part names, refused when the description gives no such domain. */
+  private domain(where: string, label: string): string | undefined {
+    const found = this.domains.get(label);
+    if (!found) this.refuse(`${where}: there is no domain ${label}`);
+    return found?.iri;
+  }
+
   /** Names every part and checks every reference between them. */
   private read() {
+    const named = this.d.domains ?? [];
+    const domainTerms = new Map<string, string>();
+    for (const dm of named) {
+      const local = `_domain-${pascal(dm.label)}`;
+      if (this.claim('Domain', dm.label, local, domainTerms)) this.domains.set(dm.label, { description: dm, iri: `${this.ns}${local}` });
+    }
+    // Domains are named for every type and role, or for none (platform spec 3.1, From a description, Domains).
+    for (const t of this.d.types) {
+      if (named.length && t.domain === undefined) this.refuse(`Type ${t.label}: names no domain; with domains, each type is in one`);
+      else if (!named.length && t.domain !== undefined) this.refuse(`Type ${t.label}: names domain ${t.domain}, but the description names no domains`);
+      else if (t.domain !== undefined) this.domain(`Type ${t.label}`, t.domain);
+    }
+    for (const r of this.d.roles) {
+      if (named.length && !r.worksIn?.length) this.refuse(`Role ${r.label}: names no domain it works in; with domains, each role works in at least one`);
+      else if (!named.length && r.worksIn?.length) this.refuse(`Role ${r.label}: works in ${r.worksIn.join(', ')}, but the description names no domains`);
+      else if (r.worksIn) {
+        const seen = new Set<string>();
+        for (const dm of r.worksIn) {
+          if (seen.has(dm)) this.refuse(`Role ${r.label}: works in ${dm} twice`);
+          seen.add(dm);
+          this.domain(`Role ${r.label}`, dm);
+        }
+      }
+    }
+    for (const dm of named) if (!this.d.types.some((t) => t.domain === dm.label)) this.refuse(`Domain ${dm.label}: no type is in it`);
     const typeTerms = new Map<string, string>();
     const prefixes = new Map<string, string>();
     for (const t of this.d.types) {
@@ -565,7 +622,9 @@ class Compiler {
   private ontology(): string {
     const w = this.d.world;
     const ontologyIri = `${BASE}${w.name}`;
-    const domain = `${this.ns}_domain`;
+    // Without named domains, the world is one domain under its own label, as it always compiled.
+    const single = `${this.ns}_domain`;
+    const domainOf = (label: string | undefined) => (label === undefined ? single : this.domains.get(label)!.iri);
     const out: string[] = [
       `# Compiled from the world description of ${JSON.stringify(w.label).slice(1, -1).replace(/[\r\n]/g, ' ')} (platform spec 3.1, From a description). Do not edit; compile again.`,
       '',
@@ -578,7 +637,9 @@ class Compiler {
       `  ${ref(`${NS.owl}versionInfo`)} ${lit('1.0.0')} .`,
       `${ref(`${this.shapes}prefix`)} a ${ref(`${NS.sh}PrefixDeclaration`)} ; ${ref(`${NS.sh}prefix`)} ${lit(WORLD_PREFIX)} ; ${ref(`${NS.sh}namespace`)} ${typed(this.ns, 'anyURI')} .`,
       '',
-      `${ref(domain)} a ${P('Domain')} ; ${ref(`${NS.rdfs}label`)} ${lit(w.label)} .`,
+      ...(this.domains.size
+        ? [...this.domains.values()].map((dm) => `${ref(dm.iri)} a ${P('Domain')} ; ${ref(`${NS.rdfs}label`)} ${lit(dm.description.label)} ; ${ref(`${NS.rdfs}comment`)} ${lit(dm.description.purpose)} .`)
+        : [`${ref(single)} a ${P('Domain')} ; ${ref(`${NS.rdfs}label`)} ${lit(w.label)} .`]),
     ];
     const label = (text: string) => `${ref(`${NS.rdfs}label`)} ${lit(text)}`;
     const comment = (text: string) => `${ref(`${NS.rdfs}comment`)} ${lit(text)}`;
@@ -591,7 +652,7 @@ class Compiler {
         '',
         `${ref(t.iri)} ${a(P('ObjectType'), ref(`${NS.rdfs}Class`))} ;`,
         `  ${label(td.label)} ; ${P('pluralLabel')} ${lit(td.plural)} ; ${comment(td.purpose)} ;`,
-        `  ${P('inDomain')} ${ref(domain)} ; ${P('identifierPrefix')} ${lit(td.prefix)}${firstText ? ` ;\n  ${P('titleTemplate')} ${lit(`{${WORLD_PREFIX}:${firstText.iri.slice(this.ns.length)}}`)}` : ''} .`,
+        `  ${P('inDomain')} ${ref(domainOf(td.domain))} ; ${P('identifierPrefix')} ${lit(td.prefix)}${firstText ? ` ;\n  ${P('titleTemplate')} ${lit(`{${WORLD_PREFIX}:${firstText.iri.slice(this.ns.length)}}`)}` : ''} .`,
       );
       for (const p of t.properties.values()) {
         out.push(`${ref(p.iri)} a ${ref(`${NS.owl}DatatypeProperty`)} ; ${label(p.label)}${p.deadline ? ` ; ${P('isDeadline')} true` : ''} .`);
@@ -669,7 +730,17 @@ class Compiler {
       const list = (labels: string[] | undefined, lookup: (l: string) => string | undefined) =>
         (labels ?? []).map(lookup).filter((x): x is string => Boolean(x)).map(ref).join(', ');
       const typeIri = (l: string) => this.types.get(l)?.iri;
-      const lines = [`${label(rd.label)}`, comment(rd.purpose), `${P('worksIn')} ${ref(domain)}`];
+      const worksIn = rd.worksIn?.length ? rd.worksIn.map(domainOf) : [single];
+      const lines = [`${label(rd.label)}`, comment(rd.purpose), `${P('worksIn')} ${worksIn.map(ref).join(', ')}`];
+      // The first domain named is the one it works in mainly (platform spec 3.3).
+      if (rd.worksIn?.length) lines.push(`${P('mainlyIn')} ${ref(worksIn[0])}`);
+      // A type in its domains that is part of a type in another is listed there for it (platform spec 3.1, Domains).
+      const across = [...this.relationships.values()]
+        .filter((rel) => rel.description.partOf && rel.from.description.domain !== rel.to.description.domain && rd.worksIn?.includes(rel.from.description.domain!))
+        .map((rel) => rel.from.iri)
+        .filter((iri, i, all) => all.indexOf(iri) === i)
+        .sort();
+      if (across.length) lines.push(`${P('worksAcross')} ${across.map(ref).join(', ')}`);
       const reaches = list(rd.reaches, typeIri);
       if (reaches) lines.push(`${P('mayAccess')} ${reaches}`);
       const runs = list(rd.runs, (l) => this.methods.get(l)?.iri);

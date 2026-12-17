@@ -2643,12 +2643,16 @@ export class Gateway {
       if (link.fromParent) this.set(work, form.parent.iri, link.property, namedNode(created), changes, false);
       else this.set(work, created, link.property, namedNode(form.parent.iri), changes, false);
     }
+    // Objects created with each of the type's objects, such as a project's world model (spec 5.3, Created with).
+    const alongWith = this.q(`SELECT ?effect WHERE { <${type}> p:createdWith ?effect } ORDER BY ?effect`).map(({ effect }) =>
+      this.applyCreation(work, created, effect, new Map(), principal, this.now(), changes),
+    );
     if (type === `${NS.p}Holding`) this.grantStatus(work, created, changes);
     this.learnFromVariants(work, changes);
     work.dataset = defaultGraphDataset(work.store);
     const problems = await validateData(work);
     if (problems.length) throw new GatewayError(400, problems);
-    return { work, changes, created };
+    return { work, changes, created, alongWith };
   }
 
   /**
@@ -3276,8 +3280,8 @@ export class Gateway {
   }
 
   async previewCreate(principal: Principal, type: string, values: Record<string, string>, parentId?: string): Promise<Omit<CommitResult, 'commit'>> {
-    const { work, changes, created } = await this.planCreate(principal, type, values, parentId);
-    return { changes: changes.map((c) => this.changeView(c, work)), created: [created], pending: [], pendingDescriptions: [], background: [] };
+    const { work, changes, created, alongWith } = await this.planCreate(principal, type, values, parentId);
+    return { changes: changes.map((c) => this.changeView(c, work)), created: [created, ...alongWith], pending: [], pendingDescriptions: [], background: [] };
   }
 
   async previewEdit(principal: Principal, idOrIri: string, values: Record<string, string>): Promise<Omit<CommitResult, 'commit'>> {
@@ -3289,8 +3293,8 @@ export class Gateway {
   create(principal: Principal, type: string, values: Record<string, string>, parentId?: string): Promise<CommitResult> {
     return this.enqueue(async () => {
       this.authorize(principal);
-      const { work, changes, created } = await this.planCreate(principal, type, values, parentId);
-      return this.commitPlanned(principal, created, `${NS.p}Create`, work, changes, [created]);
+      const { work, changes, created, alongWith } = await this.planCreate(principal, type, values, parentId);
+      return this.commitPlanned(principal, created, `${NS.p}Create`, work, changes, [created, ...alongWith]);
     });
   }
 
@@ -4703,7 +4707,8 @@ export class Gateway {
   private async nextTurn(principal: Principal, conversation: string, object: string, method: string, skill: SkillRow): Promise<void> {
     const model = this.options.askingModel!;
     const methodLabel = this.q(`SELECT ?l ?c WHERE { <${method}> rdfs:label ?l OPTIONAL { <${method}> rdfs:comment ?c } }`)[0];
-    const records = [JSON.stringify(this.recordFor(this.read(principal, object)), null, 2)];
+    // The object's record, then those the skill declares it reads, as the person may read them (spec 3.3, Asking).
+    const records = [object, ...this.skillReads(principal, skill.skill, object)].map((o) => JSON.stringify(this.recordFor(this.read(principal, o)), null, 2));
     const inputs: AskingInputSpec[] = skill.inputs.map((i) => ({ name: i.name, label: i.label, kind: askingKind(i.datatype) }));
     const turns: AskingTurn[] = this.turnsOf(conversation).map((t) => ({ speaker: t.speaker, text: t.text, ...(t.why ? { why: t.why } : {}) }));
     const mustPropose = turns.length >= ASKING_LIMITS.turns;
@@ -4737,6 +4742,14 @@ export class Gateway {
       return;
     }
     await this.addTurns(conversation, [{ speaker: 'skill', text: `I could not put a proposal together yet: ${problems!.join('; ')}. Tell me more and I will try again.` }]);
+  }
+
+  /** The objects an asking skill also reads (p:reads) that the principal may read: along a relationship, in a state if given. */
+  private skillReads(principal: Principal, skill: string, object: string): string[] {
+    const found = this.q(`SELECT DISTINCT ?o WHERE { <${skill}> p:reads ?r .
+        { ?r p:along ?rel . <${object}> ?rel ?o } UNION { ?r p:alongInverse ?rel . ?o ?rel <${object}> }
+        OPTIONAL { ?r p:inState ?state } FILTER(!BOUND(?state) || EXISTS { ?o ?dim ?state . ?dim a p:StateDimension }) ?o p:identifier ?id } ORDER BY ?id`).map((r) => r.o);
+    return found.filter((o) => this.canRead(principal, this.typeOf(o).type));
   }
 
   /** Each proposed value checked as its input would check it; every input the skill proposes must be given. */
@@ -5255,6 +5268,11 @@ export class Gateway {
       this.set(work, created, dim, namedNode(value), changes, false);
     }
     if (e.actorAs) this.set(work, created, e.actorAs, namedNode(principal.person), changes, false);
+    // Values the new object takes from the method's inputs, such as the description a new version holds.
+    for (const { property, input } of this.q(`SELECT ?property ?input WHERE { <${effect}> p:setsFromInput [ p:setsProperty ?property ; p:fromInput ?input ] }`)) {
+      const value = inputs.get(input);
+      if (value) this.set(work, created, property, value, changes, false);
+    }
     if (e.setsDate) {
       let day = at;
       if (e.fromDate) {

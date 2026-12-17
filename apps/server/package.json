@@ -13,6 +13,7 @@
     "@tapestry/adapter-anthropic": "0.1.0",
     "@tapestry/core": "0.1.0",
     "@tapestry/template-life-sciences": "0.1.0",
+    "@tapestry/template-studio": "0.1.0",
     "tsx": "4.23.15"
   },
   "devDependencies": {

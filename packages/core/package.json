@@ -24,6 +24,7 @@
   "devDependencies": {
     "@rdfjs/types": "2.0.1",
     "@tapestry/template-life-sciences": "0.1.0",
+    "@tapestry/template-studio": "0.1.0",
     "@types/node": "26.6.6",
     "@types/rdf-ext": "2.5.2",
     "typescript": "7.0.2",

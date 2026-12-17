@@ -465,6 +465,25 @@ p:initialState a rdf:Property ;
   rdfs:domain p:Effect ;
   rdfs:range skos:Concept .
 
+p:setsFromInput a rdf:Property ;
+  rdfs:label "sets from input" ;
+  rdfs:comment "A property the new object takes from one of the method's inputs: a node naming the property (p:setsProperty) and the input (p:fromInput)." ;
+  rdfs:domain p:Creation .
+
+p:setsProperty a rdf:Property ; rdfs:label "sets property" ; rdfs:comment "The property a value from an input fills." ; rdfs:range rdf:Property .
+p:fromInput a rdf:Property ; rdfs:label "from input" ; rdfs:comment "The input a value is taken from." ; rdfs:range p:Input .
+
+p:createdWith a rdf:Property ;
+  rdfs:label "created with" ;
+  rdfs:comment "A creation effect run whenever an object of the type is created through Create, in the same commit, such as the one world model every project has (platform spec 5.3)." ;
+  rdfs:domain p:ObjectType ;
+  rdfs:range p:Creation .
+
+p:worldDescription a rdf:Property ;
+  rdfs:label "world description" ;
+  rdfs:comment "A world description an object holds, in its fixed form (platform spec 3.1, From a description). An object that holds one can be previewed as a world." ;
+  p:setOnlyByMethods true .
+
 p:initialFromInput a rdf:Property ;
   rdfs:label "initial from input" ;
   rdfs:comment "The new object takes a state value from this input." ;
@@ -1257,6 +1276,11 @@ p:serves a rdf:Property ;
   rdfs:comment "The method whose work the skill does." ;
   rdfs:domain p:Skill ;
   rdfs:range p:Method .
+
+p:reads a rdf:Property ;
+  rdfs:label "reads" ;
+  rdfs:comment "Objects an asking skill also reads, as the person may: a node naming a relationship from the method's object (p:along) or to it (p:alongInverse) and, optionally, the state they are in (p:inState), such as the current version of what it shapes." ;
+  rdfs:domain p:Skill .
 
 p:asks a rdf:Property ;
   rdfs:label "asks" ;

@@ -1,6 +1,6 @@
 # Deployment
 
-Version 0.3. December 15, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.60, sections 3.4 and 7.
+Version 0.4. December 17, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.63, sections 3.4 and 7.
 
 How the platform runs for people to use: one service, with the gateway and the page it serves, a connected Claude model, and sign-in. It is domain-free: a domain brings its ontology and seed graph, not its own deployment.
 
@@ -36,7 +36,8 @@ The first hosting target is Google Cloud Run, in a project the organization owns
 | `LSH_ACCESS_EMAILS`, `LSH_ACCESS_DOMAINS` | Who may sign in, comma-separated; at least one must be set | Environment variable |
 | `LSH_DEMO_PERSONAS` | `1` for a demo deployment with synthetic data: accounts act as any person, and development signatures are taken | Environment variable |
 | `LSH_ASK_MODEL`, `LSH_SEARCH_MODEL` | The Claude models to use, if not the default | Environment variable |
-| `LSH_GATEWAY_JOURNAL` | Where the journal is written | Environment variable |
+| `LSH_GATEWAY_JOURNAL` | Where the main world's journal is written | Environment variable |
+| `LSH_WORLDS_DIR` | The folder of the other journaled worlds' journals, each at `<name>/journal.jsonl` (default `var/worlds`) | Environment variable |
 | `LSH_AGENT_TOKEN_ISSUER`, `LSH_AGENT_TOKEN_JWKS` | The identity provider that issues outside agents' access tokens, and the address of its published keys. Tokens must be for `LSH_PUBLIC_URL/mcp`. Without them, the deployment accepts no outside agents | Environment variable |
 
 Without `LSH_OIDC_CLIENT_ID`, the gateway refuses to start outside development mode, so a deployment never runs without sign-in.
@@ -45,7 +46,7 @@ Without `LSH_OIDC_CLIENT_ID`, the gateway refuses to start outside development m
 
 ## 4. The journal
 
-The journal is the record of every commit and audited read (platform spec 3.4, Persistence). Cloud Run's disk is not kept: a new instance starts from the seed graph and an empty journal. Until the journal has durable storage, a Cloud Run deployment is a demo deployment with synthetic data only, and the page says nothing it does is kept beyond the instance. Durable storage for the journal is an open question (platform spec 9). Each journaled world has a journal of its own; no journal holds two worlds.
+The journal is the record of every commit and audited read (platform spec 3.4, Persistence). Cloud Run's disk is not kept: a new instance starts from the seed graph and an empty journal. Until the journal has durable storage, a Cloud Run deployment is a demo deployment with synthetic data only, and the page says nothing it does is kept beyond the instance. Durable storage for the journal is an open question (platform spec 9). Each journaled world has a journal of its own; no journal holds two worlds. Besides the main world, a deployment serves the templates it is built with as journaled worlds, each at `/worlds/<name>/` from its template's ontology and seed graph, such as the Studio, where a team describes its world (product spec section 3).
 
 ## 5. Version Log
 
@@ -54,3 +55,4 @@ The journal is the record of every commit and audited read (platform spec 3.4, P
 | 0.1 | 2026-11-15 | First version: one container serving the gateway and the page, on Google Cloud Run at one instance, with Google sign-in, secrets in Secret Manager, health and headers, and the journal's limits there. |
 | 0.2 | 2026-11-26 | Outside agents: the token issuer and its keys, how an agent is registered at the identity provider and in the graph, and the protected resource metadata. |
 | 0.3 | 2026-12-15 | Worlds: each world at its own address, `/worlds/<name>/` with its `api` and `mcp`, the main world also at the root; an unknown world is not found; preview worlds in memory, reached only by someone signed in whom the world admits, or in development; a journal per journaled world. Applies to platform spec 0.60. |
+| 0.4 | 2026-12-17 | Journaled worlds besides the main one: a deployment serves the templates it is built with, each from its own journal under `LSH_WORLDS_DIR`. Applies to platform spec 0.63. |

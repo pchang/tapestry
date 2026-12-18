@@ -12,7 +12,7 @@ import {
   ToolbarGroup,
   ToolbarItem,
 } from '@patternfly/react-core';
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import AttentionBellIcon from '@patternfly/react-icons/dist/esm/icons/attention-bell-icon';
 import BellIcon from '@patternfly/react-icons/dist/esm/icons/bell-icon';
 import CommentsIcon from '@patternfly/react-icons/dist/esm/icons/comments-icon';
@@ -24,17 +24,17 @@ import { SettingsMenu } from './SettingsMenu';
 import './AppMasthead.css';
 
 /**
- * The logo: the parent brand's own file, with its reversed copy shown in dark mode. Both pictures are decorative: the link
+ * The logo: the brand's own file, with its reversed copy shown in dark mode. Both pictures are decorative: the link
  * around them is named in configuration, beginning with the words they show, so the name never depends on which copy is
  * showing. The product name as text stands in until the file is there, or if it cannot be loaded, and the link is then named
  * for it (design system spec 4.1, Brand logo).
  */
 function BrandLogo({ failed, onFail }: { failed: boolean; onFail: () => void }) {
   const { logo } = product;
-  if (failed) return <span className="app-masthead__name">{product.name}</span>;
+  if (failed || !logo) return <span className="app-masthead__name">{product.name}</span>;
   const src = (file: string) => `${import.meta.env.BASE_URL}${file}`;
   return (
-    <span className="app-brand">
+    <span className="app-brand" style={logo.scale ? ({ '--app-brand-logo-scale': logo.scale } as CSSProperties) : undefined}>
       <img src={src(logo.light)} alt="" className={`app-brand__logo${logo.dark ? ' app-brand__light' : ''}`} onError={onFail} />
       {logo.dark && <img src={src(logo.dark)} alt="" aria-hidden="true" className="app-brand__logo app-brand__dark" onError={onFail} />}
     </span>
@@ -64,7 +64,7 @@ export function AppMasthead({
   const unread = notifications?.unread ?? 0;
   const chat = useChat();
   const [logoFailed, setLogoFailed] = useState(false);
-  const logoName = logoFailed ? product.name : (product.logo.name ?? product.name);
+  const logoName = logoFailed ? product.name : (product.logo?.name ?? product.name);
   return (
     <Masthead display={{ default: 'inline' }} className="app-masthead">
       <MastheadMain className="app-masthead__main">

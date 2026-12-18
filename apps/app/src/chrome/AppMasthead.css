@@ -94,8 +94,11 @@
   min-width: 0;
 }
 .app-brand__logo {
-  /* Sized by height so its proportions never change: smaller on phones, where it also scales down to the room it is given. */
-  block-size: calc(var(--pf-t--global--spacer--lg));
+  /*
+   * Sized by height so its proportions never change: smaller on phones, where it also scales down to the room it is given.
+   * A brand may set its logo smaller, as a share of this height (design system spec 4.1, Brand logo).
+   */
+  block-size: calc(var(--pf-t--global--spacer--lg) * var(--app-brand-logo-scale, 1));
   inline-size: auto;
   max-inline-size: 100%;
   min-inline-size: 0;
@@ -104,7 +107,7 @@
 }
 @media (min-width: 768px) {
   .app-brand__logo {
-    block-size: var(--pf-t--global--spacer--xl);
+    block-size: calc(var(--pf-t--global--spacer--xl) * var(--app-brand-logo-scale, 1));
   }
 }
 /* The dark variant of each file shows in dark mode, the light one otherwise. */

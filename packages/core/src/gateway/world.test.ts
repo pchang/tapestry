@@ -23,7 +23,7 @@ afterEach(() => close?.());
 
 describe('the served world', () => {
   it('is the life sciences world for the life sciences template', () => {
-    expect(withSeed().world()).toEqual({ namespace: NS.ls, stateNamespace: NS.lst });
+    expect(withSeed().world()).toEqual({ namespace: NS.ls, stateNamespace: NS.lst, brand: 'medidata' });
   });
 
   it('reads short names in whichever world is served, and full addresses as given', () => {
@@ -32,6 +32,11 @@ describe('the served world', () => {
     expect(gateway.term('Claim')).toBe(`${CLAIMS}Claim`);
     expect(gateway.stateTerm('ClaimStatus-open')).toBe(`${CLAIM_STATES}ClaimStatus-open`);
     expect(gateway.term(`${NS.p}ChangeSet`)).toBe(`${NS.p}ChangeSet`);
+  });
+
+  it('names the brand its ontology names, and none where it names none (platform spec 3.1, Namespace)', () => {
+    expect(claims(`; p:namespace "${CLAIMS}"^^xsd:anyURI ; p:brand "tapestry"`).world()).toEqual({ namespace: CLAIMS, stateNamespace: CLAIMS, brand: 'tapestry' });
+    expect(claims(`; p:namespace "${CLAIMS}"^^xsd:anyURI`).world()).not.toHaveProperty('brand');
   });
 
   it('reads short state values in its namespace when it declares no other', () => {
@@ -56,6 +61,6 @@ describe('the served world', () => {
     close = () => server.close();
     const res = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/world`);
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ namespace: NS.ls, stateNamespace: NS.lst });
+    expect(await res.json()).toEqual({ namespace: NS.ls, stateNamespace: NS.lst, brand: 'medidata' });
   });
 });

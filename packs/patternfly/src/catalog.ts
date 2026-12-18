@@ -82,8 +82,11 @@ export const catalog = {
   components: componentsFile.components as CatalogComponent[],
   patterns: patternsFile.patterns as { id: string }[],
   tokens: tokensFile.groups.flatMap((group) => group.tokens.map((token) => token.name)),
-  /** The brand's palette: PatternFly palette tokens with the values the brand sets (design system spec 1, Visual style). */
-  brand: tokensFile.brand,
+  /**
+   * The brands' palettes, each under the key a world names it by: PatternFly palette tokens with the values the brand
+   * sets. The first is the platform's own, Tapestry (design system spec 1, Brands).
+   */
+  brands: tokensFile.brands,
   files: { components: componentsFile, patterns: patternsFile, tokens: tokensFile },
 };
 

@@ -7,9 +7,9 @@ import { peopleByDomain, rolesLabel } from './peopleByDomain';
 describe('the people to act as', () => {
   it('are grouped by domain, alphabetically, with the platform’s own Access and Structure last, then those who hold no role, and by name within each', () => {
     const groups = peopleByDomain(withSeed().people());
-    expect(groups.map((g) => g.label)).toEqual(['Clinical Development', 'Design and Plan', 'Safety and Regulatory', 'Scientific Innovation', 'Access', 'Structure', 'No role yet']);
+    expect(groups.map((g) => g.label)).toEqual(['Clinical Development', 'Safety and Regulatory', 'Scientific Innovation', 'Access', 'Structure', 'No role yet']);
     const of = (label: string) => groups.find((g) => g.label === label)!.entries.map((e) => `${e.name}, ${e.rolesLabel}`);
-    expect(of('Design and Plan')).toContain('Marcus Bell, Clinical Operations Lead');
+    expect(of('Clinical Development')).toContain('Marcus Bell, Clinical Operations Lead');
     expect(of('Structure')).toEqual(['Noor Rahman, Structure Steward']);
     expect(of('No role yet')).toEqual(['Hana Ito, ']);
     expect(of('Access')).toEqual(['Amara Osei, Access Steward', 'Kai Nakamura, Access Steward']);

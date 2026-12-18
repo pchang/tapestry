@@ -65,6 +65,17 @@ export interface Principal {
   reason?: string;
 }
 
+/** A world description by its world's name, such as "the world Claims, as reviewed". */
+function worldDescriptionLabel(text: string): string {
+  try {
+    const label = (JSON.parse(text) as { world?: { label?: unknown } }).world?.label;
+    if (typeof label === 'string' && label.trim()) return `the world ${label.trim()}, as reviewed`;
+  } catch {
+    // Not one in its form: said without its text all the same.
+  }
+  return 'a world description, as reviewed';
+}
+
 export class GatewayError extends Error {
   constructor(
     readonly status: 400 | 401 | 403 | 404 | 415 | 429 | 502,
@@ -226,6 +237,8 @@ export interface ComposedInput {
   default?: string;
   /** True when the input is about the object it is given for, so a batch asks for it object by object (spec 5.4). */
   perObject?: boolean;
+  /** True when the input takes a world description (spec 3.1, From a description), which is reviewed part by part. */
+  worldDescription?: boolean;
 }
 
 /** What a signed method asks the signer to agree to (spec 3.4, Electronic signatures). */
@@ -5060,6 +5073,8 @@ export class Gateway {
   private changeView(c: Change, graph: Graph): ChangeView {
     const label = (term?: Term) => {
       if (!term) return undefined;
+      // A world description reads by its world's name: it was reviewed part by part, never as its form (spec 3.1).
+      if (term.termType === 'Literal' && c.property === `${NS.p}worldDescription`) return worldDescriptionLabel(term.value);
       if (term.termType === 'Literal') return term.value;
       // A coded value or a term by its label, a person by name, an object by its identifier.
       const r = this.q(`SELECT ?pref ?id ?l WHERE { OPTIONAL { <${term.value}> skos:prefLabel ?pref } OPTIONAL { <${term.value}> p:identifier ?id } OPTIONAL { <${term.value}> rdfs:label ?l } } LIMIT 1`, graph)[0];
@@ -5095,6 +5110,7 @@ export class Gateway {
       const base = { name: input.name, label: input.label, ...(input.perObject === 'true' ? { perObject: true } : {}) };
       if (input.datatype === `${NS.xsd}anyURI`) return { ...base, kind: 'url' };
       if (input.datatype === `${NS.xsd}decimal` || input.datatype === `${NS.xsd}integer`) return { ...base, kind: 'number' };
+      if (input.datatype === `${NS.p}WorldDescription`) return { ...base, kind: 'text', worldDescription: true };
       if (input.datatype) return { ...base, kind: 'text' };
       if (input.takesFile === 'true') return { ...base, kind: 'file' };
       if (input.permissionsForMatch === 'true') {

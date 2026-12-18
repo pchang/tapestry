@@ -4,6 +4,7 @@ import type { CommitResult, ConversationView, DraftView, MethodComposition, Obje
 import type { ComposedInput, StructureImpact } from '@tapestry/core/gateway/gateway';
 import type { Progress } from '../processes/processes';
 import { dialogBody } from './layout';
+import { parseWorldDescription, worldDescriptionSections } from './worldDescriptionView';
 
 /**
  * The Confirm and Fill in patterns (design system spec 5.1), as view specs. The pattern is fixed by the
@@ -482,27 +483,38 @@ export function buildTalkReview(
         ],
       },
       text(proposal.reasoning, 'p'),
-      {
-        component: 'DescriptionList',
-        props: { isCompact: false },
-        children: proposal.values.map((v) => ({
-          component: 'DescriptionListGroup',
-          children: [
-            { component: 'DescriptionListTerm', props: { label: v.label } },
-            {
-              component: 'DescriptionListDescription',
-              children: [
-                stack([
-                  ...v.valueLabel.split(/\n\s*\n/).map((paragraph) => [text(paragraph.trim(), 'p')]),
-                  // Each part with the words it came from, as the person said them.
-                  ...(v.quotes ?? []).map((q) => [text(`“${q}”`, 'blockquote')]),
-                ]),
-              ],
-            },
-          ],
-        })),
-      },
     ]);
+    // A world description is read part by part in the person's terms; every other value as it is, with its quotes.
+    const said = state.status === 'open' ? state.conversation.turns.filter((t) => t.speaker === 'person').map((t) => t.text) : [];
+    const described = (name: string, value: string) => (composition.inputs.find((i) => i.name === name)?.worldDescription ? parseWorldDescription(value) : undefined);
+    const plain = proposal.values.filter((v) => !described(v.name, v.value));
+    for (const v of proposal.values) {
+      const description = described(v.name, v.value);
+      if (description) items.push(...worldDescriptionSections(description, said));
+    }
+    if (plain.length)
+      items.push([
+        {
+          component: 'DescriptionList',
+          props: { isCompact: false },
+          children: plain.map((v) => ({
+            component: 'DescriptionListGroup',
+            children: [
+              { component: 'DescriptionListTerm', props: { label: v.label } },
+              {
+                component: 'DescriptionListDescription',
+                children: [
+                  stack([
+                    ...v.valueLabel.split(/\n\s*\n/).map((paragraph) => [text(paragraph.trim(), 'p')]),
+                    // Each part with the words it came from, as the person said them.
+                    ...(v.quotes ?? []).map((q) => [text(`“${q}”`, 'blockquote')]),
+                  ]),
+                ],
+              },
+            ],
+          })),
+        },
+      ]);
   }
   const actions: ViewNode[] = options.confirmingDiscard
     ? [

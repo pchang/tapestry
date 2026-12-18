@@ -131,7 +131,10 @@ describe('the Studio', () => {
     const g = open(model);
     const { worldModel } = await newProject(g);
 
-    expect((await g.compose(ava, 'WM-1', SHAPE)).archetype.label).toBe('Talk it through');
+    const composed = await g.compose(ava, 'WM-1', SHAPE);
+    expect(composed.archetype.label).toBe('Talk it through');
+    // The description is reviewed part by part, so the page is told the input takes one.
+    expect(composed.inputs.find((i) => i.name === 'description')).toMatchObject({ kind: 'text', worldDescription: true });
     const c = await g.talk(ava, 'WM-1', SHAPE);
     expect(c).toMatchObject({ skillLabel: 'Modeling', methodLabel: 'Shape the world model', objectIdentifier: 'WM-1' });
     expect(model.requests[0].inputs).toEqual([{ name: 'description', label: 'World description', kind: 'world description' }]);
@@ -141,7 +144,9 @@ describe('the Studio', () => {
 
     const done = await g.answer(ava, c.conversation, 'We keep track of claims, policies and adjusters.');
     expect(done.proposal!.values[0].quotes).toEqual(['claims, policies and adjusters']);
-    await g.commit(ava, 'WM-1', SHAPE, { description: done.proposal!.values[0].value }, undefined, undefined, done.proposal!.proposal);
+    const committed = await g.commit(ava, 'WM-1', SHAPE, { description: done.proposal!.values[0].value }, undefined, undefined, done.proposal!.proposal);
+    // The outcome names the world rather than spelling out its description.
+    expect(committed.changes.find((ch) => ch.property === `${NS.p}worldDescription`)?.newLabel).toBe('the world Claims, as reviewed');
 
     expect(stateOf(g, 'WM-1', 'worldModelStatus')).toEqual([`${ST}WorldModelStatus-drafted`]);
     expect(versionsOf(g, worldModel)).toEqual([['WMV-1', `${ST}VersionStatus-current`]]);

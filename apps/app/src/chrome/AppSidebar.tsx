@@ -2,6 +2,7 @@ import { Badge, Nav, NavGroup, NavItem, NavList, PageSidebar, PageSidebarBody } 
 import { useEffect, useState } from 'react';
 import type { NavigationDomain } from '../data/client';
 import { usePrincipal } from '../principal/PrincipalProvider';
+import { useProcesses } from '../processes/ProcessProvider';
 import { routeHref, type Route } from '../routing';
 import { inText } from '../views/words';
 
@@ -12,6 +13,8 @@ import { inText } from '../views/words';
 export function AppSidebar({ isOpen, route, onNavigate }: { isOpen: boolean; route: Route; onNavigate: () => void }) {
   const { client, principal } = usePrincipal();
   const [domains, setDomains] = useState<NavigationDomain[]>([]);
+  // Each finished process may have created objects or moved them on, so the counts load again.
+  const { changes } = useProcesses();
 
   useEffect(() => {
     let cancelled = false;
@@ -19,7 +22,7 @@ export function AppSidebar({ isOpen, route, onNavigate }: { isOpen: boolean; rou
     return () => {
       cancelled = true;
     };
-  }, [client, principal]);
+  }, [client, principal, changes]);
 
   return (
     <PageSidebar isSidebarOpen={isOpen}>

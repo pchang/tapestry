@@ -350,3 +350,12 @@ html body .pf-v6-c-description-list__description {
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
+
+/*
+ * Drawers, the page's for Notifications and the object panel's, clip rather than hide what overflows their main area:
+ * hidden can still be scrolled, and focus moving into the object panel as it slid in moved them sideways, leaving the page
+ * beneath cut off at its start once the panel closed. Their content scrolls inside them, so nothing is lost.
+ */
+.app-page .pf-v6-c-drawer__main {
+  overflow: clip;
+}

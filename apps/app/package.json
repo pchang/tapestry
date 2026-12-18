@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "test:e2e": "playwright test --trace off",
+    "test:e2e": "playwright test --trace off && playwright test -c playwright.studio.config.ts --trace off",
     "build:web": "VITE_GATEWAY=http tsc -b && VITE_GATEWAY=http vite build"
   },
   "dependencies": {

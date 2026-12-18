@@ -199,6 +199,8 @@ export interface World {
   namespace: string;
   /** Where its coded values, such as states, are named; short state values are read here. */
   stateNamespace: string;
+  /** The key of the design system's brand it is shown in, where its ontology names one (platform spec 3.1, Namespace). */
+  brand?: string;
 }
 
 export interface HomeView {
@@ -872,9 +874,12 @@ export class Gateway {
    * Namespace). A world that declares none, or several, cannot be addressed by short names.
    */
   world(): World {
-    const declared = this.q(`SELECT ?namespace ?states WHERE { ?o a owl:Ontology ; p:namespace ?namespace OPTIONAL { ?o p:stateNamespace ?states } }`);
-    if (declared.length !== 1) throw new Error(`The world's ontology must declare exactly one namespace (p:namespace); it declares ${declared.length}`);
-    return { namespace: declared[0].namespace, stateNamespace: declared[0].states ?? declared[0].namespace };
+    const declared = this.q(
+      `SELECT ?namespace ?states ?brand WHERE { ?o a owl:Ontology ; p:namespace ?namespace OPTIONAL { ?o p:stateNamespace ?states } OPTIONAL { ?o p:brand ?brand } }`,
+    );
+    if (declared.length !== 1) throw new Error(`The world's ontology must declare exactly one namespace (p:namespace), and at most one brand; it declares ${declared.length}`);
+    const { namespace, states, brand } = declared[0];
+    return { namespace, stateNamespace: states ?? namespace, ...(brand ? { brand } : {}) };
   }
 
   /** A type, property, method or metric by its short name in the world's namespace, or by its full address as given. */

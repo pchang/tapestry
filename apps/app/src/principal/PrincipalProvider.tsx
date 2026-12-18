@@ -3,6 +3,7 @@ import { gatewayClient, RefusedError, type GatewayClient, type Me, type Person, 
 import { rolesLabel } from '../chrome/peopleByDomain';
 import { SignInPage } from './SignInPage';
 import { setWorld } from '../routing';
+import { setBrand } from '../config/product';
 import { worldOfPage } from '../data/worldAddress';
 
 /**
@@ -47,6 +48,11 @@ export function PrincipalProvider({ children, fallback }: { children: ReactNode;
     let cancelled = false;
     gatewayClient()
       .then(async (client) => {
+        // The world first, before anyone signs in: short names in addresses are read in its namespace, and the page, the
+        // sign-in page among it, is shown in its brand (platform spec 3.1, Namespace).
+        const world = await client.world();
+        setWorld(world);
+        setBrand(world.brand);
         let me: Me;
         try {
           me = await client.me();
@@ -55,8 +61,6 @@ export function PrincipalProvider({ children, fallback }: { children: ReactNode;
           if (error instanceof RefusedError && (error.status === 401 || error.status === 403)) return { signIn: error.status === 403 ? error.reasons : [] };
           throw error;
         }
-        // Short names in addresses are read in the served world's namespace, so it is known before any route is.
-        setWorld(await client.world());
         return { client, me, people: me.mode === 'signed-in' ? [me.person] : await client.people() };
       })
       .then(

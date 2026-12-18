@@ -1,6 +1,6 @@
 # Domain Spec: Life Sciences Thread
 
-Version 0.52. December 15, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.59.
+Version 0.53. December 18, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.66.
 
 This spec applies the abstract platform pattern to three related life sciences domains. It defines the domains, their object types, the links between them, the personas, the journeys the platform must support and the regulatory obligations it must meet. It is the first domain applied under section 6 of the platform spec.
 
@@ -23,7 +23,7 @@ Patient centricity rule: the platform never calls a person in a study a "subject
 
 ### Reference grounding
 
-Each domain is modeled on the scope of an existing Dassault Systèmes brand. The brands ground the model in real practice. The spec uses discipline names, not product names. Development and automated testing use the fictional seed graph in section 11. Real systems of record connect through adapters at the gateway (platform spec section 7).
+Each domain is modeled on the scope of an existing Dassault Systèmes brand. The brands ground the model in real practice. The spec uses discipline names, not product names. The world is shown in Medidata's brand (`p:brand "medidata"`, design system spec section 1, Brands). Development and automated testing use the fictional seed graph in section 11. Real systems of record connect through adapters at the gateway (platform spec section 7).
 
 | Domain | Modeled on | Core disciplines |
 |---|---|---|
@@ -1178,3 +1178,4 @@ Patients, visits, data records, data queries, adverse events, safety cases and m
 | 0.50 | 2026-12-13 | Next steps (platform spec 0.57): J14, Chloé taking SC-004 from triage to a submission sent for review, each step offered by the one before. J1, J2 and J3 now say which next steps are offered and to whom; work that falls to another persona reaches their To do. |
 | 0.51 | 2026-12-14 | Next steps (platform spec 0.58): J14's last step says where the submission went, Handed on to Dev Raman, the reviewer Chloé named, and why it is not hers (rule 5). New J15: Sam Whitfield adds a patient and is offered Add Visit to them, while types that come only through methods are not offered. |
 | 0.52 | 2026-12-15 | Every object's identifier, such as SC-003, is the platform's identifier property (platform spec 0.59), no longer one of this domain's terms; identifiers and their prefixes are unchanged. |
+| 0.53 | 2026-12-18 | The world names Medidata's brand (platform spec 0.66), so it keeps Medidata's green and logo while the platform's own brand is Tapestry's. |

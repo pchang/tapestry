@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { product } from '../config/product';
+import { brands, product } from '../config/product';
 import { AppearanceProvider } from '../appearance/AppearanceProvider';
 import { PrincipalProvider } from '../principal/PrincipalProvider';
 import { ChatProvider, useChat } from '../chat/ChatProvider';
@@ -13,7 +13,8 @@ import { AppMasthead } from './AppMasthead';
 vi.mock('../data/client', () => ({
   gatewayClient: async () => ({
     me: async () => ({ mode: 'preview' as const }),
-    world: async () => ({ namespace: 'urn:test:', stateNamespace: 'urn:test:' }),
+    // A world in Medidata's brand, as the life sciences world is (platform spec 3.1, Namespace).
+    world: async () => ({ namespace: 'urn:test:', stateNamespace: 'urn:test:', brand: 'medidata' }),
     people: async () => [{ person: 'urn:test:person-chloe', name: 'Chloé Martin', roles: [{ role: 'urn:test:dsp', label: 'Drug Safety Physician' }] }],
   }),
 }));
@@ -48,8 +49,12 @@ const Masthead = ({ isSidebarOpen = false }: { isSidebarOpen?: boolean }) => (
   </AppearanceProvider>
 );
 
-/** The logo link's name: the brand, then the product, so it begins with the word the logo shows (design system spec 4.1). */
-const logoName = product.logo.name ?? product.name;
+/**
+ * The life sciences world names Medidata's brand (platform spec 3.1), so its logo link is named for the brand, then the
+ * product, so it begins with the word the logo shows (design system spec 4.1).
+ */
+const medidata = brands.medidata;
+const logoName = medidata.logo!.name!;
 
 describe('AppMasthead', () => {
   it('shows the logo as a link home, named for the brand and the product', async () => {
@@ -63,7 +68,7 @@ describe('AppMasthead', () => {
     const { container } = render(<Masthead />);
     const link = await screen.findByRole('link', { name: logoName });
     const images = [...link.querySelectorAll('img.app-brand__logo')];
-    expect(images.map((i) => i.getAttribute('src'))).toEqual([`/${product.logo.light}`, `/${product.logo.dark}`]);
+    expect(images.map((i) => i.getAttribute('src'))).toEqual([`/${medidata.logo!.light}`, `/${medidata.logo!.dark}`]);
     // Both pictures are decorative, so the link's name never depends on which copy is showing (light or dark).
     expect(images.map((i) => i.getAttribute('alt'))).toEqual(['', '']);
     expect(link).toHaveAttribute('aria-label', logoName);

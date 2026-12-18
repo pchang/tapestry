@@ -119,7 +119,7 @@ describe('the worlds a server serves', () => {
 describe('a world built from Turtle', () => {
   it('is read in its own namespace, starts with no commits, and refuses Turtle that does not parse', () => {
     const gateway = fromTurtle(previewTurtle());
-    expect(gateway.world()).toEqual({ namespace: NS.ls, stateNamespace: NS.lst });
+    expect(gateway.world()).toEqual({ namespace: NS.ls, stateNamespace: NS.lst, brand: 'medidata' });
     expect(gateway.commits()).toEqual([]);
     expect(() => fromTurtle([`@prefix p: <${NS.p}> . <x:y> a p:ObjectType ; p:nonsense .`])).toThrow();
   });

@@ -1,10 +1,55 @@
 /*
- * The brand color (design system spec 1, Visual style): Medidata green in place of PatternFly's blue brand, set on
- * PatternFly's own palette tokens, so the primary button, the secondary outline, links, selected controls, the focus
- * ring, the brand border and charts that run a ramp all follow, in light and dark. Status colors stay PatternFly's; visited links stay purple.
- * Every value here is the catalog's (packs/patternfly/catalog/tokens.json, brand), and this is the only CSS with raw colors.
+ * The brands (design system spec 1, Brands): each brand's color in place of PatternFly's blue, set on PatternFly's own
+ * palette tokens, so the primary button, the secondary outline, links, selected controls, the focus ring, the brand border
+ * and charts that run a ramp all follow, in light and dark. Status colors stay PatternFly's; visited links stay purple.
+ * Tapestry, the platform's own, is the default; another brand applies where the page's world names it, as
+ * <html data-brand="…">. Every value here is the catalog's (packs/patternfly/catalog/tokens.json, brands), and this is
+ * the only CSS with raw colors.
  */
+
+/* Tapestry, the platform's own brand: magenta. Its chart ramp in light mode, lightest first. */
 html:root {
+  --pf-t--global--color--brand--100: #e6338c;
+  --pf-t--global--color--brand--200: #d6006f;
+  --pf-t--global--color--brand--300: #b8005f;
+  --pf-t--global--color--brand--400: #9c0051;
+  --pf-t--global--color--brand--500: #7a0040;
+  --pf-t--global--color--brand--subtle--100: #fde6f1;
+  --pf-t--global--color--brand--subtle--200: #fbcce2;
+  --pf-t--global--color--brand--subtle--300: #e6338c;
+  --pf-t--global--color--brand--subtle--400: #d6006f;
+  --pf-t--global--text--color--link--100: #d6006f;
+  --pf-t--global--text--color--link--200: #b8005f;
+  --pf-t--global--text--color--link--250: #9c0051;
+  --pf-t--global--focus-ring--color--100: #d6006f;
+  --pf-t--global--focus-ring--color--200: #b8005f;
+  --pf-t--global--dark--color--brand--100: #ff85c0;
+  --pf-t--global--dark--color--brand--200: #ffadd4;
+  --pf-t--global--dark--color--brand--300: #ffd1e6;
+  --pf-t--global--dark--color--brand--subtle--100: #4d0028;
+  --pf-t--global--dark--color--brand--subtle--200: #6b0038;
+  --pf-t--global--dark--color--brand--subtle--300: #ff85c0;
+  --pf-t--global--dark--text--color--link--100: #ffadd4;
+  --pf-t--global--dark--text--color--link--200: #ffd1e6;
+  --pf-t--global--dark--focus-ring--color--100: #ff85c0;
+  --pf-t--chart--color--green--100: #ffadd4;
+  --pf-t--chart--color--green--200: #ff85c0;
+  --pf-t--chart--color--green--300: #e6338c;
+  --pf-t--chart--color--green--400: #d6006f;
+  --pf-t--chart--color--green--500: #9c0051;
+}
+
+/* Tapestry's chart ramp in dark mode, darkest first against the dark surface. Outranks PatternFly's dark theme by order. */
+html.pf-v6-theme-dark {
+  --pf-t--chart--color--green--100: #d6006f;
+  --pf-t--chart--color--green--200: #e6338c;
+  --pf-t--chart--color--green--300: #ff85c0;
+  --pf-t--chart--color--green--400: #ffadd4;
+  --pf-t--chart--color--green--500: #ffd1e6;
+}
+
+/* Medidata, for the life sciences world: green. Its chart ramp in light mode, lightest first. */
+html:root[data-brand="medidata"] {
   --pf-t--global--color--brand--100: #2e9c80;
   --pf-t--global--color--brand--200: #007b5f;
   --pf-t--global--color--brand--300: #00664e;
@@ -28,7 +73,6 @@ html:root {
   --pf-t--global--dark--text--color--link--100: #8ed9c1;
   --pf-t--global--dark--text--color--link--200: #bdeadc;
   --pf-t--global--dark--focus-ring--color--100: #5cc9a7;
-  /* The brand's chart ramp, lightest first, in light mode; PatternFly sets chart tokens for each mode. */
   --pf-t--chart--color--green--100: #8ed9c1;
   --pf-t--chart--color--green--200: #5cc9a7;
   --pf-t--chart--color--green--300: #2e9c80;
@@ -36,8 +80,8 @@ html:root {
   --pf-t--chart--color--green--500: #005140;
 }
 
-/* The brand's chart ramp in dark mode, darkest first against the dark surface. Outranks PatternFly's dark theme by order. */
-html.pf-v6-theme-dark {
+/* Medidata's chart ramp in dark mode. Outranks its light ramp by order, with the same specificity. */
+html.pf-v6-theme-dark[data-brand="medidata"] {
   --pf-t--chart--color--green--100: #007b5f;
   --pf-t--chart--color--green--200: #2e9c80;
   --pf-t--chart--color--green--300: #5cc9a7;

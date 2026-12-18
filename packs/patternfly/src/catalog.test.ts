@@ -74,21 +74,32 @@ describe('tokens', () => {
   const brandDeclaration = /^\s*(--pf-t--[a-zA-Z0-9-]+):\s*(#[0-9a-f]{6});$/gm;
 
   // Palette tokens, light and dark, are declared in PatternFly's own CSS; react-tokens exports only some of them.
-  it.each([...new Set(catalog.brand.tokens.map((t) => t.name))])('brand token %s is one of PatternFly\'s own', (name) => {
+  it.each([...new Set(catalog.brands.flatMap((b) => b.tokens.map((t) => t.name)))])('brand token %s is one of PatternFly\'s own', (name) => {
     const css = ['patternfly-base.css', 'patternfly-charts.css'].map((f) => readFileSync(join(packageDir('@patternfly/patternfly'), f), 'utf8')).join('');
     expect(css).toContain(`${name}:`);
   });
 
-  it('brand.css declares exactly the catalog brand palette, with its values, each in its mode', () => {
+  it('holds Tapestry first, as the platform\'s own brand, and every brand sets the same tokens', () => {
+    expect(catalog.brands.map((b) => b.key)).toEqual(['tapestry', 'medidata']);
+    const names = (b: (typeof catalog.brands)[number]) => b.tokens.map((t) => `${t.name} ${'mode' in t ? t.mode : ''}`);
+    for (const brand of catalog.brands) expect(names(brand)).toEqual(names(catalog.brands[0]));
+  });
+
+  it('brand.css declares exactly each brand\'s palette, with its values, each in its mode', () => {
     const css = readFileSync(brandCss, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-    const block = (selector: string) => css.match(new RegExp(`${selector.replace('.', '\\.')} \\{([^}]*)\\}`))?.[1] ?? '';
+    const escape = (selector: string) => selector.replace(/[.[\]"]/g, (c) => `\\${c}`);
+    const block = (selector: string) => css.match(new RegExp(`${escape(selector)} \\{([^}]*)\\}`))?.[1] ?? '';
     const declared = (selector: string) => [...block(selector).matchAll(brandDeclaration)].map(([, name, value]) => ({ name, value }));
-    const inMode = (dark: boolean) =>
-      catalog.brand.tokens.filter((t) => ('mode' in t && t.mode === 'dark') === dark).map(({ name, value }) => ({ name, value }));
-    expect(declared('html:root')).toEqual(inMode(false));
-    // A dark value outranks PatternFly's dark theme by coming after the light one with the same specificity.
-    expect(declared('html.pf-v6-theme-dark')).toEqual(inMode(true));
-    expect([...css.matchAll(brandDeclaration)]).toHaveLength(catalog.brand.tokens.length);
+    const inMode = (brand: (typeof catalog.brands)[number], dark: boolean) =>
+      brand.tokens.filter((t) => ('mode' in t && t.mode === 'dark') === dark).map(({ name, value }) => ({ name, value }));
+    for (const [i, brand] of catalog.brands.entries()) {
+      // The platform's own brand is the default; another applies where the page's world names it.
+      const only = i === 0 ? '' : `[data-brand="${brand.key}"]`;
+      expect(declared(`html:root${only}`)).toEqual(inMode(brand, false));
+      // A dark value outranks the light one by coming after it with the same specificity.
+      expect(declared(`html.pf-v6-theme-dark${only}`)).toEqual(inMode(brand, true));
+    }
+    expect([...css.matchAll(brandDeclaration)]).toHaveLength(catalog.brands.reduce((n, b) => n + b.tokens.length, 0));
   });
 
   it('CSS in every package uses only catalog tokens and no raw colors', () => {

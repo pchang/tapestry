@@ -15,6 +15,8 @@ export interface Template {
   seedFile: string;
   /** The folder dataset versions' locations are read from; the Studio keeps none. */
   datasetsDir: string;
+  /** The evaluation set's folder: a folder for each reference world, and the recorded results (spec/domain-studio.md, 5). */
+  evalsDir: string;
 }
 
 const here = import.meta.dirname;
@@ -25,4 +27,5 @@ export const STUDIO: Template = {
   ontologyDir: join(here, 'ontology'),
   seedFile: join(here, 'data/seed.ttl'),
   datasetsDir: join(here, 'data'),
+  evalsDir: join(here, 'evals'),
 };

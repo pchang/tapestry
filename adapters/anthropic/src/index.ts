@@ -5,3 +5,4 @@ export { AnthropicDrafter, DEFAULT_DRAFTING_MODEL, drafterFromEnvironment } from
 export { AnthropicNextStepModel, nextStepModelFromEnvironment } from './nextSteps';
 export { AnthropicSearchModel, searchModelFromEnvironment } from './search';
 export { AnthropicSkillModel, skillModelFromEnvironment } from './skill';
+export { AnthropicPersonModel, personModelFromEnvironment } from './person';

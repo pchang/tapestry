@@ -1,0 +1,67 @@
+{
+  "world": {"name": "hiring-pipeline", "label": "Hiring", "purpose": "Hiring at a software company: open roles, the candidates who apply, their applications, interviews and offers."},
+  "types": [
+    {"label": "Role", "plural": "Roles", "purpose": "A position a hiring manager needs filled.", "prefix": "ROL",
+      "properties": [{"label": "title", "kind": "text"}, {"label": "team", "kind": "text"}, {"label": "salary band", "kind": "text"}, {"label": "start by", "kind": "date", "deadline": true}],
+      "states": [{"label": "Status", "values": [{"label": "open"}, {"label": "paused"}, {"label": "filled"}, {"label": "scrapped", "exit": true}]}]},
+    {"label": "Candidate", "plural": "Candidates", "purpose": "A person who applies or is asked to, kept once across their applications.", "prefix": "CAN",
+      "properties": [{"label": "name", "kind": "text"}, {"label": "email", "kind": "text"}],
+      "states": [{"label": "Source", "classifies": true, "values": [{"label": "referral"}, {"label": "LinkedIn"}, {"label": "careers page"}]}]},
+    {"label": "Application", "plural": "Applications", "purpose": "A candidate's application to one role.", "prefix": "APP",
+      "states": [{"label": "Status", "values": [{"label": "applied"}, {"label": "interviewing"}, {"label": "offered"}, {"label": "hired"}, {"label": "turned down", "exit": true}, {"label": "withdrawn", "exit": true}]}]},
+    {"label": "Interview", "plural": "Interviews", "purpose": "One interview of an application, with one interviewer.", "prefix": "INT",
+      "properties": [{"label": "at", "kind": "date"}, {"label": "feedback", "kind": "text"}],
+      "states": [
+        {"label": "Status", "values": [{"label": "booked"}, {"label": "done"}, {"label": "cancelled", "exit": true}]},
+        {"label": "Verdict", "values": [{"label": "awaiting"}, {"label": "thumbs up"}, {"label": "thumbs down"}]}]},
+    {"label": "Offer", "plural": "Offers", "purpose": "An offer of the role to the candidate.", "prefix": "OFR",
+      "properties": [{"label": "salary", "kind": "number"}, {"label": "start date", "kind": "date"}],
+      "states": [{"label": "Status", "values": [{"label": "drafted"}, {"label": "approved"}, {"label": "sent"}, {"label": "accepted"}, {"label": "declined", "exit": true}, {"label": "withdrawn", "exit": true}]}]}
+  ],
+  "relationships": [
+    {"label": "application for", "inverse": "applications", "from": "Application", "to": "Role", "one": true},
+    {"label": "application by", "inverse": "applications made", "from": "Application", "to": "Candidate", "one": true},
+    {"label": "interview for", "inverse": "interviews", "from": "Interview", "to": "Application", "one": true, "partOf": true},
+    {"label": "offer for", "inverse": "offers", "from": "Offer", "to": "Application", "one": true, "partOf": true}
+  ],
+  "methods": [
+    {"label": "Pause role", "purpose": "Puts the role on hold.", "on": "Role", "needs": [{"states": "Status", "values": ["open"]}], "moves": [{"states": "Status", "to": "paused"}]},
+    {"label": "Resume role", "purpose": "Picks a paused role back up.", "on": "Role", "needs": [{"states": "Status", "values": ["paused"]}], "moves": [{"states": "Status", "to": "open"}]},
+    {"label": "Fill role", "purpose": "Marks the role filled once someone is hired.", "on": "Role", "needs": [{"states": "Status", "values": ["open"]}], "moves": [{"states": "Status", "to": "filled"}]},
+    {"label": "Scrap role", "purpose": "Drops the role.", "on": "Role", "needs": [{"states": "Status", "values": ["open", "paused"]}], "moves": [{"states": "Status", "to": "scrapped"}]},
+    {"label": "Screen application", "purpose": "Passes the CV on to interviews.", "on": "Application", "needs": [{"states": "Status", "values": ["applied"]}], "moves": [{"states": "Status", "to": "interviewing"}]},
+    {"label": "Turn down application", "purpose": "Turns the candidate down for this role.", "on": "Application", "inputs": [{"label": "reason", "kind": "text"}], "needs": [{"states": "Status", "values": ["applied", "interviewing"]}], "moves": [{"states": "Status", "to": "turned down"}]},
+    {"label": "Withdraw application", "purpose": "The candidate pulls out.", "on": "Application", "needs": [{"states": "Status", "values": ["applied", "interviewing", "offered"]}], "moves": [{"states": "Status", "to": "withdrawn"}]},
+    {"label": "Make offer", "purpose": "Moves the application to an offer.", "on": "Application", "needs": [{"states": "Status", "values": ["interviewing"]}], "moves": [{"states": "Status", "to": "offered"}]},
+    {"label": "Hire", "purpose": "The candidate accepted and is hired.", "on": "Application", "needs": [{"states": "Status", "values": ["offered"]}], "moves": [{"states": "Status", "to": "hired"}]},
+    {"label": "Give thumbs up", "purpose": "The interviewer's feedback, in favour.", "on": "Interview", "inputs": [{"label": "feedback", "kind": "text"}], "needs": [{"states": "Status", "values": ["booked"]}], "moves": [{"states": "Status", "to": "done"}, {"states": "Verdict", "to": "thumbs up"}]},
+    {"label": "Give thumbs down", "purpose": "The interviewer's feedback, against.", "on": "Interview", "inputs": [{"label": "feedback", "kind": "text"}], "needs": [{"states": "Status", "values": ["booked"]}], "moves": [{"states": "Status", "to": "done"}, {"states": "Verdict", "to": "thumbs down"}]},
+    {"label": "Cancel interview", "purpose": "Calls the interview off.", "on": "Interview", "needs": [{"states": "Status", "values": ["booked"]}], "moves": [{"states": "Status", "to": "cancelled"}]},
+    {"label": "Approve offer", "purpose": "The hiring manager approves the offer.", "on": "Offer", "needs": [{"states": "Status", "values": ["drafted"]}], "moves": [{"states": "Status", "to": "approved"}]},
+    {"label": "Send offer", "purpose": "Sends the approved offer to the candidate.", "on": "Offer", "needs": [{"states": "Status", "values": ["approved"]}], "moves": [{"states": "Status", "to": "sent"}]},
+    {"label": "Record acceptance", "purpose": "The candidate accepted.", "on": "Offer", "needs": [{"states": "Status", "values": ["sent"]}], "moves": [{"states": "Status", "to": "accepted"}]},
+    {"label": "Record decline", "purpose": "The candidate turned it down.", "on": "Offer", "needs": [{"states": "Status", "values": ["sent"]}], "moves": [{"states": "Status", "to": "declined"}]},
+    {"label": "Withdraw offer", "purpose": "Pulls the offer back.", "on": "Offer", "needs": [{"states": "Status", "values": ["drafted", "approved", "sent"]}], "moves": [{"states": "Status", "to": "withdrawn"}]}
+  ],
+  "roles": [
+    {"label": "Recruiter", "purpose": "Writes up roles, screens, books interviews and sends offers.", "reaches": ["Role", "Candidate", "Application", "Interview", "Offer"], "runs": ["Screen application", "Turn down application", "Withdraw application", "Make offer", "Hire", "Cancel interview", "Send offer", "Record acceptance", "Record decline", "Withdraw offer", "Fill role"], "creates": ["Candidate", "Application", "Interview", "Offer"], "edits": ["Role", "Candidate", "Interview", "Offer"]},
+    {"label": "Hiring manager", "purpose": "Opens and pauses roles, approves offers and turns candidates down after interviews.", "reaches": ["Role", "Candidate", "Application", "Interview", "Offer"], "runs": ["Pause role", "Resume role", "Scrap role", "Turn down application", "Approve offer"], "creates": ["Role"], "edits": ["Role"]},
+    {"label": "Interviewer", "purpose": "Interviews and writes feedback.", "reaches": ["Candidate", "Application", "Interview"], "runs": ["Give thumbs up", "Give thumbs down"]}
+  ],
+  "people": [
+    {"name": "Aisha Rahman", "roles": ["Recruiter"]},
+    {"name": "Marco Silva", "roles": ["Recruiter"]},
+    {"name": "Ruth Adeyemi", "roles": ["Hiring manager", "Interviewer"]},
+    {"name": "Kenji Watanabe", "roles": ["Hiring manager", "Interviewer"]},
+    {"name": "Ben Carter", "roles": ["Interviewer"]},
+    {"name": "Chloe Dubois", "roles": ["Interviewer"]}
+  ],
+  "examples": [
+    {"type": "Role", "identifier": "ROL-1", "properties": {"title": "Senior backend engineer", "team": "Payments", "salary band": "L5", "start by": "2027-03-01"}},
+    {"type": "Candidate", "identifier": "CAN-1", "properties": {"name": "Lena Fischer", "email": "lena.fischer@example.com"}, "states": {"Source": "referral"}},
+    {"type": "Candidate", "identifier": "CAN-2", "properties": {"name": "Omar Haddad", "email": "omar.haddad@example.com"}, "states": {"Source": "LinkedIn"}},
+    {"type": "Application", "identifier": "APP-1", "states": {"Status": "interviewing"}, "links": {"application for": "ROL-1", "application by": "CAN-1"}},
+    {"type": "Application", "identifier": "APP-2", "links": {"application for": "ROL-1", "application by": "CAN-2"}},
+    {"type": "Interview", "identifier": "INT-1", "properties": {"at": "2027-01-12"}, "links": {"interview for": "APP-1"}}
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "world": {"name": "clinical-study", "label": "Clinical studies", "purpose": "Running clinical studies at hospital sites, the patients in them and the safety of the drug."},
+  "domains": [
+    {"label": "Clinical operations", "purpose": "Planning studies, switching on sites and enrolling patients."},
+    {"label": "Drug safety", "purpose": "Recording and assessing what goes wrong for patients, and reporting it to the regulators."}
+  ],
+  "types": [
+    {"label": "Study", "plural": "Studies", "purpose": "A clinical study of a drug, run to its protocol.", "prefix": "STU", "domain": "Clinical operations",
+      "properties": [{"label": "protocol number", "kind": "text"}, {"label": "title", "kind": "text"}, {"label": "drug", "kind": "text"}, {"label": "target enrolment", "kind": "whole number"}],
+      "states": [{"label": "Status", "values": [{"label": "planned"}, {"label": "enrolling"}, {"label": "enrolment closed"}, {"label": "complete"}, {"label": "stopped early", "exit": true}]}]},
+    {"label": "Site", "plural": "Sites", "purpose": "A hospital where a study runs.", "prefix": "SIT", "domain": "Clinical operations",
+      "properties": [{"label": "hospital", "kind": "text"}, {"label": "country", "kind": "text"}, {"label": "lead doctor", "kind": "text"}],
+      "states": [{"label": "Status", "values": [{"label": "selected"}, {"label": "switched on"}, {"label": "closed"}]}]},
+    {"label": "Patient", "plural": "Patients", "purpose": "A person who takes part in a study at a site.", "prefix": "PAT", "domain": "Clinical operations",
+      "properties": [{"label": "patient number", "kind": "text"}, {"label": "enrolled on", "kind": "date"}],
+      "states": [{"label": "Status", "values": [{"label": "screening"}, {"label": "enrolled"}, {"label": "finished"}, {"label": "screen failure", "exit": true}, {"label": "dropped out", "exit": true}]}]},
+    {"label": "Adverse event", "plural": "Adverse events", "purpose": "Something that went wrong medically for a patient.", "prefix": "AE", "domain": "Drug safety",
+      "properties": [{"label": "what happened", "kind": "text"}, {"label": "started on", "kind": "date"}, {"label": "causality", "kind": "text"}],
+      "states": [
+        {"label": "Status", "values": [{"label": "reported"}, {"label": "assessed"}, {"label": "closed"}]},
+        {"label": "Seriousness", "classifies": true, "values": [{"label": "serious"}, {"label": "not serious"}]}]},
+    {"label": "Safety report", "plural": "Safety reports", "purpose": "A report to the regulators of a serious adverse event.", "prefix": "SR", "domain": "Drug safety",
+      "properties": [{"label": "due", "kind": "date", "deadline": true}],
+      "states": [{"label": "Status", "values": [{"label": "drafted"}, {"label": "checked"}, {"label": "submitted"}]}]}
+  ],
+  "relationships": [
+    {"label": "site of", "inverse": "sites", "from": "Site", "to": "Study", "one": true, "partOf": true},
+    {"label": "enrolled at", "inverse": "patients", "from": "Patient", "to": "Site", "one": true, "partOf": true},
+    {"label": "event of", "inverse": "adverse events", "from": "Adverse event", "to": "Patient", "one": true},
+    {"label": "report of", "inverse": "safety reports", "from": "Safety report", "to": "Adverse event", "one": true, "partOf": true}
+  ],
+  "methods": [
+    {"label": "Open enrolment", "purpose": "Opens the study to patients.", "on": "Study", "needs": [{"states": "Status", "values": ["planned"]}], "moves": [{"states": "Status", "to": "enrolling"}]},
+    {"label": "Close enrolment", "purpose": "Stops taking new patients.", "on": "Study", "needs": [{"states": "Status", "values": ["enrolling"]}], "moves": [{"states": "Status", "to": "enrolment closed"}]},
+    {"label": "Complete study", "purpose": "Marks the study complete once the last patient is done.", "on": "Study", "needs": [{"states": "Status", "values": ["enrolment closed"]}], "moves": [{"states": "Status", "to": "complete"}]},
+    {"label": "Stop study early", "purpose": "Stops the study before it completes.", "on": "Study", "inputs": [{"label": "reason", "kind": "text"}], "needs": [{"states": "Status", "values": ["planned", "enrolling", "enrolment closed"]}], "moves": [{"states": "Status", "to": "stopped early"}]},
+    {"label": "Switch on site", "purpose": "Contracts and ethics approval are done, so the site can take patients.", "on": "Site", "needs": [{"states": "Status", "values": ["selected"]}], "moves": [{"states": "Status", "to": "switched on"}]},
+    {"label": "Close site", "purpose": "Closes the site.", "on": "Site", "needs": [{"states": "Status", "values": ["selected", "switched on"]}], "moves": [{"states": "Status", "to": "closed"}]},
+    {"label": "Enrol patient", "purpose": "The patient qualified and is enrolled.", "on": "Patient", "inputs": [{"label": "patient number", "kind": "text"}, {"label": "enrolled on", "kind": "date"}], "needs": [{"states": "Status", "values": ["screening"]}], "moves": [{"states": "Status", "to": "enrolled"}]},
+    {"label": "Record screen failure", "purpose": "The patient did not qualify.", "on": "Patient", "needs": [{"states": "Status", "values": ["screening"]}], "moves": [{"states": "Status", "to": "screen failure"}]},
+    {"label": "Record finish", "purpose": "The patient finished the study.", "on": "Patient", "needs": [{"states": "Status", "values": ["enrolled"]}], "moves": [{"states": "Status", "to": "finished"}]},
+    {"label": "Record drop out", "purpose": "The patient left the study early.", "on": "Patient", "inputs": [{"label": "reason", "kind": "text"}], "needs": [{"states": "Status", "values": ["enrolled"]}], "moves": [{"states": "Status", "to": "dropped out"}]},
+    {"label": "Assess event", "purpose": "A safety physician assesses how likely the drug caused it.", "on": "Adverse event", "inputs": [{"label": "causality", "kind": "text"}], "needs": [{"states": "Status", "values": ["reported"]}], "moves": [{"states": "Status", "to": "assessed"}]},
+    {"label": "Close event", "purpose": "Closes the event once it has resolved.", "on": "Adverse event", "needs": [{"states": "Status", "values": ["assessed"]}], "moves": [{"states": "Status", "to": "closed"}]},
+    {"label": "Check report", "purpose": "A second safety physician checks the report.", "on": "Safety report", "needs": [{"states": "Status", "values": ["drafted"]}], "moves": [{"states": "Status", "to": "checked"}]},
+    {"label": "Submit report", "purpose": "Submits the checked report to the regulators.", "on": "Safety report", "needs": [{"states": "Status", "values": ["checked"]}], "moves": [{"states": "Status", "to": "submitted"}]}
+  ],
+  "roles": [
+    {"label": "Study manager", "purpose": "Plans studies, picks and switches on sites, and opens and closes enrolment.", "worksIn": ["Clinical operations"], "reaches": ["Study", "Site", "Patient"], "runs": ["Open enrolment", "Close enrolment", "Complete study", "Stop study early", "Switch on site", "Close site"], "creates": ["Study", "Site"], "edits": ["Study", "Site"]},
+    {"label": "Site coordinator", "purpose": "Screens and enrols patients and reports adverse events.", "worksIn": ["Clinical operations", "Drug safety"], "reaches": ["Study", "Site", "Patient", "Adverse event"], "runs": ["Enrol patient", "Record screen failure", "Record finish", "Record drop out"], "creates": ["Patient", "Adverse event"], "edits": ["Patient", "Adverse event"]},
+    {"label": "Safety physician", "purpose": "Assesses adverse events and writes, checks and submits safety reports.", "worksIn": ["Drug safety", "Clinical operations"], "reaches": ["Study", "Site", "Patient", "Adverse event", "Safety report"], "runs": ["Assess event", "Close event", "Check report", "Submit report"], "creates": ["Safety report"], "edits": ["Adverse event", "Safety report"]}
+  ],
+  "people": [
+    {"name": "Hannah Berg", "roles": ["Study manager"]},
+    {"name": "Tom Oduya", "roles": ["Study manager"]},
+    {"name": "Lucia Romano", "roles": ["Site coordinator"]},
+    {"name": "Mehmet Aydin", "roles": ["Site coordinator"]},
+    {"name": "Kwame Osei", "roles": ["Safety physician"]},
+    {"name": "Eszter Varga", "roles": ["Safety physician"]}
+  ],
+  "examples": [
+    {"type": "Study", "identifier": "STU-1", "properties": {"protocol number": "BX-301", "title": "Bexatinib in moderate asthma", "drug": "bexatinib", "target enrolment": 240}, "states": {"Status": "enrolling"}},
+    {"type": "Site", "identifier": "SIT-1", "properties": {"hospital": "Hospital Clínic", "country": "Spain", "lead doctor": "Dr Pérez"}, "states": {"Status": "switched on"}, "links": {"site of": "STU-1"}},
+    {"type": "Site", "identifier": "SIT-2", "properties": {"hospital": "Charité", "country": "Germany", "lead doctor": "Dr Weber"}, "links": {"site of": "STU-1"}},
+    {"type": "Patient", "identifier": "PAT-1", "properties": {"patient number": "301-001", "enrolled on": "2026-10-04"}, "states": {"Status": "enrolled"}, "links": {"enrolled at": "SIT-1"}},
+    {"type": "Adverse event", "identifier": "AE-1", "properties": {"what happened": "Admitted to hospital with pneumonia", "started on": "2026-12-01"}, "states": {"Seriousness": "serious"}, "links": {"event of": "PAT-1"}},
+    {"type": "Safety report", "identifier": "SR-1", "properties": {"due": "2026-12-16"}, "links": {"report of": "AE-1"}}
+  ]
+}

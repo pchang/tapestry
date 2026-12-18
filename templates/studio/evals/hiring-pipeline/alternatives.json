@@ -1,0 +1,179 @@
+{
+  "types": {
+    "Role": [
+      "job",
+      "job opening",
+      "opening",
+      "position",
+      "vacancy",
+      "requisition",
+      "job role"
+    ],
+    "Candidate": [
+      "applicant",
+      "person"
+    ],
+    "Application": [
+      "job application"
+    ],
+    "Interview": [],
+    "Offer": [
+      "job offer"
+    ]
+  },
+  "stateValues": {
+    "Role: open": [
+      "live",
+      "posted",
+      "published"
+    ],
+    "Role: paused": [
+      "on hold",
+      "frozen"
+    ],
+    "Role: scrapped": [
+      "cancelled",
+      "canceled",
+      "closed"
+    ],
+    "Candidate: careers page": [
+      "website",
+      "careers site"
+    ],
+    "Application: applied": [
+      "new",
+      "received",
+      "screening"
+    ],
+    "Application: interviewing": [
+      "screened",
+      "in interviews",
+      "interviews"
+    ],
+    "Application: turned down": [
+      "rejected",
+      "declined"
+    ],
+    "Application: withdrawn": [
+      "pulled out"
+    ],
+    "Interview: booked": [
+      "scheduled"
+    ],
+    "Interview: done": [
+      "completed",
+      "held"
+    ],
+    "Interview: cancelled": [
+      "canceled",
+      "called off"
+    ],
+    "Interview: awaiting": [
+      "pending",
+      "no verdict"
+    ],
+    "Interview: thumbs up": [
+      "yes",
+      "pass",
+      "positive",
+      "hire"
+    ],
+    "Interview: thumbs down": [
+      "no",
+      "fail",
+      "negative",
+      "no hire"
+    ],
+    "Offer: drafted": [
+      "draft"
+    ],
+    "Offer: declined": [
+      "turned down",
+      "rejected"
+    ],
+    "Offer: withdrawn": [
+      "pulled",
+      "rescinded",
+      "pulled back"
+    ]
+  },
+  "methods": {
+    "Role: Pause role": [
+      "Pause",
+      "Put on hold"
+    ],
+    "Role: Resume role": [
+      "Resume",
+      "Unpause role",
+      "Reopen role"
+    ],
+    "Role: Fill role": [
+      "Mark filled",
+      "Close role"
+    ],
+    "Role: Scrap role": [
+      "Scrap",
+      "Cancel role"
+    ],
+    "Application: Screen application": [
+      "Screen",
+      "Pass screen",
+      "Move to interviews",
+      "Advance to interviews",
+      "Advance"
+    ],
+    "Application: Turn down application": [
+      "Turn down",
+      "Reject application",
+      "Reject"
+    ],
+    "Application: Withdraw application": [
+      "Withdraw",
+      "Pull out"
+    ],
+    "Application: Make offer": [
+      "Move to offer",
+      "Offer"
+    ],
+    "Application: Hire": [
+      "Mark hired",
+      "Hire candidate"
+    ],
+    "Interview: Cancel interview": [
+      "Cancel"
+    ],
+    "Offer: Approve offer": [
+      "Approve"
+    ],
+    "Offer: Send offer": [
+      "Send"
+    ],
+    "Offer: Record acceptance": [
+      "Accept offer",
+      "Accept",
+      "Mark accepted"
+    ],
+    "Offer: Record decline": [
+      "Decline offer",
+      "Decline",
+      "Mark declined"
+    ],
+    "Offer: Withdraw offer": [
+      "Pull offer",
+      "Rescind offer",
+      "Withdraw"
+    ],
+    "Interview: Give thumbs up": [
+      "Approve candidate",
+      "Recommend",
+      "Positive feedback",
+      "Thumbs up"
+    ],
+    "Interview: Give thumbs down": [
+      "Reject candidate",
+      "Do not recommend",
+      "Negative feedback",
+      "Thumbs down"
+    ]
+  }
+}

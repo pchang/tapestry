@@ -10,6 +10,8 @@ export const PLATFORM_ONTOLOGY_DIR = join(import.meta.dirname, '../../ontology')
 /** A template on disk (product spec section 3, Template): its ontology's folder, its seed graph and its datasets' folder. */
 export interface Template {
   name: string;
+  /** Its world's name in addresses, such as /worlds/life-sciences/ (deployment.md, Worlds). */
+  world: string;
   ontologyDir: string;
   seedFile: string;
   datasetsDir: string;

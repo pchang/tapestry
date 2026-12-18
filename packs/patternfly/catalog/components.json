@@ -57,6 +57,10 @@
             "type": "boolean",
             "description": "Not available, but still focusable, so a Tooltip around it can say why"
           },
+          "isLoading": {
+            "type": "boolean",
+            "description": "Shows a spinner while what it started is under way, such as a preview world being built"
+          },
           "icon": {
             "enum": [
               "check-circle",
@@ -72,9 +76,17 @@
               "outlined-check-square",
               "times",
               "comments",
-              "arrow-left"
+              "arrow-left",
+              "external-link-alt"
             ],
             "description": "An icon from the catalog's Icon names, shown before the label, or alone in a plain button"
+          },
+          "iconPosition": {
+            "enum": [
+              "start",
+              "end"
+            ],
+            "description": "Where the icon sits: before the label, or after it, as an external link's icon"
           },
           "aria-label": {
             "type": "string",
@@ -317,7 +329,8 @@
               "outlined-check-square",
               "times",
               "comments",
-              "arrow-left"
+              "arrow-left",
+              "external-link-alt"
             ],
             "description": "Icon from @patternfly/react-icons"
           },

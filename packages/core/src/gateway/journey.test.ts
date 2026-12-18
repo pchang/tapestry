@@ -9,11 +9,11 @@ vi.setConfig({ testTimeout: 60_000 });
 const ben = { person: `${NS.d}person-ben` };
 const chloe = { person: `${NS.d}person-chloe` };
 
-const PREFIXES = `@prefix d: <${NS.d}> . @prefix ls: <${NS.ls}> . @prefix lst: <${NS.lst}> .`;
+const PREFIXES = `@prefix p: <${NS.p}> . @prefix d: <${NS.d}> . @prefix ls: <${NS.ls}> . @prefix lst: <${NS.lst}> .`;
 /** A missed visit and a withdrawn patient, which the seed graph does not have, with no history behind them. */
 const EXITS = `${PREFIXES}
-d:V-EXIT a ls:Visit ; ls:identifier "V-EXIT" ; ls:visitStatus lst:VisitStatus-missed .
-d:PT-EXIT a ls:Patient ; ls:identifier "PT-EXIT" ; ls:patientEnrollment lst:PatientEnrollment-withdrawn .`;
+d:V-EXIT a ls:Visit ; p:identifier "V-EXIT" ; ls:visitStatus lst:VisitStatus-missed .
+d:PT-EXIT a ls:Patient ; p:identifier "PT-EXIT" ; ls:patientEnrollment lst:PatientEnrollment-withdrawn .`;
 
 const steps = (view: { journey?: { steps: { stage: string; status: string; exit?: boolean }[] } }) =>
   view.journey?.steps.map((s) => `${s.stage}: ${s.status}${s.exit ? ' (exit)' : ''}`);

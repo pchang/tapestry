@@ -41,6 +41,7 @@ services:
     environment:
       LSH_GATEWAY_DEV: "1"
       LSH_GATEWAY_JOURNAL: /workspace/apps/server/var/journal.jsonl
+      LSH_WORLDS_DIR: /workspace/apps/server/var/worlds
       DATABASE_URL: postgres://tapestry:tapestry-dev-only@postgres:5432/tapestry
       # Set in your shell to connect Claude: export LSH_ANTHROPIC_API_KEY=...
       LSH_ANTHROPIC_API_KEY: ${LSH_ANTHROPIC_API_KEY:-}

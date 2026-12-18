@@ -24,6 +24,8 @@ export interface ProcessSnapshot {
   draft?: string;
   /** The skill's proposal the values started from (platform spec 3.3, Skills). */
   proposal?: string;
+  /** The conversation a Talk it through process is having (platform spec 3.3, Asking). */
+  conversation?: string;
   /** Whether the person was editing the draft. */
   editing?: boolean;
   progress: Progress;

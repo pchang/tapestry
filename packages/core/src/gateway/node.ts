@@ -1,6 +1,9 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, normalize, sep } from 'node:path';
-import { defaultGraphDataset } from '../ontology/ontology';
+import { accessErrors } from '../ontology/access';
+import { compileWorld, DescriptionError, type CompiledWorld } from '../ontology/describe';
+import { validateData } from '../ontology/methods';
+import { defaultGraphDataset, NS } from '../ontology/ontology';
 import { loadOntology, type Template } from '../ontology/files';
 import { exportLocation, Gateway, type ExportStore, type GatewayOptions } from './gateway';
 import { fromNQuads, Journal, seedFingerprint } from './journal';
@@ -67,4 +70,51 @@ export function openGateway(journalPath: string, template: Template, options: Om
   }
   graph.dataset = defaultGraphDataset(graph.store);
   return new Gateway(graph, { datasets: templateDatasets(template), exports: diskExports(dirname(journalPath)), ...options, journal });
+}
+
+/**
+ * A world built in memory from its Turtle, its ontology's files and its seed graph, loaded after the platform vocabulary
+ * as a template's are: a preview world (platform spec 3.4, Many worlds). It has no journal, so what is done in it is gone
+ * when the server stops, and its signatures are development signatures, never valid.
+ */
+export function fromTurtle(turtle: string[], options: Omit<GatewayOptions, 'journal' | 'developmentSignatures'> = {}): Gateway {
+  return new Gateway(loadOntology(turtle), { ...options, developmentSignatures: true });
+}
+
+/**
+ * A world description, compiled and checked as any world is (platform spec 3.1, From a description): loaded after the
+ * platform vocabulary, its grants checked and every example validated against every shape. Refused with a
+ * DescriptionError whose reasons name the part they come from. The world it gives is a preview world, as fromTurtle's.
+ */
+export async function compiledWorld(description: unknown, options: Omit<GatewayOptions, 'journal' | 'developmentSignatures'> = {}): Promise<{ world: CompiledWorld; gateway: Gateway }> {
+  const world = compileWorld(description);
+  let graph;
+  try {
+    graph = loadOntology([world.ontology, world.seed]);
+  } catch (e) {
+    // The compiler writes only escaped literals and terms it made, so this is the compiler's fault, never the description's.
+    throw new Error(`The compiled world does not parse: ${(e as Error).message}`);
+  }
+  const reasons = accessErrors(graph.store);
+  const example = (iri: string) => (iri.startsWith(NS.d) ? `Example ${iri.slice(NS.d.length)}` : iri);
+  for (const problem of await validateData(graph)) {
+    const at = problem.indexOf(': ');
+    reasons.push(`${example(problem.slice(0, at))}: ${problem.slice(at + 2)}`);
+  }
+  if (reasons.length) throw new DescriptionError(reasons);
+  return { world, gateway: new Gateway(graph, { ...options, developmentSignatures: true }) };
+}
+
+/**
+ * Why a world description does not pass, for an input that takes one (platform spec 3.3, Asking): the reasons a compiled
+ * world gives, each naming its part, or none. A deployment gives it to the gateway as its checkWorld option.
+ */
+export async function checkWorldDescription(description: unknown): Promise<string[]> {
+  try {
+    await compiledWorld(description);
+    return [];
+  } catch (e) {
+    if (e instanceof DescriptionError) return e.reasons;
+    throw e;
+  }
 }

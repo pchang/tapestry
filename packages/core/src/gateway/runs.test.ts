@@ -140,8 +140,8 @@ describe('signal detection, as a background run', () => {
     const lonely = new Gateway(loadOntology([`@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . @prefix p: <${NS.p}> . @prefix ls: <${NS.ls}> . @prefix lst: <${NS.lst}> . @prefix d: <${NS.d}> .
       d:person-chloe a p:Person ; rdfs:label "Chloé Martin" .
       ${holdingOf(`${NS.d}person-chloe`, `${NS.ls}DrugSafetyPhysician`)}
-      d:P-1 a ls:Product ; ls:identifier "P-1" ; ls:productStatus lst:ProductStatus-investigational .
-      d:SC-1 a ls:SafetyCase ; ls:identifier "SC-1" ; ls:concerns d:P-1 ; ls:reaction lst:Reaction-skinRash .`]));
+      d:P-1 a ls:Product ; p:identifier "P-1" ; ls:productStatus lst:ProductStatus-investigational .
+      d:SC-1 a ls:SafetyCase ; p:identifier "SC-1" ; ls:concerns d:P-1 ; ls:reaction lst:Reaction-skinRash .`]));
     const { run } = await lonely.commit(chloe, 'P-1', ls('RunSignalDetection'));
     await lonely.idle();
     expect(lonely.run(chloe, run!.run)).toMatchObject({ status: 'failed', message: 'No other product has safety cases to compare with.', created: [] });

@@ -1,0 +1,34 @@
+{
+  "types": {
+    "Policy": ["insurance policy"],
+    "Claim": ["insurance claim"],
+    "Inspection": ["visit", "site visit", "loss adjuster visit", "damage inspection", "assessment visit"],
+    "Payment": ["instalment", "installment", "payout", "claim payment"]
+  },
+  "stateValues": {
+    "Policy: live": ["active", "in force"],
+    "Claim: logged": ["open", "new", "reported", "received"],
+    "Claim: assessed": ["under review", "reviewed"],
+    "Claim: signed off": ["approved"],
+    "Claim: turned down": ["denied", "declined", "rejected"],
+    "Claim: withdrawn": ["dropped"],
+    "Inspection: booked": ["scheduled"],
+    "Inspection: done": ["completed", "written up"],
+    "Inspection: called off": ["cancelled", "canceled"],
+    "Payment: scheduled": ["planned", "pending"],
+    "Payment: sent": ["paid"],
+    "Payment: stopped": ["cancelled", "canceled"]
+  },
+  "methods": {
+    "Claim: Assess claim": ["Assess"],
+    "Claim: Sign off claim": ["Sign off", "Approve claim", "Approve"],
+    "Claim: Turn down claim": ["Turn down", "Deny claim", "Deny", "Decline claim", "Reject claim"],
+    "Claim: Withdraw claim": ["Withdraw", "Drop claim"],
+    "Claim: Close claim": ["Close"],
+    "Claim: Reopen claim": ["Reopen"],
+    "Inspection: Record inspection": ["Write up inspection", "Record findings", "Complete inspection"],
+    "Inspection: Call off inspection": ["Cancel inspection", "Call off"],
+    "Payment: Send payment": ["Send", "Pay"],
+    "Payment: Stop payment": ["Stop", "Cancel payment"]
+  }
+}

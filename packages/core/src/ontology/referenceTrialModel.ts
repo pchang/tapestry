@@ -112,7 +112,7 @@ function readScenario(request: ModelRequest) {
     .map((r) => ({ control: r.role !== lst('ArmRole-experimental'), ratio: Number(r.ratio ?? 1) }));
   const sites: Site[] = head.selection
     ? q(`SELECT ?ps ?id ?name ?count ?rate ?days ?startup ?monthly (GROUP_CONCAT(?equipment; separator="|") AS ?kit) WHERE {
-        ?ps ls:proposedIn <${head.selection}> ; ls:identifier ?id ; ls:patientsPerMonth ?rate ; ls:activationDays ?days .
+        ?ps ls:proposedIn <${head.selection}> ; p:identifier ?id ; ls:patientsPerMonth ?rate ; ls:activationDays ?days .
         FILTER NOT EXISTS { ?ps ls:proposedSiteStatus lst:ProposedSiteStatus-rejected }
         OPTIONAL { ?ps ls:candidateSite/ls:siteName ?site } OPTIONAL { ?ps ls:siteCountry ?country }
         BIND(COALESCE(CONCAT(?site, ", ", ?country), ?site, ?country, ?id) AS ?name)

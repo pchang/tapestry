@@ -112,7 +112,7 @@ export function planDisproportionality(store: oxigraph.Store, effect: string, ta
     const c = [...otherObjects].filter((x) => has(x, o)).length;
     const d = otherObjects.size - c;
     const { prr, chiSquare } = disproportionality(a, b, c, d);
-    const existing = select(store, `SELECT ?id WHERE { ?s a <${e.createsType}> ; <${e.linkedBy}> <${target}> ; <${e.recordsOutcomeAs}> <${o}> ; ls:identifier ?id } ORDER BY ?id LIMIT 1`)[0]?.id;
+    const existing = select(store, `SELECT ?id WHERE { ?s a <${e.createsType}> ; <${e.linkedBy}> <${target}> ; <${e.recordsOutcomeAs}> <${o}> ; p:identifier ?id } ORDER BY ?id LIMIT 1`)[0]?.id;
     const meets = a >= thresholds.count && prr >= thresholds.ratio && chiSquare >= thresholds.chiSquare;
     findings.push({ outcome: o, outcomeLabel: label, objects, a, b, c, d, prr, chiSquare, meets, ...(existing ? { existing } : {}) });
   }

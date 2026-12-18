@@ -1,0 +1,32 @@
+/* Talk it through (design system spec 5.1): the chatbot's Message box laid in the page, the Message bar at its foot. */
+.app-talk {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pf-t--global--spacer--lg);
+}
+
+.app-talk__conversation {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pf-t--global--spacer--md);
+}
+
+/* The page scrolls, not the Message box: the conversation reads as part of the page. */
+.app-talk__conversation .pf-chatbot__messagebox {
+  overflow: visible;
+}
+
+/* Why the skill asks, in small text under its question. */
+.app-talk__why {
+  display: block;
+  color: var(--pf-t--global--text--color--subtle);
+  font-size: var(--pf-t--global--font--size--sm);
+}
+
+/* On phones the Message bar stays at the foot of the screen. */
+@media (max-width: 575px) {
+  .app-talk__conversation .pf-chatbot__message-bar {
+    position: sticky;
+    inset-block-end: 0;
+  }
+}

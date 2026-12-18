@@ -13,9 +13,11 @@
 @prefix ncit:    <http://purl.obolibrary.org/obo/NCIT_> .
 <https://w3id.org/lsh-platform/life-sciences> a owl:Ontology ;
   dcterms:title "LS&H life sciences model" ;
+  p:namespace "https://w3id.org/lsh-platform/life-sciences#"^^xsd:anyURI ;
+  p:stateNamespace "https://w3id.org/lsh-platform/life-sciences/term#"^^xsd:anyURI ;
   rdfs:comment "Object types, state dimensions, relationships and their SHACL shapes for the life sciences thread (domain spec sections 2 to 5, and Design and Plan in section 3.4)." ;
-  owl:versionInfo "0.3.0" ;
-  owl:versionIRI <https://w3id.org/lsh-platform/life-sciences/0.3.0> ;
+  owl:versionInfo "0.4.0" ;
+  owl:versionIRI <https://w3id.org/lsh-platform/life-sciences/0.4.0> ;
   dcterms:created "2026-11-08"^^xsd:date .
 
 ls:ScientificInnovation a p:Domain ;
@@ -29,7 +31,9 @@ ls:SafetyAndRegulatory a p:Domain ;
 
 ls:identifier a owl:DatatypeProperty ;
   rdfs:label "identifier" ;
-  rdfs:comment "The identifier people use for an object, such as SC-0007." .
+  rdfs:comment "Deprecated: every object's identifier is the platform's (platform spec 3.1, Identifier)." ;
+  owl:deprecated true ;
+  dcterms:isReplacedBy p:identifier .
 
 ls:Compound a p:ObjectType, rdfs:Class ;
   rdfs:label "Compound" ;
@@ -782,7 +786,7 @@ ls:assignedArm a owl:DatatypeProperty ;
 # Shapes
 
 lsh:Compound-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -815,7 +819,7 @@ lsh:Compound a sh:NodeShape ;
   sh:property lsh:Compound-identifier, lsh:Compound-stage, lsh:Compound-registration, lsh:Compound-derivedFrom, lsh:Compound-compoundName .
 
 lsh:Simulation-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -848,7 +852,7 @@ lsh:Simulation a sh:NodeShape ;
   sh:property lsh:Simulation-identifier, lsh:Simulation-run, lsh:Simulation-review, lsh:Simulation-predicts, lsh:Simulation-modelType .
 
 lsh:Experiment-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -885,7 +889,7 @@ lsh:Experiment a sh:NodeShape ;
   sh:property lsh:Experiment-identifier, lsh:Experiment-record, lsh:Experiment-signOff, lsh:Experiment-tests, lsh:Experiment-produces, lsh:Experiment-aim .
 
 lsh:AssayResult-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -906,7 +910,7 @@ lsh:AssayResult a sh:NodeShape ;
   sh:property lsh:AssayResult-identifier, lsh:AssayResult-validity, lsh:AssayResult-resultValue .
 
 lsh:Formulation-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -932,7 +936,7 @@ lsh:Formulation a sh:NodeShape ;
   sh:property lsh:Formulation-identifier, lsh:Formulation-stage, lsh:Formulation-contains, lsh:Formulation-formulationName .
 
 lsh:Process-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -953,7 +957,7 @@ lsh:Process a sh:NodeShape ;
   sh:property lsh:Process-identifier, lsh:Process-status, lsh:Process-manufactures .
 
 lsh:Batch-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -992,7 +996,7 @@ lsh:Batch a sh:NodeShape ;
   sh:property lsh:Batch-identifier, lsh:Batch-production, lsh:Batch-quality, lsh:Batch-deviationRisk, lsh:Batch-follows, lsh:Batch-lotNumber .
 
 lsh:Study-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -1041,7 +1045,7 @@ lsh:Study a sh:NodeShape ;
   sh:property lsh:Study-identifier, lsh:Study-phase, lsh:Study-status, lsh:Study-blinding, lsh:Study-tests, lsh:Study-runsAt, lsh:Study-conductedUnder, lsh:Study-studyTitle, lsh:Study-belongsTo, lsh:Study-baselineFrom .
 
 lsh:Protocol-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -1098,7 +1102,7 @@ lsh:Protocol a sh:NodeShape ;
   sh:property lsh:Protocol-identifier, lsh:Protocol-status, lsh:Protocol-amends, lsh:Protocol-protocolName, lsh:Protocol-protocolVersion, lsh:Protocol-primaryObjective, lsh:Protocol-plannedEnrollment, lsh:Protocol-effectiveOn, lsh:Protocol-amendmentSummary .
 
 lsh:Site-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -1125,7 +1129,7 @@ lsh:Site a sh:NodeShape ;
   sh:property lsh:Site-identifier, lsh:Site-status, lsh:Site-payment, lsh:Site-siteName .
 
 lsh:Patient-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -1175,7 +1179,7 @@ lsh:Patient a sh:NodeShape ;
   sh:property lsh:Patient-identifier, lsh:Patient-enrollment, lsh:Patient-arm, lsh:Patient-armVisibility, lsh:Patient-enrolledIn, lsh:Patient-enrolledAt, lsh:Patient-receives, lsh:Patient-assignedArm .
 
 lsh:Visit-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -1214,7 +1218,7 @@ lsh:Visit a sh:NodeShape ;
   sh:property lsh:Visit-identifier, lsh:Visit-status, lsh:Visit-visitFor, lsh:Visit-visitName, lsh:Visit-scheduledOn, lsh:Visit-missedReason, lsh:Visit-scheduledFrom .
 
 lsh:DataRecord-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -1247,7 +1251,7 @@ lsh:DataRecord a sh:NodeShape ;
   sh:property lsh:DataRecord-identifier, lsh:DataRecord-entry, lsh:DataRecord-source, lsh:DataRecord-capturedAt, lsh:DataRecord-recordedValue .
 
 lsh:DataQuery-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -1280,7 +1284,7 @@ lsh:DataQuery a sh:NodeShape ;
   sh:property lsh:DataQuery-identifier, lsh:DataQuery-status, lsh:DataQuery-raisedOn, lsh:DataQuery-queryText, lsh:DataQuery-answer .
 
 lsh:AdverseEvent-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -1325,7 +1329,7 @@ lsh:AdverseEvent a sh:NodeShape ;
   sh:property lsh:AdverseEvent-identifier, lsh:AdverseEvent-entry, lsh:AdverseEvent-seriousness, lsh:AdverseEvent-outcome, lsh:AdverseEvent-reporting, lsh:AdverseEvent-experiencedBy, lsh:AdverseEvent-verbatimTerm .
 
 lsh:SafetyCase-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -1403,7 +1407,7 @@ lsh:SafetyCase a sh:NodeShape ;
   sh:property lsh:SafetyCase-identifier, lsh:SafetyCase-workflow, lsh:SafetyCase-seriousness, lsh:SafetyCase-expectedness, lsh:SafetyCase-causality, lsh:SafetyCase-originatesFrom, lsh:SafetyCase-concerns, lsh:SafetyCase-mayInvolve, lsh:SafetyCase-duplicateOf, lsh:SafetyCase-reaction, lsh:SafetyCase-reporterNote, lsh:SafetyCase-receivedOn, lsh:SafetyCase-narrative .
 
 lsh:Product-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -1430,7 +1434,7 @@ lsh:Product a sh:NodeShape ;
   sh:property lsh:Product-identifier, lsh:Product-status, lsh:Product-isFormulation, lsh:Product-productName .
 
 lsh:Signal-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -1462,7 +1466,7 @@ lsh:Signal a sh:NodeShape ;
   sh:property lsh:Signal-identifier, lsh:Signal-status, lsh:Signal-concerns, lsh:Signal-aggregates, lsh:Signal-reaction .
 
 lsh:Submission-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -1500,7 +1504,7 @@ lsh:Submission a sh:NodeShape ;
   sh:property lsh:Submission-identifier, lsh:Submission-status, lsh:Submission-deadline, lsh:Submission-reports, lsh:Submission-dueOn, lsh:Submission-preparedBy .
 
 lsh:QualityEvent-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -1533,7 +1537,7 @@ lsh:QualityEvent a sh:NodeShape ;
   sh:property lsh:QualityEvent-identifier, lsh:QualityEvent-status, lsh:QualityEvent-severity, lsh:QualityEvent-raisedOn, lsh:QualityEvent-eventDescription .
 
 lsh:CAPA-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -1560,7 +1564,7 @@ lsh:CAPA a sh:NodeShape ;
   sh:property lsh:CAPA-identifier, lsh:CAPA-status, lsh:CAPA-resolves, lsh:CAPA-capaAction .
 
 lsh:MedicalInquiry-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -2485,7 +2489,7 @@ ls:justifiedBy a p:Relationship, owl:ObjectProperty ;
   rdfs:comment "An eligibility criterion is justified by a nonclinical result or a known risk." .
 
 lsh:Program-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -2502,7 +2506,7 @@ lsh:Program-programName a sh:PropertyShape ;
   sh:name "name" .
 
 lsh:TargetProductProfile-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -2531,7 +2535,7 @@ lsh:TargetProductProfile-minimumClaim a sh:PropertyShape ;
   sh:name "minimum claim" .
 
 lsh:Opportunity-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -2560,7 +2564,7 @@ lsh:Opportunity-rationale a sh:PropertyShape ;
   sh:name "rationale" .
 
 lsh:DevelopmentOption-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -2583,7 +2587,7 @@ lsh:DevelopmentOption-optionSummary a sh:PropertyShape ;
   sh:name "summary" .
 
 lsh:StudyConcept-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -2606,7 +2610,7 @@ lsh:StudyConcept-conceptRationale a sh:PropertyShape ;
   sh:name "rationale" .
 
 lsh:StudyScenario-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -2629,7 +2633,7 @@ lsh:StudyScenario-scenarioChange a sh:PropertyShape ;
   sh:name "what it changes" .
 
 lsh:Population-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -2640,7 +2644,7 @@ lsh:Population-populationText a sh:PropertyShape ;
   sh:name "description" .
 
 lsh:Objective-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -2657,7 +2661,7 @@ lsh:Objective-objectiveText a sh:PropertyShape ;
   sh:name "statement" .
 
 lsh:Estimand-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -2698,7 +2702,7 @@ lsh:Estimand-populationSummary a sh:PropertyShape ;
   sh:name "population-level summary" .
 
 lsh:Endpoint-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -2715,7 +2719,7 @@ lsh:Endpoint-endpointText a sh:PropertyShape ;
   sh:name "statement" .
 
 lsh:EligibilityCriterion-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -2744,7 +2748,7 @@ lsh:EligibilityCriterion-testedBy a sh:PropertyShape ;
   sh:name "tested by" .
 
 lsh:Arm-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -2767,7 +2771,7 @@ lsh:Arm-allocationRatio a sh:PropertyShape ;
   sh:name "allocation" .
 
 lsh:Intervention-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -2784,7 +2788,7 @@ lsh:Intervention-regimen a sh:PropertyShape ;
   sh:name "dose and regimen" .
 
 lsh:PlannedVisit-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -2807,7 +2811,7 @@ lsh:PlannedVisit-windowDays a sh:PropertyShape ;
   sh:name "window" .
 
 lsh:Assessment-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -2848,7 +2852,7 @@ lsh:Assessment-needsEquipment a sh:PropertyShape ;
   sh:name "needs equipment" .
 
 lsh:StudyBudget-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -2883,7 +2887,7 @@ lsh:StudyBudget-budgetCeiling a sh:PropertyShape ;
   sh:name "ceiling" .
 
 lsh:SiteSelection-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -2900,7 +2904,7 @@ lsh:SiteSelection-selectionName a sh:PropertyShape ;
   sh:name "name" .
 
 lsh:ProposedSite-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -2952,7 +2956,7 @@ lsh:ProposedSite-monthlyCost a sh:PropertyShape ;
   sh:name "monthly cost" .
 
 lsh:TrialSimulation-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -3023,7 +3027,7 @@ lsh:TrialSimulation-simulationModel a sh:PropertyShape ;
   sh:name "model" .
 
 lsh:Forecast-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -3070,7 +3074,7 @@ lsh:Forecast-forecastUnit a sh:PropertyShape ;
   sh:name "unit" .
 
 lsh:OutcomeTarget-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -3105,7 +3109,7 @@ lsh:OutcomeTarget-targetUnit a sh:PropertyShape ;
   sh:name "unit" .
 
 lsh:Contribution-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -3128,7 +3132,7 @@ lsh:Contribution-sourceFormat a sh:PropertyShape ;
   sh:name "source" .
 
 lsh:DesignSignal-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
@@ -3145,7 +3149,7 @@ lsh:DesignSignal-designSignalText a sh:PropertyShape ;
   sh:name "signal" .
 
 lsh:Decision-identifier a sh:PropertyShape ;
-  sh:path ls:identifier ;
+  sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 

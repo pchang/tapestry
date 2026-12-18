@@ -1,6 +1,5 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
-import { NS } from '../ontology/ontology';
 import { GatewayError, type Gateway, type Principal } from './gateway';
 
 /**
@@ -8,8 +7,6 @@ import { GatewayError, type Gateway, type Principal } from './gateway';
  * One server per principal. The tools are the gateway's requests, so an agent works under
  * exactly the same permissions, rules and audit trail as a person.
  */
-
-const expand = (value: string, namespace: string) => (value.includes('://') ? value : `${namespace}${value}`);
 
 function result(run: () => unknown | Promise<unknown>) {
   return Promise.resolve()
@@ -62,7 +59,7 @@ export function createMcpServer(gateway: Gateway, connected: Principal): McpServ
     },
     ({ type, state = {} }) =>
       result(() =>
-        gateway.find(as(), expand(type, NS.ls), Object.fromEntries(Object.entries(state).map(([k, v]) => [expand(k, NS.ls), expand(v, NS.lst)]))),
+        gateway.find(as(), gateway.term(type), Object.fromEntries(Object.entries(state).map(([k, v]) => [gateway.term(k), gateway.stateTerm(v)]))),
       ),
   );
 
@@ -125,7 +122,7 @@ export function createMcpServer(gateway: Gateway, connected: Principal): McpServ
       inputSchema: { id: z.string(), method: z.string() },
       annotations: { readOnlyHint: true },
     },
-    ({ id, method }) => result(() => gateway.compose(as(), id, expand(method, NS.ls))),
+    ({ id, method }) => result(() => gateway.compose(as(), id, gateway.term(method))),
   );
 
   server.registerTool(
@@ -136,7 +133,7 @@ export function createMcpServer(gateway: Gateway, connected: Principal): McpServ
       inputSchema: { id: z.string(), method: z.string(), inputs: z.record(z.string(), z.string()).optional() },
       annotations: { readOnlyHint: true },
     },
-    ({ id, method, inputs = {} }) => result(() => gateway.preview(as(), id, expand(method, NS.ls), inputs)),
+    ({ id, method, inputs = {} }) => result(() => gateway.preview(as(), id, gateway.term(method), inputs)),
   );
 
   server.registerTool(
@@ -158,7 +155,7 @@ export function createMcpServer(gateway: Gateway, connected: Principal): McpServ
       },
       annotations: { readOnlyHint: false, destructiveHint: false },
     },
-    ({ id, method, inputs = {}, proposal, reason }) => result(() => gateway.commit(as(reason), id, expand(method, NS.ls), inputs, undefined, undefined, proposal)),
+    ({ id, method, inputs = {}, proposal, reason }) => result(() => gateway.commit(as(reason), id, gateway.term(method), inputs, undefined, undefined, proposal)),
   );
 
   server.registerTool(
@@ -171,7 +168,7 @@ export function createMcpServer(gateway: Gateway, connected: Principal): McpServ
       inputSchema: { id: z.string(), method: z.string() },
       annotations: { readOnlyHint: false, destructiveHint: false },
     },
-    ({ id, method }) => result(() => gateway.draft(as(), id, expand(method, NS.ls))),
+    ({ id, method }) => result(() => gateway.draft(as(), id, gateway.term(method))),
   );
 
   server.registerTool(
@@ -185,7 +182,7 @@ export function createMcpServer(gateway: Gateway, connected: Principal): McpServ
       inputSchema: { ids: z.array(z.string()).min(1).max(50), method: z.string() },
       annotations: { readOnlyHint: false, destructiveHint: false },
     },
-    ({ ids, method }) => result(() => gateway.propose(as(), ids, expand(method, NS.ls))),
+    ({ ids, method }) => result(() => gateway.propose(as(), ids, gateway.term(method))),
   );
 
   server.registerTool(

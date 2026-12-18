@@ -1,0 +1,19 @@
+# Tapestry Studio seed graph (domain-studio.md, section 3).
+# Fictional: used for development and automated testing only. No projects: a Modeler creates them.
+
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix p:    <https://w3id.org/lsh-platform/platform#> .
+@prefix s:    <https://w3id.org/lsh-platform/studio#> .
+@prefix d:    <https://example.org/lsh-data/> .
+
+d:person-ava-lindqvist a p:Person ;
+  rdfs:label "Ava Lindqvist" .
+
+d:Holding-1 a p:Holding ;
+  p:identifier "Holding-1" ;
+  p:holder d:person-ava-lindqvist ;
+  p:holds s:Modeler ;
+  p:heldFrom "2026-12-01"^^xsd:date ;
+  p:grantReason "Describes the world her teams build for" ;
+  p:holdingStatus p:HoldingStatus-granted .

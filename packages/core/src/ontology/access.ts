@@ -1,6 +1,6 @@
 import type * as oxigraph from 'oxigraph';
 import { select } from './ontology';
-import { templateProperties } from './titles';
+import { titlePrefixes, templateProperties } from './titles';
 import { difference, rolePermissions, variantKey, variantPermissions, type Permissions } from './holdings';
 
 // Access, in layers (platform spec 3.3, Roles and permissions). A role reaches the object types it lists, and those its
@@ -70,7 +70,7 @@ export function accessErrors(store: oxigraph.Store): string[] {
   errors.push(...variantErrors(store));
   // A title is shown wherever its object is, so it may use only what no role hides (platform spec 3.1, Title).
   for (const { type, t } of select(store, `SELECT ?type ?t WHERE { ?type a p:ObjectType ; p:titleTemplate ?t }`)) {
-    for (const x of templateProperties(t)) {
+    for (const x of templateProperties(t, titlePrefixes(store))) {
       if (select(store, `SELECT ?s WHERE { <${x}> p:sensitive true } LIMIT 1`).length) errors.push(`${name(type)} is titled by ${name(x)}, which is sensitive`);
     }
   }

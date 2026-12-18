@@ -185,7 +185,17 @@ export function journeyStepper(journey: Journey): ViewNode {
  */
 export function buildObjectView(
   view: ObjectView,
-  options: { methods?: MethodOption[]; related?: Map<string, MethodOption[]>; runs?: RunView[]; notice?: ViewNode; today?: Date; controls?: ListControls; editable?: boolean } = {},
+  options: {
+    methods?: MethodOption[];
+    related?: Map<string, MethodOption[]>;
+    runs?: RunView[];
+    notice?: ViewNode;
+    today?: Date;
+    controls?: ListControls;
+    editable?: boolean;
+    /** Whether its preview world is being built, or why it could not be (platform spec 3.4, Many worlds). */
+    preview?: { building: boolean; refused?: string[] };
+  } = {},
 ): ViewSpec {
   const today = options.today ?? new Date();
   const status: ViewNode[] = [];
@@ -210,13 +220,30 @@ export function buildObjectView(
   // (platform spec 5.3; design system spec 4.1 and 4.4).
   const actions = runnable(available, view.iri, false, view);
   const edit: ViewNode = { component: 'Button', props: { label: 'Edit', variant: 'secondary', size: 'sm' }, edits: view.iri };
-  if (options.editable) {
+  // Preview, for an object holding a world description: opens its preview world in a new tab (design system spec 4.4).
+  const building = Boolean(options.preview?.building);
+  const preview: ViewNode = {
+    component: 'Button',
+    props: { label: 'Preview', variant: 'secondary', size: 'sm', icon: 'external-link-alt', iconPosition: 'end', isLoading: building, isDisabled: building },
+    previews: view.iri,
+  };
+  const extra = [...(options.editable ? [edit] : []), ...(view.offersPreview ? [preview] : [])];
+  if (extra.length) {
     const row = actions.find((r) => r[0].component === 'Flex')!;
     const children = row[0].children ?? [];
     // Before Ask, which is always last in the row.
-    row[0] = { ...row[0], children: [...children.slice(0, -1), edit, children[children.length - 1]] };
+    row[0] = { ...row[0], children: [...children.slice(0, -1), ...extra, children[children.length - 1]] };
   }
   header.push(...actions);
+  if (options.preview?.refused?.length) {
+    header.push([
+      {
+        component: 'Alert',
+        props: { variant: 'danger', title: 'The preview cannot be opened', isInline: true },
+        children: options.preview.refused.map((r) => ({ component: 'Content', props: { label: r } })),
+      },
+    ]);
+  }
   // Under the header, after what the person can do now: where the object is along its lifecycle (design system spec 4.4).
   if (view.journey) header.push([journeyStepper(view.journey)]);
 

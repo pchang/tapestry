@@ -27,5 +27,5 @@ let held = 0;
  * from the seed's start with no end. Both are full IRIs.
  */
 export const holdingOf = (person: string, role: string) =>
-  `<${NS.d}TestHolding-${++held}> a <${NS.p}Holding> ; <${NS.ls}identifier> "TestHolding-${held}" ; <${NS.p}holder> <${person}> ; <${NS.p}holds> <${role}> ;
+  `<${NS.d}TestHolding-${++held}> a <${NS.p}Holding> ; <${NS.p}identifier> "TestHolding-${held}" ; <${NS.p}holder> <${person}> ; <${NS.p}holds> <${role}> ;
     <${NS.p}heldFrom> "2026-01-05"^^<http://www.w3.org/2001/XMLSchema#date> ; <${NS.p}grantReason> "For a test" ; <${NS.p}holdingStatus> <${NS.p}HoldingStatus-granted> .`;

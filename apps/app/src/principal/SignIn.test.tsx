@@ -15,7 +15,7 @@ const ben = { person: 'urn:ben', name: 'Ben Okafor', roles: [{ role: 'urn:cdm', 
 const chloe = { person: 'urn:chloe', name: 'Chloé Martin', roles: [{ role: 'urn:dsp', label: 'Drug Safety Physician' }] };
 
 function page(me: () => Promise<Me>) {
-  current = { me, people: vi.fn(async () => [chloe, ben]) } as unknown as GatewayClient;
+  current = { me, world: vi.fn(async () => ({ namespace: 'urn:test:', stateNamespace: 'urn:test:' })), people: vi.fn(async () => [chloe, ben]) } as unknown as GatewayClient;
   return render(
     <PrincipalProvider fallback={null}>
       <ProfileMenu />

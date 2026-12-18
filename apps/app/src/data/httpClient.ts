@@ -20,6 +20,7 @@ export function httpClient(base = '/api'): GatewayClient {
   const methodPath = (object: string, method: string) => `/objects/${encodeURIComponent(object)}/methods/${encodeURIComponent(method)}`;
   return {
     me: () => request('/me'),
+    world: () => request('/world'),
     people: () => request('/dev/people'),
     navigation: (p) => request('/navigation', p),
     todo: (p) => request('/todo', p),
@@ -37,6 +38,11 @@ export function httpClient(base = '/api'): GatewayClient {
     draft: (p, object, method) => request(`${methodPath(object, method)}/draft`, p, {}),
     getDraft: (p, draft) => request(`/drafts/${encodeURIComponent(draft.split('/').pop()!)}`, p),
     discardDraft: (p, draft) => request(`/drafts/${encodeURIComponent(draft.split('/').pop()!)}/discard`, p, {}),
+    talk: (p, object, method) => request(`${methodPath(object, method)}/talk`, p, {}),
+    answer: (p, conversation, text) => request(`/conversations/${encodeURIComponent(conversation.split('/').pop()!)}/answer`, p, { text }),
+    conversation: (p, conversation) => request(`/conversations/${encodeURIComponent(conversation.split('/').pop()!)}`, p),
+    discardConversation: (p, conversation) => request(`/conversations/${encodeURIComponent(conversation.split('/').pop()!)}/discard`, p, {}),
+    previewWorld: (p, object) => request(`/objects/${encodeURIComponent(object)}/preview-world`, p, {}),
     methods: (p, object) => request(`/objects/${encodeURIComponent(object)}/methods`, p),
     describeType: (p, type) => request(`/types/${encodeURIComponent(type)}`, p),
     createForm: (p, type, parent) => request(`/types/${encodeURIComponent(type)}/form${parent ? `?parent=${encodeURIComponent(parent)}` : ''}`, p),

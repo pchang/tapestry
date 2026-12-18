@@ -3,6 +3,9 @@ import type { ViewNode } from '@tapestry/pack-patternfly/catalog';
 import { validateView } from '@tapestry/pack-patternfly/validateView';
 import { withSeed } from '@tapestry/core/test/lifeSciences';
 import { NS } from '@tapestry/core/ontology/ontology';
+import { checkWorldDescription, withTemplate } from '@tapestry/core/gateway/node';
+import { claimsDescription } from '@tapestry/core/test/claimsDescription';
+import { STUDIO } from '@tapestry/template-studio';
 import { buildObjectView, endKey, journeyStepper, OVERVIEW_TAB } from './objectView';
 
 // Some tests here run a commit on a gateway of their own, which takes longer than the default under a full parallel run.
@@ -187,5 +190,48 @@ describe('an outside agent’s page (design system spec 4.4, Activity)', () => {
     expect(JSON.stringify(query)).toContain('Written by Northbridge query agent');
     // Nobody else's page has an Activity tab.
     expect(tabsOf(buildObjectView(gateway.read(ben, 'ST-01'), {}).root).map((t) => t.label)).not.toContain('Activity');
+  });
+});
+
+describe('Preview in the object panel (design system spec 4.4; platform spec 3.4, Many worlds)', () => {
+  const S = 'https://w3id.org/lsh-platform/studio#';
+  const ava = { person: `${NS.d}person-ava-lindqvist` };
+  async function version() {
+    const gateway = withTemplate(STUDIO, [], { checkWorld: checkWorldDescription });
+    await gateway.create(ava, `${S}Project`, { projectName: 'Claims', projectAbout: 'An insurance claims operation.' });
+    await gateway.commit(ava, 'WM-1', `${S}ShapeWorldModel`, { description: JSON.stringify(claimsDescription()) });
+    return { gateway, view: gateway.read(ava, 'WMV-1') };
+  }
+  const buttons = (root: ViewNode) => find(root, (n) => n.component === 'Button' && !n.lists);
+
+  it('follows Edit with Preview, before Ask about this, on an object holding a world description', async () => {
+    const { gateway, view } = await version();
+    const spec = buildObjectView(view, { methods: await gateway.methods(ava, view.iri) });
+    expect(validateView(spec).errors).toEqual([]);
+    const preview = buttons(spec.root).find((b) => b.previews)!;
+    expect(preview).toEqual({
+      component: 'Button',
+      props: { label: 'Preview', variant: 'secondary', size: 'sm', icon: 'external-link-alt', iconPosition: 'end', isLoading: false, isDisabled: false },
+      previews: view.iri,
+    });
+    // In the header's row, after the methods and just before Ask about this, which is last.
+    const row = find(spec.root, (n) => n.component === 'Flex' && Boolean(n.children?.some((c) => c.previews)))[0].children!;
+    expect(row[row.length - 2]).toBe(preview);
+    expect(row[row.length - 1].asks).toBe(view.iri);
+    // The description is read through Preview, not among the details.
+    expect(JSON.stringify(spec)).not.toContain('world description');
+    // An object holding none offers no Preview.
+    expect(buttons(buildObjectView(gateway.read(ava, 'WM-1')).root).some((b) => b.previews)).toBe(false);
+  });
+
+  it('shows a spinner while the world is built, and the reasons when it cannot be', async () => {
+    const { view } = await version();
+    const building = buildObjectView(view, { preview: { building: true } });
+    expect(buttons(building.root).find((b) => b.previews)!.props).toMatchObject({ isLoading: true, isDisabled: true });
+    const refused = buildObjectView(view, { preview: { building: false, refused: ['Type Claim: prefix is missing'] } });
+    expect(validateView(refused).errors).toEqual([]);
+    const alert = find(refused.root, (n) => n.component === 'Alert')[0];
+    expect(alert.props).toMatchObject({ variant: 'danger', title: 'The preview cannot be opened', isInline: true });
+    expect(JSON.stringify(alert)).toContain('Type Claim: prefix is missing');
   });
 });

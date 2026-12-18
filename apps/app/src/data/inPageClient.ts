@@ -57,6 +57,7 @@ export async function inPageClient(): Promise<GatewayClient> {
     navigation: async (p) => gateway.navigation(p),
     todo: (p) => gateway.todo(p),
     me: async () => ({ mode: 'preview' as const }),
+    world: async () => gateway.world(),
     search: (p, query, options) => gateway.search(p, query, options),
     // The page holds no credential, so no model is connected here: questions are searched (platform spec 5.2).
     ask: (p, question, earlier, about) => gateway.ask(p, question, earlier, about),
@@ -71,6 +72,14 @@ export async function inPageClient(): Promise<GatewayClient> {
     draft: (p, object, method) => refused(() => gateway.draft(p, object, method)),
     discardDraft: (p, draft) => refused(() => gateway.discardDraft(p, draft)),
     getDraft: (p, draft) => refused(() => gateway.getDraft(p, draft)),
+    talk: (p, object, method) => refused(() => gateway.talk(p, object, method)),
+    answer: (p, conversation, text) => refused(() => gateway.answer(p, conversation, text)),
+    conversation: (p, conversation) => refused(() => gateway.conversation(p, conversation)),
+    discardConversation: (p, conversation) => refused(() => gateway.discardConversation(p, conversation)),
+    // A preview world is served by a gateway server at an address of its own; the page holds only its one world.
+    previewWorld: async () => {
+      throw new RefusedError(['Preview opens a world on a gateway server. This page runs the gateway inside itself, with its one world.'], 400);
+    },
     methods: (p, object) => refused(() => gateway.methods(p, object)),
     createForm: (p, type, parent) => refused(() => gateway.createForm(p, type, parent)),
     describeType: async (p, type) => refused(() => gateway.describeType(p, type)),

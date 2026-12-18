@@ -7,6 +7,8 @@ import { join } from 'node:path';
 export interface Template {
   /** The template's name, as people read it. */
   name: string;
+  /** Its world's name in addresses, such as /worlds/life-sciences/ (deployment.md, Worlds). */
+  world: string;
   /** The folder of its ontology's Turtle files, loaded after the platform vocabulary. */
   ontologyDir: string;
   /** Its seed graph. */
@@ -19,6 +21,7 @@ const here = import.meta.dirname;
 
 export const LIFE_SCIENCES: Template = {
   name: 'Life sciences',
+  world: 'life-sciences',
   ontologyDir: join(here, 'ontology'),
   seedFile: join(here, 'data/seed.ttl'),
   datasetsDir: join(here, 'data'),

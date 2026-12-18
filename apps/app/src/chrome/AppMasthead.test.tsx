@@ -13,6 +13,7 @@ import { AppMasthead } from './AppMasthead';
 vi.mock('../data/client', () => ({
   gatewayClient: async () => ({
     me: async () => ({ mode: 'preview' as const }),
+    world: async () => ({ namespace: 'urn:test:', stateNamespace: 'urn:test:' }),
     people: async () => [{ person: 'urn:test:person-chloe', name: 'Chloé Martin', roles: [{ role: 'urn:test:dsp', label: 'Drug Safety Physician' }] }],
   }),
 }));

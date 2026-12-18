@@ -1,0 +1,56 @@
+{
+  "world": {"name": "insurance-claims", "label": "Insurance claims", "purpose": "A claims desk at a regional insurer: policies, the claims made on them, inspections of the damage and the payments that settle them."},
+  "types": [
+    {"label": "Policy", "plural": "Policies", "purpose": "A home or car insurance contract with a customer.", "prefix": "POL",
+      "properties": [{"label": "holder", "kind": "text"}, {"label": "renews on", "kind": "date"}],
+      "states": [{"label": "Status", "values": [{"label": "live"}, {"label": "lapsed", "exit": true}, {"label": "cancelled", "exit": true}]}]},
+    {"label": "Claim", "plural": "Claims", "purpose": "A customer's request to be paid for a loss under their policy.", "prefix": "CLM",
+      "properties": [{"label": "what happened", "kind": "text"}, {"label": "happened on", "kind": "date"}, {"label": "estimated cost", "kind": "number"}, {"label": "amount owed", "kind": "number"}],
+      "states": [
+        {"label": "Status", "values": [{"label": "logged"}, {"label": "assessed"}, {"label": "signed off"}, {"label": "closed"}, {"label": "turned down", "exit": true}, {"label": "withdrawn", "exit": true}]},
+        {"label": "Line", "classifies": true, "values": [{"label": "home"}, {"label": "car"}]}]},
+    {"label": "Inspection", "plural": "Inspections", "purpose": "A loss adjuster's visit to look at the damage.", "prefix": "INS",
+      "properties": [{"label": "visit on", "kind": "date"}, {"label": "findings", "kind": "text"}],
+      "states": [{"label": "Status", "values": [{"label": "booked"}, {"label": "done"}, {"label": "called off", "exit": true}]}]},
+    {"label": "Payment", "plural": "Payments", "purpose": "An instalment of what is owed on a claim.", "prefix": "PAY",
+      "properties": [{"label": "amount", "kind": "number"}, {"label": "send on", "kind": "date", "deadline": true}],
+      "states": [{"label": "Status", "values": [{"label": "scheduled"}, {"label": "sent"}, {"label": "stopped", "exit": true}]}]}
+  ],
+  "relationships": [
+    {"label": "made under", "inverse": "claims", "from": "Claim", "to": "Policy", "one": true},
+    {"label": "inspection of", "inverse": "inspections", "from": "Inspection", "to": "Claim", "one": true, "partOf": true},
+    {"label": "payment of", "inverse": "payments", "from": "Payment", "to": "Claim", "one": true, "partOf": true}
+  ],
+  "methods": [
+    {"label": "Assess claim", "purpose": "Records what is owed and why.", "on": "Claim", "inputs": [{"label": "amount owed", "kind": "number"}, {"label": "reasoning", "kind": "text"}], "needs": [{"states": "Status", "values": ["logged"]}], "moves": [{"states": "Status", "to": "assessed"}]},
+    {"label": "Sign off claim", "purpose": "A manager approves the assessment so payment can go out.", "on": "Claim", "needs": [{"states": "Status", "values": ["assessed"]}], "moves": [{"states": "Status", "to": "signed off"}]},
+    {"label": "Turn down claim", "purpose": "Refuses the claim.", "on": "Claim", "inputs": [{"label": "reason", "kind": "text"}], "needs": [{"states": "Status", "values": ["logged", "assessed"]}], "moves": [{"states": "Status", "to": "turned down"}]},
+    {"label": "Withdraw claim", "purpose": "The customer drops the claim.", "on": "Claim", "needs": [{"states": "Status", "values": ["logged", "assessed"]}], "moves": [{"states": "Status", "to": "withdrawn"}]},
+    {"label": "Close claim", "purpose": "Closes a claim once everything is paid.", "on": "Claim", "needs": [{"states": "Status", "values": ["signed off"]}], "moves": [{"states": "Status", "to": "closed"}]},
+    {"label": "Reopen claim", "purpose": "Opens a decided or closed claim to look at it afresh.", "on": "Claim", "needs": [{"states": "Status", "values": ["turned down", "closed"]}], "moves": [{"states": "Status", "to": "logged"}]},
+    {"label": "Record inspection", "purpose": "Records what the loss adjuster saw.", "on": "Inspection", "inputs": [{"label": "findings", "kind": "text"}], "needs": [{"states": "Status", "values": ["booked"]}], "moves": [{"states": "Status", "to": "done"}]},
+    {"label": "Call off inspection", "purpose": "Cancels the visit.", "on": "Inspection", "needs": [{"states": "Status", "values": ["booked"]}], "moves": [{"states": "Status", "to": "called off"}]},
+    {"label": "Send payment", "purpose": "Sends the instalment.", "on": "Payment", "needs": [{"states": "Status", "values": ["scheduled"]}], "moves": [{"states": "Status", "to": "sent"}]},
+    {"label": "Stop payment", "purpose": "Stops an instalment before it goes.", "on": "Payment", "needs": [{"states": "Status", "values": ["scheduled"]}], "moves": [{"states": "Status", "to": "stopped"}]}
+  ],
+  "roles": [
+    {"label": "Claims handler", "purpose": "Takes calls and logs claims against policies.", "reaches": ["Policy", "Claim"], "runs": ["Turn down claim", "Withdraw claim"], "creates": ["Claim"], "edits": ["Claim"]},
+    {"label": "Adjuster", "purpose": "Assesses claims and books inspections.", "reaches": ["Policy", "Claim", "Inspection", "Payment"], "runs": ["Assess claim", "Turn down claim", "Record inspection", "Call off inspection"], "creates": ["Inspection", "Payment"], "edits": ["Claim", "Inspection"]},
+    {"label": "Claims manager", "purpose": "Signs off claims, sends payments and reopens claims.", "reaches": ["Policy", "Claim", "Inspection", "Payment"], "runs": ["Sign off claim", "Close claim", "Reopen claim", "Send payment", "Stop payment"]}
+  ],
+  "people": [
+    {"name": "Dana Okafor", "roles": ["Claims manager"]},
+    {"name": "Priya Nair", "roles": ["Claims handler"]},
+    {"name": "Sam Becker", "roles": ["Claims handler"]},
+    {"name": "Leon Ward", "roles": ["Adjuster"]},
+    {"name": "Grace Lin", "roles": ["Adjuster"]}
+  ],
+  "examples": [
+    {"type": "Policy", "identifier": "POL-1", "properties": {"holder": "Harbor Bakery", "renews on": "2027-03-01"}},
+    {"type": "Policy", "identifier": "POL-2", "properties": {"holder": "Ines Moreau", "renews on": "2027-06-15"}, "states": {"Status": "lapsed"}},
+    {"type": "Claim", "identifier": "CLM-1", "properties": {"what happened": "Burst pipe flooded the storeroom", "happened on": "2026-12-02", "estimated cost": 4200}, "states": {"Line": "home"}, "links": {"made under": "POL-1"}},
+    {"type": "Claim", "identifier": "CLM-2", "properties": {"what happened": "Van hit while parked", "happened on": "2026-11-20", "estimated cost": 1800, "amount owed": 1650}, "states": {"Status": "signed off", "Line": "car"}, "links": {"made under": "POL-1"}},
+    {"type": "Inspection", "identifier": "INS-1", "properties": {"visit on": "2026-12-20"}, "links": {"inspection of": "CLM-1"}},
+    {"type": "Payment", "identifier": "PAY-1", "properties": {"amount": 1650, "send on": "2027-01-05"}, "links": {"payment of": "CLM-2"}}
+  ]
+}

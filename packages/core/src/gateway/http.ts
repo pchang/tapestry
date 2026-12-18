@@ -1,4 +1,5 @@
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import { createHash } from 'node:crypto';
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { extname, join, normalize as normalizePath, sep } from 'node:path';
@@ -8,6 +9,9 @@ import { checkAbout, checkTurns } from './ask';
 import type { SignIn } from './auth';
 import { AgentTokens } from './agentTokens';
 import { createMcpServer } from './mcp';
+import { compiledWorld } from './node';
+import { DescriptionError } from '../ontology/describe';
+import { Worlds, type Admits, type ServedWorld } from './worlds';
 
 /**
  * JSON over HTTP for the experience layer (platform spec section 3.4, Transport).
@@ -24,6 +28,8 @@ import { createMcpServer } from './mcp';
  *   POST /api/objects/:id/methods/:method/preview   preview a method; body { "inputs": { ... } }
  *   POST /api/objects/:id/methods/:method    commit a method; body { "inputs": { ... }, "signature": { "typedName": "..." }, "draft": { "draft": "...", "text": "..." } }
  *   POST /api/objects/:id/methods/:method/draft     a connected model drafts the method; recorded, changes nothing
+ *   POST /api/objects/:id/methods/:method/talk      start or carry on talking the method through with its asking skill (people only)
+ *   POST /api/objects/:id/preview-world      open the preview world of the world description the object holds (people only): { "world", "address" }
  *   GET  /api/types/:type/form?parent=:id    the form to create an object of a type, inside a parent when given
  *   POST /api/types/:type/preview            preview a create; body { "values": { ... }, "parent": "..." }
  *   POST /api/types/:type                    create an object; body { "values": { ... }, "parent": "..." }
@@ -39,6 +45,9 @@ import { createMcpServer } from './mcp';
  *   POST /api/sets/:method/commit            commit a set method once; body { "objects": [...], "inputs": { ... } }
  *   GET  /api/drafts/:draft                  read a draft back, such as /api/drafts/1
  *   POST /api/drafts/:draft/discard          discard a draft, such as /api/drafts/1/discard
+ *   GET  /api/conversations/:c               read one's own conversation back, such as /api/conversations/1
+ *   POST /api/conversations/:c/answer        answer the skill's question; body { "text": "..." }
+ *   POST /api/conversations/:c/discard       discard one's own conversation
  *   GET  /api/runs?object=P-101&active=true  track background runs, optionally on one object, or only those not ended
  *   GET  /api/runs/:run                      one run, such as /api/runs/1
  *   GET  /api/notifications                  the principal's notifications, newest first
@@ -53,6 +62,10 @@ import { createMcpServer } from './mcp';
  * It is verified on every request, and the agent registered with its client acts, in its one role, while it is active.
  *
  *   GET  /api/me                             who the request is signed in as, and whether it is a demo deployment
+ *   GET  /api/world                          the served world's namespaces, in which short names are read
+ *
+ * Every world the server serves answers the same at /worlds/<name>/api and /worlds/<name>/mcp, and the main world also at
+ * /api and /mcp (deployment.md, Worlds).
  *   GET  /auth/login, /auth/callback, /auth/logout   sign-in with the deployment's OpenID Connect provider
  *   GET  /healthz                            the gateway is up
  *
@@ -75,7 +88,7 @@ export interface HttpOptions {
   agentTokens?: AgentTokens;
 }
 
-/** Accepts full IRIs, or short names in the default namespace: person-chloe, DrugSafetyPhysician. */
+/** Accepts full IRIs, or short names in the data namespace: person-chloe. */
 const expand = (value: string, namespace: string) => (value.includes('://') ? value : `${namespace}${value}`);
 
 async function principalFrom(gateway: Gateway, req: IncomingMessage, options: HttpOptions): Promise<Principal> {
@@ -161,7 +174,12 @@ function send(res: ServerResponse, status: number, payload: unknown) {
   res.end(JSON.stringify(payload));
 }
 
-export async function handle(gateway: Gateway, options: HttpOptions, req: IncomingMessage, res: ServerResponse) {
+/**
+ * Answers a request for one of the served worlds (deployment.md, Worlds): /worlds/<name>/api, /worlds/<name>/mcp and the
+ * page at /worlds/<name>/, and the main world at /api, /mcp and /. Given one gateway, it is the only world.
+ */
+export async function handle(served: Worlds | Gateway, options: HttpOptions, req: IncomingMessage, res: ServerResponse) {
+  const worlds = served instanceof Worlds ? served : new Worlds({ name: 'main', gateway: served });
   try {
     const url = new URL(req.url ?? '/', 'http://gateway');
     const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
@@ -175,12 +193,69 @@ export async function handle(gateway: Gateway, options: HttpOptions, req: Incomi
     if (!reading && !(req.headers['content-type'] ?? '').toLowerCase().startsWith('application/json')) {
       throw new GatewayError(415, ['Send JSON, with Content-Type: application/json']);
     }
-    if (parts[0] === 'mcp' && parts.length === 1) return await mcp(gateway, await principalFrom(gateway, req, options), req, res);
-    if (parts[0] !== 'api') {
-      if (options.staticDir && reading) return serveStatic(options.staticDir, url.pathname, req.method === 'HEAD', res);
+    // Which world: one the deployment does not serve, or will not admit this request to, is simply not found.
+    let world = worlds.main;
+    let rest = parts;
+    if (parts[0] === 'worlds') {
+      const found = parts.length >= 2 ? worlds.find(parts[1]) : undefined;
+      if (!found || (found.admits && !(await found.admits(req)))) throw new GatewayError(404, ['Not found']);
+      world = found;
+      rest = parts.slice(2);
+    }
+    if (rest[0] !== 'api' && !(rest[0] === 'mcp' && rest.length === 1)) {
+      if (options.staticDir && reading) return serveStatic(options.staticDir, parts[0] === 'worlds' ? `/${rest.join('/')}` : url.pathname, req.method === 'HEAD', res);
       throw new GatewayError(404, ['Not found']);
     }
+    // In a preview world anyone it admits acts as any of its people, as in development, and no outside agent acts.
+    const worldOptions: HttpOptions = world.preview ? { ...options, demoPersonas: Boolean(options.signIn), agentTokens: undefined } : options;
+    return await serveWorld(world.gateway, worldOptions, rest, url, req, res, { world, worlds, options });
+  } catch (error) {
+    return refuse(error, options, res);
+  }
+}
+
+/**
+ * Opens the preview world of the description an object holds (platform spec 3.4, Preview, in detail): named by the digest of
+ * the description, built once, connected to the models of the world it is opened from but no asking model, and admitting
+ * whoever may read the object there, in development anyone, and in a demo deployment any signed-in account.
+ */
+async function openPreview(from: ServedWorld, worlds: Worlds, options: HttpOptions, principal: Principal, id: string, req: IncomingMessage) {
+  if (AgentTokens.bearer(req)) throw new GatewayError(403, ['Preview is for people: an outside agent cannot act in a preview world']);
+  const { object, text } = from.gateway.worldDescription(principal, id);
+  const name = `preview-${createHash('sha256').update(text, 'utf8').digest('hex').slice(0, 16)}`;
+  const gateway = from.gateway;
+  const signIn = options.signIn;
+  const admits: Admits = async (r) => {
+    if (!signIn) return options.developmentMode;
+    const account = await signIn.account(r);
+    if (!account) return false;
+    if (options.demoPersonas) return true;
+    const own = gateway.personWithEmail(account.email);
+    return Boolean(own && gateway.mayRead({ person: own.person, account: account.email }, object));
+  };
+  const world = await worlds.openPreview(name, { object: `${from.name} ${object}`, admits }, async () => {
+    let description: unknown;
+    try {
+      description = JSON.parse(text);
+    } catch {
+      throw new GatewayError(400, ['The world description is not in its fixed form']);
+    }
+    try {
+      return (await compiledWorld(description, gateway.previewModels())).gateway;
+    } catch (error) {
+      if (error instanceof DescriptionError) throw new GatewayError(400, error.reasons);
+      throw error;
+    }
+  });
+  return { world: world.name, address: `/worlds/${world.name}/` };
+}
+
+async function serveWorld(gateway: Gateway, options: HttpOptions, parts: string[], url: URL, req: IncomingMessage, res: ServerResponse, served: { world: ServedWorld; worlds: Worlds; options: HttpOptions }) {
+  try {
+    if (parts[0] === 'mcp') return await mcp(gateway, await principalFrom(gateway, req, options), req, res);
     if (req.method === 'GET' && parts[1] === 'me' && parts.length === 2) return send(res, 200, await me(gateway, req, options));
+    // Where short names are read (platform spec 3.1, Namespace): public, like the ontology's own addresses.
+    if (req.method === 'GET' && parts[1] === 'world' && parts.length === 2) return send(res, 200, gateway.world());
     if (req.method === 'GET' && parts[1] === 'dev' && parts[2] === 'people' && parts.length === 3) {
       // The people to act as: in development, or for a signed-in account in a demo deployment.
       const allowed = options.signIn ? options.demoPersonas && (await options.signIn.account(req)) : options.developmentMode;
@@ -204,8 +279,8 @@ export async function handle(gateway: Gateway, options: HttpOptions, req: Incomi
       case 'GET objects': {
         const type = url.searchParams.get('type');
         if (!type) throw new GatewayError(400, ['Give a type, such as ?type=Batch']);
-        const state = Object.fromEntries([...url.searchParams].filter(([k]) => k !== 'type').map(([k, v]) => [expand(k, NS.ls), expand(v, NS.lst)]));
-        return send(res, 200, gateway.find(principal, expand(type, NS.ls), state));
+        const state = Object.fromEntries([...url.searchParams].filter(([k]) => k !== 'type').map(([k, v]) => [gateway.term(k), gateway.stateTerm(v)]));
+        return send(res, 200, gateway.find(principal, gateway.term(type), state));
       }
       case 'POST ask': {
         const { question, earlier, about } = (await body(req)) as { question?: unknown; earlier?: unknown; about?: unknown };
@@ -221,33 +296,37 @@ export async function handle(gateway: Gateway, options: HttpOptions, req: Incomi
         return send(res, 200, await gateway.search(principal, url.searchParams.get('q') ?? '', { understand: url.searchParams.get('understand') === 'ontology' ? 'ontology' : 'model' }));
       case 'GET objects/:':
         return send(res, 200, gateway.read(principal, parts[2]));
+      case 'POST objects/:/preview-world':
+        return send(res, 200, await openPreview(served.world, served.worlds, served.options, principal, parts[2], req));
       case 'GET objects/:/methods':
         return send(res, 200, await gateway.methods(principal, parts[2]));
       case 'GET objects/:/methods/:':
-        return send(res, 200, await gateway.compose(principal, parts[2], expand(parts[4], NS.ls)));
+        return send(res, 200, await gateway.compose(principal, parts[2], gateway.term(parts[4])));
       case 'POST objects/:/methods/:/preview': {
         const { inputs = {} } = (await body(req)) as { inputs?: Record<string, string> };
-        return send(res, 200, await gateway.preview(principal, parts[2], expand(parts[4], NS.ls), inputs));
+        return send(res, 200, await gateway.preview(principal, parts[2], gateway.term(parts[4]), inputs));
       }
       case 'POST objects/:/methods/:/propose':
-        return send(res, 201, await gateway.propose(principal, [parts[2]], expand(parts[4], NS.ls)));
+        return send(res, 201, await gateway.propose(principal, [parts[2]], gateway.term(parts[4])));
+      case 'POST objects/:/methods/:/talk':
+        return send(res, 200, await gateway.talk(principal, parts[2], gateway.term(parts[4])));
       case 'POST objects/:/methods/:/draft':
-        return send(res, 201, await gateway.draft(principal, parts[2], expand(parts[4], NS.ls)));
+        return send(res, 201, await gateway.draft(principal, parts[2], gateway.term(parts[4])));
       case 'POST objects/:/methods/:': {
         const { inputs = {}, signature, draft, proposal } = (await body(req)) as { inputs?: Record<string, string>; signature?: { typedName: string }; draft?: { draft: string; text: string }; proposal?: unknown };
-        return send(res, 201, await gateway.commit(principal, parts[2], expand(parts[4], NS.ls), inputs, signature, draft, checkProposal(proposal)));
+        return send(res, 201, await gateway.commit(principal, parts[2], gateway.term(parts[4]), inputs, signature, draft, checkProposal(proposal)));
       }
       case 'GET types/:':
-        return send(res, 200, gateway.describeType(principal, expand(parts[2], NS.ls)));
+        return send(res, 200, gateway.describeType(principal, gateway.term(parts[2])));
       case 'GET types/:/form':
-        return send(res, 200, gateway.createForm(principal, expand(parts[2], NS.ls), url.searchParams.get('parent') ?? undefined));
+        return send(res, 200, gateway.createForm(principal, gateway.term(parts[2]), url.searchParams.get('parent') ?? undefined));
       case 'POST types/:/preview': {
         const given = await body(req);
-        return send(res, 200, await gateway.previewCreate(principal, expand(parts[2], NS.ls), checkValues(given), checkParent(given)));
+        return send(res, 200, await gateway.previewCreate(principal, gateway.term(parts[2]), checkValues(given), checkParent(given)));
       }
       case 'POST types/:': {
         const given = await body(req);
-        return send(res, 201, await gateway.create(principal, expand(parts[2], NS.ls), checkValues(given), checkParent(given)));
+        return send(res, 201, await gateway.create(principal, gateway.term(parts[2]), checkValues(given), checkParent(given)));
       }
       case 'GET objects/:/editable':
         return send(res, 200, { blocks: await gateway.editBlocks(principal, parts[2]) });
@@ -262,22 +341,31 @@ export async function handle(gateway: Gateway, options: HttpOptions, req: Incomi
       case 'POST sets':
         return send(res, 200, await gateway.setMethods(principal, checkObjects(await body(req))));
       case 'POST sets/:': {
-        return send(res, 200, await gateway.composeSet(principal, checkObjects(await body(req)), expand(parts[2], NS.ls)));
+        return send(res, 200, await gateway.composeSet(principal, checkObjects(await body(req)), gateway.term(parts[2])));
       }
       case 'POST sets/:/preview': {
         const given = await body(req);
-        return send(res, 200, await gateway.previewSet(principal, checkObjects(given), expand(parts[2], NS.ls), checkInputs(given)));
+        return send(res, 200, await gateway.previewSet(principal, checkObjects(given), gateway.term(parts[2]), checkInputs(given)));
       }
       case 'POST sets/:/propose':
-        return send(res, 201, await gateway.propose(principal, checkObjects(await body(req)), expand(parts[2], NS.ls)));
+        return send(res, 201, await gateway.propose(principal, checkObjects(await body(req)), gateway.term(parts[2])));
       case 'POST sets/:/commit': {
         const given = await body(req);
-        return send(res, 201, await gateway.commitSet(principal, checkObjects(given), expand(parts[2], NS.ls), checkInputs(given), checkProposal((given as { proposal?: unknown })?.proposal)));
+        return send(res, 201, await gateway.commitSet(principal, checkObjects(given), gateway.term(parts[2]), checkInputs(given), checkProposal((given as { proposal?: unknown })?.proposal)));
       }
       case 'GET drafts/:':
         return send(res, 200, gateway.getDraft(principal, parts[2]));
       case 'POST drafts/:/discard':
         return send(res, 200, await gateway.discardDraft(principal, parts[2]));
+      case 'GET conversations/:':
+        return send(res, 200, gateway.conversation(principal, parts[2]));
+      case 'POST conversations/:/answer': {
+        const { text } = ((await body(req)) ?? {}) as { text?: unknown };
+        if (typeof text !== 'string') throw new GatewayError(400, ['Give your answer as text']);
+        return send(res, 200, await gateway.answer(principal, parts[2], text));
+      }
+      case 'POST conversations/:/discard':
+        return send(res, 200, await gateway.discardConversation(principal, parts[2]));
       case 'GET runs':
         return send(res, 200, gateway.runs(principal, { object: url.searchParams.get('object') ?? undefined, active: url.searchParams.get('active') === 'true' }));
       case 'GET runs/:':
@@ -295,15 +383,19 @@ export async function handle(gateway: Gateway, options: HttpOptions, req: Incomi
         throw new GatewayError(404, ['Not found']);
     }
   } catch (error) {
-    // An agent refused for want of a valid token is told where to get one (RFC 9728).
-    if (error instanceof GatewayError && error.status === 401 && options.agentTokens) {
-      const metadata = new URL('/.well-known/oauth-protected-resource', options.agentTokens.metadata().resource).toString();
-      res.setHeader('www-authenticate', `Bearer resource_metadata="${metadata}"`);
-    }
-    if (error instanceof GatewayError) return send(res, error.status, { reasons: error.reasons });
-    console.error(error);
-    return send(res, 500, { reasons: ['The gateway failed. Nothing was changed.'] });
+    return refuse(error, options, res);
   }
+}
+
+function refuse(error: unknown, options: HttpOptions, res: ServerResponse) {
+  // An agent refused for want of a valid token is told where to get one (RFC 9728).
+  if (error instanceof GatewayError && error.status === 401 && options.agentTokens) {
+    const metadata = new URL('/.well-known/oauth-protected-resource', options.agentTokens.metadata().resource).toString();
+    res.setHeader('www-authenticate', `Bearer resource_metadata="${metadata}"`);
+  }
+  if (error instanceof GatewayError) return send(res, error.status, { reasons: error.reasons });
+  console.error(error);
+  return send(res, 500, { reasons: ['The gateway failed. Nothing was changed.'] });
 }
 
 /** Who the request is signed in as (design system spec 4.1, Signing in), so the page knows what to show. */
@@ -348,8 +440,9 @@ async function mcp(gateway: Gateway, principal: Principal, req: IncomingMessage,
   await transport.handleRequest(req, res, await body(req));
 }
 
-export function createGatewayServer(gateway: Gateway, options: HttpOptions): Server {
-  return createServer((req, res) => void handle(gateway, options, req, res));
+export function createGatewayServer(served: Worlds | Gateway, options: HttpOptions): Server {
+  const worlds = served instanceof Worlds ? served : new Worlds({ name: 'main', gateway: served });
+  return createServer((req, res) => void handle(worlds, options, req, res));
 }
 
 /** The objects of a set, from a request body: identifiers or IRIs (spec 5.4, Acting on a set). */

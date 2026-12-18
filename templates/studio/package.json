@@ -1,0 +1,21 @@
+{
+  "name": "@tapestry/template-studio",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "The Studio template: its ontology, the modeling skill and its seed graph (spec/domain-studio.md).",
+  "exports": {
+    ".": "./index.ts",
+    "./evals/evaluate": "./evals/evaluate.ts",
+    "./*": "./*"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "devDependencies": {
+    "@tapestry/adapter-anthropic": "0.1.0",
+    "@tapestry/core": "0.1.0",
+    "@types/node": "26.6.6",
+    "typescript": "7.0.2"
+  }
+}

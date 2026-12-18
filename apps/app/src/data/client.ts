@@ -1,6 +1,7 @@
+import { apiBase } from './worldAddress';
 import type { MethodOption } from '@tapestry/core/ontology/methods';
 import type { AskTurn } from '@tapestry/core/gateway/ask';
-import type { AgentActivity, AskResult, CommitResult, StartingPointView, Journey, JourneyStatus, ProposalView, SkillProposals, ComparisonView, DraftView, FormField, HomeView, ObjectForm, MethodComposition, NavigationDomain, HandedOnView, NextStepsResult, NextStepView, NotificationView, ObjectSummary, ObjectView, Principal, RelationshipEnd, RunView, SearchResult, SetMethodOption, ToDoItem } from '@tapestry/core/gateway/gateway';
+import type { AgentActivity, AskResult, CommitResult, StartingPointView, Journey, JourneyStatus, ProposalView, SkillProposals, ComparisonView, ConversationView, DraftView, FormField, HomeView, ObjectForm, MethodComposition, NavigationDomain, HandedOnView, NextStepsResult, NextStepView, NotificationView, ObjectSummary, ObjectView, Principal, RelationshipEnd, RunView, SearchResult, SetMethodOption, ToDoItem, World } from '@tapestry/core/gateway/gateway';
 
 /**
  * How the experience layer talks to the gateway. Two implementations share this interface:
@@ -8,7 +9,7 @@ import type { AgentActivity, AskResult, CommitResult, StartingPointView, Journey
  * spec section 3.4). Every request is made as a principal; the gateway enforces the rules.
  */
 
-export type { AgentActivity, AskResult, AskTurn, CommitResult, StartingPointView, Journey, JourneyStatus, ProposalView, SkillProposals, ComparisonView, DraftView, FormField, HomeView, ObjectForm, SetMethodOption, SearchResult, MethodComposition, MethodOption, NavigationDomain, HandedOnView, NextStepsResult, NextStepView, NotificationView, ObjectSummary, ObjectView, Principal, RelationshipEnd, RunView, ToDoItem };
+export type { AgentActivity, AskResult, AskTurn, CommitResult, StartingPointView, Journey, JourneyStatus, ProposalView, SkillProposals, ComparisonView, ConversationView, DraftView, FormField, HomeView, ObjectForm, SetMethodOption, SearchResult, MethodComposition, MethodOption, NavigationDomain, HandedOnView, NextStepsResult, NextStepView, NotificationView, ObjectSummary, ObjectView, Principal, RelationshipEnd, RunView, ToDoItem, World };
 
 /** A refusal from the gateway, with its reasons for the person. */
 export class RefusedError extends Error {
@@ -43,6 +44,8 @@ export interface Person {
 export interface GatewayClient {
   /** Who the page acts for. Rejects with RefusedError, status 401, when the person must sign in. */
   me(): Promise<Me>;
+  /** The served world's namespaces, in which short names in addresses are read (platform spec 3.1, Namespace). */
+  world(): Promise<World>;
   /** The people to act as, for the persona switcher in development, previews and demo deployments. */
   people(): Promise<Person[]>;
   navigation(principal: Principal): Promise<NavigationDomain[]>;
@@ -95,6 +98,15 @@ export interface GatewayClient {
   discardDraft(principal: Principal, draft: string): Promise<DraftView>;
   /** Reads a draft back, such as when a set-aside process is restored. */
   getDraft(principal: Principal, draft: string): Promise<DraftView>;
+  /** Starts or carries on talking a method through with its asking skill (platform spec 3.3, Asking). */
+  talk(principal: Principal, object: string, method: string): Promise<ConversationView>;
+  /** Answers the skill's question; resolves with its next question, or its proposal once it has enough. */
+  answer(principal: Principal, conversation: string, text: string): Promise<ConversationView>;
+  /** Reads a conversation back, such as when a set-aside process is restored. */
+  conversation(principal: Principal, conversation: string): Promise<ConversationView>;
+  discardConversation(principal: Principal, conversation: string): Promise<ConversationView>;
+  /** Opens the preview world of the world description an object holds (platform spec 3.4, Many worlds): its name and address. */
+  previewWorld(principal: Principal, object: string): Promise<{ world: string; address: string }>;
   /** Background runs on objects the principal may read, newest first. */
   runs(principal: Principal, filter?: { object?: string; active?: boolean }): Promise<RunView[]>;
   run(principal: Principal, run: string): Promise<RunView>;
@@ -110,7 +122,8 @@ let client: Promise<GatewayClient> | undefined;
 export function gatewayClient(): Promise<GatewayClient> {
   client ??=
     import.meta.env.VITE_GATEWAY === 'http'
-      ? import('./httpClient').then((m) => m.httpClient())
+      ? // The page's own address says which world it shows (deployment.md, Worlds).
+        import('./httpClient').then((m) => m.httpClient(apiBase(window.location.pathname)))
       : import('./inPageClient').then((m) => m.inPageClient());
   return client;
 }

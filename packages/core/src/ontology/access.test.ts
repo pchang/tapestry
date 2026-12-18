@@ -1,8 +1,11 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { holdingOf, loadLifeSciences, withSeed } from '../test/lifeSciences';
 import { accessErrors, accessibleTypes, unseenProperties } from './access';
 import { NS, select } from './ontology';
+
+// Each check loads the whole ontology, which takes several seconds while the other test files run alongside.
+vi.setConfig({ testTimeout: 30_000 });
 
 // Access in layers (platform spec 3.3, Roles and permissions): a role reaches the types it lists or its shorthands give
 // it, and nothing else; it sees every property of them except sensitive ones it is not granted, and any withheld from it.

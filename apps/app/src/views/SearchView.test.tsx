@@ -20,6 +20,7 @@ vi.mock('../data/client', async (original) => ({ ...(await original<typeof impor
 function page(ask: (question: string) => Promise<AskResult>) {
   current = {
     me: async () => ({ mode: 'preview' as const }),
+    world: async () => ({ namespace: 'urn:test:', stateNamespace: 'urn:test:' }),
     people: async () => [{ person: 'urn:ben', name: 'Ben Okafor', roles: [{ role: 'urn:cdm', label: 'Clinical Data Manager' }] }],
     ask: vi.fn(async (_p: unknown, question: string) => ask(question)),
     methods: async () => [{ method: 'urn:report', label: 'Report to safety', available: true, blocks: [], archetype: { archetype: 'urn:a', label: 'Fill in' } }],

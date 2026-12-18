@@ -1,6 +1,6 @@
 # Design System Spec
 
-Version 0.97. December 18, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.66, sections 3.6, 3.7, 5.1, 5.4 and 7.
+Version 0.98. December 18, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.67, sections 3.6, 3.7, 5.1, 5.4 and 7.
 
 This spec chooses the design system for the platform and defines how agents read it. It is platform-level and domain-free.
 
@@ -110,7 +110,7 @@ The masthead and the sidebar of the Page template are the platform chrome. Their
 |---|---|
 | Masthead, left | A menu button that opens and closes the sidebar, then the logo, which links to Home: the brand's own logo, one image file set in configuration (see Brand logo, below); where none is configured, or its file cannot be loaded, the product name as text |
 | Masthead, right | Ask, notifications, settings and profile, as icon buttons with accessible names |
-| Sidebar | Home, then the object world of the person's work: their work domains as groups, and each domain's object types with a count (platform spec section 5.1). Each type opens a list of its objects |
+| Sidebar | Home, then the object world of the person's work: their object types with a count, as one flat list in alphabetical order, with no domain headings (platform spec section 5.1). Each type opens a list of its objects |
 
 The menu button is PatternFly's page toggle button, drawn as two lines rather than PatternFly's hamburger and arrow. While the sidebar is open the lines turn into an X, and back as it closes, timed by PatternFly's motion tokens for icons. With reduced motion asked for, the icon changes without moving. Its accessible name stays Navigation, and its expanded state says whether the sidebar is open.
 
@@ -272,7 +272,7 @@ Space is how a page shows what belongs together. Three distances do the work, an
 | **Section** | 32px | One section from the next: the greeting from Your world, Your world from Where things stand, an overview's Details from its Linked, a dialog's fields from What will change |
 
 - **Nearer what it heads.** A heading is always closer to the content it introduces than to whatever came before it, by at least two to one. Section spacing is larger than group spacing so the heading reads as the start of something, never as a label for the section above.
-- **The navigation stays together.** Its items sit 8px apart as one list under each domain heading, at the top of the sidebar however tall the sidebar is; extra height is empty space below the last item, never spread between items.
+- **The navigation stays together.** Its items sit 8px apart as one list, Home first, at the top of the sidebar however tall the sidebar is; extra height is empty space below the last item, never spread between items.
 - **A legend belongs to its bar.** In Where things stand, a row's name, bar and legend are one group, close together, and the rows are peers set 32px apart, so a legend is never nearer the next row's name than its own bar.
 - **Aligned along a row.** Where tiles sit in a row, the same things sit at the same height. A metric tile's count and total are at the top and its health label is pinned to the tile's foot, so the labels of a row line up however many lines each name takes.
 - **Tiles follow the room they have.** Metric tiles and To do's count tiles go four across only when the area they are in is wide enough to give each about 9.5rem (150px), and two across below that. The area is measured, not the screen: with the chat open beside the page, or an object's panel, there is far less room than the screen suggests. A tile's own control, such as the round select circle, sits at its top right inside the card, never past its edge.
@@ -613,3 +613,4 @@ A page at `#/catalog` shows the whole catalog so people can review it on any dev
 | 0.95 | 2026-12-17 | Preview in the object panel's header (section 4.4, platform spec 0.64): a secondary button with an external link icon, after Edit, for an object holding a world description; it opens the preview world in a new tab, with a spinner while it is built and a danger Alert with the reasons when it cannot be. |
 | 0.96 | 2026-12-18 | Talk it through (section 5.1): a proposed world description is read in the person's terms, a section for each of its parts, never as its form; a part's source shows as its quote only where found word for word in the person's answers. |
 | 0.97 | 2026-12-18 | Brands (section 1 and 4.1, Brand logo): the design system holds brands, a product name, logo and color each, and a world names the one it is shown in (platform spec 0.66). Tapestry is the platform's own and the Studio's, in magenta #D6006F with its ramp, and its wordmark drawn from Inter SemiBold, set tight and spaced by eye, at 80% of the logo height; Medidata's green and logo are the life sciences world's. |
+| 0.98 | 2026-12-18 | The sidebar lists the person's object types as one flat, alphabetical list after Home, with no domain headings (platform spec 0.67). |

@@ -1,6 +1,6 @@
 # Ontology-Driven AI Platform: Prompt Specification
 
-Version 0.66. December 18, 2026. Author: Paul Chang.
+Version 0.67. December 18, 2026. Author: Paul Chang.
 
 This is a living prompt. It drives the development of the platform. The spec leads and the code follows: every change starts here and is then built. When the platform falls short, the gap is closed in the spec first, then in the code. The spec is the asset.
 
@@ -429,7 +429,7 @@ Every interaction follows the same loop. The platform supports it end to end, fo
 - Adapts to user and business context.
 - Offers multiple views of the same graph.
 - Surfaces proactive starting points.
-- **Each person sees the object world of their work.** Navigation lists the entry types of the domains their roles work in, grouped by domain, limited to what they may read. A clinical role does not see discovery or safety navigation. Objects outside that world stay reachable through links and search when the person may read them.
+- **Each person sees the object world of their work.** Navigation lists the entry types of the domains their roles work in, limited to what they may read, as one flat list in alphabetical order of their names. The domains decide which types a person sees; they are never shown as headings, so a person finds a type by its name, not by first knowing which area of work it belongs to. A type in more than one of the person's domains is listed once. A clinical role does not see discovery or safety navigation. Objects outside that world stay reachable through links and search when the person may read them.
 - **Entry types, not every type.** A flat list of every type buries the few objects people start from among the many that only make sense inside another. So navigation lists a domain's entry types. A type is an entry type unless its objects are part of another object: it is the part end of a containment relationship (section 3.1). Contained objects are reached inside the object they belong to, as its tabs (Within an object), and through links, search and To do. Nothing is configured per screen: containment in the ontology decides it.
 - **Types a role works across.** Some roles work through contained objects across many containers, such as a coordinator's patients and visits across a study. A role may name the contained types it works across, and those are entry types for that role. This is part of the role's default permissions, so organizations may vary it like any other.
 
@@ -774,3 +774,4 @@ To resolve in future versions of this spec.
 | 0.64 | 2026-12-17 | Preview, in detail (section 3.4, Many worlds): a preview world named by the digest of its description, so opening it again returns to it; refused with the reasons when the description does not compile; the models of the world it came from, but no asking model; admitted in development, to an account whose person may read the object, or to any signed-in account in a demo deployment; at most twenty at once, the one opened longest ago stopped first; the description not listed among the object's details. |
 | 0.65 | 2026-12-17 | From a description (section 3.1): a description may name the world's domains, its areas of work, each type the one it belongs to and each role the ones it works in, first the one it is mainly in; a type that is part of one in another domain is listed in its own; without domains the world is one domain, as before. At most 12 domains. |
 | 0.66 | 2026-12-18 | Namespace (section 3.1): a world's ontology may name its brand, `p:brand`, one of the design system's brands; without one, or with one it does not have, the world is shown in the platform's own. Public, like the namespaces. |
+| 0.67 | 2026-12-18 | Navigation (section 5.1) is one flat list of the person's entry types, alphabetical, each once; domains still decide which types a person sees, but are no longer shown as headings. |

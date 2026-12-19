@@ -32,7 +32,8 @@ import './AppMasthead.css';
 function BrandLogo({ failed, onFail }: { failed: boolean; onFail: () => void }) {
   const { logo } = product;
   if (failed || !logo) return <span className="app-masthead__name">{product.name}</span>;
-  const src = (file: string) => `${import.meta.env.BASE_URL}${file}`;
+  // A look's logo is a data: address already; a brand's is a file the app serves.
+  const src = (file: string) => (file.startsWith('data:') ? file : `${import.meta.env.BASE_URL}${file}`);
   return (
     <span className="app-brand" style={logo.scale ? ({ '--app-brand-logo-scale': logo.scale } as CSSProperties) : undefined}>
       <img src={src(logo.light)} alt="" className={`app-brand__logo${logo.dark ? ' app-brand__light' : ''}`} onError={onFail} />

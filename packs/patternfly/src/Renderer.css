@@ -104,3 +104,31 @@ html body .app-anchor:focus {
   --pf-v6-c-button--hover__icon--Color: var(--pf-t--global--icon--color--brand--hover);
   --pf-v6-c-button--m-clicked__icon--Color: var(--pf-t--global--icon--color--brand--clicked);
 }
+
+/* A sample in a look (view spec framesLook; design system spec 5.1, A variation's form): a frame of its own, as wide as its column. */
+.app-look-frame {
+  display: block;
+  inline-size: 100%;
+  block-size: 20rem;
+  border: var(--pf-t--global--border--width--regular) solid var(--pf-t--global--border--color--default);
+  border-radius: var(--pf-t--global--border--radius--medium);
+}
+
+/*
+ * Inside the frame: as tall as the sample, not as the frame, which is sized from it; the page's styles, copied in, would
+ * otherwise stretch it to the frame and the frame to it. The page's background, with room around the sample.
+ */
+html.app-look-frame-root,
+.app-look-frame-body {
+  block-size: auto;
+  min-block-size: 0;
+}
+
+.app-look-frame-body {
+  margin: 0;
+  background-color: var(--pf-t--global--background--color--secondary--default);
+}
+
+.app-look-frame-page {
+  padding: var(--pf-t--global--spacer--md);
+}

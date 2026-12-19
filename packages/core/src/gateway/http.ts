@@ -12,7 +12,8 @@ import { AgentTokens } from './agentTokens';
 import { createMcpServer } from './mcp';
 import { compiledWorld } from './node';
 import { DescriptionError } from '../ontology/describe';
-import { Worlds, type Admits, type ServedWorld } from './worlds';
+import { Worlds, type Admits, type ServedLook, type ServedWorld } from './worlds';
+import { LookError, stylesheetOf } from '../design/look';
 
 /**
  * JSON over HTTP for the experience layer (platform spec section 3.4, Transport).
@@ -67,6 +68,7 @@ import { Worlds, type Admits, type ServedWorld } from './worlds';
  *
  *   GET  /api/me                             who the request is signed in as, and whether it is a demo deployment
  *   GET  /api/world                          the served world's namespaces, in which short names are read
+ *   GET  /api/look.css                       the stylesheet of the look the world is shown in, when it is opened in one
  *
  * Every world the server serves answers the same at /worlds/<name>/api and /worlds/<name>/mcp, and the main world also at
  * /api and /mcp (deployment.md, Worlds).
@@ -237,7 +239,11 @@ export async function handle(served: Worlds | Gateway, options: HttpOptions, req
 async function openPreview(from: ServedWorld, worlds: Worlds, options: HttpOptions, principal: Principal, id: string, req: IncomingMessage) {
   if (AgentTokens.bearer(req)) throw new GatewayError(403, ['Preview is for people: an outside agent cannot act in a preview world']);
   const { object, text } = from.gateway.worldDescription(principal, id);
-  const name = `preview-${createHash('sha256').update(text, 'utf8').digest('hex').slice(0, 16)}`;
+  // Shown in a look, its stylesheet made now, and named by the description and the look together (spec 3.1, Looks).
+  const look = servedLook(from.gateway, principal, id);
+  const digest = createHash('sha256').update(text, 'utf8');
+  if (look) digest.update(`\n${look.stylesheet}\n${look.logo ?? ''}`, 'utf8');
+  const name = `preview-${digest.digest('hex').slice(0, 16)}`;
   const gateway = from.gateway;
   const signIn = options.signIn;
   const admits: Admits = async (r) => {
@@ -248,7 +254,7 @@ async function openPreview(from: ServedWorld, worlds: Worlds, options: HttpOptio
     const own = gateway.personWithEmail(account.email);
     return Boolean(own && gateway.mayRead({ person: own.person, account: account.email }, object));
   };
-  const world = await worlds.openPreview(name, { object: `${from.name} ${object}`, admits }, async () => {
+  const world = await worlds.openPreview(name, { object: `${from.name} ${object}`, admits, ...(look ? { look } : {}) }, async () => {
     let description: unknown;
     try {
       description = JSON.parse(text);
@@ -265,12 +271,34 @@ async function openPreview(from: ServedWorld, worlds: Worlds, options: HttpOptio
   return { world: world.name, address: `/worlds/${world.name}/` };
 }
 
+/** The look an object's preview is shown in, its stylesheet made and checked now, or undefined when it has none. */
+function servedLook(gateway: Gateway, principal: Principal, id: string): ServedLook | undefined {
+  const look = gateway.lookOf(principal, id);
+  if (!look) return undefined;
+  try {
+    return { productName: look.productName, ...(look.logo ? { logo: look.logo } : {}), stylesheet: stylesheetOf(look) };
+  } catch (error) {
+    if (error instanceof LookError) throw new GatewayError(400, error.reasons);
+    throw error;
+  }
+}
+
 async function serveWorld(gateway: Gateway, options: HttpOptions, parts: string[], url: URL, req: IncomingMessage, res: ServerResponse, served: { world: ServedWorld; worlds: Worlds; options: HttpOptions }) {
   try {
     if (parts[0] === 'mcp') return await mcp(gateway, await principalFrom(gateway, req, options), req, res);
     if (req.method === 'GET' && parts[1] === 'me' && parts.length === 2) return send(res, 200, await me(gateway, req, options));
     // Where short names are read (platform spec 3.1, Namespace): public, like the ontology's own addresses.
-    if (req.method === 'GET' && parts[1] === 'world' && parts.length === 2) return send(res, 200, gateway.world());
+    if (req.method === 'GET' && parts[1] === 'world' && parts.length === 2) {
+      const look = served.world.look;
+      return send(res, 200, { ...gateway.world(), ...(look ? { look: { productName: look.productName, ...(look.logo ? { logo: look.logo } : {}) } } : {}) });
+    }
+    // Its look's stylesheet, token values only, made when it opened (spec 3.1, Looks): public, like the brand.
+    if (req.method === 'GET' && parts[1] === 'look.css' && parts.length === 2) {
+      const look = served.world.look;
+      if (!look) throw new GatewayError(404, ['Not found']);
+      res.writeHead(200, { ...SECURITY_HEADERS, 'content-type': 'text/css; charset=utf-8', 'cache-control': 'no-store' });
+      return res.end(look.stylesheet);
+    }
     if (req.method === 'GET' && parts[1] === 'dev' && parts[2] === 'people' && parts.length === 3) {
       // The people to act as: in development, or for a signed-in account in a demo deployment.
       const allowed = options.signIn ? options.demoPersonas && (await options.signIn.account(req)) : options.developmentMode;

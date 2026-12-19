@@ -1,6 +1,6 @@
 {
   "$schema": "./schema/components.schema.json",
-  "version": "0.20",
+  "version": "0.21",
   "components": [
     {
       "id": "Button",
@@ -434,6 +434,10 @@
               "error"
             ],
             "description": "Validation state"
+          },
+          "swatch": {
+            "type": "boolean",
+            "description": "Shows a swatch of the hex color the field holds, beside its value, such as a look's brand color"
           }
         },
         "required": [
@@ -1379,7 +1383,7 @@
               "medium",
               "large"
             ],
-            "description": "Small for Confirm, medium for Fill in, large to compare a set side by side"
+            "description": "Small for Confirm, medium for Fill in, large to compare a set side by side, or for a form beside a sample of what it makes, as a variation's look"
           },
           "aria-label": {
             "type": "string",
@@ -2084,7 +2088,9 @@
           "FormSelect",
           "Radio",
           "Checkbox",
-          "TextInput"
+          "TextInput",
+          "HelperText",
+          "Button"
         ],
         "minItems": 1
       },
@@ -2247,7 +2253,7 @@
         "package": "@patternfly/react-core",
         "export": "FileUpload"
       },
-      "purpose": "Choosing one file for an input that takes a file, such as an export to import, or a PDF to draft from.",
+      "purpose": "Choosing one file for an input that takes a file, such as an export to import, a PDF to draft from, or an SVG logo.",
       "useWhen": [
         "An input of a method that takes a file"
       ],
@@ -2271,9 +2277,10 @@
           "accept": {
             "type": "string",
             "enum": [
-              "pdf"
+              "pdf",
+              "svg"
             ],
-            "description": "Takes only a PDF, kept as base64 with its name and size; any other file is refused, saying why"
+            "description": "Takes only a PDF, kept as base64 with its name and size, or only an SVG, kept as its text; any other file is refused, saying why"
           }
         },
         "required": [
@@ -2302,6 +2309,107 @@
             "accept": "pdf"
           },
           "field": "document"
+        }
+      ]
+    },
+    {
+      "id": "HelperText",
+      "level": "molecule",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "HelperText"
+      },
+      "purpose": "Text under a field that says what it needs or why its value is refused.",
+      "useWhen": [
+        "A field's value is refused, saying why, such as a brand color that fails contrast"
+      ],
+      "avoidWhen": [
+        "A refusal of the whole form: use Alert"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "children": {
+        "accepts": [
+          "HelperTextItem"
+        ],
+        "minItems": 1
+      },
+      "responsive": "Wraps at every width.",
+      "accessibility": [
+        "Inside a FormGroup, the field it follows is described by it (aria-describedby)",
+        "An error says what is wrong in words, with an icon, never color alone"
+      ],
+      "examples": [
+        {
+          "component": "HelperText",
+          "children": [
+            {
+              "component": "HelperTextItem",
+              "props": {
+                "label": "Must be a hex color, such as #0F766E",
+                "variant": "error"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "HelperTextItem",
+      "level": "atom",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "HelperTextItem"
+      },
+      "purpose": "One line of helper text.",
+      "useWhen": [
+        "Inside HelperText"
+      ],
+      "avoidWhen": [],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Text"
+          },
+          "variant": {
+            "enum": [
+              "default",
+              "indeterminate",
+              "warning",
+              "success",
+              "error"
+            ],
+            "description": "Status, which adds an icon"
+          }
+        },
+        "required": [
+          "label"
+        ]
+      },
+      "children": null,
+      "responsive": "Wraps at every width.",
+      "accessibility": [
+        "A status variant adds an icon and screen reader text"
+      ],
+      "examples": [
+        {
+          "component": "HelperText",
+          "children": [
+            {
+              "component": "HelperTextItem",
+              "props": {
+                "label": "Use the darker one below",
+                "variant": "default"
+              }
+            }
+          ]
         }
       ]
     },

@@ -150,6 +150,20 @@
           },
           "description": "An assumption of a proposal a Button settles (platform spec 3.3, Settling each assumption; design system 5.1, Assumptions first). Only a Button."
         },
+        "fills": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["field", "value"],
+          "properties": {
+            "field": { "type": "string", "minLength": 1, "description": "The field it fills, by input name." },
+            "value": { "type": "string", "description": "The value it puts there." }
+          },
+          "description": "A field a Button fills with a value when pressed, such as Use #0B6E64 under a brand color that fails contrast (design system 5.1, A variation's form). Only a Button."
+        },
+        "framesLook": {
+          "enum": ["light", "dark"],
+          "description": "Draws the node in a frame of its own, in the look the host gives and in light or dark mode, so a look being chosen is seen as it will be; the frame is inert, a sample (design system 5.1, A variation's form)."
+        },
         "lists": {
           "type": "string",
           "pattern": "^([a-z][a-z0-9-]*:[A-Za-z0-9._-]+|https?://[^\\s]+)$",

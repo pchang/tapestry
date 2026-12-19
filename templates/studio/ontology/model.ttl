@@ -15,9 +15,9 @@
   p:namespace "https://w3id.org/lsh-platform/studio#"^^xsd:anyURI ;
   p:stateNamespace "https://w3id.org/lsh-platform/studio/term#"^^xsd:anyURI ;
   sh:declare ssh:prefix ;
-  rdfs:comment "The Studio's world: the areas a team describes, the worlds it joins from them, and the projects that put a world in front of people (domain-studio.md, section 1)." ;
-  owl:versionInfo "0.2.0" ;
-  owl:versionIRI <https://w3id.org/lsh-platform/studio/0.2.0> ;
+  rdfs:comment "The Studio's world: the areas a team describes, the worlds it joins from them, the looks it gives them, and the projects that put a world and a look in front of people (domain-studio.md, section 1)." ;
+  owl:versionInfo "0.3.0" ;
+  owl:versionIRI <https://w3id.org/lsh-platform/studio/0.3.0> ;
   dcterms:created "2026-12-17"^^xsd:date ;
   dcterms:modified "2026-12-19"^^xsd:date .
 
@@ -32,6 +32,8 @@ s:name a owl:DatatypeProperty ; rdfs:label "name" .
 s:about a owl:DatatypeProperty ; rdfs:label "about" ; rdfs:comment "A sentence on what it is." .
 s:draftedOn a owl:DatatypeProperty ; rdfs:label "drafted on" ; p:setOnlyByMethods true .
 s:draftedBy a owl:ObjectProperty ; rdfs:label "drafted by" ; p:setOnlyByMethods true .
+s:keptOn a owl:DatatypeProperty ; rdfs:label "kept on" ; p:setOnlyByMethods true .
+s:keptBy a owl:ObjectProperty ; rdfs:label "kept by" ; p:setOnlyByMethods true .
 
 # Domain models and world models share their lifecycle (1.2).
 st:ModelStatus a skos:ConceptScheme ; skos:prefLabel "Model status" .
@@ -199,6 +201,53 @@ ssh:UsableWorldModelVersion-current a sh:PropertyShape ; sh:path s:worldModelVer
 ssh:UsableWorldModelVersion-accepted a sh:PropertyShape ; sh:path ( s:versionOf s:worldModelStatus ) ; sh:hasValue st:ModelStatus-accepted ;
   sh:message "Its world model is not accepted" .
 
+# ---------------------------------------------------------------- Design system variation (1.1, 1.3; platform spec 3.1, Looks)
+# A look in the platform's look properties, beside its own name; the gateway checks its brand color and logo wherever given.
+s:DesignSystemVariation a p:ObjectType, rdfs:Class ;
+  rdfs:label "Design system variation" ;
+  p:pluralLabel "Design system variations" ;
+  rdfs:comment "A look: a brand, a typeface, corner radius, density and surfaces, on PatternFly's components. Edited as it is; Keep this version keeps it as it is now." ;
+  p:inDomain s:Studio ;
+  p:identifierPrefix "DSV" ;
+  p:titleTemplate "{s:name}" .
+ssh:Look-productName a sh:PropertyShape ; sh:path p:productName ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 60 ; sh:name "product name" ; sh:order 2 .
+ssh:Look-logo a sh:PropertyShape ; sh:path p:logo ; sh:datatype p:SvgImage ; sh:maxCount 1 ; sh:name "logo" ; sh:order 3 .
+ssh:Look-brandColor a sh:PropertyShape ; sh:path p:brandColor ; sh:datatype p:BrandColor ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "brand color" ; sh:order 4 .
+ssh:Look-typeface a sh:PropertyShape ; sh:path p:typeface ; sh:in ( p:Typeface-inter p:Typeface-redHat ) ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "typeface" ; sh:order 5 .
+ssh:Look-cornerRadius a sh:PropertyShape ; sh:path p:cornerRadius ; sh:in ( p:CornerRadius-sharp p:CornerRadius-patternfly p:CornerRadius-round ) ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "corner radius" ; sh:order 6 .
+ssh:Look-density a sh:PropertyShape ; sh:path p:density ; sh:in ( p:Density-compact p:Density-default p:Density-roomy ) ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "density" ; sh:order 7 .
+ssh:Look-surfaces a sh:PropertyShape ; sh:path p:surfaces ; sh:in ( p:Surfaces-translucent p:Surfaces-solid ) ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "surfaces" ; sh:order 8 .
+ssh:DesignSystemVariation-identifier a sh:PropertyShape ; sh:path p:identifier ; sh:datatype xsd:string ; sh:maxCount 1 .
+ssh:DesignSystemVariation-name a sh:PropertyShape ; sh:path s:name ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "name" ; sh:order 1 .
+ssh:DesignSystemVariation a sh:NodeShape ; sh:targetClass s:DesignSystemVariation ;
+  sh:property ssh:DesignSystemVariation-identifier, ssh:DesignSystemVariation-name, ssh:Look-productName, ssh:Look-logo, ssh:Look-brandColor,
+    ssh:Look-typeface, ssh:Look-cornerRadius, ssh:Look-density, ssh:Look-surfaces .
+
+# ---------------------------------------------------------------- Design system version (1.1, 1.3)
+s:DesignSystemVersion a p:ObjectType, rdfs:Class ;
+  rdfs:label "Design system version" ;
+  p:pluralLabel "Design system versions" ;
+  rdfs:comment "A variation's look as it was when it was kept, by name. Never edited." ;
+  p:inDomain s:Studio ;
+  p:identifierPrefix "DSVV" ;
+  p:onlyThroughMethods true ;
+  p:titleTemplate "{s:designSystemVersionOf}, {s:name}" .
+s:designSystemVersionOf a p:Relationship, owl:ObjectProperty ;
+  rdfs:label "design system version of" ;
+  rdfs:comment "The variation whose look a design system version keeps." ;
+  p:inverseLabel "design system versions" ;
+  p:order 5 ;
+  p:partOf true .
+ssh:designSystemVersionsPath sh:inversePath s:designSystemVersionOf .
+ssh:DesignSystemVersion-identifier a sh:PropertyShape ; sh:path p:identifier ; sh:datatype xsd:string ; sh:maxCount 1 .
+ssh:DesignSystemVersion-name a sh:PropertyShape ; sh:path s:name ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "name" ; sh:order 1 .
+ssh:DesignSystemVersion-of a sh:PropertyShape ; sh:path s:designSystemVersionOf ; sh:class s:DesignSystemVariation ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "design system version of" .
+ssh:DesignSystemVersion-keptOn a sh:PropertyShape ; sh:path s:keptOn ; sh:datatype xsd:date ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "kept on" ; sh:order 9 .
+ssh:DesignSystemVersion-keptBy a sh:PropertyShape ; sh:path s:keptBy ; sh:class p:Person ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "kept by" ; sh:order 10 .
+ssh:DesignSystemVersion a sh:NodeShape ; sh:targetClass s:DesignSystemVersion ;
+  sh:property ssh:DesignSystemVersion-identifier, ssh:DesignSystemVersion-name, ssh:DesignSystemVersion-of, ssh:DesignSystemVersion-keptOn, ssh:DesignSystemVersion-keptBy,
+    ssh:Look-productName, ssh:Look-logo, ssh:Look-brandColor, ssh:Look-typeface, ssh:Look-cornerRadius, ssh:Look-density, ssh:Look-surfaces .
+
 # ---------------------------------------------------------------- Project (1.1, 1.3)
 
 s:Project a p:ObjectType, rdfs:Class ;
@@ -207,7 +256,9 @@ s:Project a p:ObjectType, rdfs:Class ;
   rdfs:comment "One application a team means to put in front of people: a world model version and a look." ;
   p:inDomain s:Studio ;
   p:identifierPrefix "PRJ" ;
-  p:titleTemplate "{s:name}" .
+  p:titleTemplate "{s:name}" ;
+  p:describedAlong s:worldModelVersion ;
+  p:lookAlong ( s:heldOn s:variation ) .
 
 s:worldModelVersion a p:Relationship, owl:ObjectProperty ;
   rdfs:label "world model version" ;
@@ -215,13 +266,31 @@ s:worldModelVersion a p:Relationship, owl:ObjectProperty ;
   p:inverseLabel "used by projects" ;
   p:order 4 .
 
+s:variation a p:Relationship, owl:ObjectProperty ;
+  rdfs:label "variation" ;
+  rdfs:comment "The design system variation a project is shown in." ;
+  p:inverseLabel "shows projects" ;
+  p:order 6 .
+s:heldOn a p:Relationship, owl:ObjectProperty ;
+  rdfs:label "held on" ;
+  rdfs:comment "The design system version of its variation a project is held on; without one it follows the variation's current look." ;
+  p:inverseLabel "holds projects" ;
+  p:order 7 .
 ssh:Project-identifier a sh:PropertyShape ; sh:path p:identifier ; sh:datatype xsd:string ; sh:maxCount 1 .
 ssh:Project-name a sh:PropertyShape ; sh:path s:name ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "name" ; sh:order 1 .
 ssh:Project-about a sh:PropertyShape ; sh:path s:about ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "about" ; sh:order 2 .
 ssh:Project-worldModelVersion a sh:PropertyShape ; sh:path s:worldModelVersion ; sh:class s:WorldModelVersion ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "world model version" ; sh:order 3 ;
   p:offersOnly ssh:UsableWorldModelVersion .
+ssh:Project-variation a sh:PropertyShape ; sh:path s:variation ; sh:class s:DesignSystemVariation ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "variation" ; sh:order 4 .
+ssh:Project-heldOn a sh:PropertyShape ; sh:path s:heldOn ; sh:class s:DesignSystemVersion ; sh:maxCount 1 ; sh:name "held on" ; sh:order 5 .
 ssh:Project a sh:NodeShape ; sh:targetClass s:Project ;
-  sh:property ssh:Project-identifier, ssh:Project-name, ssh:Project-about, ssh:Project-worldModelVersion .
+  sh:property ssh:Project-identifier, ssh:Project-name, ssh:Project-about, ssh:Project-worldModelVersion, ssh:Project-variation, ssh:Project-heldOn ;
+  sh:sparql ssh:Project-heldOnItsVariation .
+# A project is held only on a design system version of its own variation.
+ssh:Project-heldOnItsVariation a sh:SPARQLConstraint ;
+  sh:message "A project is held only on a design system version of its own variation" ;
+  sh:prefixes <https://w3id.org/lsh-platform/studio> ;
+  sh:select """SELECT $this WHERE { $this s:heldOn ?held FILTER NOT EXISTS { $this s:variation ?v . ?held s:designSystemVersionOf ?v } }""" .
 
 # ---------------------------------------------------------------- Methods (1.4)
 
@@ -369,13 +438,68 @@ s:MoveToNewerVersion a p:Method ;
   p:precondition ssh:MoveToNewerVersion-pre ;
   p:effect s:MoveToNewerVersion-effect1 .
 
+# Keep this version: Fill in. A new design system version, named, copies the variation's look as it is now.
+s:KeepThisVersion-name a p:Input ;
+  p:inputName "name" ;
+  rdfs:label "Name" ;
+  rdfs:comment "Such as 2026." ;
+  p:order 1 ;
+  p:datatype xsd:string .
+s:KeepThisVersion-effect1 a p:Creation ;
+  p:createsType s:DesignSystemVersion ;
+  p:linkedBy s:designSystemVersionOf ;
+  p:copiesLook true ;
+  p:recordsActorAs s:keptBy ;
+  p:setsDate s:keptOn ;
+  p:setsFromInput s:KeepThisVersion-effect1-name .
+s:KeepThisVersion-effect1-name p:setsProperty s:name ; p:fromInput s:KeepThisVersion-name .
+s:KeepThisVersion a p:Method ;
+  rdfs:label "Keep this version" ;
+  rdfs:comment "Keeps the variation's look as it is now, by name, so a project can be held on it while the variation changes." ;
+  p:appliesTo s:DesignSystemVariation ;
+  p:input s:KeepThisVersion-name ;
+  p:effect s:KeepThisVersion-effect1 .
+# Hold on a design system version: Choose an object, one of its variation's. Offered when its variation has one.
+s:HoldOnVersion-version a p:Input ;
+  p:inputName "version" ;
+  rdfs:label "Design system version" ;
+  p:order 1 ;
+  p:objectOf s:DesignSystemVersion ;
+  p:choicesAlong ( s:variation ssh:designSystemVersionsPath ) .
+s:HoldOnVersion-effect1 a p:Link ; p:linkedBy s:heldOn ; p:toInput s:HoldOnVersion-version ; p:replacingSameAlong s:designSystemVersionOf .
+ssh:HoldOnVersion-pre a sh:NodeShape ; rdfs:label "Precondition of Hold on a design system version" ;
+  sh:sparql ssh:HoldOnVersion-pre-versions .
+ssh:HoldOnVersion-pre-versions a sh:SPARQLConstraint ;
+  sh:message "Its variation has no design system version yet: keep one first" ;
+  sh:prefixes <https://w3id.org/lsh-platform/studio> ;
+  sh:select """SELECT $this WHERE { FILTER NOT EXISTS { $this s:variation ?v . ?kept s:designSystemVersionOf ?v } }""" .
+s:HoldOnVersion a p:Method ;
+  rdfs:label "Hold on a design system version" ;
+  rdfs:comment "Holds the project on one of its variation's design system versions, so changes to the variation do not reach it." ;
+  p:appliesTo s:Project ;
+  p:input s:HoldOnVersion-version ;
+  p:precondition ssh:HoldOnVersion-pre ;
+  p:effect s:HoldOnVersion-effect1 .
+# Follow the current look: Confirm. Offered when the project is held on a design system version.
+s:FollowCurrentLook-effect1 a p:Unlink ; p:linkedBy s:heldOn .
+ssh:FollowCurrentLook-pre a sh:NodeShape ; rdfs:label "Precondition of Follow the current look" ;
+  sh:property ssh:FollowCurrentLook-pre-held .
+ssh:FollowCurrentLook-pre-held a sh:PropertyShape ; sh:path s:heldOn ; sh:minCount 1 ;
+  sh:message "The project already follows its variation's current look" .
+s:FollowCurrentLook a p:Method ;
+  rdfs:label "Follow the current look" ;
+  rdfs:comment "The project follows its variation's current look again, from its next preview and publish." ;
+  p:appliesTo s:Project ;
+  p:precondition ssh:FollowCurrentLook-pre ;
+  p:effect s:FollowCurrentLook-effect1 .
 # ---------------------------------------------------------------- Roles (1.5)
 
 s:Modeler a p:Role ;
   rdfs:label "Modeler" ;
-  rdfs:comment "Creates and shapes domain models and world models, creates projects, and previews them all." ;
+  rdfs:comment "Creates and shapes domain models and world models, makes variations and keeps looks, creates projects, and previews them all." ;
   p:worksIn s:Studio ;
-  p:mayAccess s:DomainModel, s:DomainModelVersion, s:WorldModel, s:WorldModelVersion, s:Project ;
-  p:mayRun s:ShapeDomainModel, s:AcceptDomainModel, s:ShapeJoins, s:TakeNewerVersion, s:AcceptWorldModel, s:MoveToNewerVersion ;
-  p:mayCreate s:DomainModel, s:WorldModel, s:Project ;
-  p:mayEdit s:DomainModel, s:WorldModel, s:Project .
+  p:mayAccess s:DomainModel, s:DomainModelVersion, s:WorldModel, s:WorldModelVersion, s:DesignSystemVariation, s:DesignSystemVersion, s:Project ;
+  p:mayRun s:ShapeDomainModel, s:AcceptDomainModel, s:ShapeJoins, s:TakeNewerVersion, s:AcceptWorldModel, s:MoveToNewerVersion,
+    s:KeepThisVersion, s:HoldOnVersion, s:FollowCurrentLook ;
+  p:mayCreate s:DomainModel, s:WorldModel, s:DesignSystemVariation, s:Project ;
+  p:mayEdit s:DomainModel, s:WorldModel, s:DesignSystemVariation, s:Project .

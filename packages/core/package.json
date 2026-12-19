@@ -7,6 +7,7 @@
   "exports": {
     "./ontology/*": "./src/ontology/*.ts",
     "./gateway/*": "./src/gateway/*.ts",
+    "./design/*": "./src/design/*.ts",
     "./test/*": "./src/test/*.ts"
   },
   "scripts": {

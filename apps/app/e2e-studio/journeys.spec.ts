@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { paletteOf } from '@tapestry/core/design/palette';
 
 // The Studio's journeys (spec/domain-studio.md, 4. Journeys), against a gateway server holding the Studio. The guides'
 // model is a stand-in (e2e-studio/gateway.ts); everything else, the page, the gateway, the compiler, the combiner and the
@@ -253,4 +254,77 @@ test('S5: joining two areas', async ({ page, context }) => {
   await preview.getByRole('option', { name: /^Tomás Reyes/ }).click();
   await expect(preview.getByRole('heading', { level: 1, name: /Tomás/ })).toBeVisible({ timeout: 30_000 });
   await expect(preview.getByRole('link', { name: 'Referrals 1 referral' })).toBeVisible();
+});
+
+test('S6: a look of her own', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  // S5's world model, accepted, so a project may use its current version.
+  await page.goto(STUDIO);
+  await page.getByRole('link', { name: /^World models/ }).first().click();
+  await page.getByRole('button', { name: 'Claims operation', exact: true }).first().click();
+  await page.locator('.app-object-panel').getByRole('button', { name: 'Accept the world model' }).first().click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Accept the world model' }).click();
+  await expect(page.getByText(/Accept the world model done on WM-\d+/).first()).toBeVisible({ timeout: 30_000 });
+
+  // A variation: the form is beside a sample of the look, in light and dark mode.
+  await page.goto(STUDIO);
+  await page.getByRole('link', { name: /^Design system variations/ }).first().click();
+  await page.getByRole('button', { name: 'New Design system variation' }).click();
+  const form = page.getByRole('dialog');
+  await form.getByRole('textbox', { name: 'Name', exact: true }).fill('Northwind');
+  await form.getByRole('textbox', { name: 'Product name' }).fill('Northwind Claims');
+  await expect(form.getByRole('heading', { name: 'How it looks' })).toBeVisible();
+  const light = form.frameLocator('iframe[title="A sample in this look, in light mode"]');
+  const darkSample = form.frameLocator('iframe[title="A sample in this look, in dark mode"]');
+  await expect(light.getByRole('heading', { name: 'Northwind Claims' })).toBeAttached();
+  await expect(darkSample.locator('html.pf-v6-theme-dark')).toBeAttached();
+
+  // A teal too light on white is refused, naming the pairs, with a darker teal offered; she takes it.
+  const color = form.getByRole('textbox', { name: 'Brand color' });
+  await color.fill('#2EC4B6');
+  await expect(color).toHaveAttribute('aria-invalid', 'true');
+  await expect(form.getByText(/^#2EC4B6 is too light: the color against white is 2\.\d\d:1, under 4\.5:1/)).toBeVisible();
+  const use = form.getByRole('button', { name: /^Use #[0-9A-F]{6}$/ });
+  const nearest = (await use.textContent())!.replace('Use ', '').toLowerCase();
+  await use.click();
+  await expect(color).toHaveValue(nearest);
+  await expect(color).not.toHaveAttribute('aria-invalid', 'true');
+
+  // Round corners and roomy density: the sample changes as they are chosen.
+  const radius = () => light.locator('html').evaluate((html) => getComputedStyle(html).getPropertyValue('--pf-t--global--border--radius--300').trim());
+  await expect.poll(radius).toBe('16px');
+  for (const choice of ['Inter', 'Round', 'Roomy', 'Translucent']) await form.getByRole('radio', { name: choice, exact: true }).check();
+  await expect.poll(radius).toBe('24px');
+  const brand = (frame: typeof light) => frame.locator('html').evaluate((html) => getComputedStyle(html).getPropertyValue('--pf-t--global--color--brand--default').trim().toLowerCase());
+  await expect.poll(() => brand(light)).toBe(nearest);
+  await expect.poll(() => brand(darkSample)).toBe(paletteOf(nearest).dark100);
+  await page.screenshot({ path: 'test-results/s6-variation-form.png' });
+  await form.getByRole('button', { name: 'Create' }).click();
+  await expect(page.getByText(/Created DSV-\d+, a new design system variation/).first()).toBeVisible({ timeout: 30_000 });
+
+  // A project from the world model's current version, in that variation.
+  await page.goto(STUDIO);
+  await page.getByRole('link', { name: /^Projects/ }).first().click();
+  await page.getByRole('button', { name: 'New Project' }).click();
+  const project = page.getByRole('dialog');
+  await project.getByRole('textbox', { name: 'Name', exact: true }).fill('Northwind claims desk');
+  await project.getByRole('textbox', { name: 'About' }).fill('Claims and fraud, for Northwind.');
+  await project.getByRole('combobox', { name: 'World model version' }).selectOption({ index: 1 });
+  await project.getByRole('combobox', { name: 'Design system variation' }).selectOption({ label: 'DSV-1 · Northwind' });
+  await project.getByRole('button', { name: 'Create' }).click();
+  await expect(page.getByText(/Created PRJ-\d+, a new project/).first()).toBeVisible({ timeout: 30_000 });
+
+  // Its preview is in its look: the product name in the masthead, and the brand color she took.
+  await page.getByRole('button', { name: 'Northwind claims desk', exact: true }).first().click();
+  const [preview] = await Promise.all([context.waitForEvent('page'), page.locator('.app-object-panel').getByRole('button', { name: 'Preview' }).click()]);
+  await preview.waitForURL(/\/worlds\/preview-[0-9a-f]{16}\//, { timeout: 60_000 });
+  await preview.setViewportSize({ width: 1440, height: 1000 });
+  await expect(preview.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 30_000 });
+  await expect(preview.getByRole('banner').getByText('Northwind Claims')).toBeVisible();
+  await expect(preview.locator('html[data-look]')).toBeAttached();
+  const previewBrand = () => preview.locator('html').evaluate((html) => getComputedStyle(html).getPropertyValue('--pf-t--global--color--brand--default').trim().toLowerCase());
+  // In light mode the brand is the color she took; in dark mode, the lighter step derived from it.
+  const dark = await preview.locator('html').evaluate((html) => html.classList.contains('pf-v6-theme-dark'));
+  await expect.poll(previewBrand).toBe(dark ? paletteOf(nearest).dark100 : nearest);
+  await preview.screenshot({ path: 'test-results/s6-preview.png' });
 });

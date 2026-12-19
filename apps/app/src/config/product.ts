@@ -3,7 +3,10 @@
  * names and files are configuration, not code; which brand applies is the world's (platform spec 3.1, Namespace).
  */
 
-/** An image file in public/brand, with an optional variant for dark mode (design system spec 4.1, Brand logo). */
+/**
+ * An image file in public/brand, with an optional variant for dark mode (design system spec 4.1, Brand logo), or a look's
+ * logo as a data: address, shown as an image in both modes.
+ */
 export interface BrandImage {
   light: string;
   dark?: string;
@@ -69,6 +72,41 @@ export function setBrand(key: string | undefined, root: HTMLElement | undefined 
   if (root) {
     if (brand.key === PLATFORM_BRAND) root.removeAttribute('data-brand');
     else root.setAttribute('data-brand', brand.key);
+    // A named brand replaces any look the page was shown in.
+    root.removeAttribute('data-look');
+    root.ownerDocument.querySelector('link[data-look]')?.remove();
   }
   return brand;
+}
+
+/** The address of a look's logo: its SVG as a data: address, so it is only ever shown as an image, never as a document. */
+export function logoAddress(svg: string): string {
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+/**
+ * Shows the page in a look its world was opened in (platform spec 3.1, Looks): its stylesheet, made by the gateway, in place
+ * of a named brand, and its product name and logo. The stylesheet applies on the root marked data-look, so the platform's
+ * own brand stays underneath and nothing else is styled from the world.
+ */
+export function setLook(
+  look: { productName: string; logo?: string },
+  stylesheet: string,
+  root: HTMLElement | undefined = globalThis.document?.documentElement,
+): void {
+  product.name = look.productName;
+  product.logo = look.logo ? { light: logoAddress(look.logo), name: look.productName } : undefined;
+  product.brand = PLATFORM_BRAND;
+  if (!root) return;
+  root.removeAttribute('data-brand');
+  const doc = root.ownerDocument;
+  let link = doc.querySelector<HTMLLinkElement>('link[data-look]');
+  if (!link) {
+    link = doc.createElement('link');
+    link.rel = 'stylesheet';
+    link.setAttribute('data-look', '');
+    doc.head.appendChild(link);
+  }
+  link.href = stylesheet;
+  root.setAttribute('data-look', '');
 }

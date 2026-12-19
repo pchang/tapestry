@@ -3,7 +3,8 @@ import { gatewayClient, RefusedError, type GatewayClient, type Me, type Person, 
 import { rolesLabel } from '../chrome/peopleByDomain';
 import { SignInPage } from './SignInPage';
 import { setWorld } from '../routing';
-import { setBrand } from '../config/product';
+import { setBrand, setLook } from '../config/product';
+import { apiBase } from '../data/worldAddress';
 import { worldOfPage } from '../data/worldAddress';
 
 /**
@@ -52,7 +53,9 @@ export function PrincipalProvider({ children, fallback }: { children: ReactNode;
         // sign-in page among it, is shown in its brand (platform spec 3.1, Namespace).
         const world = await client.world();
         setWorld(world);
-        setBrand(world.brand);
+        // A world opened in a look takes its stylesheet in place of a brand (platform spec 3.1, Looks).
+        if (world.look) setLook(world.look, `${apiBase(window.location.pathname)}/look.css`);
+        else setBrand(world.brand);
         let me: Me;
         try {
           me = await client.me();

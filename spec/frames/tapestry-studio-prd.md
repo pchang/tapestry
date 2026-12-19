@@ -217,3 +217,5 @@ Reported against the criteria; the decision is Paul's.
 - **No material unknowns in the technical approach:** every rabbit hole found was solved or cut: the joins beyond links, names clashing, things declared the same, versions, how a variation reaches the page, the palette, the publish credential, and how much of life sciences the form can hold. The solutions are checked against the code only; there has been no independent engineering review.
 - **The appetite:** the shape is more than six weeks of work if nothing goes; Paul kept six weeks with the cut order above.
 - **Stage 3 is sketched,** not shaped.
+
+**Decision, December 19, 2026:** Paul gave Shape Go for stage 2. The build starts with the spec changes.

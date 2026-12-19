@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, normalize, sep } from 'node:path';
 import { accessErrors } from '../ontology/access';
 import { compileWorld, DescriptionError, type CompiledWorld } from '../ontology/describe';
+import { compileJoinedWorld } from '../ontology/combine';
 import { validateData } from '../ontology/methods';
 import { defaultGraphDataset, NS } from '../ontology/ontology';
 import { loadOntology, type Template } from '../ontology/files';
@@ -87,7 +88,9 @@ export function fromTurtle(turtle: string[], options: Omit<GatewayOptions, 'jour
  * DescriptionError whose reasons name the part they come from. The world it gives is a preview world, as fromTurtle's.
  */
 export async function compiledWorld(description: unknown, options: Omit<GatewayOptions, 'journal' | 'developmentSignatures'> = {}): Promise<{ world: CompiledWorld; gateway: Gateway }> {
-  const world = compileWorld(description);
+  // A joined world names the domain descriptions it uses (platform spec 3.1, Domains described apart, and joined).
+  const joined = typeof description === 'object' && description !== null && 'uses' in description;
+  const world = joined ? compileJoinedWorld(description) : compileWorld(description);
   let graph;
   try {
     graph = loadOntology([world.ontology, world.seed]);

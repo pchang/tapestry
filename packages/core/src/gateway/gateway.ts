@@ -1336,7 +1336,8 @@ export class Gateway {
 
   /**
    * The object world of the principal's work: the entry types of their roles' work domains, limited to what they may
-   * read (spec 5.1). A type whose objects are part of another object is reached inside it, unless the role works across it.
+   * read (spec 5.1). A type whose objects are part of another object is reached inside it, unless the role works across it;
+   * a type a role works across from another domain is listed in the role's domain too.
    */
   navigation(principal: Principal): NavigationDomain[] {
     this.authorize(principal);
@@ -1352,7 +1353,12 @@ export class Gateway {
       domain,
       label,
       types: this.q(`SELECT ?type ?label ?pluralLabel (COUNT(?o) AS ?count) WHERE {
-          ?type a p:ObjectType ; p:inDomain <${domain}> ; rdfs:label ?label ; p:pluralLabel ?pluralLabel .
+          ?type a p:ObjectType ; rdfs:label ?label ; p:pluralLabel ?pluralLabel .
+          # Its own types, and those its roles there work across from another domain (spec 3.1, Domains described apart, and joined).
+          { ?type p:inDomain <${domain}> } UNION {
+            ${this.rolesValues(principal)} ?role p:worksIn <${domain}> ; p:worksAcross ?type .
+            # Once only: not when the person works in the type's own domain too.
+            FILTER NOT EXISTS { ${this.rolesValues(principal, '?other')} ?other p:worksIn ?own . ?type p:inDomain ?own } }
           OPTIONAL { ?o a ?type ${this.scopeFilter(principal, '?o')} } } GROUP BY ?type ?label ?pluralLabel ORDER BY ?label`)
         .filter((t) => !hidden.has(t.type) && !contained.has(t.type))
         .map((t) => ({ type: t.type, label: t.label, pluralLabel: t.pluralLabel, count: Number(t.count), ...(this.mayCreate(principal, t.type) ? { creatable: true } : {}) })),

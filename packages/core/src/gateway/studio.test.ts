@@ -95,6 +95,25 @@ async function twoAreas(g: Gateway) {
   return g.read(ava, created[0]).identifier;
 }
 
+const PT = NS.p;
+const LOGO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 10"><rect width="40" height="10" fill="#0f766e"/></svg>';
+/** A look's fields as a create form takes them. */
+const lookValues = (over: Record<string, string> = {}) => ({
+  name: 'Acme',
+  productName: 'Acme Claims',
+  brandColor: '#0F766E',
+  typeface: `${PT}Typeface-inter`,
+  cornerRadius: `${PT}CornerRadius-round`,
+  density: `${PT}Density-roomy`,
+  surfaces: `${PT}Surfaces-translucent`,
+  ...over,
+});
+/** A design system variation, DSV-1 unless others exist. */
+async function variation(g: Gateway, over: Record<string, string> = {}) {
+  const { created } = await g.create(ava, `${S}DesignSystemVariation`, lookValues(over));
+  return created[0];
+}
+
 /** The two areas joined, the world model accepted at WMV-1. */
 async function joinedWorld(g: Gateway) {
   const wm = await twoAreas(g);
@@ -115,7 +134,7 @@ describe('the Studio’s ontology', () => {
 
   it('labels and describes every type, relationship, state dimension, method and role', () => {
     const types = q(`SELECT ?l WHERE { ?t a p:ObjectType ; rdfs:label ?l ${studio} } ORDER BY ?l`).map((r) => r.l);
-    expect(types).toEqual(['Domain model', 'Domain model version', 'Project', 'World model', 'World model version']);
+    expect(types).toEqual(['Design system variation', 'Design system version', 'Domain model', 'Domain model version', 'Project', 'World model', 'World model version']);
     expect(q(`SELECT ?t WHERE { VALUES ?kind { p:ObjectType p:Relationship p:StateDimension p:Method p:Role } ?t a ?kind ${studio}
       FILTER NOT EXISTS { ?t rdfs:label ?l ; rdfs:comment ?c } }`)).toEqual([]);
   });
@@ -331,7 +350,7 @@ describe('projects', () => {
     const field = g.createForm(ava, `${S}Project`).fields.find((f) => f.name === 'worldModelVersion')!;
     expect(field).toMatchObject({ kind: 'object', required: true });
     expect(field.choices!.map((c) => c.label)).toEqual([expect.stringMatching(/^WMV-1 · Claims operation/)]);
-    const { created } = await g.create(ava, `${S}Project`, { name: 'Claims app', about: 'For adjusters.', worldModelVersion: field.choices![0].value });
+    const { created } = await g.create(ava, `${S}Project`, { name: 'Claims app', about: 'For adjusters.', worldModelVersion: field.choices![0].value, variation: await variation(g) });
     expect(g.read(ava, created[0]).identifier).toBe('PRJ-1');
     expect(linked(g, 'PRJ-1', 'worldModelVersion')).toEqual(['WMV-1']);
   });
@@ -339,7 +358,7 @@ describe('projects', () => {
   it('Move to newer version is offered once its world model has a newer accepted version', async () => {
     const g = open();
     const wm = await joinedWorld(g);
-    await g.create(ava, `${S}Project`, { name: 'Claims app', about: 'For adjusters.', worldModelVersion: iriOf(g, 'WMV-1') });
+    await g.create(ava, `${S}Project`, { name: 'Claims app', about: 'For adjusters.', worldModelVersion: iriOf(g, 'WMV-1'), variation: await variation(g) });
     const move = () => g.methods(ava, 'PRJ-1').then((ms) => ms.find((m) => m.method === MOVE)!);
     expect((await move()).blocks).toContain('Its world model has no newer accepted version');
     await g.commit(ava, wm, JOIN, { joins: JSON.stringify({ world: { ...world, purpose: 'Claims and fraud, again.' }, joins }) });
@@ -348,6 +367,119 @@ describe('projects', () => {
     expect((await move()).available).toBe(true);
     await g.commit(ava, 'PRJ-1', MOVE, { version: 'WMV-2' });
     expect(linked(g, 'PRJ-1', 'worldModelVersion')).toEqual(['WMV-2']);
+  });
+});
+
+describe('looks', () => {
+  const KEEP = `${S}KeepThisVersion`;
+  const HOLD = `${S}HoldOnVersion`;
+  const FOLLOW = `${S}FollowCurrentLook`;
+
+  it('a variation\'s form asks for its name and look, the choices from the platform\'s schemes, in order', () => {
+    const g = open();
+    const fields = g.createForm(ava, `${S}DesignSystemVariation`).fields;
+    expect(fields.map((f) => [f.name, f.kind, f.required])).toEqual([
+      ['name', 'line', true],
+      ['productName', 'text', true],
+      ['brandColor', 'color', true],
+      ['typeface', 'choice', true],
+      ['cornerRadius', 'choice', true],
+      ['density', 'choice', true],
+      ['surfaces', 'choice', true],
+      ['logo', 'svg', false],
+    ]);
+    expect(fields.find((f) => f.name === 'cornerRadius')!.choices!.map((c) => c.label)).toEqual(['Sharp', "PatternFly's", 'Round']);
+    expect(fields.find((f) => f.name === 'typeface')!.choices!.map((c) => c.label)).toEqual(['Inter', 'Red Hat']);
+  });
+
+  it('keeps a brand color that passes, as a lower-case hex, and reads the look among its details', async () => {
+    const g = open();
+    const dsv = await variation(g, { logo: LOGO });
+    const view = g.read(ava, dsv);
+    expect(view.identifier).toBe('DSV-1');
+    expect(view.title).toBe('Acme');
+    expect(view.properties).toMatchObject({ 'brand color': '#0f766e', 'corner radius': 'Round', density: 'Roomy', typeface: 'Inter', logo: 'An SVG logo, 1 KB', 'product name': 'Acme Claims' });
+    expect(g.lookOf(ava, dsv)).toEqual({ productName: 'Acme Claims', logo: LOGO, brandColor: '#0f766e', typeface: 'inter', cornerRadius: 'round', density: 'roomy', surfaces: 'translucent' });
+  });
+
+  it('refuses a teal too light on white, naming the pair and its ratio, with a darker teal that passes', async () => {
+    const g = open();
+    const error = await rejected(variation(g, { brandColor: '#2EC4B6' }));
+    expect(error.status).toBe(400);
+    expect(error.reasons[0]).toMatch(/^Brand color: #2EC4B6 is too light: The color against white is 2\.\d\d:1, under 4\.5:1; .* (#[0-9A-F]{6}) is the nearest that passes\.$/);
+    const nearest = error.reasons[0].match(/(#[0-9A-F]{6}) is the nearest/)![1];
+    expect(g.read(ava, await variation(g, { brandColor: nearest })).properties['brand color']).toBe(nearest.toLowerCase());
+    expect((await rejected(variation(g, { brandColor: 'teal' }))).reasons).toEqual(['Brand color must be a hex color, such as #0F766E: teal is not one']);
+  });
+
+  it('refuses a logo that runs anything, naming what it holds, and one that is not an SVG', async () => {
+    const g = open();
+    expect((await rejected(variation(g, { logo: '<svg><script>alert(1)</script></svg>' }))).reasons).toEqual(['Logo holds a script: bring one without it']);
+    expect((await rejected(variation(g, { logo: 'GIF89a' }))).reasons).toEqual(['Logo must be an SVG']);
+  });
+
+  it('edits a variation as it is, the brand color checked again', async () => {
+    const g = open();
+    await variation(g);
+    await g.edit(ava, 'DSV-1', { cornerRadius: `${PT}CornerRadius-sharp` });
+    expect(g.lookOf(ava, 'DSV-1')!.cornerRadius).toBe('sharp');
+    expect((await rejected(g.edit(ava, 'DSV-1', { brandColor: '#FFD700' }))).reasons[0]).toMatch(/^Brand color: #FFD700 is too light/);
+  });
+
+  it('Keep this version keeps the look as it is now, by name, and it does not change with the variation', async () => {
+    const g = open();
+    await variation(g);
+    await g.commit(ava, 'DSV-1', KEEP, { name: '2026' });
+    const kept = g.read(ava, 'DSVV-1');
+    expect(kept.title).toBe('Acme, 2026');
+    expect(kept.properties).toMatchObject({ 'brand color': '#0f766e', 'corner radius': 'Round', 'kept by': 'Ava Lindqvist' });
+    await g.edit(ava, 'DSV-1', { brandColor: '#6A3FA0' });
+    expect(g.lookOf(ava, 'DSVV-1')!.brandColor).toBe('#0f766e');
+    expect(g.lookOf(ava, 'DSV-1')!.brandColor).toBe('#6a3fa0');
+    expect((await rejected(Promise.resolve().then(() => g.createForm(ava, `${S}DesignSystemVersion`)))).reasons).toEqual(['Objects of this type come only through the methods that create them']);
+  });
+
+  it('a project is shown in its variation\'s current look, or held on one of its versions, and follows it again', async () => {
+    const g = open();
+    await joinedWorld(g);
+    const dsv = await variation(g);
+    await g.create(ava, `${S}Project`, { name: 'Claims app', about: 'For adjusters.', worldModelVersion: iriOf(g, 'WMV-1'), variation: dsv });
+    const method = (m: string) => g.methods(ava, 'PRJ-1').then((ms) => ms.find((x) => x.method === m)!);
+    expect((await method(HOLD)).blocks).toContain('Its variation has no design system version yet: keep one first');
+    expect((await method(FOLLOW)).blocks).toContain("The project already follows its variation's current look");
+    expect(g.lookOf(ava, 'PRJ-1')!.brandColor).toBe('#0f766e');
+
+    await g.commit(ava, 'DSV-1', KEEP, { name: '2026' });
+    await g.edit(ava, 'DSV-1', { brandColor: '#6A3FA0' });
+    expect(g.lookOf(ava, 'PRJ-1')!.brandColor).toBe('#6a3fa0');
+    await g.commit(ava, 'PRJ-1', HOLD, { version: 'DSVV-1' });
+    expect(linked(g, 'PRJ-1', 'heldOn')).toEqual(['DSVV-1']);
+    expect(g.lookOf(ava, 'PRJ-1')!.brandColor).toBe('#0f766e');
+
+    await g.commit(ava, 'PRJ-1', FOLLOW);
+    expect(linked(g, 'PRJ-1', 'heldOn')).toEqual([]);
+    expect(g.lookOf(ava, 'PRJ-1')!.brandColor).toBe('#6a3fa0');
+  });
+
+  it('a project is held only on a version of its own variation', async () => {
+    const g = open();
+    await joinedWorld(g);
+    await variation(g);
+    await variation(g, { name: 'Other' });
+    await g.commit(ava, 'DSV-2', KEEP, { name: 'Old' });
+    await g.create(ava, `${S}Project`, { name: 'Claims app', about: 'For adjusters.', worldModelVersion: iriOf(g, 'WMV-1'), variation: iriOf(g, 'DSV-1') });
+    const error = await rejected(g.commit(ava, 'PRJ-1', HOLD, { version: 'DSVV-1' }));
+    expect(error.reasons.join(' ')).toMatch(/not one of the allowed choices|no design system version yet/);
+    const created = await rejected(g.create(ava, `${S}Project`, { name: 'Other app', about: 'x', worldModelVersion: iriOf(g, 'WMV-1'), variation: iriOf(g, 'DSV-1'), heldOn: iriOf(g, 'DSVV-1') }));
+    expect(created.reasons.join(' ')).toContain('A project is held only on a design system version of its own variation');
+  });
+
+  it('a project offers Preview of its world model version\'s description', async () => {
+    const g = open();
+    await joinedWorld(g);
+    await g.create(ava, `${S}Project`, { name: 'Claims app', about: 'For adjusters.', worldModelVersion: iriOf(g, 'WMV-1'), variation: await variation(g) });
+    expect(g.read(ava, 'PRJ-1').offersPreview).toBe(true);
+    expect(g.worldDescription(ava, 'PRJ-1').text).toBe(g.worldDescription(ava, 'WMV-1').text);
   });
 });
 
@@ -363,7 +495,8 @@ describe('Preview', () => {
     const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     const api = (path: string, headers: Record<string, string> = {}, init: RequestInit = {}) =>
       fetch(`${origin}${path}`, { ...init, headers: { 'content-type': 'application/json', ...headers } }).then(async (r) => ({ status: r.status, body: await r.json() }));
-    return { api, worlds };
+    const raw = (path: string) => fetch(`${origin}${path}`).then(async (r) => ({ status: r.status, type: r.headers.get('content-type'), text: await r.text() }));
+    return { api, worlds, raw };
   }
   const asAva = { 'x-lsh-person': 'person-ava-lindqvist' };
   const post = { method: 'POST', body: '{}' };
@@ -440,6 +573,44 @@ describe('Preview', () => {
     expect((await api('/api/commits', asAva)).body).toHaveLength(2);
     // Nothing of the preview reaches the Studio.
     expect((await api('/api/objects/CLM-1', asAva)).status).toBe(404);
+  });
+
+  it('opens a project in its look: the stylesheet made as it opens, served with the world, and a changed look opens a new world', async () => {
+    const g = open();
+    await joinedWorld(g);
+    const dsv = await variation(g, { logo: LOGO });
+    await g.create(ava, `${S}Project`, { name: 'Claims app', about: 'For adjusters.', worldModelVersion: iriOf(g, 'WMV-1'), variation: dsv });
+    const { api, worlds } = await start(g);
+    const opened = await api('/api/objects/PRJ-1/preview-world', asAva, post);
+    expect(opened.status).toBe(200);
+    const at = `/worlds/${opened.body.world}/api`;
+    expect((await api(`${at}/world`)).body).toMatchObject({ namespace: 'https://w3id.org/lsh-platform/worlds/claims-operation#', look: { productName: 'Acme Claims', logo: LOGO } });
+    // The stylesheet: token values only, the look's palette and choices.
+    const sheet = worlds.find(opened.body.world)!.look!.stylesheet;
+    expect(sheet).toContain('--pf-t--global--color--brand--200: #0f766e;');
+    expect(sheet).toContain('--app-padding--scale: 1.25;');
+    // The version's own preview is in no look: it has no stylesheet.
+    const version = await api('/api/objects/WMV-1/preview-world', asAva, post);
+    expect(version.body.world).not.toBe(opened.body.world);
+    expect((await api(`/worlds/${version.body.world}/api/world`)).body.look).toBeUndefined();
+    // Changing the variation opens a new world; the one before is unchanged.
+    await g.edit(ava, 'DSV-1', { brandColor: '#6A3FA0' });
+    const again = await api('/api/objects/PRJ-1/preview-world', asAva, post);
+    expect(again.body.world).not.toBe(opened.body.world);
+    expect(worlds.find(again.body.world)!.look!.stylesheet).toContain('--pf-t--global--color--brand--200: #6a3fa0;');
+  });
+
+  it('serves a world\'s look stylesheet as CSS, publicly, and none where it has no look', async () => {
+    const g = open();
+    await joinedWorld(g);
+    await g.create(ava, `${S}Project`, { name: 'Claims app', about: 'For adjusters.', worldModelVersion: iriOf(g, 'WMV-1'), variation: await variation(g) });
+    const { api, raw } = await start(g);
+    const opened = await api('/api/objects/PRJ-1/preview-world', asAva, post);
+    const sheet = await raw(`/worlds/${opened.body.world}/api/look.css`);
+    expect(sheet.status).toBe(200);
+    expect(sheet.type).toBe('text/css; charset=utf-8');
+    expect(sheet.text).toMatch(/^\/\* Acme Claims's look: token values only/);
+    expect((await raw('/api/look.css')).status).toBe(404);
   });
 
   it('is refused with the reasons when the description does not compile, and for an object holding none', async () => {

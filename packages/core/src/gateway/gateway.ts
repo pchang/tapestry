@@ -41,6 +41,8 @@ import {
   rolePermissions,
 } from '../ontology/holdings';
 import { ask, defaultGraphDataset, NS, select, type Graph } from '../ontology/ontology';
+import { checkBrandColor, normalHex, refusalOf } from '../design/palette';
+import { logoProblems, type Look } from '../design/look';
 
 /**
  * The intelligence gateway (platform spec section 3.4): the only code path that reads or
@@ -67,6 +69,25 @@ export interface Principal {
 }
 
 /** A world description by its world's name, such as "the world Claims, as reviewed". */
+/** The platform's look properties (spec 3.1, Looks), copied together when a look is kept. */
+const LOOK_PROPERTIES = ['productName', 'logo', 'brandColor', 'typeface', 'cornerRadius', 'density', 'surfaces'].map((p) => `${NS.p}${p}`);
+
+/** A logo as it reads among an object's details and in a change: what it is, and its size. */
+function logoLabel(svg: string): string {
+  return `An SVG logo, ${Math.max(1, Math.round(new TextEncoder().encode(svg).length / 1000))} KB`;
+}
+
+/** A look's brand color or logo, checked as given (spec 3.1, Looks): the value to keep, or why it is refused. */
+function lookValueProblems(label: string, kind: 'color' | 'svg', raw: string): { value: string; problems: string[] } {
+  if (kind === 'color') {
+    const color = normalHex(raw);
+    if (!color) return { value: raw, problems: [`${label} must be a hex color, such as #0F766E: ${raw} is not one`] };
+    const check = checkBrandColor(color);
+    return { value: color, problems: check.failures.length ? [`${label}: ${refusalOf(check)}`] : [] };
+  }
+  return { value: raw, problems: logoProblems(raw).map((p) => p.replace(/^Logo/, label)) };
+}
+
 function worldDescriptionLabel(text: string): string {
   try {
     const label = (JSON.parse(text) as { world?: { label?: unknown } }).world?.label;
@@ -285,7 +306,7 @@ export interface ComparisonView {
 
 /** One field of a create or edit form (spec 5.3, Creating and editing objects): a property, link or classifying state. */
 export interface FormField extends Omit<ComposedInput, 'kind'> {
-  kind: 'line' | 'text' | 'number' | 'date' | 'url' | 'choice' | 'object';
+  kind: 'line' | 'text' | 'number' | 'date' | 'url' | 'choice' | 'object' | 'color' | 'svg';
   /** The property, relationship or state dimension the field sets. */
   property: string;
   required: boolean;
@@ -1587,9 +1608,46 @@ export class Gateway {
   /** The world description an object holds, read as the principal may read the object: what its Preview opens (spec 3.4, Many worlds). */
   worldDescription(principal: Principal, idOrIri: string): { object: string; text: string } {
     const view = this.read(principal, idOrIri);
-    const text = this.q(`SELECT ?d WHERE { <${view.iri}> p:worldDescription ?d } LIMIT 1`)[0]?.d;
+    let text = this.q(`SELECT ?d WHERE { <${view.iri}> p:worldDescription ?d } LIMIT 1`)[0]?.d;
+    // Or the one held by the object it reaches, such as a project's world model version (spec 3.1, Looks), read as the principal.
+    const along = this.q(`SELECT ?along WHERE { <${view.type}> p:describedAlong ?along }`)[0]?.along;
+    if (text === undefined && along) {
+      const held = this.q(`SELECT ?held WHERE { <${view.iri}> <${along}> ?held }`)[0]?.held;
+      if (held) text = this.worldDescription(principal, held).text;
+    }
     if (text === undefined) throw new GatewayError(400, [`${view.identifier} holds no world description to preview`]);
     return { object: view.iri, text };
+  }
+
+  /**
+   * The look an object's preview is shown in (spec 3.1, Looks): its own, or the first along its type's p:lookAlong that
+   * reaches an object holding one, read as the principal. Undefined when it has none.
+   */
+  lookOf(principal: Principal, idOrIri: string): Look | undefined {
+    const view = this.read(principal, idOrIri);
+    const holders = [view.iri];
+    const list = this.q(`SELECT ?l WHERE { <${view.type}> p:lookAlong ?l }`)[0]?.l;
+    if (list) {
+      for (const { rel } of this.q(`SELECT ?rel WHERE { <${list}> rdf:rest*/rdf:first ?rel }`)) {
+        holders.push(...this.q(`SELECT ?t WHERE { <${view.iri}> <${rel}> ?t }`).map((r) => r.t));
+      }
+    }
+    const holder = holders.find((h) => ask(this.graph.store, `ASK { <${h}> p:brandColor ?c }`));
+    if (!holder) return undefined;
+    if (holder !== view.iri) this.read(principal, holder);
+    const v = this.q(`SELECT ?name ?logo ?color ?typeface ?radius ?density ?surfaces WHERE { <${holder}> p:productName ?name ; p:brandColor ?color ;
+        p:typeface ?typeface ; p:cornerRadius ?radius ; p:density ?density ; p:surfaces ?surfaces OPTIONAL { <${holder}> p:logo ?logo } } LIMIT 1`)[0];
+    if (!v) return undefined;
+    const key = <T extends string>(iri: string) => iri.slice(iri.lastIndexOf('-') + 1) as T;
+    return {
+      productName: v.name,
+      ...(v.logo ? { logo: v.logo } : {}),
+      brandColor: v.color,
+      typeface: key<Look['typeface']>(v.typeface),
+      cornerRadius: key<Look['cornerRadius']>(v.radius),
+      density: key<Look['density']>(v.density),
+      surfaces: key<Look['surfaces']>(v.surfaces),
+    };
   }
 
   /** Whether the principal may read the object now, with nothing recorded: who a preview world opened from it admits. */
@@ -1638,7 +1696,8 @@ export class Gateway {
           OPTIONAL { ?value skos:prefLabel ?valueLabel } OPTIONAL { ?value a p:Person ; rdfs:label ?valueLabel } OPTIONAL { ?value p:identifier ?valueLabel } OPTIONAL { ?value p:order ?order }
           FILTER (NOT EXISTS { ?prop a p:Relationship } || EXISTS { ?value a p:Person }) FILTER NOT EXISTS { ?prop a p:StateDimension } FILTER(?prop NOT IN (p:identifier, p:worldDescription)) } ORDER BY ?label ?order ?value`)) {
       if (hidden.has(r.prop)) continue;
-      const value = r.valueLabel ?? r.value;
+      // A logo reads as what it is, not its text; the preview shows it (spec 3.1, Looks).
+      const value = r.prop === `${NS.p}logo` ? logoLabel(r.value) : (r.valueLabel ?? r.value);
       properties[r.label] = properties[r.label] ? `${properties[r.label]}, ${value}` : value;
     }
     const last = this.q(`SELECT ?commit ?method ?methodLabel ?person ?personName ?at WHERE { GRAPH ?commit {
@@ -1665,7 +1724,7 @@ export class Gateway {
       ...summary, domainLabel, urgency: this.urgencyOf(object), ...(deadline ? { deadline } : {}), links, properties, ...(journey ? { journey } : {}), ...(lastChange ? { lastChange } : {}),
       ...(Object.keys(byOutsideAgents).length ? { byOutsideAgents } : {}),
       ...(this.isAgent(object) ? { activity: this.activityOf(object) } : {}),
-      ...(ask(this.graph.store, `ASK { <${object}> p:worldDescription ?d }`) ? { offersPreview: true } : {}),
+      ...(ask(this.graph.store, `ASK { { <${object}> p:worldDescription ?d } UNION { <${summary.type}> p:describedAlong ?along . <${object}> ?along ?held . ?held p:worldDescription ?d } }`) ? { offersPreview: true } : {}),
     };
   }
 
@@ -2627,6 +2686,13 @@ export class Gateway {
         const targetLabel = targets.length === 1 ? this.q(`SELECT ?l WHERE { <${targets[0]}> rdfs:label ?l }`)[0]?.l?.replace(/^./, (c) => c.toUpperCase()) : undefined;
         const plural = many && targets.length === 1 ? this.q(`SELECT ?l WHERE { <${targets[0]}> p:pluralLabel ?l }`)[0]?.l?.replace(/^./, (c) => c.toUpperCase()) : undefined;
         fields.push({ ...base, ...(plural ? { label: plural } : targetLabel ? { label: targetLabel } : {}), kind: 'object', ...(many ? { many: true } : {}), required: isParent || titled.has(sh.path) || Number(sh.min ?? 0) > 0, choices: objectChoices(targets, sh.ps), ...(value ? { value } : {}) });
+      } else if (sh.max === '1' && !sh.dt && ask(this.graph.store, `ASK { <${sh.ps}> sh:in ?list }`)) {
+        // One of a closed list of coded values, such as a look's typeface (spec 3.1, Looks), in its values' order.
+        const choices = this.q(`SELECT ?value ?label ?order WHERE { <${sh.ps}> sh:in/rdf:rest*/rdf:first ?value . ?value skos:prefLabel ?label OPTIONAL { ?value p:order ?order } } ORDER BY ?order`);
+        fields.push({ ...base, kind: 'choice', required: Number(sh.min ?? 0) > 0, choices: choices.map((c) => ({ value: c.value, label: c.label })), ...(value ? { value } : {}) });
+      } else if (sh.dt && sh.max === '1' && (sh.dt === `${NS.p}BrandColor` || sh.dt === `${NS.p}SvgImage`)) {
+        // A look's brand color and logo, checked wherever given (spec 3.1, Looks).
+        fields.push({ ...base, kind: sh.dt === `${NS.p}BrandColor` ? 'color' : 'svg', required: Number(sh.min ?? 0) > 0, ...(value ? { value } : {}) });
       } else if (sh.dt && sh.max === '1') {
         // A name the title shows is one line; other text may run longer.
         const kind = sh.dt === `${NS.xsd}decimal` || sh.dt === `${NS.xsd}integer` ? 'number' : sh.dt === `${NS.xsd}date` ? 'date' : sh.dt === `${NS.xsd}anyURI` ? 'url' : titled.has(sh.path) ? 'line' : 'text';
@@ -2669,6 +2735,12 @@ export class Gateway {
         : undefined;
       if (problem) {
         problems.push(problem);
+        continue;
+      }
+      if (f.kind === 'color' || f.kind === 'svg') {
+        const looks = lookValueProblems(f.label, f.kind, raw);
+        if (looks.problems.length) problems.push(...looks.problems);
+        else resolved.set(f, literal(looks.value, namedNode(dt!)));
         continue;
       }
       resolved.set(f, f.kind === 'choice' || f.kind === 'object' ? namedNode(raw) : literal(raw, namedNode(dt ?? `${NS.xsd}string`)));
@@ -3627,6 +3699,7 @@ export class Gateway {
         else refusals = r.refusals;
       } else if (kind === 'Creation') created.push(this.applyCreation(work, object, effect.e, resolvedInputs, principal, at, changes));
       else if (kind === 'Link') this.applyLink(work, object, effect.e, resolvedInputs, changes);
+      else if (kind === 'Unlink') this.applyUnlink(work, object, effect.e, changes);
       else if (kind === 'DescribedEffect') pending.push(effect.e);
       else if (kind === 'ApplyStructureChange') this.applyStructure(work, object, changes);
       else if (kind === 'ObservationCheck') created.push(...this.checkObservations(work, object, changes));
@@ -5464,6 +5537,7 @@ export class Gateway {
       if (!term) return undefined;
       // A world description reads by its world's name: it was reviewed part by part, never as its form (spec 3.1).
       if (term.termType === 'Literal' && c.property === `${NS.p}worldDescription`) return worldDescriptionLabel(term.value);
+      if (term.termType === 'Literal' && c.property === `${NS.p}logo`) return logoLabel(term.value);
       if (term.termType === 'Literal') return term.value;
       // A coded value or a term by its label, a person by name, an object by its identifier.
       const r = this.q(`SELECT ?pref ?id ?l WHERE { OPTIONAL { <${term.value}> skos:prefLabel ?pref } OPTIONAL { <${term.value}> p:identifier ?id } OPTIONAL { <${term.value}> rdfs:label ?l } } LIMIT 1`, graph)[0];
@@ -5591,7 +5665,10 @@ export class Gateway {
         const numeric = [`${NS.xsd}decimal`, `${NS.xsd}integer`].includes(input.datatype);
         if (numeric && !/^-?\d+(\.\d+)?$/.test(raw.trim())) problems.push(`${input.label} must be a number`);
         else if (input.datatype === `${NS.xsd}integer` && !/^-?\d+$/.test(raw.trim())) problems.push(`${input.label} must be a whole number`);
-        value = literal(numeric ? raw.trim() : raw, namedNode(input.datatype));
+        // A look's brand color or logo, checked wherever given (spec 3.1, Looks).
+        const look = input.datatype === `${NS.p}BrandColor` ? lookValueProblems(input.label, 'color', raw.trim()) : input.datatype === `${NS.p}SvgImage` ? lookValueProblems(input.label, 'svg', raw) : undefined;
+        if (look) problems.push(...look.problems);
+        value = literal(look ? look.value : numeric ? raw.trim() : raw, namedNode(input.datatype));
       } else if (input.takesFile === 'true') {
         // One file, given as JSON with its name and text (spec 3.3, Both directions). The commit records its name and
         // checksum, never its text; the text waits to be kept until the commit.
@@ -5715,6 +5792,12 @@ export class Gateway {
       this.set(work, created, dim, namedNode(value), changes, false);
     }
     if (e.actorAs) this.set(work, created, e.actorAs, namedNode(principal.person), changes, false);
+    // The look of the object the method ran on, as it is now, such as a kept design system version (spec 3.1, Looks).
+    if (ask(this.graph.store, `ASK { <${effect}> p:copiesLook true }`)) {
+      for (const property of LOOK_PROPERTIES) {
+        for (const q of work.store.match(namedNode(object), namedNode(property), null, defaultGraph()) as oxigraph.Quad[]) this.set(work, created, property, q.object as Term, changes, false);
+      }
+    }
     // Values the new object takes from the method's inputs, such as the description a new version holds.
     for (const { property, input } of this.q(`SELECT ?property ?input WHERE { <${effect}> p:setsFromInput [ p:setsProperty ?property ; p:fromInput ?input ] }`)) {
       const value = inputs.get(input);
@@ -5758,6 +5841,12 @@ export class Gateway {
       }
     }
     this.set(work, object, e.link, value, changes, false);
+  }
+
+  /** An unlink (spec 3.1, Effect): removes the object's links along a relationship. */
+  private applyUnlink(work: Graph, object: string, effect: string, changes: Change[]) {
+    const link = this.q(`SELECT ?link WHERE { <${effect}> p:linkedBy ?link }`)[0].link;
+    this.set(work, object, link, undefined, changes);
   }
 
   /**

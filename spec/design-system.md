@@ -1,6 +1,6 @@
 # Design System Spec
 
-Version 1.2. December 19, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.70, sections 3.6, 3.7, 5.1, 5.4 and 7.
+Version 1.2. December 19, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.71, sections 3.6, 3.7, 5.1, 5.4 and 7.
 
 This spec chooses the design system for the platform and defines how agents read it. It is platform-level and domain-free.
 

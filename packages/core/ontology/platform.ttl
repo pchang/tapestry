@@ -1273,6 +1273,58 @@ p:Joins a rdfs:Datatype ;
   rdfs:label "joins" ;
   rdfs:comment "A joined world's own name, label and purpose and its joins, as JSON with world and joins. The gateway completes them with the descriptions along p:usesAlong into a joined world description." .
 
+# ---------------------------------------------------------------- Looks (platform spec 3.1, Looks)
+p:BrandColor a rdfs:Datatype ;
+  rdfs:label "brand color" ;
+  rdfs:comment "A hex color, #rrggbb, that passes every contrast pair the design system names (design system spec 1, Variations). Refused otherwise, with the nearest color of the same hue that passes." .
+
+p:SvgImage a rdfs:Datatype ;
+  rdfs:label "SVG image" ;
+  rdfs:comment "An SVG's text, at most 100 KB, holding no script, event handler, foreign object, entity declaration or reference outside itself. Refused otherwise, naming what it holds; never cleaned." .
+
+p:productName a owl:DatatypeProperty ; rdfs:label "product name" ; rdfs:comment "The look's product name: the masthead's text where there is no logo, the sign-in page's title and the chat's name." ; p:order 11 .
+p:logo a owl:DatatypeProperty ; rdfs:label "logo" ; rdfs:comment "The look's logo, an SVG, shown as an image in place of the product name." ; p:order 12 .
+p:brandColor a owl:DatatypeProperty ; rdfs:label "brand color" ; rdfs:comment "The look's one color, from which its palette is derived." ; p:order 13 .
+p:typeface a owl:ObjectProperty ; rdfs:label "typeface" ; rdfs:comment "One of the choices the design system offers, in its scheme; a look's shape names them with sh:in." ; p:order 14 .
+p:cornerRadius a owl:ObjectProperty ; rdfs:label "corner radius" ; rdfs:comment "One of the choices the design system offers, in its scheme; a look's shape names them with sh:in." ; p:order 15 .
+p:density a owl:ObjectProperty ; rdfs:label "density" ; rdfs:comment "One of the choices the design system offers, in its scheme; a look's shape names them with sh:in." ; p:order 16 .
+p:surfaces a owl:ObjectProperty ; rdfs:label "surfaces" ; rdfs:comment "One of the choices the design system offers, in its scheme; a look's shape names them with sh:in." ; p:order 17 .
+
+p:Typeface a skos:ConceptScheme ; skos:prefLabel "Typeface" .
+p:Typeface-inter a skos:Concept ; skos:inScheme p:Typeface ; skos:prefLabel "Inter" ; p:order 1 .
+p:Typeface-redHat a skos:Concept ; skos:inScheme p:Typeface ; skos:prefLabel "Red Hat" ; skos:definition "Red Hat Display for headings and Red Hat Text for body." ; p:order 2 .
+p:CornerRadius a skos:ConceptScheme ; skos:prefLabel "Corner radius" .
+p:CornerRadius-sharp a skos:Concept ; skos:inScheme p:CornerRadius ; skos:prefLabel "Sharp" ; p:order 1 .
+p:CornerRadius-patternfly a skos:Concept ; skos:inScheme p:CornerRadius ; skos:prefLabel "PatternFly's" ; p:order 2 .
+p:CornerRadius-round a skos:Concept ; skos:inScheme p:CornerRadius ; skos:prefLabel "Round" ; p:order 3 .
+p:Density a skos:ConceptScheme ; skos:prefLabel "Density" .
+p:Density-compact a skos:Concept ; skos:inScheme p:Density ; skos:prefLabel "Compact" ; p:order 1 .
+p:Density-default a skos:Concept ; skos:inScheme p:Density ; skos:prefLabel "Default" ; p:order 2 .
+p:Density-roomy a skos:Concept ; skos:inScheme p:Density ; skos:prefLabel "Roomy" ; p:order 3 .
+p:Surfaces a skos:ConceptScheme ; skos:prefLabel "Surfaces" .
+p:Surfaces-translucent a skos:Concept ; skos:inScheme p:Surfaces ; skos:prefLabel "Translucent" ; p:order 1 .
+p:Surfaces-solid a skos:Concept ; skos:inScheme p:Surfaces ; skos:prefLabel "Solid" ; p:order 2 .
+
+p:copiesLook a rdf:Property ;
+  rdfs:label "copies look" ;
+  rdfs:comment "True when a creation copies the look properties of the object the method ran on onto the object it creates, so a kept version holds the look as it was." ;
+  rdfs:domain p:Creation .
+
+p:Unlink a rdfs:Class ;
+  rdfs:label "unlink" ;
+  rdfs:comment "An effect that removes the object's links along a relationship (p:linkedBy)." ;
+  rdfs:subClassOf p:Effect .
+
+p:describedAlong a rdf:Property ;
+  rdfs:label "described along" ;
+  rdfs:comment "On an object type: its objects offer Preview of the world description held by the object they reach along this relationship." ;
+  rdfs:range rdf:Property .
+
+p:lookAlong a rdf:Property ;
+  rdfs:label "look along" ;
+  rdfs:comment "On an object type: the relationships, in order, along which its preview finds its look; the first that reaches an object holding one." ;
+  rdfs:range rdf:List .
+
 p:WorldDescription a rdfs:Datatype ;
   rdfs:label "world description" ;
   rdfs:comment "A world description, as JSON text in its fixed form (platform spec 3.1, From a description). An input that takes one checks it by compiling it and checking it as a world." .

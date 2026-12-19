@@ -18,6 +18,15 @@ export interface ServedWorld {
   preview: boolean;
   /** Whether the request may reach the world at all. Without it, any request the deployment authenticates may. */
   admits?: (req: IncomingMessage) => boolean | Promise<boolean>;
+  /** The look it is shown in, when opened in one (platform spec 3.1, Looks): its stylesheet, made as it opened, and its brand. */
+  look?: ServedLook;
+}
+
+/** A served world's look: the stylesheet the page loads, and the product name and logo it shows in place of the brand's. */
+export interface ServedLook {
+  productName: string;
+  logo?: string;
+  stylesheet: string;
 }
 
 const NAME = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
@@ -48,7 +57,7 @@ export class Worlds {
    * Opens a preview world (platform spec 3.4, Preview, in detail): the one already served under the name, or one built now.
    * It admits whoever any object it was opened from admits. Opening one past the limit stops the one opened longest ago.
    */
-  async openPreview(name: string, source: { object: string; admits: Admits }, build: () => Promise<Gateway>): Promise<ServedWorld> {
+  async openPreview(name: string, source: { object: string; admits: Admits; look?: ServedLook }, build: () => Promise<Gateway>): Promise<ServedWorld> {
     const sources = this.sources.get(name) ?? new Map<string, Admits>();
     sources.set(source.object, source.admits);
     let world = this.served.get(name);
@@ -61,6 +70,7 @@ export class Worlds {
           this.sources.set(name, sources);
           return this.serve(name, gateway, {
             preview: true,
+            ...(source.look ? { look: source.look } : {}),
             admits: async (req) => {
               for (const admits of this.sources.get(name)?.values() ?? []) if (await admits(req)) return true;
               return false;
@@ -82,10 +92,10 @@ export class Worlds {
   }
 
   /** Serves a world at /worlds/<name>/. Refuses a name already served, or one an address cannot hold. */
-  serve(name: string, gateway: Gateway, options: { preview?: boolean; admits?: ServedWorld['admits'] } = {}): ServedWorld {
+  serve(name: string, gateway: Gateway, options: { preview?: boolean; admits?: ServedWorld['admits']; look?: ServedLook } = {}): ServedWorld {
     if (!NAME.test(name)) throw new Error(`A world's name is lowercase letters, digits and hyphens, at most 63: ${JSON.stringify(name)}`);
     if (this.served.has(name)) throw new Error(`A world named ${name} is already served`);
-    const world: ServedWorld = { name, gateway, preview: options.preview ?? false, ...(options.admits ? { admits: options.admits } : {}) };
+    const world: ServedWorld = { name, gateway, preview: options.preview ?? false, ...(options.admits ? { admits: options.admits } : {}), ...(options.look ? { look: options.look } : {}) };
     this.served.set(name, world);
     return world;
   }

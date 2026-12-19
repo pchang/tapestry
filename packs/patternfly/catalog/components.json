@@ -1,6 +1,6 @@
 {
   "$schema": "./schema/components.schema.json",
-  "version": "0.19",
+  "version": "0.20",
   "components": [
     {
       "id": "Button",
@@ -2247,7 +2247,7 @@
         "package": "@patternfly/react-core",
         "export": "FileUpload"
       },
-      "purpose": "Choosing one file for an input that takes a file, such as an export to import.",
+      "purpose": "Choosing one file for an input that takes a file, such as an export to import, or a PDF to draft from.",
       "useWhen": [
         "An input of a method that takes a file"
       ],
@@ -2267,6 +2267,13 @@
           "isRequired": {
             "type": "boolean",
             "description": "A file must be chosen"
+          },
+          "accept": {
+            "type": "string",
+            "enum": [
+              "pdf"
+            ],
+            "description": "Takes only a PDF, kept as base64 with its name and size; any other file is refused, saying why"
           }
         },
         "required": [
@@ -2277,7 +2284,8 @@
       "responsive": "Fills the width of its form group; the Upload and Clear buttons stay beside the file name and wrap below it at narrow widths.",
       "accessibility": [
         "Named by its form group's label and aria-label",
-        "The chosen file's name and size are shown as text, and Clear empties the field"
+        "The chosen file's name and size are shown as text, and Clear empties the field",
+        "A refused file is said in error helper text, naming the file"
       ],
       "examples": [
         {
@@ -2286,6 +2294,14 @@
             "aria-label": "Export"
           },
           "field": "file"
+        },
+        {
+          "component": "FileUpload",
+          "props": {
+            "aria-label": "Your document",
+            "accept": "pdf"
+          },
+          "field": "document"
         }
       ]
     },

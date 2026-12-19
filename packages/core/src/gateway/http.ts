@@ -6,6 +6,7 @@ import { extname, join, normalize as normalizePath, sep } from 'node:path';
 import { NS } from '../ontology/ontology';
 import { Gateway, GatewayError, type Principal } from './gateway';
 import { checkAbout, checkTurns } from './ask';
+import { GIVEN_LIMITS } from './asking';
 import type { SignIn } from './auth';
 import { AgentTokens } from './agentTokens';
 import { createMcpServer } from './mcp';
@@ -29,6 +30,8 @@ import { Worlds, type Admits, type ServedWorld } from './worlds';
  *   POST /api/objects/:id/methods/:method    commit a method; body { "inputs": { ... }, "signature": { "typedName": "..." }, "draft": { "draft": "...", "text": "..." } }
  *   POST /api/objects/:id/methods/:method/draft     a connected model drafts the method; recorded, changes nothing
  *   POST /api/objects/:id/methods/:method/talk      start or carry on talking the method through with its asking skill (people only)
+ *   GET  /api/objects/:id/methods/:method/talk-start where Talk it through starts: the conversation under way, if any, and whether a PDF may be given
+ *   POST /api/objects/:id/methods/:method/draft-from the skill drafts from what the person has; body { "text": "..." } or { "file": { "name": "...", "data": "<base64>" } }
  *   POST /api/objects/:id/preview-world      open the preview world of the world description the object holds (people only): { "world", "address" }
  *   GET  /api/types/:type/form?parent=:id    the form to create an object of a type, inside a parent when given
  *   POST /api/types/:type/preview            preview a create; body { "values": { ... }, "parent": "..." }
@@ -48,6 +51,7 @@ import { Worlds, type Admits, type ServedWorld } from './worlds';
  *   GET  /api/conversations/:c               read one's own conversation back, such as /api/conversations/1
  *   POST /api/conversations/:c/answer        answer the skill's question; body { "text": "..." }
  *   POST /api/conversations/:c/discard       discard one's own conversation
+ *   POST /api/conversations/:c/assumptions   settle one assumption; body { "part": "...", "accept": true } or { "part": "...", "change": "..." }, or { "help": true }
  *   GET  /api/runs?object=P-101&active=true  track background runs, optionally on one object, or only those not ended
  *   GET  /api/runs/:run                      one run, such as /api/runs/1
  *   GET  /api/notifications                  the principal's notifications, newest first
@@ -158,9 +162,20 @@ function serveStatic(dir: string, pathname: string, headOnly: boolean, res: Serv
   else createReadStream(file).pipe(res);
 }
 
+/**
+ * The most a request body may hold: a PDF at its 32 MB bound, as base64 inside JSON (spec 3.3, Starting from what the
+ * person has), with room for the rest of the body. A larger body is refused before it is read in full.
+ */
+const BODY_LIMIT = Math.ceil((GIVEN_LIMITS.bytes * 4) / 3) + 64 * 1024;
+
 async function body(req: IncomingMessage): Promise<Record<string, unknown>> {
   const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(chunk as Buffer);
+  let size = 0;
+  for await (const chunk of req) {
+    size += (chunk as Buffer).length;
+    if (size > BODY_LIMIT) throw new GatewayError(413, [`A document is at most ${Math.round(GIVEN_LIMITS.bytes / 1024 / 1024)} MB`]);
+    chunks.push(chunk as Buffer);
+  }
   if (!chunks.length) return {};
   try {
     return JSON.parse(Buffer.concat(chunks).toString('utf8'));
@@ -310,6 +325,14 @@ async function serveWorld(gateway: Gateway, options: HttpOptions, parts: string[
         return send(res, 201, await gateway.propose(principal, [parts[2]], gateway.term(parts[4])));
       case 'POST objects/:/methods/:/talk':
         return send(res, 200, await gateway.talk(principal, parts[2], gateway.term(parts[4])));
+      case 'GET objects/:/methods/:/talk-start':
+        return send(res, 200, await gateway.talkStart(principal, parts[2], gateway.term(parts[4])));
+      case 'POST objects/:/methods/:/draft-from': {
+        const given = (await body(req)) as { text?: unknown; file?: { name?: unknown; data?: unknown } };
+        if (given.text !== undefined && typeof given.text !== 'string') throw new GatewayError(400, ['Give the text as a string']);
+        if (given.file !== undefined && (typeof given.file?.name !== 'string' || typeof given.file?.data !== 'string')) throw new GatewayError(400, ['Give the file as { "name", "data" } with the data in base64']);
+        return send(res, 201, await gateway.draftFrom(principal, parts[2], gateway.term(parts[4]), given as { text?: string; file?: { name: string; data: string } }));
+      }
       case 'POST objects/:/methods/:/draft':
         return send(res, 201, await gateway.draft(principal, parts[2], gateway.term(parts[4])));
       case 'POST objects/:/methods/:': {
@@ -363,6 +386,14 @@ async function serveWorld(gateway: Gateway, options: HttpOptions, parts: string[
         const { text } = ((await body(req)) ?? {}) as { text?: unknown };
         if (typeof text !== 'string') throw new GatewayError(400, ['Give your answer as text']);
         return send(res, 200, await gateway.answer(principal, parts[2], text));
+      }
+      case 'POST conversations/:/assumptions': {
+        const { part, accept, change, help } = ((await body(req)) ?? {}) as { part?: unknown; accept?: unknown; change?: unknown; help?: unknown };
+        if (help === true) return send(res, 200, await gateway.settleAssumption(principal, parts[2], '', { help: true }));
+        if (typeof part !== 'string' || !part) throw new GatewayError(400, ['Say which assumption: give its part']);
+        if (accept === true) return send(res, 200, await gateway.settleAssumption(principal, parts[2], part, { accept: true }));
+        if (typeof change === 'string') return send(res, 200, await gateway.settleAssumption(principal, parts[2], part, { change }));
+        throw new GatewayError(400, ['Accept the assumption, change it in a sentence, or ask for help']);
       }
       case 'POST conversations/:/discard':
         return send(res, 200, await gateway.discardConversation(principal, parts[2]));

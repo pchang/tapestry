@@ -374,6 +374,27 @@ describe('Preview', () => {
     await g.commit(ava, 'DM-1', SHAPE, { description: JSON.stringify(description) });
   }
 
+  it('drafts from a text over HTTP, settles an assumption and refuses a body larger than a document may be', async () => {
+    const description = claimsDescription();
+    description.world.source = 'We handle claims.';
+    const g = open(new ScriptedModel([propose(description)]));
+    const { api } = await start(g);
+    const id = await domainModel(g, 'Claims');
+    const path = `/worlds/studio/api/objects/${id}/methods/${encodeURIComponent(SHAPE)}`;
+    expect((await api(`${path}/talk-start`, asAva)).body).toEqual({ documents: false });
+    const drafted = await api(`${path}/draft-from`, asAva, { method: 'POST', body: JSON.stringify({ text: 'We handle claims.' }) });
+    expect(drafted.status).toBe(201);
+    expect(drafted.body.given).toEqual({ kind: 'text', characters: 17 });
+    const [first] = drafted.body.proposal.assumptions;
+    expect(first).toMatchObject({ part: 'type:Policy', accepted: false, assumed: 'Nothing you gave says this.' });
+    const conversation = `/worlds/studio/api/conversations/${drafted.body.conversation.split('/').pop()}/assumptions`;
+    const accepted = await api(conversation, asAva, { method: 'POST', body: JSON.stringify({ part: 'type:Policy', accept: true }) });
+    expect(accepted.body.proposal.assumptions[0].accepted).toBe(true);
+    expect((await api(conversation, asAva, { method: 'POST', body: JSON.stringify({ part: 'type:Policy' }) })).body.reasons).toEqual(['Accept the assumption, change it in a sentence, or ask for help']);
+    const tooLarge = await api(`${path}/draft-from`, asAva, { method: 'POST', body: JSON.stringify({ file: { name: 'a.pdf', data: 'A'.repeat(45 * 1024 * 1024) } }) });
+    expect(tooLarge).toEqual({ status: 413, body: { reasons: ['A document is at most 32 MB'] } });
+  });
+
   it('opens a world model version as its joined world', async () => {
     const g = open();
     await joinedWorld(g);

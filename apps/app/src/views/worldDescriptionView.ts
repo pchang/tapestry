@@ -25,13 +25,17 @@ export function parseWorldDescription(value: string): WorldDescription | undefin
   }
 }
 
-/** The sections of a world description, each a Title and a description list; `said` is what the person answered. */
-export function worldDescriptionSections(d: WorldDescription, said: string[]): ViewNode[][] {
-  const answers = said.map(spaced);
+/**
+ * The sections of a world description, each a Title and a description list; `said` is what the person answered, or
+ * 'kept' for a draft whose sources the gateway kept only where it found them (platform spec 3.3, Each part cites where
+ * it came from), so each is shown, a page citation as it is.
+ */
+export function worldDescriptionSections(d: WorldDescription, said: string[] | 'kept'): ViewNode[][] {
+  const answers = said === 'kept' ? [] : said.map(spaced);
   // A source shows only where the person said it word for word, as a value's quotes are kept (platform spec 3.3, Asking).
   const quote = (source?: string): ViewNode[] => {
     const s = source && spaced(source);
-    return s && answers.some((a) => a.includes(s)) ? [text(`“${s}”`, 'blockquote')] : [];
+    return s && (said === 'kept' || answers.some((a) => a.includes(s))) ? [text(`“${s}”`, 'blockquote')] : [];
   };
   const group = (term: string, lines: (string | undefined)[], source?: string): ViewNode => ({
     component: 'DescriptionListGroup',
@@ -136,12 +140,12 @@ export function parseJoins(value: string): ProposedJoins | undefined {
  * The sections of proposed joins (design system spec 5.1, Talk it through): the world, the things that are one, the
  * names changed, then what crosses areas read as a world description's parts are, and who works across them.
  */
-export function joinsSections(p: ProposedJoins, said: string[]): ViewNode[][] {
+export function joinsSections(p: ProposedJoins, said: string[] | 'kept'): ViewNode[][] {
   const j = p.joins;
-  const answers = said.map(spaced);
+  const answers = said === 'kept' ? [] : said.map(spaced);
   const quote = (source?: string): ViewNode[] => {
     const s = source && spaced(source);
-    return s && answers.some((a) => a.includes(s)) ? [text(`“${s}”`, 'blockquote')] : [];
+    return s && (said === 'kept' || answers.some((a) => a.includes(s))) ? [text(`“${s}”`, 'blockquote')] : [];
   };
   const group = (term: string, lines: (string | undefined)[], source?: string): ViewNode => ({
     component: 'DescriptionListGroup',

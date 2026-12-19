@@ -10,13 +10,15 @@ import type { ProcessRecord, ProcessSnapshot } from '../processes/processes';
 import { usePrincipal } from '../principal/PrincipalProvider';
 import { product } from '../config/product';
 import './TalkPage.css';
-import { buildTalkHeading, buildTalkReview, discardedConversationNotice, processProgress, QUICK_RESPONSES, type TalkState } from './composeView';
+import { buildTalkHeading, buildTalkReview, buildTalkStart, discardedConversationNotice, processProgress, QUICK_RESPONSES, TALK_FIELDS, talkStartChoice, type TalkState } from './composeView';
 
 const time = (at: string) => new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 const reasonsOf = (e: unknown) => (e instanceof RefusedError ? e.reasons : [String(e)]);
 
 /**
- * Talk it through (design system spec 5.1): a page titled with the method and the object, holding the conversation of
+ * Talk it through (design system spec 5.1): a page titled with the method and the object. It opens on three ways in,
+ * asking nothing of the model until one is chosen: a text or a PDF is drafted from in one go, its assumptions reviewed
+ * first; help starts the conversation. A conversation already under way opens where it was. The page holds the conversation of
  * the method's asking skill in PatternFly's chatbot components, laid in the page. The skill's questions are bot
  * messages with why each is asked; the person answers in the Message bar or with a quick response. Once the skill has
  * enough, the page continues as Review a draft below the conversation. The conversation is kept on the server, so a
@@ -44,18 +46,24 @@ export function TalkPage({
   const [problems, setProblems] = useState<string[]>();
   const [submitting, setSubmitting] = useState(false);
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
-  // One request per page: starting asks the model, which is paid for and recorded, so a remount must not ask again.
-  const starting = useRef<Promise<ConversationView>>(undefined);
+  // The start's fields, and the sentence changing an assumption. None is a method input.
+  const [values, setValues] = useState<Record<string, string>>({});
+  // The assumption whose change field is open.
+  const [changing, setChanging] = useState<string>();
+  // One request per page: carrying on asks the model, which is paid for and recorded, so a remount must not ask again.
+  const starting = useRef<Promise<TalkState>>(undefined);
   const end = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let cancelled = false;
+    const carryOn = () => client.talk(principal, composition.object.iri, composition.method).then((conversation): TalkState => ({ status: 'open', conversation }));
     // A restored process reads its conversation back, then carries it on where it was: talk never starts a second one.
+    // Otherwise the page opens on three ways in, unless a conversation is already under way (design system spec 5.1).
     starting.current ??= process?.conversation
-      ? client.conversation(principal, process.conversation).then((c) => (c.status === 'open' ? client.talk(principal, composition.object.iri, composition.method) : c))
-      : client.talk(principal, composition.object.iri, composition.method);
+      ? client.conversation(principal, process.conversation).then((c) => (c.status === 'open' ? carryOn() : { status: 'open', conversation: c }))
+      : client.talkStart(principal, composition.object.iri, composition.method).then((start) => (start.conversation ? carryOn() : { status: 'choosing', documents: start.documents }));
     starting.current.then(
-      (conversation) => !cancelled && setState({ status: 'open', conversation }),
+      (next) => !cancelled && setState(next),
       (e: unknown) => !cancelled && setState({ status: 'refused', reasons: reasonsOf(e) }),
     );
     return () => {
@@ -87,7 +95,91 @@ export function TalkPage({
         setSending(undefined);
         setProblems(reasonsOf(e));
         // What the person said is kept on the server even when the model fails; read it back so the page shows it.
-        client.conversation(principal, conversation.conversation).then((c) => setState({ status: 'open', conversation: c }), () => undefined);
+        client.conversation(principal, conversation.conversation).then(
+          (c) => setState({ status: 'open', conversation: c }),
+          () => undefined,
+        );
+      },
+    );
+  };
+
+  const settled = (next: Promise<ConversationView>, said?: string) => {
+    if (!conversation) return;
+    setSending(said);
+    setSubmitting(true);
+    setProblems(undefined);
+    next.then(
+      (c) => {
+        setSending(undefined);
+        setSubmitting(false);
+        setChanging(undefined);
+        setValues((v) => ({ ...v, [TALK_FIELDS.change]: '' }));
+        setState({ status: 'open', conversation: c });
+      },
+      (e: unknown) => {
+        setSending(undefined);
+        setSubmitting(false);
+        setProblems(reasonsOf(e));
+        client.conversation(principal, conversation.conversation).then(
+          (c) => setState({ status: 'open', conversation: c }),
+          () => undefined,
+        );
+      },
+    );
+  };
+
+  const settle = (part: string, how: 'accept' | 'change' | 'send' | 'help') => {
+    if (!conversation || submitting) return;
+    if (how === 'change') {
+      setChanging(part || undefined);
+      setValues((v) => ({ ...v, [TALK_FIELDS.change]: '' }));
+      return;
+    }
+    if (how === 'accept')
+      return settled(
+        client.settleAssumption(principal, conversation.conversation, part, {
+          accept: true,
+        }),
+      );
+    if (how === 'help')
+      return settled(
+        client.settleAssumption(principal, conversation.conversation, '', {
+          help: true,
+        }),
+        'Help me with the assumptions.',
+      );
+    const sentence = values[TALK_FIELDS.change]?.trim();
+    const label = conversation.proposal?.assumptions?.find((a) => a.part === part)?.label ?? part;
+    if (sentence)
+      settled(
+        client.settleAssumption(principal, conversation.conversation, part, {
+          change: sentence,
+        }),
+        `About ${label}: ${sentence}`,
+      );
+  };
+
+  /** Draft it, or Start for help (design system spec 5.1, Three ways in). */
+  const begin = () => {
+    if (state.status !== 'choosing' || submitting) return;
+    const choice = talkStartChoice(values, state.documents);
+    if (!choice) return;
+    setSubmitting(true);
+    setProblems(undefined);
+    const started = choice === 'help' ? client.talk(principal, composition.object.iri, composition.method) : client.draftFrom(principal, composition.object.iri, composition.method, choice);
+    started.then(
+      (c) => {
+        setSubmitting(false);
+        setState({ status: 'open', conversation: c });
+      },
+      (e: unknown) => {
+        setSubmitting(false);
+        setProblems(reasonsOf(e));
+        // A draft the model could not finish is kept, so the page opens on it where it was.
+        client.talkStart(principal, composition.object.iri, composition.method).then(
+          (start) => start.conversation && setState({ status: 'open', conversation: start.conversation }),
+          () => undefined,
+        );
       },
     );
   };
@@ -95,7 +187,9 @@ export function TalkPage({
   const turns = conversation?.turns ?? [];
   const last = turns.at(-1);
   const waiting = sending !== undefined || state.status === 'starting';
-  const canAnswer = Boolean(conversation && conversation.status === 'open' && !conversation.proposal && !waiting && last?.speaker === 'skill');
+  // While the skill asks about the assumptions, the person answers again, the proposal standing below.
+  const talking = Boolean(conversation && conversation.status === 'open' && (!conversation.proposal || conversation.settling));
+  const canAnswer = Boolean(talking && !waiting && last?.speaker === 'skill');
   // Only the skill's latest question takes a quick response.
   const lastQuestion = canAnswer ? turns.length - 1 : -1;
   const firstName = name.trim().split(/\s+/)[0];
@@ -103,7 +197,20 @@ export function TalkPage({
   return (
     <div className="app-talk">
       <ViewRenderer view={buildTalkHeading(composition, Boolean(onMinimize))} host={{ onIntent: (intent) => intent === 'minimize' && onMinimize?.() }} />
-      {state.status !== 'refused' && (
+      {state.status === 'choosing' && (
+        <ViewRenderer
+          view={buildTalkStart(composition, state.documents, values, {
+            drafting: submitting,
+            problems,
+          })}
+          host={{
+            values,
+            onField: (field, value) => setValues((v) => ({ ...v, [field]: value })),
+            onIntent: (intent) => (intent === 'cancel' ? onCancel() : intent === 'submit' ? begin() : undefined),
+          }}
+        />
+      )}
+      {state.status !== 'refused' && state.status !== 'choosing' && (
         <div className="app-talk__conversation">
           <MessageBox ariaLabel="Conversation">
             {turns.map((t, i) =>
@@ -118,58 +225,91 @@ export function TalkPage({
                   name={conversation?.skillLabel ?? product.name}
                   avatar={<RobotIcon />}
                   content={t.text}
-                  extraContent={t.why ? { afterMainContent: <small className="app-talk__why">{t.why}</small> } : undefined}
-                  quickResponses={i === lastQuestion ? QUICK_RESPONSES.map((r) => ({ id: r, content: r, onClick: () => answer(r) })) : undefined}
+                  extraContent={
+                    t.why
+                      ? {
+                          afterMainContent: <small className="app-talk__why">{t.why}</small>,
+                        }
+                      : undefined
+                  }
+                  quickResponses={
+                    i === lastQuestion
+                      ? QUICK_RESPONSES.map((r) => ({
+                          id: r,
+                          content: r,
+                          onClick: () => answer(r),
+                        }))
+                      : undefined
+                  }
                 />
               ) : (
                 <Message key={i} aria-label={`${firstName}, message ${i + 1}`} isLiveRegion={false} timestamp={time(t.at)} role="user" name={firstName} isAvatarHidden content={t.text} />
               ),
             )}
             {sending !== undefined && <Message aria-label={`${firstName}, message ${turns.length + 1}`} role="user" name={firstName} isAvatarHidden content={sending} />}
-            {waiting && <Message aria-label="The next message, on its way" role="bot" name={conversation?.skillLabel ?? product.name} avatar={<RobotIcon />} isLoading content="" loadingWord="Thinking of the next question" />}
+            {waiting && (
+              <Message
+                aria-label="The next message, on its way"
+                role="bot"
+                name={conversation?.skillLabel ?? product.name}
+                avatar={<RobotIcon />}
+                isLoading
+                content=""
+                loadingWord="Thinking of the next question"
+              />
+            )}
             <div ref={end} />
           </MessageBox>
-          {conversation?.status === 'open' && !conversation.proposal && (
-            <MessageBar onSendMessage={(m) => answer(String(m))} placeholder="Answer in your own words" hasAttachButton={false} alwayShowSendButton isSendButtonDisabled={!canAnswer} />
-          )}
+          {talking && <MessageBar onSendMessage={(m) => answer(String(m))} placeholder="Answer in your own words" hasAttachButton={false} alwayShowSendButton isSendButtonDisabled={!canAnswer} />}
         </div>
       )}
-      <ViewRenderer
-        view={buildTalkReview(composition, state, { submitting, problems, confirmingDiscard })}
-        host={{
-          onIntent: (intent) => {
-            if (intent === 'cancel') return onCancel();
-            if (intent === 'minimize') return onMinimize?.();
-            if (intent === 'edit') return setConfirmingDiscard(false);
-            if (!conversation || submitting) return;
-            if (intent === 'discard') {
-              if (!confirmingDiscard) return setConfirmingDiscard(true);
+      {state.status !== 'choosing' && (
+        <ViewRenderer
+          view={buildTalkReview(composition, state, {
+            submitting,
+            problems,
+            confirmingDiscard,
+            changing,
+            values,
+          })}
+          host={{
+            values,
+            onField: (field, value) => setValues((v) => ({ ...v, [field]: value })),
+            onSettle: settle,
+            onIntent: (intent) => {
+              if (intent === 'cancel') return onCancel();
+              if (intent === 'minimize') return onMinimize?.();
+              if (intent === 'edit') return setConfirmingDiscard(false);
+              if (!conversation || submitting) return;
+              if (intent === 'discard') {
+                if (!confirmingDiscard) return setConfirmingDiscard(true);
+                setSubmitting(true);
+                client.discardConversation(principal, conversation.conversation).then(
+                  (c) => onCancel(discardedConversationNotice(c)),
+                  (e: unknown) => {
+                    setSubmitting(false);
+                    setConfirmingDiscard(false);
+                    setProblems(reasonsOf(e));
+                  },
+                );
+                return;
+              }
+              if (intent !== 'submit' || !conversation.proposal) return;
+              const { proposal } = conversation;
               setSubmitting(true);
-              client.discardConversation(principal, conversation.conversation).then(
-                (c) => onCancel(discardedConversationNotice(c)),
+              setProblems(undefined);
+              const inputs = Object.fromEntries(proposal.values.map((v) => [v.name, v.value]));
+              client.commit(principal, composition.object.iri, composition.method, inputs, undefined, undefined, proposal.proposal).then(
+                (result) => onDone(composition, result),
                 (e: unknown) => {
                   setSubmitting(false);
-                  setConfirmingDiscard(false);
                   setProblems(reasonsOf(e));
                 },
               );
-              return;
-            }
-            if (intent !== 'submit' || !conversation.proposal) return;
-            const { proposal } = conversation;
-            setSubmitting(true);
-            setProblems(undefined);
-            const inputs = Object.fromEntries(proposal.values.map((v) => [v.name, v.value]));
-            client.commit(principal, composition.object.iri, composition.method, inputs, undefined, undefined, proposal.proposal).then(
-              (result) => onDone(composition, result),
-              (e: unknown) => {
-                setSubmitting(false);
-                setProblems(reasonsOf(e));
-              },
-            );
-          },
-        }}
-      />
+            },
+          }}
+        />
+      )}
     </div>
   );
 }

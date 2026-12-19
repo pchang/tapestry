@@ -140,6 +140,16 @@
           "pattern": "^([a-z][a-z0-9-]*:[A-Za-z0-9._-]+|https?://[^\\s]+)$",
           "description": "A graph object holding a world description whose preview world a Button opens in a new tab (platform spec 3.4, Many worlds; design system 4.4)."
         },
+        "settles": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["part", "how"],
+          "properties": {
+            "part": { "type": "string", "description": "The part assumed, by its key, such as type:Referral; empty for help, which is about them all." },
+            "how": { "enum": ["accept", "change", "send", "help"], "description": "Accept it as it is; open a one-line field to change it; send the sentence typed there; or ask the skill for help with the assumptions." }
+          },
+          "description": "An assumption of a proposal a Button settles (platform spec 3.3, Settling each assumption; design system 5.1, Assumptions first). Only a Button."
+        },
         "lists": {
           "type": "string",
           "pattern": "^([a-z][a-z0-9-]*:[A-Za-z0-9._-]+|https?://[^\\s]+)$",

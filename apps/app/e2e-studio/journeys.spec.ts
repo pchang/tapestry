@@ -18,6 +18,19 @@ async function newDomainModel(page: Page, name: string) {
   await page.getByRole('button', { name: 'Create' }).click();
 }
 
+/** Chooses one of the three ways in by its card, as a person does: the card is the radio button's label. */
+async function chooseWay(page: Page, way: string) {
+  await page.locator('.pf-v6-c-card').filter({ has: page.getByRole('heading', { name: way }) }).click();
+  await expect(page.getByRole('radio', { name: way })).toBeChecked();
+}
+
+/** Three ways in (design system spec 5.1): Help me describe it, then Start. Nothing is asked of the guide before. */
+async function helpMe(page: Page) {
+  await expect(page.getByRole('heading', { name: 'How do you want to start?' })).toBeVisible({ timeout: 30_000 });
+  await chooseWay(page, 'Help me describe it');
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+}
+
 /** Answers the guide's latest question, and waits for what comes next. */
 async function answer(page: Page, text: string) {
   const box = page.getByRole('textbox', { name: 'Answer in your own words' });
@@ -40,6 +53,7 @@ test('S1: from words to a working application', async ({ page, context }) => {
 
   // Talk it through: the guide asks, one question at a time, with why.
   await expect(page.getByRole('heading', { level: 1, name: /Shape the domain model · DM-\d+/ })).toBeVisible({ timeout: 30_000 });
+  await helpMe(page);
   await expect(page.getByText('What does your team keep track of?')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText('The things come first.')).toBeVisible();
   // The page starts where its content does, never cut off at its start.
@@ -100,6 +114,7 @@ test('S3: a break in the middle, and the conversation is where she left it', asy
   await newDomainModel(page, 'Hiring');
   await expect(page.getByText(/Created DM-\d+, a new domain model/).first()).toBeVisible({ timeout: 30_000 });
   await page.getByRole('button', { name: /^Shape the domain model DM-\d+$/ }).first().click();
+  await helpMe(page);
   await expect(page.getByText('What does your team keep track of?')).toBeVisible({ timeout: 30_000 });
   await answer(page, things);
   await expect(page.getByText('Which stages does a claim pass through, from first to last?')).toBeVisible({ timeout: 30_000 });
@@ -117,6 +132,56 @@ test('S3: a break in the middle, and the conversation is where she left it', asy
   // And she carries on where she was.
   await answer(page, stages);
   await expect(page.getByRole('heading', { name: 'Review the proposal' })).toBeVisible({ timeout: 30_000 });
+});
+
+/** A two-page PDF, enough of its structure for its pages to be counted. The platform never reads its text. */
+function note(): Buffer {
+  const pages = [3, 4].map((n) => `${n} 0 obj << /Type /Page /Parent 2 0 R >> endobj`);
+  return Buffer.from(['%PDF-1.7', '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj', '2 0 obj << /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >> endobj', ...pages, '%%EOF'].join('\n'));
+}
+
+test('S4: from a document', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await newDomainModel(page, 'Fraud');
+  await expect(page.getByText(/Created DM-\d+, a new domain model/).first()).toBeVisible({ timeout: 30_000 });
+  await page.getByRole('button', { name: /^Shape the domain model DM-\d+$/ }).first().click();
+
+  // She uploads her note; anything but a PDF is refused, saying why.
+  await expect(page.getByRole('heading', { name: 'How do you want to start?' })).toBeVisible({ timeout: 30_000 });
+  await chooseWay(page, 'Upload a document');
+  const draft = page.getByRole('button', { name: 'Draft it' });
+  await expect(draft).toBeDisabled();
+  await page.locator('input[type="file"]').setInputFiles({ name: 'fraud-note.pdf', mimeType: 'application/pdf', buffer: note() });
+  await expect(page.getByText(/^fraud-note\.pdf, \d+ bytes$/)).toBeVisible();
+  await draft.click();
+
+  // The proposal comes back in one go, the three assumptions first.
+  await expect(page.getByRole('heading', { name: 'Review the proposal' })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('I have drafted it from fraud-note.pdf. Review it below, the assumptions first.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Not in your document' })).toBeVisible();
+  await expect(page.getByText('Assumed', { exact: true })).toHaveCount(3);
+  const accept = page.getByRole('button', { name: 'Accept', exact: true });
+  await expect(accept).toBeDisabled();
+  await expect(page.getByText('Accept or change each assumption first')).toBeVisible();
+
+  // She accepts two and changes the third in a sentence.
+  await page.getByRole('button', { name: 'Accept Example REF-1' }).click();
+  await expect(page.getByText('Accepted', { exact: true })).toHaveCount(1, { timeout: 30_000 });
+  await page.getByRole('button', { name: 'Accept Inès Okoro' }).click();
+  await expect(page.getByText('Accepted', { exact: true })).toHaveCount(2, { timeout: 30_000 });
+  await page.getByRole('button', { name: 'Change Referral' }).click();
+  const closed = 'A referral is closed when the investigation ends, whatever it found.';
+  await page.getByRole('textbox', { name: 'What Referral should be' }).fill(closed);
+  await page.getByRole('button', { name: 'Change it' }).click();
+  await expect(page.getByText('I have changed Referral as you said. Review it below.')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('button', { name: 'Change Referral' })).toHaveCount(0);
+
+  // The rest cite their pages; then she accepts.
+  await expect(page.locator('blockquote').filter({ hasText: 'Page 1: We look into referrals of suspicious claims.' }).first()).toBeVisible();
+  await expect(page.locator('blockquote').filter({ hasText: closed })).toBeVisible();
+  await expect(accept).toBeEnabled();
+  await accept.click();
+  await expect(page.getByText(/Shape the domain model done on DM-\d+/).first()).toBeVisible({ timeout: 30_000 });
 });
 
 /** Opens a domain model from its list and accepts it, confirming. */
@@ -138,6 +203,7 @@ test('S5: joining two areas', async ({ page, context }) => {
   ]) {
     await newDomainModel(page, name);
     await page.getByRole('button', { name: /^Shape the domain model DM-\d+$/ }).first().click();
+    await helpMe(page);
     await expect(page.getByText('What does your team keep track of?')).toBeVisible({ timeout: 30_000 });
     await answer(page, things);
     await expect(page.getByText('Which stages does a claim pass through, from first to last?')).toBeVisible({ timeout: 30_000 });
@@ -163,6 +229,7 @@ test('S5: joining two areas', async ({ page, context }) => {
 
   // Shape the joins: one question, then the joins read part by part, in her terms.
   await page.getByRole('button', { name: /^Shape the joins WM-\d+$/ }).first().click();
+  await helpMe(page);
   await expect(page.getByText('Is a claim in claims handling the same claim that fraud refers to?')).toBeVisible({ timeout: 30_000 });
   const same = 'Yes, it is the same claim in both.';
   await answer(page, same);

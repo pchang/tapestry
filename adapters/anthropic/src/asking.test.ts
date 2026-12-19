@@ -3,7 +3,7 @@ import { createServer, type IncomingMessage } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { describe, expect, it, vi } from 'vitest';
 import type { AskingRequest } from '@tapestry/core/gateway/asking';
-import { AnthropicAskingModel, askingModelFromEnvironment, askingTask } from './asking';
+import { AnthropicAskingModel, askingMessage, askingModelFromEnvironment, askingTask } from './asking';
 
 // Talk it through (platform spec 3.3, Skills, Asking) with the Claude-backed model, against a stand-in Messages API.
 vi.setConfig({ testTimeout: 30_000 });
@@ -60,6 +60,32 @@ describe('AnthropicAskingModel', () => {
     expect(task).toContain('<problems>\n- Finding is missing\n</problems>');
     expect(task).toContain('<must_propose>true</must_propose>');
     expect(askingTask(request({ inputs: [{ name: 'description', label: 'Description', kind: 'world description' }] }))).toContain('(a world description: JSON text in its fixed form)');
+  });
+
+  it('drafts from a given text, revises from a change and asks only about the assumptions when settling', () => {
+    const task = askingTask(request({ given: { text: 'Claims are assessed by an adjuster.' }, mustPropose: true }));
+    expect(task).toContain('<given_text>\nClaims are assessed by an adjuster.\n</given_text>');
+    expect(task).not.toContain('<current>');
+    const current = { value: '{"name":"Claims"}', assumptions: [{ part: 'type:Claim', label: 'Claim', assumed: 'A claim ends when it is paid.' }] };
+    const revising = askingTask(request({ current, change: { part: 'type:Claim', label: 'Claim', sentence: 'It ends when it is closed.' } }));
+    expect(revising).toContain(`<current>\n${JSON.stringify(current)}\n</current>`);
+    expect(revising).toContain('<change>\n{"part":"type:Claim","label":"Claim","sentence":"It ends when it is closed."}\n</change>');
+    expect(askingTask(request({ current, settling: true }))).toContain('<settling>true</settling>');
+  });
+
+  it('gives a PDF as a cached document block before the task, and says so in the task', async () => {
+    expect(new AnthropicAskingModel({ apiKey: 'k' }).readsDocuments).toBe(true);
+    expect(askingMessage(request())).toEqual({ role: 'user', content: askingTask(request()) });
+    const api = await standIn([message([{ type: 'tool_use', id: 't1', name: 'give_proposal', input: { values: [{ name: 'finding', value: 'Covered.', quotes: ['Page 2: covered'] }], reasoning: 'Page 2 says so.', assumptions: [{ part: 'world', assumed: 'The world is called Claims.' }] } }], 'tool_use')]);
+    try {
+      const reply = await new AnthropicAskingModel({ apiKey: 'k', baseURL: api.baseURL }).next(request({ given: { document: { name: 'claims.pdf', data: 'JVBERi0=', pages: 3 } }, mustPropose: true }));
+      expect(reply).toMatchObject({ assumptions: [{ part: 'world', assumed: 'The world is called Claims.' }] });
+      const [content] = (api.requests[0].body.messages as { content: { type: string; text?: string }[] }[]);
+      expect(content.content[0]).toEqual({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: 'JVBERi0=' }, title: 'claims.pdf', cache_control: { type: 'ephemeral' } });
+      expect(content.content[1].text).toContain('<given_document>claims.pdf, 3 pages: the document above</given_document>');
+    } finally {
+      api.close();
+    }
   });
 
   it('takes a proposal, reminds once when Claude answers in plain text, and sends back a malformed call', async () => {

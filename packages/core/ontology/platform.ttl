@@ -1295,6 +1295,21 @@ p:conversationStatus a rdf:Property ; rdfs:label "status" ; rdfs:comment "Whethe
 p:quotes a rdf:Property ; rdfs:label "quotes" ; rdfs:comment "The person's words a proposed value came from, quoted word for word from their answers in the conversation." ; rdfs:domain p:ProposedValue ; rdfs:range xsd:string .
 p:fromConversation a rdf:Property ; rdfs:label "from conversation" ; rdfs:comment "The conversation a proposal came from." ; rdfs:domain p:Proposal ; rdfs:range p:Conversation .
 
+# Drafting from what the person has (spec 3.3, Asking: Starting from what the person has; Assumptions are marked).
+p:givenKind a rdf:Property ; rdfs:label "given kind" ; rdfs:comment "What the person gave the skill before the first answer: text or document." ; rdfs:domain p:Conversation ; rdfs:range xsd:string .
+p:givenCharacters a rdf:Property ; rdfs:label "given characters" ; rdfs:comment "How many characters the given text holds." ; rdfs:domain p:Conversation ; rdfs:range xsd:integer .
+p:givenName a rdf:Property ; rdfs:label "given name" ; rdfs:comment "The given document's file name." ; rdfs:domain p:Conversation ; rdfs:range xsd:string .
+p:givenPages a rdf:Property ; rdfs:label "given pages" ; rdfs:comment "The given document's pages, counted from its structure; absent where the structure does not show them." ; rdfs:domain p:Conversation ; rdfs:range xsd:integer .
+p:draftedFrom a rdf:Property ; rdfs:label "drafted from" ; rdfs:comment "Where what the person gave is kept in the file store: the text, or the document." ; rdfs:range xsd:string .
+p:settling a rdf:Property ; rdfs:label "settling" ; rdfs:comment "True while the skill asks about the proposal's assumptions, at the person's request." ; rdfs:domain p:Conversation ; rdfs:range xsd:boolean .
+p:acceptedPart a rdf:Property ; rdfs:label "accepted part" ; rdfs:comment "A part whose assumption the person accepted as it is." ; rdfs:domain p:Conversation ; rdfs:range xsd:string .
+p:changedPart a rdf:Property ; rdfs:label "changed part" ; rdfs:comment "A part whose assumption the person changed in a sentence, and the skill revised." ; rdfs:domain p:Conversation ; rdfs:range xsd:string .
+p:Assumption a rdfs:Class ; rdfs:label "Assumption" ; rdfs:comment "A part of a proposal that nothing the person gave says, with what the skill assumed for it." .
+p:assumption a rdf:Property ; rdfs:label "assumption" ; rdfs:comment "An assumption the proposal makes." ; rdfs:domain p:Proposal ; rdfs:range p:Assumption .
+p:part a rdf:Property ; rdfs:label "part" ; rdfs:comment "The part assumed, by its key, such as type:Referral." ; rdfs:domain p:Assumption ; rdfs:range xsd:string .
+p:partLabel a rdf:Property ; rdfs:label "part label" ; rdfs:comment "The part assumed, as the person reads it." ; rdfs:domain p:Assumption ; rdfs:range xsd:string .
+p:assumed a rdf:Property ; rdfs:label "assumed" ; rdfs:comment "What the skill assumed for the part, in a sentence." ; rdfs:domain p:Assumption ; rdfs:range xsd:string .
+
 p:Speaker a skos:ConceptScheme ; skos:prefLabel "Speaker" ; skos:definition "Who says a turn of a conversation." .
 p:Speaker-skill a skos:Concept ; skos:inScheme p:Speaker ; skos:prefLabel "skill" ; p:order 1 .
 p:Speaker-person a skos:Concept ; skos:inScheme p:Speaker ; skos:prefLabel "person" ; p:order 2 .

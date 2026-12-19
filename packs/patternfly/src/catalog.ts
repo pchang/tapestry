@@ -51,6 +51,8 @@ export interface ViewNode {
   edits?: string;
   /** An object holding a world description whose preview world a Button opens (platform spec 3.4, Many worlds). */
   previews?: string;
+  /** An assumption of a proposal a Button settles (platform spec 3.3, Settling each assumption; design system spec 5.1, Assumptions first). */
+  settles?: { part: string; how: 'accept' | 'change' | 'send' | 'help' };
   /** A type whose objects a Title or Button lists on a page of their own, as a link (design system spec 4.3, Home). */
   lists?: string;
   /** A place on the page a Title marks, which a Button may jump to, such as your-work (design system spec 4.3, The greeting). */

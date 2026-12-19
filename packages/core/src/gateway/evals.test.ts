@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import { STUDIO } from '@tapestry/template-studio';
-import { evaluateWorld, loadEvalWorlds, type EvalWorld } from '@tapestry/template-studio/evals/evaluate';
+import { evaluateWorld, loadEvalWorlds, loadJoinedWorlds, type EvalWorld } from '@tapestry/template-studio/evals/evaluate';
 import { alternativesProblems } from '../ontology/evaluate';
 import type { AskingModel, AskingReply, AskingRequest } from './asking';
 import type { PersonModel, PersonRequest } from './evaluation';
@@ -32,6 +32,21 @@ describe('the evaluation set', () => {
       });
     });
   }
+
+  describe('joined reference worlds', () => {
+    const joined = loadJoinedWorlds(STUDIO.evalsDir);
+    it('holds life sciences, restated, as the proof', () => {
+      expect(joined.map((w) => w.name)).toEqual(['life-sciences']);
+    });
+    for (const world of joined) {
+      it(`${world.name}: compiles from its domain descriptions and joins, and its notes never use modeling words`, async () => {
+        expect(await checkWorldDescription(world.reference)).toEqual([]);
+        for (const use of world.reference.uses) expect(await checkWorldDescription(use)).toEqual([]);
+        expect(world.notes.length).toBeGreaterThan(500);
+        expect(world.notes.match(/\b(object types?|entit(y|ies)|lifecycles?|relationships?|state values?|methods?|ontolog(y|ies)|schemas?|joins?)\b/gi)).toBeNull();
+      });
+    }
+  });
 
   it('the life sciences world spans two areas of work', () => {
     expect(worlds.find((w) => w.name === 'clinical-study')!.reference.domains?.map((d) => d.label)).toEqual(['Clinical operations', 'Drug safety']);

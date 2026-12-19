@@ -1,5 +1,6 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import type { JoinedWorldDescription, Joins } from '@tapestry/core/ontology/combine';
 import type { WorldDescription } from '@tapestry/core/ontology/describe';
 import { score, scoreNothing, type Alternatives, type Score } from '@tapestry/core/ontology/evaluate';
 import { NS } from '@tapestry/core/ontology/ontology';
@@ -19,6 +20,16 @@ export interface EvalWorld {
   alternatives: Alternatives;
 }
 
+/** A joined reference world: the domain descriptions it uses, as accepted domain models, and the joins a good modeler would draw. */
+export interface JoinedEvalWorld {
+  /** The folder's name. */
+  name: string;
+  /** How its areas meet, in a person's words. */
+  notes: string;
+  /** The joined world, its reference domain descriptions and its reference joins. */
+  reference: JoinedWorldDescription & { joins: Joins };
+}
+
 export interface WorldResult extends Omit<TalkedThrough, 'values'> {
   world: string;
   score: Score;
@@ -30,17 +41,40 @@ const S = 'https://w3id.org/lsh-platform/studio#';
 /** The Studio's Modeler in its seed (spec/domain-studio.md, 6. Seed Graph). */
 const MODELER = { person: `${NS.d}person-ava-lindqvist` };
 
-/** Every reference world in the set's folder, by name. */
+/** The set's folders holding a file of this name, by name. */
+const folders = (dir: string, file: string) =>
+  readdirSync(dir)
+    .filter((name) => name !== 'results' && statSync(join(dir, name)).isDirectory() && existsSync(join(dir, name, file)))
+    .sort();
+
+/** Every reference world of one description in the set's folder, by name. */
 export function loadEvalWorlds(dir: string): EvalWorld[] {
-  return readdirSync(dir)
-    .filter((name) => name !== 'results' && statSync(join(dir, name)).isDirectory())
-    .sort()
+  return folders(dir, 'reference.json')
     .map((name) => ({
       name,
       notes: readFileSync(join(dir, name, 'notes.md'), 'utf8'),
       reference: JSON.parse(readFileSync(join(dir, name, 'reference.json'), 'utf8')) as WorldDescription,
       alternatives: JSON.parse(readFileSync(join(dir, name, 'alternatives.json'), 'utf8')) as Alternatives,
     }));
+}
+
+/** Every joined reference world in the set's folder, by name: its `world.json`, its `domains/` and its `joins.json`. */
+export function loadJoinedWorlds(dir: string): JoinedEvalWorld[] {
+  return folders(dir, 'joins.json').map((name) => {
+    const domains = join(dir, name, 'domains');
+    return {
+      name,
+      notes: readFileSync(join(dir, name, 'notes.md'), 'utf8'),
+      reference: {
+        world: JSON.parse(readFileSync(join(dir, name, 'world.json'), 'utf8')) as WorldDescription['world'],
+        uses: readdirSync(domains)
+          .filter((f) => f.endsWith('.json'))
+          .sort()
+          .map((f) => JSON.parse(readFileSync(join(domains, f), 'utf8')) as WorldDescription),
+        joins: JSON.parse(readFileSync(join(dir, name, 'joins.json'), 'utf8')) as Joins,
+      },
+    };
+  });
 }
 
 /**

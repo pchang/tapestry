@@ -1,0 +1,378 @@
+{
+  "relationships": [
+    {
+      "label": "receives",
+      "inverse": "is received by",
+      "from": "Patient",
+      "to": "Batch"
+    },
+    {
+      "label": "is",
+      "inverse": "is marketed as",
+      "from": "Product",
+      "to": "Formulation",
+      "one": true
+    },
+    {
+      "label": "may involve",
+      "inverse": "may be involved in",
+      "from": "Safety Case",
+      "to": "Batch"
+    },
+    {
+      "label": "develops",
+      "inverse": "is developed in",
+      "from": "Program",
+      "to": "Compound"
+    },
+    {
+      "label": "evaluates",
+      "inverse": "is evaluated in",
+      "from": "Opportunity",
+      "to": "Compound"
+    },
+    {
+      "label": "administers",
+      "inverse": "is administered as",
+      "from": "Intervention",
+      "to": "Formulation",
+      "one": true
+    }
+  ],
+  "methods": [
+    {
+      "label": "Report to safety",
+      "purpose": "Sends an adverse event to safety as a new safety case, with a note for the safety team.",
+      "on": "Adverse Event",
+      "moves": [
+        {
+          "states": "Reporting",
+          "to": "reported to safety"
+        }
+      ],
+      "inputs": [
+        {
+          "label": "Note to safety",
+          "kind": "text"
+        }
+      ],
+      "needs": [
+        {
+          "states": "Reporting",
+          "values": [
+            "not reported"
+          ]
+        }
+      ]
+    }
+  ],
+  "widens": [
+    {
+      "role": "Biostatistician",
+      "reaches": [
+        "Assay Result",
+        "Batch",
+        "CAPA",
+        "Compound",
+        "Experiment",
+        "Formulation",
+        "Process",
+        "Product",
+        "Quality Event",
+        "Signal",
+        "Simulation",
+        "Submission"
+      ]
+    },
+    {
+      "role": "Clinical Data Manager",
+      "reaches": [
+        "Assay Result",
+        "Batch",
+        "CAPA",
+        "Compound",
+        "Experiment",
+        "Formulation",
+        "Process",
+        "Product",
+        "Quality Event",
+        "Safety Case",
+        "Signal",
+        "Simulation",
+        "Submission"
+      ],
+      "runs": [
+        "Report to safety"
+      ]
+    },
+    {
+      "role": "Clinical Operations Lead",
+      "reaches": [
+        "Assay Result",
+        "Batch",
+        "CAPA",
+        "Compound",
+        "Experiment",
+        "Formulation",
+        "Process",
+        "Product",
+        "Quality Event",
+        "Signal",
+        "Simulation",
+        "Submission"
+      ]
+    },
+    {
+      "role": "Clinical Research Associate",
+      "reaches": [
+        "Assay Result",
+        "Batch",
+        "CAPA",
+        "Compound",
+        "Experiment",
+        "Formulation",
+        "Process",
+        "Product",
+        "Quality Event",
+        "Signal",
+        "Simulation",
+        "Submission"
+      ]
+    },
+    {
+      "role": "Clinical Research Coordinator",
+      "reaches": [
+        "Assay Result",
+        "Batch",
+        "CAPA",
+        "Compound",
+        "Experiment",
+        "Formulation",
+        "Process",
+        "Product",
+        "Quality Event",
+        "Signal",
+        "Simulation",
+        "Submission"
+      ]
+    },
+    {
+      "role": "Clinical Scientist",
+      "reaches": [
+        "Assay Result",
+        "Batch",
+        "CAPA",
+        "Compound",
+        "Experiment",
+        "Formulation",
+        "Process",
+        "Product",
+        "Quality Event",
+        "Signal",
+        "Simulation",
+        "Submission"
+      ]
+    },
+    {
+      "role": "Computational Chemist",
+      "reaches": [
+        "Arm",
+        "Assessment",
+        "CAPA",
+        "Contribution",
+        "Decision",
+        "Design Signal",
+        "Development Option",
+        "Eligibility Criterion",
+        "Endpoint",
+        "Estimand",
+        "Forecast",
+        "Intervention",
+        "Objective",
+        "Opportunity",
+        "Outcome Target",
+        "Planned Visit",
+        "Population",
+        "Product",
+        "Program",
+        "Proposed Site",
+        "Protocol",
+        "Quality Event",
+        "Signal",
+        "Site",
+        "Site Selection",
+        "Study",
+        "Study Budget",
+        "Study Concept",
+        "Study Scenario",
+        "Submission",
+        "Target Product Profile",
+        "Trial Simulation"
+      ]
+    },
+    {
+      "role": "CRO Data Manager",
+      "reaches": [
+        "Assay Result",
+        "Batch",
+        "CAPA",
+        "Compound",
+        "Experiment",
+        "Formulation",
+        "Process",
+        "Product",
+        "Quality Event",
+        "Signal",
+        "Simulation",
+        "Submission"
+      ]
+    },
+    {
+      "role": "Drug Safety Physician",
+      "reaches": [
+        "Adverse Event",
+        "Arm",
+        "Assay Result",
+        "Assessment",
+        "Batch",
+        "Compound",
+        "Contribution",
+        "Data Record",
+        "Decision",
+        "Design Signal",
+        "Development Option",
+        "Eligibility Criterion",
+        "Endpoint",
+        "Estimand",
+        "Experiment",
+        "Forecast",
+        "Formulation",
+        "Intervention",
+        "Objective",
+        "Opportunity",
+        "Outcome Target",
+        "Patient",
+        "Planned Visit",
+        "Population",
+        "Process",
+        "Program",
+        "Proposed Site",
+        "Protocol",
+        "Simulation",
+        "Site",
+        "Site Selection",
+        "Study",
+        "Study Budget",
+        "Study Concept",
+        "Study Scenario",
+        "Target Product Profile",
+        "Trial Simulation",
+        "Visit"
+      ],
+      "runs": [
+        "Unblind patient"
+      ]
+    },
+    {
+      "role": "Medical Writer",
+      "reaches": [
+        "Assay Result",
+        "Batch",
+        "CAPA",
+        "Compound",
+        "Experiment",
+        "Formulation",
+        "Process",
+        "Product",
+        "Quality Event",
+        "Signal",
+        "Simulation",
+        "Submission"
+      ]
+    },
+    {
+      "role": "Portfolio Strategist",
+      "worksIn": [
+        "Scientific Innovation"
+      ],
+      "reaches": [
+        "Assay Result",
+        "Batch",
+        "CAPA",
+        "Compound",
+        "Experiment",
+        "Formulation",
+        "Process",
+        "Product",
+        "Quality Event",
+        "Signal",
+        "Simulation",
+        "Submission"
+      ]
+    },
+    {
+      "role": "Program Leader",
+      "reaches": [
+        "Assay Result",
+        "Batch",
+        "CAPA",
+        "Compound",
+        "Experiment",
+        "Formulation",
+        "Process",
+        "Product",
+        "Quality Event",
+        "Signal",
+        "Simulation",
+        "Submission"
+      ]
+    },
+    {
+      "role": "Quality Lead",
+      "worksIn": [
+        "Safety and Regulatory"
+      ],
+      "reaches": [
+        "Arm",
+        "Assessment",
+        "CAPA",
+        "Contribution",
+        "Decision",
+        "Design Signal",
+        "Development Option",
+        "Eligibility Criterion",
+        "Endpoint",
+        "Estimand",
+        "Forecast",
+        "Intervention",
+        "Objective",
+        "Opportunity",
+        "Outcome Target",
+        "Patient",
+        "Planned Visit",
+        "Population",
+        "Product",
+        "Program",
+        "Proposed Site",
+        "Protocol",
+        "Quality Event",
+        "Safety Case",
+        "Signal",
+        "Site",
+        "Site Selection",
+        "Study",
+        "Study Budget",
+        "Study Concept",
+        "Study Scenario",
+        "Submission",
+        "Target Product Profile",
+        "Trial Simulation"
+      ],
+      "runs": [
+        "Close quality event",
+        "Assign CAPA",
+        "Start investigation"
+      ]
+    }
+  ]
+}

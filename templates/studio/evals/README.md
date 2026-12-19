@@ -8,6 +8,15 @@ Each folder is one reference world:
 - `reference.json`: the world description a good modeler would draw from the notes. It compiles.
 - `alternatives.json`: other names a good modeler might use for its types, state values and methods.
 
+A joined reference world (spec/domain-studio.md, 5, Joins) holds instead:
+
+- `notes.md`: how its areas meet, in a person's words.
+- `world.json`: the joined world's name, label and purpose.
+- `domains/`: the reference domain descriptions it uses, each complete alone.
+- `joins.json`: the joins a good modeler would draw between them.
+
+`life-sciences` is the proof: the hand-written life sciences world restated by `restateWorld` in packages/core. Its `comparison.md` sets the original beside the restatement, part by part, and lists every part the description form cannot hold. The restatement test checks that the folder matches; after a change to the life sciences world, write it again with `WRITE_RESTATEMENT=1 npx vitest run src/ontology/restate.test.ts` in packages/core, and commit it with the change.
+
 A run talks each world through in a fresh Studio. A model stands in for the person and answers from the notes. The guide's proposal is scored against the reference: the types, relationships, state values and methods it found, missed and invented.
 
 ```

@@ -42,14 +42,17 @@ test('gives each person the navigation and To do of their own work', async ({ pa
   await expect(page.getByRole('main').getByRole('heading', { level: 1, name: /Ben\b/ })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText('items need you as Clinical Data Manager.', { exact: false })).toBeVisible();
   expect(await todoCards(page)).toEqual(['AE-003', 'AE-005', 'AE-001', 'AE-002', 'AE-004', 'PROT-3', 'Q-04', 'Q-05', 'Q-06']);
-  await expect(nav.getByText('Clinical Development')).toBeVisible();
-  await expect(nav.getByText('Safety and Regulatory')).toHaveCount(0);
-  await expect(nav.getByText('Scientific Innovation')).toHaveCount(0);
+  // One flat list, alphabetical, with no domain headings (platform spec 5.1).
+  const links = async () => (await nav.getByRole('link').allInnerTexts()).map((t) => t.split('\n')[0].replace(/\s*\d+$/, '').trim());
+  expect(await links()).toEqual(['Home', 'Adverse Events', 'Data Queries', 'Data Records', 'Datasets', 'Patients', 'Protocols', 'Sites', 'Studies', 'Visits']);
+  await expect(nav.getByText('Clinical Development')).toHaveCount(0);
 
   await actAs(page, 'Elena Kovacs');
   expect(await todoCards(page)).toEqual(['B-002', 'QE-1']);
-  await expect(nav.getByText('Scientific Innovation')).toBeVisible();
-  await expect(nav.getByText('Clinical Development')).toHaveCount(0);
+  // Two domains' types in one list, interleaved alphabetically, with neither domain's heading.
+  expect(await links()).toEqual(['Home', 'Batches', 'CAPAs', 'Compounds', 'Experiments', 'Formulations', 'Processes', 'Products', 'Quality Events', 'Safety Cases', 'Signals', 'Simulations', 'Submissions']);
+  await expect(nav.getByText('Scientific Innovation')).toHaveCount(0);
+  await expect(nav.getByText('Safety and Regulatory')).toHaveCount(0);
 });
 
 test('gives the Clinical Research Coordinator visits by date and the Clinical Research Associate records to verify', async ({ page }) => {

@@ -771,11 +771,18 @@ export function successNotice(composition: MethodComposition, result: CommitResu
   if (result.signature) {
     lines.push({ term: 'Signed by', value: `${result.signature.signerName}${result.signature.development ? ' (development signature, not valid)' : ''}` });
   }
+  // Part of the method was refused, and what came after it did not run (platform spec 3.1, Effect): a warning, with why.
+  const refused = result.refusals ?? [];
   return {
     component: 'Alert',
     // Above the page's main heading, so its title is a paragraph, not a heading.
-    props: { variant: 'success', title: `${composition.label} done on ${composition.object.identifier}`, isInline: true, component: 'p' },
-    children: lines.map((l) => text(`${l.term}: ${l.value}`)),
+    props: {
+      variant: refused.length ? 'warning' : 'success',
+      title: refused.length ? `${composition.label} done on ${composition.object.identifier}, but it stopped short` : `${composition.label} done on ${composition.object.identifier}`,
+      isInline: true,
+      component: 'p',
+    },
+    children: [...refused.map((r) => text(r)), ...lines.map((l) => text(`${l.term}: ${l.value}`))],
   };
 }
 

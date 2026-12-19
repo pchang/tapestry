@@ -71,6 +71,14 @@ describe('Confirm and Fill in views (design system spec 5.1)', () => {
   it('says what changed after the commit', () => {
     expect(validateView({ pattern: 'card-view', because: 't', root: successNotice(triage, { commit: 'urn:c', ...preview }) }).errors).toEqual([]);
   });
+
+  it('warns, with why, when the commit stopped short at a refused effect (platform spec 3.1, Effect)', () => {
+    const notice = successNotice(triage, { commit: 'urn:c', ...preview, refusals: ['Type Claim: the two areas give it different prefixes'] });
+    expect(validateView({ pattern: 'card-view', because: 't', root: notice }).errors).toEqual([]);
+    expect(notice.props).toMatchObject({ variant: 'warning', title: `${triage.label} done on ${triage.object.identifier}, but it stopped short` });
+    expect(notice.children![0].props!.label).toBe('Type Claim: the two areas give it different prefixes');
+    expect(successNotice(triage, { commit: 'urn:c', ...preview }).props!.variant).toBe('success');
+  });
 });
 
 describe('Compare and decide (design system spec 5.1)', () => {

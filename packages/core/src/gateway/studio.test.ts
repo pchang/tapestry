@@ -375,12 +375,12 @@ describe('looks', () => {
   const HOLD = `${S}HoldOnVersion`;
   const FOLLOW = `${S}FollowCurrentLook`;
 
-  it('a variation\'s form asks for its name and look, the choices from the platform\'s schemes, in order', () => {
+  it('a variation\'s form asks for its name and look, the choices from the platform\'s schemes, in order, a product name on one line', () => {
     const g = open();
     const fields = g.createForm(ava, `${S}DesignSystemVariation`).fields;
     expect(fields.map((f) => [f.name, f.kind, f.required])).toEqual([
       ['name', 'line', true],
-      ['productName', 'text', true],
+      ['productName', 'line', true],
       ['brandColor', 'color', true],
       ['typeface', 'choice', true],
       ['cornerRadius', 'choice', true],
@@ -406,7 +406,7 @@ describe('looks', () => {
     const g = open();
     const error = await rejected(variation(g, { brandColor: '#2EC4B6' }));
     expect(error.status).toBe(400);
-    expect(error.reasons[0]).toMatch(/^Brand color: #2EC4B6 is too light: The color against white is 2\.\d\d:1, under 4\.5:1; .* (#[0-9A-F]{6}) is the nearest that passes\.$/);
+    expect(error.reasons[0]).toMatch(/^Brand color: #2EC4B6 is too light: the color against white is 2\.\d\d:1, under 4\.5:1; .* (#[0-9A-F]{6}) is the nearest that passes\.$/);
     const nearest = error.reasons[0].match(/(#[0-9A-F]{6}) is the nearest/)![1];
     expect(g.read(ava, await variation(g, { brandColor: nearest })).properties['brand color']).toBe(nearest.toLowerCase());
     expect((await rejected(variation(g, { brandColor: 'teal' }))).reasons).toEqual(['Brand color must be a hex color, such as #0F766E: teal is not one']);

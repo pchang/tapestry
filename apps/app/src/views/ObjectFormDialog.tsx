@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ViewNode } from '@tapestry/pack-patternfly/catalog';
 import { RefusedError, type ObjectForm } from '../data/client';
 import { usePrincipal } from '../principal/PrincipalProvider';
 import { ViewRenderer } from '@tapestry/pack-patternfly/renderer';
 import { buildRefusedView } from './composeView';
-import { BEGIN_WITH_FORM, buildFormView, buildStartingPointView, chosenStart, STARTING_POINT_FIELD, formNotice, formValues, isFormComplete, type FormPreview } from './formView';
+import { BEGIN_WITH_FORM, buildFormView, lookStylesheetOf, setsLook, buildStartingPointView, chosenStart, STARTING_POINT_FIELD, formNotice, formValues, isFormComplete, type FormPreview } from './formView';
 
 const reasonsOf = (e: unknown) => (e instanceof RefusedError ? e.reasons : [String(e)]);
 
@@ -66,6 +66,15 @@ export function ObjectFormDialog({ target, onDone, onCancel }: { target: FormTar
     };
   }, [client, principal, form, complete, valuesKey]);
 
+  // The sample keeps the last look the values could make while they cannot make one, such as while a color is typed.
+  const lastLook = useRef<string | undefined>(undefined);
+  const lookStylesheet = useMemo(() => {
+    if (!form || !setsLook(form)) return undefined;
+    const sheet = lookStylesheetOf(form, JSON.parse(valuesKey) as Record<string, string>);
+    if (sheet) lastLook.current = sheet;
+    return lastLook.current;
+  }, [form, valuesKey]);
+
   if (error) return <ViewRenderer view={buildRefusedView(error)} host={{ onIntent: onCancel }} />;
   if (!form) return null;
 
@@ -89,9 +98,10 @@ export function ObjectFormDialog({ target, onDone, onCancel }: { target: FormTar
 
   return (
     <ViewRenderer
-      view={buildFormView(form, state, submitting)}
+      view={buildFormView(form, state, submitting, values)}
       host={{
         values,
+        lookStylesheet,
         onField: (field, value) => setValues((v) => ({ ...v, [field]: value })),
         onIntent: async (intent) => {
           if (intent === 'cancel') return onCancel();

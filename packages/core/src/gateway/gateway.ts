@@ -70,6 +70,9 @@ export interface Principal {
 
 /** A world description by its world's name, such as "the world Claims, as reviewed". */
 /** The platform's look properties (spec 3.1, Looks), copied together when a look is kept. */
+/** Text kept to at most this many characters by its shape is asked for on one line. */
+const SHORT_TEXT = 100;
+
 const LOOK_PROPERTIES = ['productName', 'logo', 'brandColor', 'typeface', 'cornerRadius', 'density', 'surfaces'].map((p) => `${NS.p}${p}`);
 
 /** A logo as it reads among an object's details and in a change: what it is, and its size. */
@@ -223,6 +226,11 @@ export interface World {
   stateNamespace: string;
   /** The key of the design system's brand it is shown in, where its ontology names one (platform spec 3.1, Namespace). */
   brand?: string;
+  /**
+   * The look it is shown in, when it was opened in one (spec 3.1, Looks): its product name and logo, which the page shows in
+   * place of the brand's, with its stylesheet at api/look.css. Added by the transport that serves the world.
+   */
+  look?: { productName: string; logo?: string };
 }
 
 export interface HomeView {
@@ -249,7 +257,7 @@ export interface ToDoItem {
 export interface ComposedInput {
   name: string;
   label: string;
-  kind: 'line' | 'text' | 'number' | 'date' | 'url' | 'choice' | 'person' | 'object' | 'file';
+  kind: 'line' | 'text' | 'number' | 'date' | 'url' | 'choice' | 'person' | 'object' | 'file' | 'color' | 'svg';
   /** True for an input of permissions (spec 3.3, Changing what a holding grants): many choices, grouped by object type. */
   permissions?: boolean;
   /** True when the field may be left empty, as optional fields of a create or edit form (spec 5.3). */
@@ -2645,8 +2653,8 @@ export class Gateway {
     const titled = new Set(templateProperties(template.split(' | ')[0], titlePrefixes(this.graph.store)));
     const parent = this.parentLinkOf(type);
     // Properties set from the principal or only by methods, such as who answers for an agent or why it was suspended, are in no form.
-    const shapes = this.q(`SELECT ?ps ?path ?dt ?max ?min ?name ?label ?order WHERE { ?shape (sh:targetClass|p:describes) <${type}> ; sh:property ?ps . ?ps sh:path ?path .
-        OPTIONAL { ?ps sh:datatype ?dt } OPTIONAL { ?ps sh:maxCount ?max } OPTIONAL { ?ps sh:minCount ?min } OPTIONAL { ?ps sh:name ?name } OPTIONAL { ?path rdfs:label ?label } OPTIONAL { ?path p:order ?order }
+    const shapes = this.q(`SELECT ?ps ?path ?dt ?max ?min ?maxLength ?name ?label ?order WHERE { ?shape (sh:targetClass|p:describes) <${type}> ; sh:property ?ps . ?ps sh:path ?path .
+        OPTIONAL { ?ps sh:datatype ?dt } OPTIONAL { ?ps sh:maxLength ?maxLength } OPTIONAL { ?ps sh:maxCount ?max } OPTIONAL { ?ps sh:minCount ?min } OPTIONAL { ?ps sh:name ?name } OPTIONAL { ?path rdfs:label ?label } OPTIONAL { ?path p:order ?order }
         OPTIONAL { ?ps sh:order ?shapeOrder }
         FILTER(?path != p:identifier) FILTER NOT EXISTS { ?path p:setOnCreateFrom ?from } FILTER NOT EXISTS { ?path p:setOnlyByMethods true } } ORDER BY ?shapeOrder`);
     const current = (property: string) => (object ? this.q(`SELECT ?v WHERE { <${object}> <${property}> ?v }`)[0]?.v : undefined);
@@ -2694,8 +2702,9 @@ export class Gateway {
         // A look's brand color and logo, checked wherever given (spec 3.1, Looks).
         fields.push({ ...base, kind: sh.dt === `${NS.p}BrandColor` ? 'color' : 'svg', required: Number(sh.min ?? 0) > 0, ...(value ? { value } : {}) });
       } else if (sh.dt && sh.max === '1') {
-        // A name the title shows is one line; other text may run longer.
-        const kind = sh.dt === `${NS.xsd}decimal` || sh.dt === `${NS.xsd}integer` ? 'number' : sh.dt === `${NS.xsd}date` ? 'date' : sh.dt === `${NS.xsd}anyURI` ? 'url' : titled.has(sh.path) ? 'line' : 'text';
+        // A name the title shows is one line, as is text its shape keeps short, such as a product name; other text may run longer.
+        const short = sh.maxLength !== undefined && Number(sh.maxLength) <= SHORT_TEXT;
+        const kind = sh.dt === `${NS.xsd}decimal` || sh.dt === `${NS.xsd}integer` ? 'number' : sh.dt === `${NS.xsd}date` ? 'date' : sh.dt === `${NS.xsd}anyURI` ? 'url' : titled.has(sh.path) || short ? 'line' : 'text';
         fields.push({ ...base, kind, required: titled.has(sh.path) || Number(sh.min ?? 0) > 0, ...(value ? { value } : {}) });
       }
     }

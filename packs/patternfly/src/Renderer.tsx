@@ -1,10 +1,11 @@
-import { Checkbox, DropdownList, FileUpload, FileUploadHelperText, HelperText, HelperTextItem, Icon, MenuToggle, MenuToggleCheckbox, TabTitleText, type MenuToggleElement } from '@patternfly/react-core';
+import { Checkbox, DropdownList, FileUpload, FileUploadHelperText, FormHelperText, HelperText, HelperTextItem, Icon, MenuToggle, MenuToggleCheckbox, TabTitleText, type MenuToggleElement } from '@patternfly/react-core';
 import { InnerScrollContainer } from '@patternfly/react-table';
 import CheckCircleIcon from '@patternfly/react-icons/dist/esm/icons/check-circle-icon';
 import EllipsisHIcon from '@patternfly/react-icons/dist/esm/icons/ellipsis-h-icon';
 import OutlinedCircleIcon from '@patternfly/react-icons/dist/esm/icons/outlined-circle-icon';
 import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type MouseEvent, type ReactNode, type Ref } from 'react';
 import { componentsById, type Intent, type ViewNode, type ViewSpec } from './catalog';
+import { createPortal } from 'react-dom';
 import { validateView } from './validateView';
 import { icons } from './icons';
 import { library } from './library';
@@ -53,6 +54,8 @@ export interface RenderHost {
   homeHref?: string;
   /** Starts a conversation about a graph object in the chat (view spec `asks`, design system spec 4.1, Ask about this). */
   onAsk?: (objects: string | string[]) => void;
+  /** The stylesheet of the look a node drawn in a frame shows (view spec `framesLook`, design system spec 5.1, A variation's form). */
+  lookStylesheet?: string;
 }
 
 /** A card in select mode: whether it is chosen, how to change that, and its title for the control's name. */
@@ -494,17 +497,34 @@ const isPdf = (file: File) => file.type === 'application/pdf' || (!file.type && 
  * choose another. The field holds the file as given, its name and text, which only a preview or commit sends. With
  * accept "pdf" it takes only a PDF, held as base64 with its name and size, and refuses any other file, saying why.
  */
+/** Whether a chosen file is an SVG, by its type or, where the browser gives none, its name. */
+function isSvg(file: File): boolean {
+  return file.type === 'image/svg+xml' || (!file.type && /\.svg$/i.test(file.name));
+}
+
+/** A swatch of a hex color for a text input that holds one, such as a look's brand color: the person's value, shown. */
+function Swatch({ color }: { color: string }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+      <circle cx="8" cy="8" r="7.5" fill={color} />
+    </svg>
+  );
+}
+
 function BoundFileUpload({ node, host }: { node: ViewNode; host: RenderHost }) {
   const generatedId = useId();
   const groupId = useContext(FieldIdContext);
   const [refused, setRefused] = useState<string>();
   const field = node.field!;
-  const props = (node.props ?? {}) as { 'aria-label': string; isRequired?: boolean; accept?: 'pdf' };
+  const props = (node.props ?? {}) as { 'aria-label': string; isRequired?: boolean; accept?: 'pdf' | 'svg' };
   const pdf = props.accept === 'pdf';
+  // An SVG is the field's value as it is, its text, such as a look's logo; its file name is only shown.
+  const svg = props.accept === 'svg';
+  const [svgName, setSvgName] = useState<string>();
   let chosen: { name: string; text?: string; size?: number } | undefined;
   try {
     const value = host.values?.[field];
-    chosen = value ? (JSON.parse(value) as { name: string; text?: string; size?: number }) : undefined;
+    chosen = !value ? undefined : svg ? { name: svgName ?? 'An SVG', text: value } : (JSON.parse(value) as { name: string; text?: string; size?: number });
   } catch {
     chosen = undefined;
   }
@@ -515,23 +535,34 @@ function BoundFileUpload({ node, host }: { node: ViewNode; host: RenderHost }) {
       {...(pdf ? {} : { type: 'text' as const })}
       value={pdf ? '' : (chosen?.text ?? '')}
       filename={chosen?.name ?? ''}
-      filenamePlaceholder={pdf ? 'Drag a PDF here or upload one' : 'Drag a file here or upload one'}
+      filenamePlaceholder={pdf ? 'Drag a PDF here or upload one' : svg ? 'Drag an SVG here or upload one' : 'Drag a file here or upload one'}
       filenameAriaLabel={`${props['aria-label']} file name`}
       browseButtonText="Upload"
       hideDefaultPreview
       isRequired={props.isRequired}
-      {...(pdf
+      {...(pdf || svg
         ? {
             dropzoneProps: {
-              accept: { 'application/pdf': ['.pdf'] },
+              accept: pdf ? { 'application/pdf': ['.pdf'] } : { 'image/svg+xml': ['.svg'] },
               onDropRejected: (rejections: { file: File }[]) => {
-                setRefused(`Only a PDF can be uploaded: ${rejections[0]?.file.name ?? 'that file'} is not one`);
+                setRefused(`Only ${pdf ? 'a PDF' : 'an SVG'} can be uploaded: ${rejections[0]?.file.name ?? 'that file'} is not one`);
                 host.onField?.(field, '');
               },
             },
           }
         : {})}
       onFileInputChange={(_event, file) => {
+        if (svg) {
+          if (!isSvg(file)) {
+            setRefused(`Only an SVG can be uploaded: ${file.name} is not one`);
+            host.onField?.(field, '');
+            return;
+          }
+          setRefused(undefined);
+          setSvgName(file.name);
+          void file.text().then((text) => host.onField?.(field, text));
+          return;
+        }
         if (!pdf) {
           void file.text().then((text) => host.onField?.(field, JSON.stringify({ name: file.name, text })));
           return;
@@ -561,6 +592,63 @@ function BoundFileUpload({ node, host }: { node: ViewNode; host: RenderHost }) {
 }
 
 // `ref` is passed through so components like Tooltip can attach to the element a node draws.
+/**
+ * A node drawn in a frame of its own, in the look the host gives (view spec `framesLook`; design system spec 5.1, A
+ * variation's form). PatternFly declares its semantic tokens on the page's root, so a look reaches them only from a root:
+ * the frame is a blank document of its own, with the page's styles copied in, the look's stylesheet after them, and the
+ * node drawn into it. Nothing is fetched into it, and it is inert: a sample, which no one can tab into or press.
+ */
+function LookFrame({ node, host }: { node: ViewNode; host: RenderHost }) {
+  const mode = node.framesLook!;
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [parts, setParts] = useState<{ mount: HTMLElement; look: HTMLStyleElement }>();
+  useEffect(() => {
+    const iframe = frame.current;
+    const doc = iframe?.contentDocument;
+    if (!iframe || !doc) return;
+    for (const sheet of document.querySelectorAll('link[rel="stylesheet"], style')) {
+      if (!sheet.hasAttribute('data-look')) doc.head.appendChild(doc.importNode(sheet, true));
+    }
+    const look = doc.createElement('style');
+    doc.head.appendChild(look);
+    doc.documentElement.setAttribute('data-look', '');
+    doc.documentElement.classList.add('app-look-frame-root');
+    doc.documentElement.classList.toggle('pf-v6-theme-dark', mode === 'dark');
+    doc.body.className = 'app-look-frame-body';
+    const mount = doc.createElement('div');
+    mount.className = 'app-look-frame-page';
+    mount.inert = true;
+    doc.body.appendChild(mount);
+    setParts({ mount, look });
+    // The frame is as tall as what it shows, set on the next frame so the change is not seen while the size is observed.
+    let pending = 0;
+    const fit = () => {
+      cancelAnimationFrame(pending);
+      pending = requestAnimationFrame(() => {
+        iframe.style.height = `${mount.scrollHeight}px`;
+      });
+    };
+    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(fit);
+    observer?.observe(mount);
+    return () => {
+      cancelAnimationFrame(pending);
+      observer?.disconnect();
+      mount.remove();
+      look.remove();
+    };
+  }, [mode]);
+  useEffect(() => {
+    if (parts) parts.look.textContent = host.lookStylesheet ?? '';
+  }, [parts, host.lookStylesheet]);
+  const shown: ViewNode = { ...node, framesLook: undefined };
+  return (
+    <>
+      <iframe ref={frame} className="app-look-frame" title={`A sample in this look, in ${mode} mode`} />
+      {parts && createPortal(<Node node={shown} host={{}} />, parts.mount)}
+    </>
+  );
+}
+
 function Node({ node, host, ref }: { node: ViewNode; host: RenderHost; ref?: Ref<unknown> }) {
   const generatedId = useId();
   const groupId = useContext(FieldIdContext);
@@ -569,6 +657,7 @@ function Node({ node, host, ref }: { node: ViewNode; host: RenderHost; ref?: Ref
   const select = useContext(SelectContext);
   const entry = componentsById.get(node.component)!;
   const Component = library[entry.import.export];
+  if (node.framesLook) return <LookFrame node={node} host={host} />;
   if (entry.id === 'Chart') return <ChartFrame node={node} />;
   if (entry.id === 'Card' && node.field) return <SelectableCard node={node} host={host} />;
   if (entry.id === 'FileUpload' && node.field) return <BoundFileUpload node={node} host={host} />;
@@ -603,6 +692,15 @@ function Node({ node, host, ref }: { node: ViewNode; host: RenderHost; ref?: Ref
     props.value = host.values?.[field] ?? '';
     props.onChange = (_event: unknown, value: string) => host.onField?.(field, value);
   }
+  // A swatch of the color the field holds, once it is one (catalog TextInput `swatch`).
+  if (entry.id === 'TextInput' && props.swatch) {
+    const color = /^#?[0-9a-f]{6}$/i.test(String(props.value ?? '').trim()) ? `#${String(props.value).trim().replace(/^#/, '')}` : undefined;
+    if (color) props.customIcon = <Swatch color={color} />;
+    delete props.swatch;
+  }
+  // A field whose value is refused is described by the helper text under it, which says why (catalog HelperText).
+  if (entry.id === 'TextInput' && props.validated === 'error' && groupId) props['aria-describedby'] = `${groupId}-helper`;
+  if (entry.id === 'HelperText' && groupId) props.id = `${groupId}-helper`;
   // A ToggleGroupItem is chosen while its field has its value.
   if (field && entry.id === 'ToggleGroupItem') {
     const value = props.value as string;
@@ -749,6 +847,10 @@ function Node({ node, host, ref }: { node: ViewNode; host: RenderHost; ref?: Ref
     const object = node.edits;
     props.onClick = () => host.onEdit?.(object);
   }
+  if (entry.id === 'Button' && node.fills) {
+    const { field: filled, value } = node.fills;
+    props.onClick = () => host.onField?.(filled, value);
+  }
   if (entry.id === 'Button' && node.settles) {
     const { part, how } = node.settles;
     props.onClick = () => host.onSettle?.(part, how);
@@ -802,6 +904,8 @@ function Node({ node, host, ref }: { node: ViewNode; host: RenderHost; ref?: Ref
   // Void elements, such as inputs and dividers, must get no children at all.
   let element = content === undefined ? <Component {...props} /> : <Component {...props}>{content}</Component>;
   if (entry.id === 'Wizard') element = <WizardToggleName>{element}</WizardToggleName>;
+  // Under a field, helper text sits in the form's own helper text area, spaced as PatternFly spaces it.
+  if (entry.id === 'HelperText' && groupId) element = <FormHelperText>{element}</FormHelperText>;
   return entry.id === 'FormGroup' && props.fieldId ? <FieldIdContext.Provider value={generatedId}>{element}</FieldIdContext.Provider> : element;
 }
 

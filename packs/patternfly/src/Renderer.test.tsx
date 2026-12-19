@@ -139,4 +139,71 @@ describe('ViewRenderer', () => {
     const { container } = render(<ViewRenderer view={view({ component: 'Icon', props: { name: 'bell' } })} />);
     expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true');
   });
+
+  describe('a look being chosen (design system spec 5.1, A variation\'s form)', () => {
+    const colorField = (refused?: { reason: string; nearest: string }): ViewNode => ({
+      component: 'FormGroup',
+      props: { label: 'Brand color', isRequired: true },
+      children: [
+        { component: 'TextInput', props: { 'aria-label': 'Brand color', isRequired: true, swatch: true, ...(refused ? { validated: 'error' } : {}) }, field: 'brandColor' },
+        ...(refused
+          ? [
+              { component: 'HelperText', children: [{ component: 'HelperTextItem', props: { label: refused.reason, variant: 'error' } }] } as ViewNode,
+              { component: 'Button', props: { label: `Use ${refused.nearest}`, variant: 'link', isInline: true }, fills: { field: 'brandColor', value: refused.nearest } } as ViewNode,
+            ]
+          : []),
+      ],
+    });
+
+    it('shows a swatch of the color the field holds, and none until it holds one', () => {
+      const { container, rerender } = render(<ViewRenderer view={view(colorField())} host={{ values: { brandColor: '#0f' } }} />);
+      expect(container.querySelector('circle')).toBeNull();
+      rerender(<ViewRenderer view={view(colorField())} host={{ values: { brandColor: '#2ec4b6' } }} />);
+      expect(container.querySelector('circle')).toHaveAttribute('fill', '#2ec4b6');
+    });
+
+    it('describes a refused color by the helper text that says why, and Use fills the nearest that passes', async () => {
+      const onField = vi.fn();
+      const reason = '#2ec4b6 is too light: brand color on white is 2.0:1, under 4.5:1';
+      render(<ViewRenderer view={view(colorField({ reason, nearest: '#1d8277' }))} host={{ values: { brandColor: '#2ec4b6' }, onField }} />);
+      const input = screen.getByRole('textbox', { name: 'Brand color' });
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+      expect(input).toHaveAccessibleDescription(expect.stringContaining(reason));
+      await userEvent.click(screen.getByRole('button', { name: 'Use #1d8277' }));
+      expect(onField).toHaveBeenCalledWith('brandColor', '#1d8277');
+    });
+
+    it('takes only an SVG for a logo, keeping its text, and refuses any other file, naming it', async () => {
+      const onField = vi.fn();
+      const logo: ViewNode = { component: 'FormGroup', props: { label: 'Logo' }, children: [{ component: 'FileUpload', props: { 'aria-label': 'Logo', accept: 'svg' }, field: 'logo' }] };
+      const { container } = render(<ViewRenderer view={view(logo)} host={{ values: {}, onField }} />);
+      const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>';
+      await userEvent.upload(input, new File([svg], 'mark.svg', { type: 'image/svg+xml' }));
+      await vi.waitFor(() => expect(onField).toHaveBeenCalledWith('logo', svg));
+      onField.mockClear();
+      await userEvent.upload(input, new File(['x'], 'mark.png', { type: 'image/png' }), { applyAccept: false });
+      expect(await screen.findByText('Only an SVG can be uploaded: mark.png is not one')).toBeInTheDocument();
+      expect(onField).not.toHaveBeenCalledWith('logo', 'x');
+    });
+
+    it('draws a node framed in the look the host gives, in its own document, in light or dark mode, and inert', async () => {
+      const sample: ViewNode = { component: 'Flex', framesLook: 'dark', children: [{ component: 'Button', props: { label: 'Save', variant: 'primary' } }] };
+      const sheet = 'html:root[data-look] { --pf-t--global--color--brand--default: #1d8277; }';
+      const { container, rerender } = render(<ViewRenderer view={view(sample)} host={{ lookStylesheet: sheet }} />);
+      const frame = container.querySelector('iframe')!;
+      expect(frame).toHaveAccessibleName('A sample in this look, in dark mode');
+      const doc = frame.contentDocument!;
+      await vi.waitFor(() => expect(doc.querySelector('button')).not.toBeNull());
+      expect(doc.documentElement).toHaveAttribute('data-look');
+      expect(doc.documentElement).toHaveClass('pf-v6-theme-dark');
+      expect(doc.querySelector('button')!.textContent).toBe('Save');
+      expect((doc.querySelector('.app-look-frame-page') as HTMLElement & { inert: boolean }).inert).toBe(true);
+      expect([...doc.querySelectorAll('style')].some((s) => s.textContent === sheet)).toBe(true);
+      // The look changes as it is chosen; the frame keeps its document.
+      rerender(<ViewRenderer view={view(sample)} host={{ lookStylesheet: sheet.replace('1d8277', '0f766e') }} />);
+      await vi.waitFor(() => expect([...doc.querySelectorAll('style')].some((s) => s.textContent?.includes('0f766e'))).toBe(true));
+      expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+    });
+  });
 });

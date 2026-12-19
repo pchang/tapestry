@@ -4,6 +4,7 @@ import type { CommitResult, ConversationView, DraftView, MethodComposition, Obje
 import type { ComposedInput, StructureImpact } from '@tapestry/core/gateway/gateway';
 import type { Progress } from '../processes/processes';
 import { dialogBody } from './layout';
+import { checkBrandColor, normalHex, refusalOf } from '@tapestry/core/design/palette';
 import { joinsSections, parseJoins, parseWorldDescription, worldDescriptionSections } from './worldDescriptionView';
 
 /**
@@ -118,12 +119,40 @@ export function fieldFor(input: ComposedInput, values: Record<string, string> = 
     ]);
   }
   const isRequired = !input.optional;
+  if (input.kind === 'color') return group(colorField(input, values[input.name] ?? '', isRequired));
+  // A logo is an SVG, kept as its text; any other file is refused, naming it (design system spec 5.1, A variation's form).
+  if (input.kind === 'svg') return group([{ component: 'FileUpload', props: { 'aria-label': input.label, isRequired, accept: 'svg' }, field: input.name }]);
   if (input.kind === 'file') return group([{ component: 'FileUpload', props: { 'aria-label': input.label, isRequired }, field: input.name }]);
   if (input.kind === 'url') return group([{ component: 'TextInput', props: { 'aria-label': input.label, type: 'url', isRequired }, field: input.name }]);
   if (input.kind === 'number') return group([{ component: 'TextInput', props: { 'aria-label': input.label, type: 'number', isRequired }, field: input.name }]);
   if (input.kind === 'date') return group([{ component: 'TextInput', props: { 'aria-label': input.label, type: 'date', isRequired }, field: input.name }]);
   if (input.kind === 'line') return group([{ component: 'TextInput', props: { 'aria-label': input.label, type: 'text', isRequired }, field: input.name }]);
   return group([{ component: 'TextArea', props: { 'aria-label': input.label, isRequired }, field: input.name }]);
+}
+
+/**
+ * A brand color (design system spec 5.1, A variation's form): a swatch of it beside its value, and as soon as it is a whole
+ * color, its contrast checked as the gateway checks it. A refused color says which pair fails and by how much, and offers
+ * the nearest that passes, which Use puts in the field.
+ */
+function colorField(input: ComposedInput, raw: string, isRequired: boolean): ViewNode[] {
+  const value = raw.trim();
+  const digits = value.replace(/^#/, '');
+  const color = digits.length === 6 ? normalHex(value) : undefined;
+  const check = color ? checkBrandColor(color) : undefined;
+  const refusal =
+    value && !color && (digits.length > 6 || /[^0-9a-f]/i.test(digits))
+      ? `${input.label} must be a hex color, such as #0F766E: ${value} is not one`
+      : check?.failures.length
+        ? refusalOf(check)
+        : undefined;
+  return [
+    { component: 'TextInput', props: { 'aria-label': input.label, type: 'text', isRequired, swatch: true, ...(refusal ? { validated: 'error' } : {}) }, field: input.name },
+    ...(refusal ? [{ component: 'HelperText', children: [{ component: 'HelperTextItem', props: { label: refusal, variant: 'error' } }] } as ViewNode] : []),
+    ...(check?.nearest
+      ? [{ component: 'Button', props: { label: `Use ${check.nearest.toUpperCase()}`, variant: 'link', isInline: true }, fills: { field: input.name, value: check.nearest } } as ViewNode]
+      : []),
+  ];
 }
 
 /** One line per change the person will recognize: the object's own values, related objects, and new objects. */

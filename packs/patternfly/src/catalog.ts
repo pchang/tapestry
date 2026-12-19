@@ -53,6 +53,13 @@ export interface ViewNode {
   previews?: string;
   /** An assumption of a proposal a Button settles (platform spec 3.3, Settling each assumption; design system spec 5.1, Assumptions first). */
   settles?: { part: string; how: 'accept' | 'change' | 'send' | 'help' };
+  /** A field a Button fills with a value, such as the nearest brand color that passes (design system spec 5.1, A variation's form). */
+  fills?: { field: string; value: string };
+  /**
+   * Draws the node in a frame of its own, in a look the host gives (RenderHost `lookStylesheet`) and in light or dark mode, so
+   * a look being chosen is seen as it will be (design system spec 5.1, A variation's form). The frame is inert: a sample.
+   */
+  framesLook?: 'light' | 'dark';
   /** A type whose objects a Title or Button lists on a page of their own, as a link (design system spec 4.3, Home). */
   lists?: string;
   /** A place on the page a Title marks, which a Button may jump to, such as your-work (design system spec 4.3, The greeting). */

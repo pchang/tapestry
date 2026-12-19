@@ -5,10 +5,12 @@ import { fieldFor } from './composeView';
 import { dialogBody, group } from './layout';
 import { inText } from './words';
 import { NS } from '@tapestry/core/ontology/ontology';
+import { CORNER_RADII, DENSITIES, LookError, stylesheetOf, SURFACES_CHOICES, TYPEFACES, type Look } from '@tapestry/core/design/look';
 
 /**
  * Creating and editing an object (platform spec 5.3, Creating and editing objects; design system spec 5.1): Fill in, as
  * a medium modal. The required fields first, then the optional ones under Optional, then what will be created or change.
+ * A form that sets a look is a large modal, with a sample of the look beside its fields (A variation's form).
  */
 
 export type FormPreview = { status: 'incomplete' } | { status: 'checking' } | { status: 'ready'; preview: Omit<CommitResult, 'commit'> } | { status: 'refused'; reasons: string[] };
@@ -135,21 +137,125 @@ export function buildStartingPointView(form: ObjectForm, values: Record<string, 
   };
 }
 
-export function buildFormView(form: ObjectForm, state: FormPreview, submitting = false): ViewSpec {
+/** A look's property, by its platform term (platform spec 3.1, Looks). */
+const lookProperty = (name: keyof Look) => `${NS.p}${name}`;
+
+/** True when the form sets a look: it has a brand color (platform spec 3.1, Looks). */
+export const setsLook = (form: ObjectForm) => form.fields.some((f) => f.property === lookProperty('brandColor'));
+
+/**
+ * The look the form's values describe so far, for its sample (design system spec 5.1, A variation's form). A choice not yet
+ * made shows as the platform's own look has it, and a product name not yet given as "Product name"; the values themselves
+ * are not changed.
+ */
+export function lookOfValues(form: ObjectForm, values: Record<string, string>): Look {
+  const value = (name: keyof Look) => {
+    const field = form.fields.find((f) => f.property === lookProperty(name));
+    return field ? values[field.name]?.trim() || undefined : undefined;
+  };
+  // A choice is a concept such as p:Density-roomy; the look names it by what follows the dash.
+  const choice = <T extends string>(name: keyof Look, choices: readonly T[], platform: T): T => {
+    const iri = value(name);
+    const key = iri?.slice(iri.lastIndexOf('-') + 1) as T | undefined;
+    return key && choices.includes(key) ? key : platform;
+  };
+  return {
+    productName: value('productName') ?? 'Product name',
+    ...(value('logo') ? { logo: value('logo') } : {}),
+    brandColor: value('brandColor') ?? '',
+    // The platform's own look: Inter, PatternFly's corners, default density, translucent surfaces (design system spec 1).
+    typeface: choice('typeface', TYPEFACES, 'inter'),
+    cornerRadius: choice('cornerRadius', CORNER_RADII, 'patternfly'),
+    density: choice('density', DENSITIES, 'default'),
+    surfaces: choice('surfaces', SURFACES_CHOICES, 'translucent'),
+  };
+}
+
+/** The stylesheet of the look the values describe, or undefined while they cannot make one, such as a color that fails. */
+export function lookStylesheetOf(form: ObjectForm, values: Record<string, string>): string | undefined {
+  try {
+    return stylesheetOf(lookOfValues(form, values));
+  } catch (e) {
+    if (e instanceof LookError) return undefined;
+    throw e;
+  }
+}
+
+/**
+ * A sample of the look in one mode (design system spec 5.1, A variation's form): the product name as a heading, a card with
+ * a status, a link and the two buttons of a form, drawn in a frame of its own in the look (view spec `framesLook`).
+ */
+function lookSample(look: Look, mode: 'light' | 'dark'): ViewNode {
+  return {
+    ...group(
+      [
+        { component: 'Title', props: { label: look.productName, headingLevel: 'h3', size: 'lg' } },
+        {
+          component: 'Card',
+          children: [
+            { component: 'CardTitle', props: { label: 'A sample object', component: 'h4' } },
+            {
+              component: 'CardBody',
+              children: [
+                group([
+                  { component: 'Flex', children: [{ component: 'Label', props: { label: 'In progress', status: 'info', isCompact: true } }] },
+                  { component: 'Content', props: { label: 'Cards, text and links as they will look.' } },
+                  { component: 'Button', props: { label: 'A link', variant: 'link', isInline: true } },
+                ]),
+              ],
+            },
+          ],
+        },
+        {
+          component: 'Flex',
+          props: { gap: { default: 'gapSm' } },
+          children: [
+            { component: 'Button', props: { label: 'Save', variant: 'primary' } },
+            { component: 'Button', props: { label: 'Cancel', variant: 'secondary' } },
+          ],
+        },
+      ],
+      'gapMd',
+    ),
+    framesLook: mode,
+  };
+}
+
+export function buildFormView(form: ObjectForm, state: FormPreview, submitting = false, values: Record<string, string> = {}): ViewSpec {
   const title = form.mode === 'create' ? `New ${form.typeLabel}` : `Edit ${form.object!.identifier}`;
   const description = form.mode === 'edit' ? form.object!.title : form.parent ? `In ${form.parent.identifier} · ${form.parent.title}` : `A new ${inText(form.typeLabel)}`;
   const required = form.fields.filter((f) => f.required);
   const optional = form.fields.filter((f) => !f.required);
-  const body: ViewNode[][] = [];
-  if (required.length) body.push([{ component: 'Form', children: required.map((f) => fieldFor(asInput(f))) }]);
-  if (optional.length) body.push([{ component: 'Title', props: { label: 'Optional', headingLevel: 'h2', size: 'md' } }, { component: 'Form', children: optional.map((f) => fieldFor(asInput(f))) }]);
-  body.push(previewLines(form, state));
+  const fields: ViewNode[][] = [];
+  if (required.length) fields.push([{ component: 'Form', children: required.map((f) => fieldFor(asInput(f), values)) }]);
+  if (optional.length) fields.push([{ component: 'Title', props: { label: 'Optional', headingLevel: 'h2', size: 'md' } }, { component: 'Form', children: optional.map((f) => fieldFor(asInput(f), values)) }]);
+  fields.push(previewLines(form, state));
+  // A look is chosen beside a sample of it, in light and dark mode: beside the fields, or under them on a phone.
+  const look = setsLook(form) ? lookOfValues(form, values) : undefined;
+  const body: ViewNode[][] = look
+    ? [
+        [
+          {
+            component: 'Grid',
+            props: { hasGutter: true },
+            children: [
+              { component: 'GridItem', props: { span: 12, md: 6 }, children: [dialogBody(fields)] },
+              {
+                component: 'GridItem',
+                props: { span: 12, md: 6 },
+                children: [group([{ component: 'Title', props: { label: 'How it looks', headingLevel: 'h2', size: 'md' } }, lookSample(look, 'light'), lookSample(look, 'dark')])],
+              },
+            ],
+          },
+        ],
+      ]
+    : fields;
   return {
     pattern: 'fill-in',
     because: `${form.mode === 'create' ? 'Create' : 'Edit'} is a platform method every type has, drawn from the ${form.typeLabel} type's fields (platform spec 5.3)`,
     root: {
       component: 'Modal',
-      props: { variant: 'medium', 'aria-label': title },
+      props: { variant: look ? 'large' : 'medium', 'aria-label': title },
       children: [
         { component: 'ModalHeader', props: { title, description } },
         { component: 'ModalBody', children: [dialogBody(body)] },

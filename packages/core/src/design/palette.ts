@@ -262,7 +262,7 @@ export function checkBrandColor(value: string): ColorCheck {
  * passes. A color that fails only light mode's pairs is too light, since those pairs set how light the default may be.
  */
 export function refusalOf(check: ColorCheck): string {
-  const pairs = check.failures.map((f) => `${f.pair} is ${f.ratio.toFixed(2)}:1, under ${f.needs}:1`).join('; ');
+  const pairs = check.failures.map((f) => `${f.pair[0].toLowerCase()}${f.pair.slice(1)} is ${f.ratio.toFixed(2)}:1, under ${f.needs}:1`).join('; ');
   const tooLight = check.failures.every((f) => f.mode === 'light');
   const nearest = check.nearest ? ` ${check.nearest.toUpperCase()} is the nearest that passes.` : '';
   return `${check.color.toUpperCase()} ${tooLight ? 'is too light' : 'does not hold WCAG AA'}: ${pairs}.${nearest}`;

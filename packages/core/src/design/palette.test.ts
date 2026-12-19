@@ -146,7 +146,7 @@ describe('checking a brand color', () => {
     // Nearest: a thousandth lighter fails.
     const { l, c, h } = oklchOf(nearest);
     expect(checkBrandColor(hexOf({ l: l + 0.002, c, h })).failures.length).toBeGreaterThan(0);
-    expect(refusalOf(check)).toMatch(/^#2EC4B6 is too light: The color against white is 2\.\d\d:1, under 4\.5:1; .*#[0-9A-F]{6} is the nearest that passes\.$/);
+    expect(refusalOf(check)).toMatch(/^#2EC4B6 is too light: the color against white is 2\.\d\d:1, under 4\.5:1; .*#[0-9A-F]{6} is the nearest that passes\.$/);
   });
 
   it('finds a color that passes for every hue and chroma, and dark mode passes with room for every one', () => {

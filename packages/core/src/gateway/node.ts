@@ -5,7 +5,7 @@ import { compileWorld, DescriptionError, type CompiledWorld } from '../ontology/
 import { compileJoinedWorld } from '../ontology/combine';
 import { validateData } from '../ontology/methods';
 import { defaultGraphDataset, NS } from '../ontology/ontology';
-import { loadOntology, type Template } from '../ontology/files';
+import { loadOntology, ontologyDirs, ontologyFiles, type Template } from '../ontology/files';
 import { exportLocation, Gateway, type ExportStore, type GatewayOptions } from './gateway';
 import { fromNQuads, Journal, seedFingerprint } from './journal';
 
@@ -59,12 +59,14 @@ export function withTemplate(template: Template, extraTurtle: string[] = [], opt
 /**
  * A template's ontology with its seed graph and everything in the journal at journalPath (platform spec section 3.4,
  * Persistence). Creates the journal if it does not exist. Refuses to start if the journal's chain is broken or it was
- * written on a different seed. Exports an import reads are kept beside the journal.
+ * written on a different ontology or seed. Exports an import reads are kept beside the journal.
  */
 export function openGateway(journalPath: string, template: Template, options: Omit<GatewayOptions, 'journal'> & { extraTurtle?: string[] } = {}): Gateway {
   const sources = [readFileSync(template.seedFile, 'utf8'), ...(options.extraTurtle ?? [])];
   const graph = loadOntology(sources, template);
-  const { journal, entries } = Journal.open(journalPath, seedFingerprint(sources), options.now?.() ?? new Date());
+  // What the journal builds on is the model as well as the seed: under another model, what it recorded may not conform.
+  const model = ontologyFiles(ontologyDirs(template)).map((f) => readFileSync(f, 'utf8'));
+  const { journal, entries } = Journal.open(journalPath, seedFingerprint([...model, ...sources]), options.now?.() ?? new Date());
   for (const entry of entries) {
     for (const q of fromNQuads(entry.removed)) graph.store.delete(q);
     for (const q of fromNQuads(entry.added)) graph.store.add(q);

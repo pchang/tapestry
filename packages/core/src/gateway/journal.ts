@@ -90,7 +90,7 @@ export class Journal {
     });
     if (!entries.length || entries[0].kind !== 'genesis') throw new JournalError('The journal has no genesis entry.');
     if (entries[0].seed !== seed) {
-      throw new JournalError('The journal was written on a different seed graph. Replaying it would give a wrong state.');
+      throw new JournalError('The journal was written on a different ontology or seed graph. Replaying it would give a wrong state.');
     }
     return { journal: new Journal(path, entries.at(-1)!), entries: entries.slice(1) };
   }

@@ -1,4 +1,4 @@
-/* Talk it through (design system spec 5.1): the chatbot's Message box laid in the page, the Message bar at its foot. */
+/* Talk it through (design system spec 5.1): the chatbot's Message box laid in the large modal's body, the Message bar at its foot. */
 .app-talk {
   display: flex;
   flex-direction: column;
@@ -11,7 +11,7 @@
   gap: var(--pf-t--global--spacer--md);
 }
 
-/* The page scrolls, not the Message box: the conversation reads as part of the page. */
+/* The modal body scrolls, not the Message box: the conversation reads as one with the modal. */
 .app-talk__conversation .pf-chatbot__messagebox {
   overflow: visible;
 }

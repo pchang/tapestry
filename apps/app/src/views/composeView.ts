@@ -24,7 +24,7 @@ const SEARCH_FROM = 8;
 export const SIGNATURE_FIELD = 'signatureName';
 
 /** Archetypes whose pattern takes the place of the view, rather than opening over it (design system spec 5.1). */
-export const PAGE_ARCHETYPES = new Set(['Compare and decide', 'Review a draft', 'Talk it through']);
+export const PAGE_ARCHETYPES = new Set(['Compare and decide', 'Review a draft']);
 
 /** The field that holds a draft's text while the person edits it (design system spec 5.1, Review a draft). Not a method input. */
 export const DRAFT_FIELD = 'draftText';
@@ -602,12 +602,9 @@ export function assumptionsSection(proposal: NonNullable<ConversationView['propo
 }
 
 /** The page's heading: its title, the object's title under it, and Minimize when it can be set aside. */
-export function buildTalkHeading(composition: MethodComposition, minimizable: boolean): ViewSpec {
-  return {
-    pattern: 'talk-it-through',
-    because: `An asking skill talks ${composition.label} through: a Talk it through method (platform spec 5.4)`,
-    root: stack([pageTitle(talkTitle(composition), composition.object.title, minimizable)]),
-  };
+/** Talk it through's Minimize, beside the large modal's close button (design system spec 5.1). */
+export function buildTalkMinimize(): ViewSpec {
+  return { pattern: 'talk-it-through', because: 'A conversation can be set aside, like any process (design system spec 5.1)', root: minimizeButton };
 }
 
 /**

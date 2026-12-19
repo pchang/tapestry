@@ -57,11 +57,11 @@ test('S1: from words to a working application', async ({ page, context }) => {
   await helpMe(page);
   await expect(page.getByText('What does your team keep track of?')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText('The things come first.')).toBeVisible();
-  // The page starts where its content does, never cut off at its start.
-  const heading = await page.getByRole('heading', { level: 1, name: /Shape the domain model/ }).boundingBox();
-  const content = await page.locator('.app-talk').boundingBox();
-  expect(heading!.x).toBeGreaterThanOrEqual(content!.x);
-  expect(content!.x).toBeGreaterThan(290);
+  // A large modal over the page, never in its place: it has a close button, and the Studio's navigation stays behind it.
+  const talk = page.getByRole('dialog', { name: /Shape the domain model · DM-\d+/ });
+  await expect(talk.getByRole('button', { name: 'Close' })).toBeVisible();
+  await expect(talk.getByRole('button', { name: 'Minimize' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Domain models 1/, includeHidden: true })).toBeAttached();
 
   await answer(page, things);
   await expect(page.getByText('Which stages does a claim pass through, from first to last?')).toBeVisible({ timeout: 30_000 });

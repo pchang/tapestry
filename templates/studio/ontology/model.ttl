@@ -15,175 +15,367 @@
   p:namespace "https://w3id.org/lsh-platform/studio#"^^xsd:anyURI ;
   p:stateNamespace "https://w3id.org/lsh-platform/studio/term#"^^xsd:anyURI ;
   sh:declare ssh:prefix ;
-  rdfs:comment "The Studio's world: the projects a team works on and the world model each one describes (domain-studio.md, section 1)." ;
-  owl:versionInfo "0.1.0" ;
-  owl:versionIRI <https://w3id.org/lsh-platform/studio/0.1.0> ;
-  dcterms:created "2026-12-17"^^xsd:date .
+  rdfs:comment "The Studio's world: the areas a team describes, the worlds it joins from them, and the projects that put a world in front of people (domain-studio.md, section 1)." ;
+  owl:versionInfo "0.2.0" ;
+  owl:versionIRI <https://w3id.org/lsh-platform/studio/0.2.0> ;
+  dcterms:created "2026-12-17"^^xsd:date ;
+  dcterms:modified "2026-12-19"^^xsd:date .
 
 ssh:prefix a sh:PrefixDeclaration ; sh:prefix "s" ; sh:namespace "https://w3id.org/lsh-platform/studio#"^^xsd:anyURI .
 
 s:Studio a p:Domain ;
   rdfs:label "Studio" .
 
-# ---------------------------------------------------------------- Project (1.1)
+# ---------------------------------------------------------------- Shared terms
 
-s:Project a p:ObjectType, rdfs:Class ;
-  rdfs:label "Project" ;
-  p:pluralLabel "Projects" ;
-  rdfs:comment "One world a team is describing and the ecosystem that follows from it, such as an insurance claims operation." ;
-  p:inDomain s:Studio ;
-  p:identifierPrefix "PRJ" ;
-  p:titleTemplate "{s:projectName}" ;
-  # Its one world model, created with it, not yet described (domain-studio.md 1.4, Create).
-  p:createdWith s:Project-createsWorldModel .
+s:name a owl:DatatypeProperty ; rdfs:label "name" .
+s:about a owl:DatatypeProperty ; rdfs:label "about" ; rdfs:comment "A sentence on what it is." .
+s:draftedOn a owl:DatatypeProperty ; rdfs:label "drafted on" ; p:setOnlyByMethods true .
+s:draftedBy a owl:ObjectProperty ; rdfs:label "drafted by" ; p:setOnlyByMethods true .
 
-s:Project-createsWorldModel a p:Creation ;
-  p:createsType s:WorldModel ;
-  p:linkedBy s:worldModelOf ;
-  p:initialState st:WorldModelStatus-notYetDescribed .
+# Domain models and world models share their lifecycle (1.2).
+st:ModelStatus a skos:ConceptScheme ; skos:prefLabel "Model status" .
+st:ModelStatus-notYetDescribed a skos:Concept ; skos:inScheme st:ModelStatus ; skos:prefLabel "not yet described" ; p:order 1 .
+st:ModelStatus-drafted a skos:Concept ; skos:inScheme st:ModelStatus ; skos:prefLabel "drafted" ; p:order 2 .
+st:ModelStatus-accepted a skos:Concept ; skos:inScheme st:ModelStatus ; skos:prefLabel "accepted" ; p:order 3 .
 
-s:projectName a owl:DatatypeProperty ; rdfs:label "name" .
-s:projectAbout a owl:DatatypeProperty ; rdfs:label "about" ; rdfs:comment "A sentence on what the world is." .
-
-ssh:Project-identifier a sh:PropertyShape ; sh:path p:identifier ; sh:datatype xsd:string ; sh:maxCount 1 .
-ssh:Project-projectName a sh:PropertyShape ; sh:path s:projectName ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "name" ; sh:order 1 .
-ssh:Project-projectAbout a sh:PropertyShape ; sh:path s:projectAbout ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "about" ; sh:order 2 .
-ssh:Project a sh:NodeShape ; sh:targetClass s:Project ;
-  sh:property ssh:Project-identifier, ssh:Project-projectName, ssh:Project-projectAbout .
-
-# ---------------------------------------------------------------- World model (1.1, 1.2)
-
-s:WorldModel a p:ObjectType, rdfs:Class ;
-  rdfs:label "World model" ;
-  p:pluralLabel "World models" ;
-  rdfs:comment "A project's description of its world, and the versions it has been through. A project has exactly one." ;
-  p:inDomain s:Studio ;
-  p:identifierPrefix "WM" ;
-  p:onlyThroughMethods true ;
-  p:titleTemplate "World model of {s:worldModelOf}" .
-
-s:worldModelStatus a p:StateDimension, owl:ObjectProperty ;
-  rdfs:label "Status" ;
-  rdfs:comment "Where the world model is: not yet described, drafted once it has a version, accepted once the team settles on it." ;
-  p:dimensionOf s:WorldModel ;
-  p:valuesFrom st:WorldModelStatus ;
-  p:order 1 .
-st:WorldModelStatus a skos:ConceptScheme ; skos:prefLabel "World model status" .
-st:WorldModelStatus-notYetDescribed a skos:Concept ; skos:inScheme st:WorldModelStatus ; skos:prefLabel "not yet described" ; p:order 1 .
-st:WorldModelStatus-drafted a skos:Concept ; skos:inScheme st:WorldModelStatus ; skos:prefLabel "drafted" ; p:order 2 .
-st:WorldModelStatus-accepted a skos:Concept ; skos:inScheme st:WorldModelStatus ; skos:prefLabel "accepted" ; p:order 3 .
-
-s:worldModelOf a p:Relationship, owl:ObjectProperty ;
-  rdfs:label "world model of" ;
-  rdfs:comment "The project a world model describes. Each project has exactly one." ;
-  p:inverseLabel "world model" ;
-  p:order 1 ;
-  p:partOf true .
-
-ssh:WorldModel-identifier a sh:PropertyShape ; sh:path p:identifier ; sh:datatype xsd:string ; sh:maxCount 1 .
-ssh:WorldModel-status a sh:PropertyShape ; sh:path s:worldModelStatus ;
-  sh:in ( st:WorldModelStatus-notYetDescribed st:WorldModelStatus-drafted st:WorldModelStatus-accepted ) ;
-  sh:minCount 1 ; sh:maxCount 1 ; sh:name "Status" .
-ssh:WorldModel-worldModelOf a sh:PropertyShape ; sh:path s:worldModelOf ; sh:class s:Project ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "world model of" .
-ssh:WorldModel a sh:NodeShape ; sh:targetClass s:WorldModel ;
-  sh:property ssh:WorldModel-identifier, ssh:WorldModel-status, ssh:WorldModel-worldModelOf .
-
-# Exactly one world model a project (1.3).
-ssh:Project-worldModel a sh:PropertyShape ; sh:path ssh:worldModelPath ; sh:maxCount 1 ;
-  sh:message "A project has exactly one world model" .
-ssh:worldModelPath sh:inversePath s:worldModelOf .
-ssh:Project sh:property ssh:Project-worldModel .
-
-# ---------------------------------------------------------------- World model version (1.1, 1.2)
-
-s:WorldModelVersion a p:ObjectType, rdfs:Class ;
-  rdfs:label "World model version" ;
-  p:pluralLabel "World model versions" ;
-  rdfs:comment "One accepted draft of a world model: the world description, who drafted it and when. Never edited; a change is a new version." ;
-  p:inDomain s:Studio ;
-  p:identifierPrefix "WMV" ;
-  p:onlyThroughMethods true ;
-  p:titleTemplate "Drafted {s:draftedOn} by {s:draftedBy}" .
-
-s:versionStatus a p:StateDimension, owl:ObjectProperty ;
-  rdfs:label "Status" ;
-  rdfs:comment "Current, or superseded once a newer version is accepted." ;
-  p:dimensionOf s:WorldModelVersion ;
-  p:valuesFrom st:VersionStatus ;
-  p:order 1 .
+# So do their versions.
 st:VersionStatus a skos:ConceptScheme ; skos:prefLabel "Version status" .
 st:VersionStatus-current a skos:Concept ; skos:inScheme st:VersionStatus ; skos:prefLabel "current" ; p:order 1 .
 st:VersionStatus-superseded a skos:Concept ; skos:inScheme st:VersionStatus ; skos:prefLabel "superseded" ; p:order 2 .
 
 s:versionOf a p:Relationship, owl:ObjectProperty ;
   rdfs:label "version of" ;
-  rdfs:comment "The world model a version is one draft of." ;
+  rdfs:comment "The domain model or world model a version is one draft of." ;
   p:inverseLabel "versions" ;
-  p:order 2 ;
+  p:order 1 ;
   p:partOf true .
+ssh:versionsPath sh:inversePath s:versionOf .
 
-s:draftedOn a owl:DatatypeProperty ; rdfs:label "drafted on" ; p:setOnlyByMethods true .
-s:draftedBy a owl:ObjectProperty ; rdfs:label "drafted by" ; p:setOnlyByMethods true .
+# ---------------------------------------------------------------- Domain model (1.1, 1.2)
+
+s:DomainModel a p:ObjectType, rdfs:Class ;
+  rdfs:label "Domain model" ;
+  p:pluralLabel "Domain models" ;
+  rdfs:comment "One area of work, described in its own terms only, such as clinical research or claims handling, and the versions it has been through. It names nothing outside itself, so any world may use it." ;
+  p:inDomain s:Studio ;
+  p:identifierPrefix "DM" ;
+  p:titleTemplate "{s:name}" .
+
+s:domainModelStatus a p:StateDimension, owl:ObjectProperty ;
+  rdfs:label "Status" ;
+  rdfs:comment "Not yet described, drafted once it has a version, accepted once the team says it is what they mean to build on." ;
+  p:dimensionOf s:DomainModel ;
+  p:valuesFrom st:ModelStatus ;
+  p:order 1 .
+
+ssh:DomainModel-identifier a sh:PropertyShape ; sh:path p:identifier ; sh:datatype xsd:string ; sh:maxCount 1 .
+ssh:DomainModel-name a sh:PropertyShape ; sh:path s:name ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "name" ; sh:order 1 .
+ssh:DomainModel-about a sh:PropertyShape ; sh:path s:about ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "about" ; sh:order 2 .
+ssh:DomainModel-status a sh:PropertyShape ; sh:path s:domainModelStatus ;
+  sh:in ( st:ModelStatus-notYetDescribed st:ModelStatus-drafted st:ModelStatus-accepted ) ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "Status" .
+ssh:DomainModel a sh:NodeShape ; sh:targetClass s:DomainModel ;
+  sh:property ssh:DomainModel-identifier, ssh:DomainModel-name, ssh:DomainModel-about, ssh:DomainModel-status .
+
+# ---------------------------------------------------------------- Domain model version (1.1, 1.2)
+
+s:DomainModelVersion a p:ObjectType, rdfs:Class ;
+  rdfs:label "Domain model version" ;
+  p:pluralLabel "Domain model versions" ;
+  rdfs:comment "One accepted draft of a domain model: its domain description, who drafted it and when. Never edited; a change is a new version." ;
+  p:inDomain s:Studio ;
+  p:identifierPrefix "DMV" ;
+  p:onlyThroughMethods true ;
+  p:titleTemplate "{s:versionOf}, drafted {s:draftedOn}" .
+
+s:domainModelVersionStatus a p:StateDimension, owl:ObjectProperty ;
+  rdfs:label "Status" ;
+  rdfs:comment "Current, or superseded once a newer version is accepted." ;
+  p:dimensionOf s:DomainModelVersion ;
+  p:valuesFrom st:VersionStatus ;
+  p:order 1 .
+
+ssh:DomainModelVersion-identifier a sh:PropertyShape ; sh:path p:identifier ; sh:datatype xsd:string ; sh:maxCount 1 .
+ssh:DomainModelVersion-status a sh:PropertyShape ; sh:path s:domainModelVersionStatus ;
+  sh:in ( st:VersionStatus-current st:VersionStatus-superseded ) ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "Status" .
+ssh:DomainModelVersion-versionOf a sh:PropertyShape ; sh:path s:versionOf ; sh:class s:DomainModel ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "version of" .
+ssh:DomainModelVersion-draftedOn a sh:PropertyShape ; sh:path s:draftedOn ; sh:datatype xsd:date ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "drafted on" ; sh:order 1 .
+ssh:DomainModelVersion-draftedBy a sh:PropertyShape ; sh:path s:draftedBy ; sh:class p:Person ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "drafted by" ; sh:order 2 .
+ssh:DomainModelVersion-worldDescription a sh:PropertyShape ; sh:path p:worldDescription ; sh:datatype p:WorldDescription ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "domain description" ; sh:order 3 .
+ssh:DomainModelVersion a sh:NodeShape ; sh:targetClass s:DomainModelVersion ;
+  sh:property ssh:DomainModelVersion-identifier, ssh:DomainModelVersion-status, ssh:DomainModelVersion-versionOf,
+    ssh:DomainModelVersion-draftedOn, ssh:DomainModelVersion-draftedBy, ssh:DomainModelVersion-worldDescription .
+
+# What a world model may choose: the current version of an accepted domain model (1.4, Accept the domain model).
+ssh:ChoosableDomainModelVersion a sh:NodeShape ;
+  rdfs:label "The current version of an accepted domain model" ;
+  sh:property ssh:ChoosableDomainModelVersion-current, ssh:ChoosableDomainModelVersion-accepted .
+ssh:ChoosableDomainModelVersion-current a sh:PropertyShape ; sh:path s:domainModelVersionStatus ; sh:hasValue st:VersionStatus-current ;
+  sh:message "It is not its domain model's current version" .
+ssh:ChoosableDomainModelVersion-accepted a sh:PropertyShape ; sh:path ( s:versionOf s:domainModelStatus ) ; sh:hasValue st:ModelStatus-accepted ;
+  sh:message "Its domain model is not accepted" .
+
+# ---------------------------------------------------------------- World model (1.1, 1.2, 1.3)
+
+s:WorldModel a p:ObjectType, rdfs:Class ;
+  rdfs:label "World model" ;
+  p:pluralLabel "World models" ;
+  rdfs:comment "A world joined from domain models, and the versions it has been through." ;
+  p:inDomain s:Studio ;
+  p:identifierPrefix "WM" ;
+  p:titleTemplate "{s:name}" .
+
+s:worldModelStatus a p:StateDimension, owl:ObjectProperty ;
+  rdfs:label "Status" ;
+  rdfs:comment "Not yet described, drafted once it has a version, accepted once the team settles on it." ;
+  p:dimensionOf s:WorldModel ;
+  p:valuesFrom st:ModelStatus ;
+  p:order 1 .
+
+s:joins a p:Relationship, owl:ObjectProperty ;
+  rdfs:label "joins" ;
+  rdfs:comment "The domain model versions a world model's next version will use: chosen on Create, each at its domain model's current version, and changed only by Take newer version." ;
+  p:inverseLabel "joined by" ;
+  p:order 2 .
+
+ssh:WorldModel-identifier a sh:PropertyShape ; sh:path p:identifier ; sh:datatype xsd:string ; sh:maxCount 1 .
+ssh:WorldModel-name a sh:PropertyShape ; sh:path s:name ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "name" ; sh:order 1 .
+ssh:WorldModel-about a sh:PropertyShape ; sh:path s:about ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "about" ; sh:order 2 .
+ssh:WorldModel-status a sh:PropertyShape ; sh:path s:worldModelStatus ;
+  sh:in ( st:ModelStatus-notYetDescribed st:ModelStatus-drafted st:ModelStatus-accepted ) ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "Status" .
+ssh:WorldModel-joins a sh:PropertyShape ; sh:path s:joins ; sh:class s:DomainModelVersion ; sh:minCount 1 ; sh:name "joins" ; sh:order 3 ;
+  p:offersOnly ssh:ChoosableDomainModelVersion .
+ssh:WorldModel a sh:NodeShape ; sh:targetClass s:WorldModel ;
+  sh:property ssh:WorldModel-identifier, ssh:WorldModel-name, ssh:WorldModel-about, ssh:WorldModel-status, ssh:WorldModel-joins ;
+  sh:sparql ssh:WorldModel-oneVersionEach .
+# Each area once: a world model joins one version of each domain model.
+ssh:WorldModel-oneVersionEach a sh:SPARQLConstraint ;
+  sh:message "A world model joins one version of each domain model" ;
+  sh:prefixes <https://w3id.org/lsh-platform/studio> ;
+  sh:select """SELECT $this WHERE { $this s:joins ?a , ?b . ?a s:versionOf ?dm . ?b s:versionOf ?dm FILTER(?a != ?b) }""" .
+
+# ---------------------------------------------------------------- World model version (1.1, 1.2, 1.3)
+
+s:WorldModelVersion a p:ObjectType, rdfs:Class ;
+  rdfs:label "World model version" ;
+  p:pluralLabel "World model versions" ;
+  rdfs:comment "One accepted draft of a world model: the domain model versions it uses and its joins, combined into one world description. Never edited; a change is a new version." ;
+  p:inDomain s:Studio ;
+  p:identifierPrefix "WMV" ;
+  p:onlyThroughMethods true ;
+  p:titleTemplate "{s:versionOf}, drafted {s:draftedOn}" .
+
+s:worldModelVersionStatus a p:StateDimension, owl:ObjectProperty ;
+  rdfs:label "Status" ;
+  rdfs:comment "Current, or superseded once a newer version is accepted." ;
+  p:dimensionOf s:WorldModelVersion ;
+  p:valuesFrom st:VersionStatus ;
+  p:order 1 .
+
+s:uses a p:Relationship, owl:ObjectProperty ;
+  rdfs:label "uses" ;
+  rdfs:comment "The domain model versions a world model version combines. Fixed: a newer domain model version reaches the world model only through Take newer version." ;
+  p:inverseLabel "used by" ;
+  p:order 3 .
 
 ssh:WorldModelVersion-identifier a sh:PropertyShape ; sh:path p:identifier ; sh:datatype xsd:string ; sh:maxCount 1 .
-ssh:WorldModelVersion-status a sh:PropertyShape ; sh:path s:versionStatus ;
+ssh:WorldModelVersion-status a sh:PropertyShape ; sh:path s:worldModelVersionStatus ;
   sh:in ( st:VersionStatus-current st:VersionStatus-superseded ) ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "Status" .
 ssh:WorldModelVersion-versionOf a sh:PropertyShape ; sh:path s:versionOf ; sh:class s:WorldModel ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "version of" .
+ssh:WorldModelVersion-uses a sh:PropertyShape ; sh:path s:uses ; sh:class s:DomainModelVersion ; sh:minCount 1 ; sh:name "uses" .
 ssh:WorldModelVersion-draftedOn a sh:PropertyShape ; sh:path s:draftedOn ; sh:datatype xsd:date ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "drafted on" ; sh:order 1 .
 ssh:WorldModelVersion-draftedBy a sh:PropertyShape ; sh:path s:draftedBy ; sh:class p:Person ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "drafted by" ; sh:order 2 .
 ssh:WorldModelVersion-worldDescription a sh:PropertyShape ; sh:path p:worldDescription ; sh:datatype p:WorldDescription ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "world description" ; sh:order 3 .
 ssh:WorldModelVersion a sh:NodeShape ; sh:targetClass s:WorldModelVersion ;
-  sh:property ssh:WorldModelVersion-identifier, ssh:WorldModelVersion-status, ssh:WorldModelVersion-versionOf,
+  sh:property ssh:WorldModelVersion-identifier, ssh:WorldModelVersion-status, ssh:WorldModelVersion-versionOf, ssh:WorldModelVersion-uses,
     ssh:WorldModelVersion-draftedOn, ssh:WorldModelVersion-draftedBy, ssh:WorldModelVersion-worldDescription .
+
+# What a project may use: the current version of an accepted world model.
+ssh:UsableWorldModelVersion a sh:NodeShape ;
+  rdfs:label "The current version of an accepted world model" ;
+  sh:property ssh:UsableWorldModelVersion-current, ssh:UsableWorldModelVersion-accepted .
+ssh:UsableWorldModelVersion-current a sh:PropertyShape ; sh:path s:worldModelVersionStatus ; sh:hasValue st:VersionStatus-current ;
+  sh:message "It is not its world model's current version" .
+ssh:UsableWorldModelVersion-accepted a sh:PropertyShape ; sh:path ( s:versionOf s:worldModelStatus ) ; sh:hasValue st:ModelStatus-accepted ;
+  sh:message "Its world model is not accepted" .
+
+# ---------------------------------------------------------------- Project (1.1, 1.3)
+
+s:Project a p:ObjectType, rdfs:Class ;
+  rdfs:label "Project" ;
+  p:pluralLabel "Projects" ;
+  rdfs:comment "One application a team means to put in front of people: a world model version and a look." ;
+  p:inDomain s:Studio ;
+  p:identifierPrefix "PRJ" ;
+  p:titleTemplate "{s:name}" .
+
+s:worldModelVersion a p:Relationship, owl:ObjectProperty ;
+  rdfs:label "world model version" ;
+  rdfs:comment "The world model version a project uses, until it moves to a newer one." ;
+  p:inverseLabel "used by projects" ;
+  p:order 4 .
+
+ssh:Project-identifier a sh:PropertyShape ; sh:path p:identifier ; sh:datatype xsd:string ; sh:maxCount 1 .
+ssh:Project-name a sh:PropertyShape ; sh:path s:name ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "name" ; sh:order 1 .
+ssh:Project-about a sh:PropertyShape ; sh:path s:about ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "about" ; sh:order 2 .
+ssh:Project-worldModelVersion a sh:PropertyShape ; sh:path s:worldModelVersion ; sh:class s:WorldModelVersion ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "world model version" ; sh:order 3 ;
+  p:offersOnly ssh:UsableWorldModelVersion .
+ssh:Project a sh:NodeShape ; sh:targetClass s:Project ;
+  sh:property ssh:Project-identifier, ssh:Project-name, ssh:Project-about, ssh:Project-worldModelVersion .
 
 # ---------------------------------------------------------------- Methods (1.4)
 
-# Shape the world model: Talk it through, served by the modeling skill (skills.ttl). Its effects, in order: the world model
-# becomes drafted; its versions become superseded; a new version, current, holds the description from the input.
-s:ShapeWorldModel-description a p:Input ;
+# Shape the domain model: Talk it through, served by the modeling skill (skills.ttl). In order: the domain model becomes
+# drafted; a new version, current, holds the description; the versions before it become superseded.
+s:ShapeDomainModel-description a p:Input ;
   p:inputName "description" ;
-  rdfs:label "World description" ;
+  rdfs:label "Domain description" ;
   p:order 1 ;
-  p:datatype p:WorldDescription ;
+  p:datatype p:DomainDescription ;
   p:perObject true .
-
-s:ShapeWorldModel-effect1 a p:StateChange ; p:dimension s:worldModelStatus ; p:value st:WorldModelStatus-drafted .
-s:ShapeWorldModel-effect2 a p:StateChange ; p:dimension s:versionStatus ; p:value st:VersionStatus-superseded ; p:alongInverse s:versionOf .
-s:ShapeWorldModel-effect3 a p:Creation ;
-  p:createsType s:WorldModelVersion ;
+s:ShapeDomainModel-effect1 a p:StateChange ; p:dimension s:domainModelStatus ; p:value st:ModelStatus-drafted .
+s:ShapeDomainModel-effect2 a p:Creation ;
+  p:createsType s:DomainModelVersion ;
   p:linkedBy s:versionOf ;
   p:initialState st:VersionStatus-current ;
   p:recordsActorAs s:draftedBy ;
   p:setsDate s:draftedOn ;
-  p:setsFromInput s:ShapeWorldModel-effect3-description .
-s:ShapeWorldModel-effect3-description p:setsProperty p:worldDescription ; p:fromInput s:ShapeWorldModel-description .
+  p:setsFromInput s:ShapeDomainModel-effect2-description .
+s:ShapeDomainModel-effect2-description p:setsProperty p:worldDescription ; p:fromInput s:ShapeDomainModel-description .
+s:ShapeDomainModel-effect3 a p:StateChange ; p:dimension s:domainModelVersionStatus ; p:value st:VersionStatus-superseded ; p:alongInverse s:versionOf ; p:exceptCreated true .
+s:ShapeDomainModel a p:Method ;
+  rdfs:label "Shape the domain model" ;
+  rdfs:comment "Describe one area of work: write it out, upload a document, or talk it through with the guide. Accepting its proposal adds a new version." ;
+  p:appliesTo s:DomainModel ;
+  p:input s:ShapeDomainModel-description ;
+  p:effect s:ShapeDomainModel-effect1, s:ShapeDomainModel-effect2, s:ShapeDomainModel-effect3 .
 
-s:ShapeWorldModel a p:Method ;
-  rdfs:label "Shape the world model" ;
-  rdfs:comment "Talk through what your team manages, how it relates, what happens to it and who does what. The guide proposes a world description; accepting it adds a new version." ;
+# Accept the domain model: Confirm. Only an accepted domain model's current version may be chosen by a world model.
+s:AcceptDomainModel-effect1 a p:StateChange ; p:dimension s:domainModelStatus ; p:value st:ModelStatus-accepted .
+ssh:AcceptDomainModel-pre-status a sh:PropertyShape ; sh:path s:domainModelStatus ; sh:hasValue st:ModelStatus-drafted ; sh:minCount 1 ;
+  sh:message "The domain model is not drafted" .
+ssh:AcceptDomainModel-pre a sh:NodeShape ; rdfs:label "Precondition of Accept the domain model" ; sh:property ssh:AcceptDomainModel-pre-status .
+s:AcceptDomainModel a p:Method ;
+  rdfs:label "Accept the domain model" ;
+  rdfs:comment "Settles on the current version as what the team means to build on, so world models may choose it." ;
+  p:appliesTo s:DomainModel ;
+  p:precondition ssh:AcceptDomainModel-pre ;
+  p:effect s:AcceptDomainModel-effect1 .
+
+# Shape the joins: Talk it through, served by the joining skill (skills.ttl). The joins are completed with the domain model
+# versions the world model joins (platform spec 3.1, Input). In order: drafted; a new version, current, that uses those
+# versions and holds the combined description; the versions before it superseded.
+s:ShapeJoins-joins a p:Input ;
+  p:inputName "joins" ;
+  rdfs:label "Joins" ;
+  p:order 1 ;
+  p:datatype p:Joins ;
+  p:usesAlong s:joins ;
+  p:perObject true .
+s:ShapeJoins-effect1 a p:StateChange ; p:dimension s:worldModelStatus ; p:value st:ModelStatus-drafted .
+s:ShapeJoins-effect2 a p:Creation ;
+  p:createsType s:WorldModelVersion ;
+  p:linkedBy s:versionOf ;
+  p:alsoLinkedBy s:uses ;
+  p:alsoLinkedTo s:joins ;
+  p:initialState st:VersionStatus-current ;
+  p:recordsActorAs s:draftedBy ;
+  p:setsDate s:draftedOn ;
+  p:setsFromInput s:ShapeJoins-effect2-description .
+s:ShapeJoins-effect2-description p:setsProperty p:worldDescription ; p:fromInput s:ShapeJoins-joins .
+s:ShapeJoins-effect3 a p:StateChange ; p:dimension s:worldModelVersionStatus ; p:value st:VersionStatus-superseded ; p:alongInverse s:versionOf ; p:exceptCreated true .
+s:ShapeJoins a p:Method ;
+  rdfs:label "Shape the joins" ;
+  rdfs:comment "Say how the areas meet: what is the same thing in both, what crosses from one to another, and who works across. Accepting its proposal adds a new version." ;
   p:appliesTo s:WorldModel ;
-  p:input s:ShapeWorldModel-description ;
-  p:effect s:ShapeWorldModel-effect1, s:ShapeWorldModel-effect2, s:ShapeWorldModel-effect3 .
+  p:input s:ShapeJoins-joins ;
+  p:effect s:ShapeJoins-effect1, s:ShapeJoins-effect2, s:ShapeJoins-effect3 .
 
-# Accept the world model: Confirm. The team settles on the current version.
-s:AcceptWorldModel-effect1 a p:StateChange ; p:dimension s:worldModelStatus ; p:value st:WorldModelStatus-accepted .
-ssh:AcceptWorldModel-pre-status a sh:PropertyShape ; sh:path s:worldModelStatus ; sh:hasValue st:WorldModelStatus-drafted ; sh:minCount 1 ;
+# Take newer version: Choose an object. Offered when a domain model it joins has a newer current version, accepted. In
+# order: the newer version replaces the older; a new world model version combines the current joins with the versions
+# joined now; the versions before it are superseded; the world model is drafted. When they do not combine, only the first
+# stands, and the refusals are returned, to settle by Shape the joins (platform spec 3.1, Effect).
+s:TakeNewerVersion-version a p:Input ;
+  p:inputName "version" ;
+  rdfs:label "Newer version" ;
+  p:order 1 ;
+  p:objectOf s:DomainModelVersion ;
+  p:choicesAlong ( s:joins s:versionOf ssh:versionsPath ) ;
+  p:inputShape ssh:ChoosableDomainModelVersion .
+s:TakeNewerVersion-effect1 a p:Link ; p:linkedBy s:joins ; p:toInput s:TakeNewerVersion-version ; p:replacingSameAlong s:versionOf .
+s:TakeNewerVersion-effect2 a p:Recombination ;
+  p:createsType s:WorldModelVersion ;
+  p:linkedBy s:versionOf ;
+  p:alsoLinkedBy s:uses ;
+  p:alsoLinkedTo s:joins ;
+  p:initialState st:VersionStatus-current ;
+  p:recordsActorAs s:draftedBy ;
+  p:setsDate s:draftedOn ;
+  p:joinsFrom s:versionOf ;
+  p:inState st:VersionStatus-current ;
+  p:usesAlong s:joins .
+s:TakeNewerVersion-effect3 a p:StateChange ; p:dimension s:worldModelVersionStatus ; p:value st:VersionStatus-superseded ; p:alongInverse s:versionOf ; p:exceptCreated true .
+s:TakeNewerVersion-effect4 a p:StateChange ; p:dimension s:worldModelStatus ; p:value st:ModelStatus-drafted .
+ssh:TakeNewerVersion-pre a sh:NodeShape ; rdfs:label "Precondition of Take newer version" ;
+  sh:sparql ssh:TakeNewerVersion-pre-newer .
+ssh:TakeNewerVersion-pre-newer a sh:SPARQLConstraint ;
+  sh:message "No domain model it joins has a newer accepted version" ;
+  sh:prefixes <https://w3id.org/lsh-platform/studio> ;
+  sh:select """SELECT $this WHERE { FILTER NOT EXISTS { $this s:joins ?joined . ?joined s:versionOf ?dm . ?newer s:versionOf ?dm ;
+      s:domainModelVersionStatus <https://w3id.org/lsh-platform/studio/term#VersionStatus-current> .
+      ?dm s:domainModelStatus <https://w3id.org/lsh-platform/studio/term#ModelStatus-accepted> FILTER(?newer != ?joined) } }""" .
+s:TakeNewerVersion a p:Method ;
+  rdfs:label "Take newer version" ;
+  rdfs:comment "Takes a domain model's newer accepted version and combines it with the current joins into a new version. If they no longer combine, it says why, and Shape the joins settles it." ;
+  p:appliesTo s:WorldModel ;
+  p:input s:TakeNewerVersion-version ;
+  p:precondition ssh:TakeNewerVersion-pre ;
+  p:effect s:TakeNewerVersion-effect1, s:TakeNewerVersion-effect2, s:TakeNewerVersion-effect3, s:TakeNewerVersion-effect4 .
+
+# Accept the world model: Confirm.
+s:AcceptWorldModel-effect1 a p:StateChange ; p:dimension s:worldModelStatus ; p:value st:ModelStatus-accepted .
+ssh:AcceptWorldModel-pre-status a sh:PropertyShape ; sh:path s:worldModelStatus ; sh:hasValue st:ModelStatus-drafted ; sh:minCount 1 ;
   sh:message "The world model is not drafted" .
 ssh:AcceptWorldModel-pre a sh:NodeShape ; rdfs:label "Precondition of Accept the world model" ; sh:property ssh:AcceptWorldModel-pre-status .
 s:AcceptWorldModel a p:Method ;
   rdfs:label "Accept the world model" ;
-  rdfs:comment "Settles on the current version as the world the team means to build on." ;
+  rdfs:comment "Settles on the current version as the world the team means to build on, so projects may use it." ;
   p:appliesTo s:WorldModel ;
   p:precondition ssh:AcceptWorldModel-pre ;
   p:effect s:AcceptWorldModel-effect1 .
+
+# Move to newer version: Choose an object. Offered when the project's world model has a newer current version, accepted.
+s:MoveToNewerVersion-version a p:Input ;
+  p:inputName "version" ;
+  rdfs:label "Newer version" ;
+  p:order 1 ;
+  p:objectOf s:WorldModelVersion ;
+  p:choicesAlong ( s:worldModelVersion s:versionOf ssh:versionsPath ) ;
+  p:inputShape ssh:UsableWorldModelVersion .
+s:MoveToNewerVersion-effect1 a p:Link ; p:linkedBy s:worldModelVersion ; p:toInput s:MoveToNewerVersion-version ; p:replacingSameAlong s:versionOf .
+ssh:MoveToNewerVersion-pre a sh:NodeShape ; rdfs:label "Precondition of Move to newer version" ;
+  sh:sparql ssh:MoveToNewerVersion-pre-newer .
+ssh:MoveToNewerVersion-pre-newer a sh:SPARQLConstraint ;
+  sh:message "Its world model has no newer accepted version" ;
+  sh:prefixes <https://w3id.org/lsh-platform/studio> ;
+  sh:select """SELECT $this WHERE { FILTER NOT EXISTS { $this s:worldModelVersion ?used . ?used s:versionOf ?wm . ?newer s:versionOf ?wm ;
+      s:worldModelVersionStatus <https://w3id.org/lsh-platform/studio/term#VersionStatus-current> .
+      ?wm s:worldModelStatus <https://w3id.org/lsh-platform/studio/term#ModelStatus-accepted> FILTER(?newer != ?used) } }""" .
+s:MoveToNewerVersion a p:Method ;
+  rdfs:label "Move to newer version" ;
+  rdfs:comment "Uses its world model's newer accepted version from its next preview and publish." ;
+  p:appliesTo s:Project ;
+  p:input s:MoveToNewerVersion-version ;
+  p:precondition ssh:MoveToNewerVersion-pre ;
+  p:effect s:MoveToNewerVersion-effect1 .
 
 # ---------------------------------------------------------------- Roles (1.5)
 
 s:Modeler a p:Role ;
   rdfs:label "Modeler" ;
-  rdfs:comment "Creates projects, shapes and accepts world models, and previews versions." ;
+  rdfs:comment "Creates and shapes domain models and world models, creates projects, and previews them all." ;
   p:worksIn s:Studio ;
-  p:mayAccess s:Project, s:WorldModel, s:WorldModelVersion ;
-  p:mayRun s:ShapeWorldModel, s:AcceptWorldModel ;
-  p:mayCreate s:Project ;
-  p:mayEdit s:Project .
+  p:mayAccess s:DomainModel, s:DomainModelVersion, s:WorldModel, s:WorldModelVersion, s:Project ;
+  p:mayRun s:ShapeDomainModel, s:AcceptDomainModel, s:ShapeJoins, s:TakeNewerVersion, s:AcceptWorldModel, s:MoveToNewerVersion ;
+  p:mayCreate s:DomainModel, s:WorldModel, s:Project ;
+  p:mayEdit s:DomainModel, s:WorldModel, s:Project .

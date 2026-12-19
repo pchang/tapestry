@@ -1,0 +1,555 @@
+{
+  "world": {
+    "name": "scientific-innovation",
+    "label": "Scientific Innovation",
+    "purpose": "Scientific Innovation"
+  },
+  "types": [
+    {
+      "label": "Batch",
+      "plural": "Batches",
+      "purpose": "One manufactured lot of a formulation.",
+      "prefix": "BAT",
+      "states": [
+        {
+          "label": "Production",
+          "values": [
+            {
+              "label": "planned"
+            },
+            {
+              "label": "in production"
+            },
+            {
+              "label": "complete"
+            }
+          ]
+        },
+        {
+          "label": "Quality",
+          "values": [
+            {
+              "label": "pending"
+            },
+            {
+              "label": "released"
+            },
+            {
+              "label": "quarantined"
+            },
+            {
+              "label": "rejected"
+            }
+          ]
+        },
+        {
+          "label": "Deviation risk",
+          "values": [
+            {
+              "label": "low"
+            },
+            {
+              "label": "elevated"
+            },
+            {
+              "label": "high"
+            }
+          ],
+          "classifies": true
+        }
+      ],
+      "properties": [
+        {
+          "label": "lot number",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "label": "Process",
+      "plural": "Processes",
+      "purpose": "The approved way a formulation is manufactured.",
+      "prefix": "PR",
+      "states": [
+        {
+          "label": "Status",
+          "values": [
+            {
+              "label": "draft"
+            },
+            {
+              "label": "validated"
+            },
+            {
+              "label": "superseded"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Formulation",
+      "plural": "Formulations",
+      "purpose": "A compound combined with other ingredients into a product.",
+      "prefix": "FOR",
+      "states": [
+        {
+          "label": "Stage",
+          "values": [
+            {
+              "label": "draft"
+            },
+            {
+              "label": "under test"
+            },
+            {
+              "label": "approved"
+            },
+            {
+              "label": "obsolete"
+            }
+          ]
+        }
+      ],
+      "properties": [
+        {
+          "label": "name",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "label": "Assay Result",
+      "plural": "Assay Results",
+      "purpose": "A measured property from an experiment.",
+      "prefix": "AR",
+      "states": [
+        {
+          "label": "Validity",
+          "values": [
+            {
+              "label": "valid"
+            },
+            {
+              "label": "invalidated",
+              "exit": true
+            }
+          ]
+        }
+      ],
+      "properties": [
+        {
+          "label": "result",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "label": "Experiment",
+      "plural": "Experiments",
+      "purpose": "A lab experiment recorded in an electronic notebook.",
+      "prefix": "EXP",
+      "states": [
+        {
+          "label": "Record",
+          "values": [
+            {
+              "label": "planned"
+            },
+            {
+              "label": "in progress"
+            },
+            {
+              "label": "complete"
+            }
+          ]
+        },
+        {
+          "label": "Sign-off",
+          "values": [
+            {
+              "label": "unsigned"
+            },
+            {
+              "label": "signed"
+            },
+            {
+              "label": "witnessed"
+            }
+          ]
+        }
+      ],
+      "properties": [
+        {
+          "label": "aim",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "label": "Simulation",
+      "plural": "Simulations",
+      "purpose": "An in silico run predicting a compound's properties.",
+      "prefix": "SIM",
+      "states": [
+        {
+          "label": "Run",
+          "values": [
+            {
+              "label": "queued"
+            },
+            {
+              "label": "running"
+            },
+            {
+              "label": "complete"
+            },
+            {
+              "label": "failed",
+              "exit": true
+            }
+          ]
+        },
+        {
+          "label": "Review",
+          "values": [
+            {
+              "label": "unreviewed"
+            },
+            {
+              "label": "accepted"
+            },
+            {
+              "label": "rejected"
+            }
+          ]
+        }
+      ],
+      "properties": [
+        {
+          "label": "model type",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "label": "Compound",
+      "plural": "Compounds",
+      "purpose": "A molecule under research.",
+      "prefix": "COM",
+      "states": [
+        {
+          "label": "Stage",
+          "values": [
+            {
+              "label": "designed"
+            },
+            {
+              "label": "synthesized"
+            },
+            {
+              "label": "tested"
+            },
+            {
+              "label": "candidate"
+            },
+            {
+              "label": "retired",
+              "exit": true
+            }
+          ]
+        },
+        {
+          "label": "Registration",
+          "values": [
+            {
+              "label": "unregistered"
+            },
+            {
+              "label": "registered"
+            }
+          ]
+        }
+      ],
+      "properties": [
+        {
+          "label": "name",
+          "kind": "text"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "label": "predicts",
+      "inverse": "is predicted by",
+      "from": "Simulation",
+      "to": "Compound",
+      "one": true
+    },
+    {
+      "label": "tests",
+      "inverse": "is tested in",
+      "from": "Experiment",
+      "to": "Compound"
+    },
+    {
+      "label": "is produced by",
+      "inverse": "produces",
+      "from": "Assay Result",
+      "to": "Experiment",
+      "one": true,
+      "partOf": true
+    },
+    {
+      "label": "contains",
+      "inverse": "is contained in",
+      "from": "Formulation",
+      "to": "Compound"
+    },
+    {
+      "label": "manufactures",
+      "inverse": "is manufactured by",
+      "from": "Process",
+      "to": "Formulation",
+      "one": true
+    },
+    {
+      "label": "follows",
+      "inverse": "is followed by",
+      "from": "Batch",
+      "to": "Process",
+      "one": true
+    },
+    {
+      "label": "derived from",
+      "inverse": "is the source of",
+      "from": "Compound",
+      "to": "Compound",
+      "one": true
+    }
+  ],
+  "methods": [
+    {
+      "label": "Invalidate result",
+      "purpose": "Marks an assay result invalid.",
+      "on": "Assay Result",
+      "moves": [
+        {
+          "states": "Validity",
+          "to": "invalidated"
+        }
+      ],
+      "inputs": [
+        {
+          "label": "Reason",
+          "kind": "text"
+        }
+      ],
+      "needs": [
+        {
+          "states": "Validity",
+          "values": [
+            "valid"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Promote to candidate",
+      "purpose": "Promotes a tested compound to development candidate.",
+      "on": "Compound",
+      "moves": [
+        {
+          "states": "Stage",
+          "to": "candidate"
+        }
+      ],
+      "inputs": [
+        {
+          "label": "Rationale",
+          "kind": "text"
+        }
+      ],
+      "needs": [
+        {
+          "states": "Stage",
+          "values": [
+            "tested"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Quarantine batch",
+      "purpose": "Holds a batch from use.",
+      "on": "Batch",
+      "moves": [
+        {
+          "states": "Quality",
+          "to": "quarantined"
+        }
+      ],
+      "inputs": [
+        {
+          "label": "Reason",
+          "kind": "text"
+        }
+      ],
+      "needs": [
+        {
+          "states": "Quality",
+          "values": [
+            "released",
+            "pending"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Register",
+      "purpose": "Registers a synthesized compound.",
+      "on": "Compound",
+      "moves": [
+        {
+          "states": "Registration",
+          "to": "registered"
+        }
+      ],
+      "needs": [
+        {
+          "states": "Registration",
+          "values": [
+            "unregistered"
+          ]
+        },
+        {
+          "states": "Stage",
+          "values": [
+            "synthesized"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Release batch",
+      "purpose": "Releases a completed batch for use.",
+      "on": "Batch",
+      "moves": [
+        {
+          "states": "Quality",
+          "to": "released"
+        }
+      ],
+      "needs": [
+        {
+          "states": "Quality",
+          "values": [
+            "pending"
+          ]
+        },
+        {
+          "states": "Production",
+          "values": [
+            "complete"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Sign experiment",
+      "purpose": "Signs a completed notebook experiment.",
+      "on": "Experiment",
+      "moves": [
+        {
+          "states": "Sign-off",
+          "to": "signed"
+        }
+      ],
+      "needs": [
+        {
+          "states": "Sign-off",
+          "values": [
+            "unsigned"
+          ]
+        },
+        {
+          "states": "Record",
+          "values": [
+            "complete"
+          ]
+        }
+      ]
+    }
+  ],
+  "roles": [
+    {
+      "label": "Computational Chemist",
+      "purpose": "Finds a better compound.",
+      "reaches": [
+        "Assay Result",
+        "Batch",
+        "Compound",
+        "Experiment",
+        "Formulation",
+        "Process",
+        "Simulation"
+      ],
+      "runs": [
+        "Promote to candidate",
+        "Register"
+      ],
+      "creates": [
+        "Formulation",
+        "Assay Result",
+        "Experiment",
+        "Compound"
+      ],
+      "edits": [
+        "Formulation",
+        "Assay Result",
+        "Experiment",
+        "Compound"
+      ]
+    },
+    {
+      "label": "Quality Lead",
+      "purpose": "Keeps every batch compliant.",
+      "reaches": [
+        "Assay Result",
+        "Batch",
+        "Compound",
+        "Experiment",
+        "Formulation",
+        "Process",
+        "Simulation"
+      ],
+      "runs": [
+        "Quarantine batch",
+        "Release batch"
+      ],
+      "creates": [
+        "Batch",
+        "Process"
+      ],
+      "edits": [
+        "Batch",
+        "Process"
+      ]
+    }
+  ],
+  "people": [
+    {
+      "name": "Ada Moreno",
+      "roles": [
+        "Computational Chemist"
+      ]
+    },
+    {
+      "name": "Elena Kovacs",
+      "roles": [
+        "Quality Lead"
+      ]
+    }
+  ]
+}

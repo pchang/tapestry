@@ -59,6 +59,38 @@ p:Creation a rdfs:Class ;
   rdfs:comment "An effect that creates a new object, linked to the object the method ran on." ;
   rdfs:subClassOf p:Effect .
 
+p:Recombination a rdfs:Class ;
+  rdfs:label "recombination" ;
+  rdfs:comment "An effect that creates a new version from the joins of the version the object holds now (p:joinsFrom) and the descriptions it links to now (p:usesAlong), as a joins input would. When they do not combine, it and the effects after it are not applied, and the commit's result carries the reasons (platform spec 3.1, Effect)." ;
+  rdfs:subClassOf p:Creation .
+
+p:joinsFrom a rdf:Property ;
+  rdfs:label "joins from" ;
+  rdfs:comment "Where a recombination reads the joins it keeps: the version reached from the object against this relationship, in the state p:inState names." ;
+  rdfs:domain p:Recombination ;
+  rdfs:range rdf:Property .
+
+p:usesAlong a rdf:Property ;
+  rdfs:label "uses along" ;
+  rdfs:comment "The relationship from the method's object to the objects whose world descriptions a joins input or a recombination combines." ;
+  rdfs:range rdf:Property .
+
+p:offersOnly a rdf:Property ;
+  rdfs:label "offers only" ;
+  rdfs:comment "On a link's property shape: a create form offers only objects meeting this node shape, such as current versions. It holds when the object is created and is never checked again (platform spec 5.3, The minimal form)." ;
+  rdfs:range sh:NodeShape .
+
+p:exceptCreated a rdf:Property ;
+  rdfs:label "except created" ;
+  rdfs:comment "True when a state change leaves out the objects the same commit creates, such as the new version a method makes current." ;
+  rdfs:domain p:StateChange .
+
+p:replacingSameAlong a rdf:Property ;
+  rdfs:label "replacing same along" ;
+  rdfs:comment "A link replaces the object's links to objects that share the new one's value along this relationship, such as an older version of the same domain model." ;
+  rdfs:domain p:Link ;
+  rdfs:range rdf:Property .
+
 p:Link a rdfs:Class ;
   rdfs:label "link" ;
   rdfs:comment "An effect that links the object to an object given as an input." ;
@@ -1232,6 +1264,14 @@ p:Skill a rdfs:Class ;
 p:ReferenceProcedure a rdfs:Class ;
   rdfs:label "reference procedure" ;
   rdfs:comment "A plain, deterministic procedure the platform implements once for every domain, which a skill may declare for when no model is connected. Its parameters are declared on the skill." .
+
+p:DomainDescription a rdfs:Datatype ;
+  rdfs:label "domain description" ;
+  rdfs:comment "A world description of one area of work, naming no areas, as JSON (platform spec 3.1, Domains described apart, and joined)." .
+
+p:Joins a rdfs:Datatype ;
+  rdfs:label "joins" ;
+  rdfs:comment "A joined world's own name, label and purpose and its joins, as JSON with world and joins. The gateway completes them with the descriptions along p:usesAlong into a joined world description." .
 
 p:WorldDescription a rdfs:Datatype ;
   rdfs:label "world description" ;

@@ -4,7 +4,7 @@ import type { CommitResult, ConversationView, DraftView, MethodComposition, Obje
 import type { ComposedInput, StructureImpact } from '@tapestry/core/gateway/gateway';
 import type { Progress } from '../processes/processes';
 import { dialogBody } from './layout';
-import { parseWorldDescription, worldDescriptionSections } from './worldDescriptionView';
+import { joinsSections, parseJoins, parseWorldDescription, worldDescriptionSections } from './worldDescriptionView';
 
 /**
  * The Confirm and Fill in patterns (design system spec 5.1), as view specs. The pattern is fixed by the
@@ -84,8 +84,8 @@ export function fieldFor(input: ComposedInput, values: Record<string, string> = 
     props: { label: input.label, isRequired: !input.optional, ...(role === 'radiogroup' ? { role, isInline: true } : role ? { role } : {}) },
     children,
   });
-  if (input.kind === 'choice' && input.many) {
-    // Many values: one checkbox per value, stacked so each label reads in full (design system spec 5.1).
+  if ((input.kind === 'choice' || input.kind === 'object') && input.many && input.choices) {
+    // Many values, or many objects: one checkbox per value, stacked so each label reads in full (design system spec 5.1).
     return group(input.choices!.map((c) => ({ component: 'Checkbox', props: { label: c.label, value: c.value }, field: input.name })), 'group');
   }
   if (input.kind === 'choice' && (input.choices?.length ?? 0) <= MAX_RADIOS) {
@@ -486,12 +486,16 @@ export function buildTalkReview(
     ]);
     // A world description is read part by part in the person's terms; every other value as it is, with its quotes.
     const said = state.status === 'open' ? state.conversation.turns.filter((t) => t.speaker === 'person').map((t) => t.text) : [];
-    const described = (name: string, value: string) => (composition.inputs.find((i) => i.name === name)?.worldDescription ? parseWorldDescription(value) : undefined);
+    // Joins are read part by part too (design system spec 5.1, Talk it through).
+    const described = (name: string, value: string): ViewNode[][] | undefined => {
+      const input = composition.inputs.find((i) => i.name === name);
+      const description = input?.worldDescription ? parseWorldDescription(value) : undefined;
+      if (description) return worldDescriptionSections(description, said);
+      const joins = input?.joins ? parseJoins(value) : undefined;
+      return joins ? joinsSections(joins, said) : undefined;
+    };
     const plain = proposal.values.filter((v) => !described(v.name, v.value));
-    for (const v of proposal.values) {
-      const description = described(v.name, v.value);
-      if (description) items.push(...worldDescriptionSections(description, said));
-    }
+    for (const v of proposal.values) items.push(...(described(v.name, v.value) ?? []));
     if (plain.length)
       items.push([
         {
@@ -767,11 +771,18 @@ export function successNotice(composition: MethodComposition, result: CommitResu
   if (result.signature) {
     lines.push({ term: 'Signed by', value: `${result.signature.signerName}${result.signature.development ? ' (development signature, not valid)' : ''}` });
   }
+  // Part of the method was refused, and what came after it did not run (platform spec 3.1, Effect): a warning, with why.
+  const refused = result.refusals ?? [];
   return {
     component: 'Alert',
     // Above the page's main heading, so its title is a paragraph, not a heading.
-    props: { variant: 'success', title: `${composition.label} done on ${composition.object.identifier}`, isInline: true, component: 'p' },
-    children: lines.map((l) => text(`${l.term}: ${l.value}`)),
+    props: {
+      variant: refused.length ? 'warning' : 'success',
+      title: refused.length ? `${composition.label} done on ${composition.object.identifier}, but it stopped short` : `${composition.label} done on ${composition.object.identifier}`,
+      isInline: true,
+      component: 'p',
+    },
+    children: [...refused.map((r) => text(r)), ...lines.map((l) => text(`${l.term}: ${l.value}`))],
   };
 }
 

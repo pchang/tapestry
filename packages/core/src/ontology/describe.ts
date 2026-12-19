@@ -37,6 +37,8 @@ export interface TypeDescription {
   prefix: string;
   /** The domain it belongs to: given exactly when the description names domains. */
   domain?: string;
+  /** Other domains it is also listed in, for the roles that work there, as a type two domains share once joined is (platform spec 3.1, Domains described apart, and joined). */
+  alsoIn?: string[];
   properties?: { label: string; kind: PropertyKind; deadline?: boolean; source?: string }[];
   states?: StatesDescription[];
   source?: string;
@@ -120,6 +122,12 @@ export class DescriptionError extends Error {
 /** Bounds on a description (platform spec 3.1, The form), so it cannot be made to exhaust the gateway. */
 export const LIMITS = { domains: 12, types: 40, examples: 200, people: 20, text: 2000, list: 100 } as const;
 
+/** What a joined world may hold more of than one description: a description's types and parts for each area it joins. */
+export interface CompileOptions {
+  types?: number;
+  list?: number;
+}
+
 const BASE = 'https://w3id.org/lsh-platform/worlds/';
 const WORLD_NAME = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const PREFIX = /^[A-Z]{2,5}$/;
@@ -153,9 +161,9 @@ const ref = (iri: string) => `<${iri}>`;
 const P = (local: string) => ref(`${NS.p}${local}`);
 
 /** Compiles a world description, or throws a DescriptionError naming every part that does not compile. */
-export function compileWorld(input: unknown): CompiledWorld {
+export function compileWorld(input: unknown, options: CompileOptions = {}): CompiledWorld {
   const reasons: string[] = [];
-  const d = shape(input, reasons);
+  const d = shape(input, reasons, options);
   if (!d) throw new DescriptionError(reasons);
   const c = new Compiler(d, reasons);
   const world = c.compile();
@@ -168,7 +176,8 @@ export function compileWorld(input: unknown): CompiledWorld {
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /** Checks the description's form: the parts it must have, their kinds and the bounds. Unknown fields are refused. */
-function shape(input: unknown, reasons: string[]): WorldDescription | undefined {
+function shape(input: unknown, reasons: string[], options: CompileOptions = {}): WorldDescription | undefined {
+  const maxList = options.list ?? LIMITS.list;
   if (!isObject(input)) {
     reasons.push('The description is not a JSON object');
     return undefined;
@@ -192,7 +201,7 @@ function shape(input: unknown, reasons: string[]): WorldDescription | undefined 
   const only = (where: string, o: Record<string, unknown>, allowed: string[]) => {
     for (const k of Object.keys(o)) if (!allowed.includes(k)) reasons.push(`${where} has an unknown part: ${k}`);
   };
-  const list = (where: string, v: unknown, required: boolean, max: number = LIMITS.list): unknown[] => {
+  const list = (where: string, v: unknown, required: boolean, max: number = maxList): unknown[] => {
     if (v === undefined && !required) return [];
     if (!Array.isArray(v)) {
       reasons.push(`${where} is missing`);
@@ -223,18 +232,19 @@ function shape(input: unknown, reasons: string[]): WorldDescription | undefined 
     text(`${at}: its purpose`, dm.purpose);
     text(`${at}: its source`, dm.source, false);
   });
-  const types = list('Types', input.types, true, LIMITS.types);
+  const types = list('Types', input.types, true, options.types ?? LIMITS.types);
   if (Array.isArray(input.types) && !types.length) reasons.push('The description has no types');
   types.forEach((t, i) => {
     const where = `Type ${i + 1}`;
     if (!isObject(t)) return reasons.push(`${where} is not an object`);
-    only(where, t, ['label', 'plural', 'purpose', 'prefix', 'domain', 'properties', 'states', 'source']);
+    only(where, t, ['label', 'plural', 'purpose', 'prefix', 'domain', 'alsoIn', 'properties', 'states', 'source']);
     const at = typeof t.label === 'string' ? `Type ${t.label}` : where;
     words(`${at}: its label`, t.label);
     words(`${at}: its plural`, t.plural);
     text(`${at}: its purpose`, t.purpose);
     text(`${at}: its source`, t.source, false);
     if (t.domain !== undefined) words(`${at}: its domain`, t.domain);
+    wordsList(`${at}: the other domains it is listed in`, t.alsoIn);
     if (typeof t.prefix !== 'string' || !PREFIX.test(t.prefix)) reasons.push(`${at}: its identifier prefix is not two to five capital letters`);
     list(`${at}: its properties`, t.properties, false).forEach((p, j) => {
       if (!isObject(p)) return reasons.push(`${at}: property ${j + 1} is not an object`);
@@ -442,6 +452,10 @@ class Compiler {
       if (named.length && t.domain === undefined) this.refuse(`Type ${t.label}: names no domain; with domains, each type is in one`);
       else if (!named.length && t.domain !== undefined) this.refuse(`Type ${t.label}: names domain ${t.domain}, but the description names no domains`);
       else if (t.domain !== undefined) this.domain(`Type ${t.label}`, t.domain);
+      for (const dm of t.alsoIn ?? []) {
+        if (dm === t.domain) this.refuse(`Type ${t.label}: is listed in ${dm}, its own domain, again`);
+        else this.domain(`Type ${t.label}: also listed in`, dm);
+      }
     }
     for (const r of this.d.roles) {
       if (named.length && !r.worksIn?.length) this.refuse(`Role ${r.label}: names no domain it works in; with domains, each role works in at least one`);
@@ -738,6 +752,8 @@ class Compiler {
       const across = [...this.relationships.values()]
         .filter((rel) => rel.description.partOf && rel.from.description.domain !== rel.to.description.domain && rd.worksIn?.includes(rel.from.description.domain!))
         .map((rel) => rel.from.iri)
+        // And a type listed in one of its domains though it belongs to another.
+        .concat([...this.types.values()].filter((t) => t.description.alsoIn?.some((dm) => rd.worksIn?.includes(dm)) && !rd.worksIn?.includes(t.description.domain!)).map((t) => t.iri))
         .filter((iri, i, all) => all.indexOf(iri) === i)
         .sort();
       if (across.length) lines.push(`${P('worksAcross')} ${across.map(ref).join(', ')}`);

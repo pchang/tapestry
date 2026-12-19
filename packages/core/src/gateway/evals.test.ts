@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import { STUDIO } from '@tapestry/template-studio';
-import { evaluateWorld, loadEvalWorlds, type EvalWorld } from '@tapestry/template-studio/evals/evaluate';
+import { evaluateJoinedWorld, evaluateWorld, loadEvalWorlds, loadJoinedWorlds, type EvalWorld } from '@tapestry/template-studio/evals/evaluate';
 import { alternativesProblems } from '../ontology/evaluate';
 import type { AskingModel, AskingReply, AskingRequest } from './asking';
 import type { PersonModel, PersonRequest } from './evaluation';
@@ -15,14 +15,15 @@ vi.setConfig({ testTimeout: 60_000 });
 const worlds = loadEvalWorlds(STUDIO.evalsDir);
 
 describe('the evaluation set', () => {
-  it('holds the first three reference worlds', () => {
-    expect(worlds.map((w) => w.name)).toEqual(['clinical-study', 'hiring-pipeline', 'insurance-claims']);
+  it('holds the reference worlds of one area each', () => {
+    expect(worlds.map((w) => w.name)).toEqual(['hiring-pipeline', 'insurance-claims']);
   });
 
   for (const world of worlds) {
     describe(world.name, () => {
-      it('has a reference that compiles as a world, and alternatives naming only its parts', async () => {
+      it('has a reference that compiles as a domain description, naming no areas, and alternatives naming only its parts', async () => {
         expect(await checkWorldDescription(world.reference)).toEqual([]);
+        expect(world.reference.domains).toBeUndefined();
         expect(alternativesProblems(world.reference, world.alternatives)).toEqual([]);
       });
 
@@ -33,8 +34,28 @@ describe('the evaluation set', () => {
     });
   }
 
-  it('the life sciences world spans two areas of work', () => {
-    expect(worlds.find((w) => w.name === 'clinical-study')!.reference.domains?.map((d) => d.label)).toEqual(['Clinical operations', 'Drug safety']);
+  describe('joined reference worlds', () => {
+    const joined = loadJoinedWorlds(STUDIO.evalsDir);
+    it('holds the clinical study, two areas of work, and life sciences, restated, as the proof', () => {
+      expect(joined.map((w) => w.name)).toEqual(['clinical-study', 'life-sciences']);
+    });
+    for (const world of joined) {
+      it(`${world.name}: compiles from its domain descriptions and joins, and its notes never use modeling words`, async () => {
+        expect(await checkWorldDescription(world.reference)).toEqual([]);
+        for (const use of world.reference.uses) {
+          expect(await checkWorldDescription(use)).toEqual([]);
+          expect(use.domains).toBeUndefined();
+        }
+        expect(world.notes.length).toBeGreaterThan(500);
+        expect(world.notes.match(/\b(object types?|entit(y|ies)|lifecycles?|relationships?|state values?|methods?|ontolog(y|ies)|schemas?|joins?)\b/gi)).toBeNull();
+      });
+    }
+  });
+
+  it('the clinical study spans two areas of work, joined', () => {
+    const study = loadJoinedWorlds(STUDIO.evalsDir).find((w) => w.name === 'clinical-study')!;
+    expect(study.reference.uses.map((u) => u.world.label)).toEqual(['Clinical operations', 'Drug safety']);
+    expect(study.reference.joins.relationships?.map((r) => `${r.from} ${r.label} ${r.to}`)).toEqual(['Adverse event event of Patient']);
   });
 });
 
@@ -117,5 +138,38 @@ describe('a run of one world', () => {
     expect(result).toMatchObject({ outcome: 'failed', answers: 0, reason: 'The model could not carry on the conversation. What you said is kept; try again.' });
     expect(result.turns.map((t) => t.speaker)).toEqual(['skill']);
     expect(result.score.methods.recall).toBe(0);
+  });
+});
+
+describe('a run of one joined world', () => {
+  const study = loadJoinedWorlds(STUDIO.evalsDir).find((w) => w.name === 'clinical-study')!;
+  const proposeJoins = (joins: unknown): AskingReply => ({
+    values: [{ name: 'joins', value: JSON.stringify({ world: study.reference.world, joins }), quotes: [] }],
+    reasoning: 'From your notes.',
+    model: 'test-guide-2026',
+  });
+
+  it('makes each area an accepted domain model, talks the joins through, and scores them against the reference joins', async () => {
+    const guide = new ScriptedGuide([ask('Where do the two teams meet?'), proposeJoins(study.reference.joins)]);
+    const result = await evaluateJoinedWorld(studio(guide), study, new ScriptedPerson());
+    expect(result).toMatchObject({ world: 'clinical-study', outcome: 'proposed', answers: 1, ranBy: 'test-guide-2026' });
+    for (const part of ['same', 'relationships', 'methods', 'roles'] as const) expect(result.score[part]).toMatchObject({ missed: [], invented: [], recall: 1, precision: 1 });
+    expect(result.score.roles.found).toEqual(['Site coordinator reaches Adverse event', 'Safety physician reaches Study', 'Safety physician reaches Site', 'Safety physician reaches Patient']);
+  });
+
+  it('scores what the proposed joins missed and invented', async () => {
+    const joins = {
+      relationships: [{ label: 'about', inverse: 'events', from: 'Adverse event', to: 'Site', one: true }],
+      widens: [{ role: 'Safety physician', worksIn: ['Clinical operations'], reaches: ['Patient'] }],
+    };
+    const result = await evaluateJoinedWorld(studio(new ScriptedGuide([proposeJoins(joins)])), study, new ScriptedPerson());
+    expect(result.score.relationships).toMatchObject({ found: [], missed: ['Adverse event event of Patient'], invented: ['Adverse event about Site'], recall: 0, precision: 0 });
+    expect(result.score.roles).toMatchObject({ found: ['Safety physician reaches Patient'], recall: 0.25, precision: 1 });
+  });
+
+  it('ends with no proposal after the most answers, and scores everything missed', async () => {
+    const result = await evaluateJoinedWorld(studio(new ScriptedGuide([ask('One?'), ask('Two?')])), study, new ScriptedPerson(), 1);
+    expect(result).toMatchObject({ outcome: 'no proposal', answers: 1 });
+    expect(result.score.relationships).toMatchObject({ found: [], recall: 0 });
   });
 });

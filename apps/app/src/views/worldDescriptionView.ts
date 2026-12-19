@@ -1,4 +1,5 @@
 import type { ViewNode } from '@tapestry/pack-patternfly/catalog';
+import type { Joins, Rename } from '@tapestry/core/ontology/combine';
 import type { WorldDescription } from '@tapestry/core/ontology/describe';
 
 /**
@@ -112,5 +113,74 @@ export function worldDescriptionSections(d: WorldDescription, said: string[]): V
     ...section('Who does what', roles),
     ...section('The people', d.people.map((p) => group(p.name, [inWords(p.roles)]))),
     ...section('To try it with', examples),
+  ];
+}
+
+/** Proposed joins as the joining skill gives them: the joined world's name, label and purpose, and its joins. */
+export interface ProposedJoins {
+  world: WorldDescription['world'];
+  joins: Joins;
+}
+
+/** Reads proposed joins for review, or undefined when the text is not joins, so it is shown as written. */
+export function parseJoins(value: string): ProposedJoins | undefined {
+  try {
+    const parsed = JSON.parse(value) as ProposedJoins;
+    return parsed && typeof parsed === 'object' && parsed.world && parsed.joins && typeof parsed.joins === 'object' && !Array.isArray(parsed.joins) ? parsed : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The sections of proposed joins (design system spec 5.1, Talk it through): the world, the things that are one, the
+ * names changed, then what crosses areas read as a world description's parts are, and who works across them.
+ */
+export function joinsSections(p: ProposedJoins, said: string[]): ViewNode[][] {
+  const j = p.joins;
+  const answers = said.map(spaced);
+  const quote = (source?: string): ViewNode[] => {
+    const s = source && spaced(source);
+    return s && answers.some((a) => a.includes(s)) ? [text(`“${s}”`, 'blockquote')] : [];
+  };
+  const group = (term: string, lines: (string | undefined)[], source?: string): ViewNode => ({
+    component: 'DescriptionListGroup',
+    children: [
+      { component: 'DescriptionListTerm', props: { label: term } },
+      { component: 'DescriptionListDescription', children: [...lines.filter((l): l is string => Boolean(l)).map((l) => text(l)), ...quote(source)] },
+    ],
+  });
+  const section = (title: string, groups: ViewNode[]): ViewNode[][] =>
+    groups.length ? [[{ component: 'Title', props: { label: title, headingLevel: 'h3', size: 'md' } }, { component: 'DescriptionList', props: { isCompact: true, isHorizontal: true, termWidth: '20ch' }, children: groups }]] : [];
+  const kinds: Record<Rename['kind'], string> = { type: 'thing', property: 'detail', states: 'stages', relationship: 'link', method: 'change', role: 'role' };
+
+  const same = (j.same ?? []).map((s) =>
+    group(s.first.type, [`The ${s.first.type} of ${s.first.domain} and the ${s.second.type} of ${s.second.domain} are one thing, called ${s.first.type}.`], s.source),
+  );
+  const renames = (j.renames ?? []).map((r) => group(r.to, [`The ${kinds[r.kind]} ${r.label}${r.type ? ` on ${r.type}` : ''} of ${r.domain} is called ${r.to} here.`], r.source));
+  const widens = (j.widens ?? []).map((w) =>
+    group(
+      w.role,
+      [
+        w.worksIn?.length ? `Also works in ${inWords(w.worksIn)}.` : undefined,
+        w.reaches?.length ? `Also sees ${inWords(w.reaches)}.` : undefined,
+        w.runs?.length ? `Also can ${inWords(w.runs.map((m) => m.toLowerCase()))}.` : undefined,
+        w.creates?.length ? `Also makes new ${inWords(w.creates.map((t) => t.toLowerCase()))}.` : undefined,
+        w.edits?.length ? `Also edits ${inWords(w.edits.map((t) => t.toLowerCase()))}.` : undefined,
+      ],
+      w.source,
+    ),
+  );
+  // What crosses the areas reads as a world description's parts; the world itself is said once, above.
+  const [, ...crossing] = worldDescriptionSections(
+    { world: p.world, types: [], relationships: j.relationships, methods: j.methods, roles: j.roles ?? [], people: j.people ?? [], examples: j.examples },
+    said,
+  );
+  return [
+    ...section('The world', [group(p.world.label, [p.world.purpose], p.world.source)]),
+    ...section('One thing in both', same),
+    ...section('Called differently here', renames),
+    ...crossing,
+    ...section('Working across areas', widens),
   ];
 }

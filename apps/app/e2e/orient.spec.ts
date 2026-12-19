@@ -44,7 +44,7 @@ test('gives each person the navigation and To do of their own work', async ({ pa
   expect(await todoCards(page)).toEqual(['AE-003', 'AE-005', 'AE-001', 'AE-002', 'AE-004', 'PROT-3', 'Q-04', 'Q-05', 'Q-06']);
   // One flat list, alphabetical, with no domain headings (platform spec 5.1).
   const links = async () => (await nav.getByRole('link').allInnerTexts()).map((t) => t.split('\n')[0].replace(/\s*\d+$/, '').trim());
-  expect(await links()).toEqual(['Home', 'Adverse Events', 'Data Queries', 'Data Records', 'Datasets', 'Patients', 'Protocols', 'Sites', 'Studies', 'Visits']);
+  expect(await links()).toEqual(['Home', 'Adverse Events', 'Data Queries', 'Data Records', 'Datasets', 'Opportunities', 'Patients', 'Programs', 'Protocols', 'Sites', 'Studies', 'Visits']);
   await expect(nav.getByText('Clinical Development')).toHaveCount(0);
 
   await actAs(page, 'Elena Kovacs');

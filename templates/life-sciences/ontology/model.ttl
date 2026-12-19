@@ -1636,14 +1636,13 @@ ls:proposedSiteStatus p:chosenOnCreate true .
 # Design and Plan (domain spec section 3.4). Version 0.2.0.
 # ---------------------------------------------------------------------------
 
-ls:DesignAndPlan a p:Domain ;
-  rdfs:label "Design and Plan" .
+# Design and Plan is part of Clinical Development, not a domain of its own (domain spec 0.54).
 
 ls:Program a p:ObjectType, rdfs:Class ;
   rdfs:label "Program" ;
   p:pluralLabel "Programs" ;
   rdfs:comment "Groups research at the organizational level, such as the development of one candidate. Persists across concepts and studies." ;
-  p:inDomain ls:DesignAndPlan ;
+  p:inDomain ls:ClinicalDevelopment ;
   p:titleTemplate "{ls:programName}" .
 
 ls:programStatus a p:StateDimension, owl:ObjectProperty ;
@@ -1661,7 +1660,7 @@ ls:TargetProductProfile a p:ObjectType, rdfs:Class ;
   rdfs:label "Target Product Profile" ;
   p:pluralLabel "Target Product Profiles" ;
   rdfs:comment "The labeling a program aims for: indication, population, dosing, and its target and minimum efficacy and safety claims." ;
-  p:inDomain ls:DesignAndPlan ;
+  p:inDomain ls:ClinicalDevelopment ;
   p:titleTemplate "Target product profile: {ls:tppIndication}" .
 
 ls:targetProductProfileStatus a p:StateDimension, owl:ObjectProperty ;
@@ -1687,7 +1686,7 @@ ls:Opportunity a p:ObjectType, rdfs:Class ;
   rdfs:label "Opportunity" ;
   p:pluralLabel "Opportunities" ;
   rdfs:comment "A portfolio or asset opportunity being explored: a new asset from discovery, a new indication for an existing one, or a scientific question that bears on several programs. It can lead to a new program, a change to one, or nothing." ;
-  p:inDomain ls:DesignAndPlan ;
+  p:inDomain ls:ClinicalDevelopment ;
   p:titleTemplate "{ls:opportunityName}" .
 
 ls:opportunityStatus a p:StateDimension, owl:ObjectProperty ;
@@ -1716,7 +1715,7 @@ ls:DevelopmentOption a p:ObjectType, rdfs:Class ;
   rdfs:label "Development Option" ;
   p:pluralLabel "Development Options" ;
   rdfs:comment "One path to an opportunity's goal, or to a program's: the study concepts it would run and in what order, simulated together for its chance of success, time and cost." ;
-  p:inDomain ls:DesignAndPlan ;
+  p:inDomain ls:ClinicalDevelopment ;
   p:titleTemplate "{ls:optionName}" .
 
 ls:developmentOptionStatus a p:StateDimension, owl:ObjectProperty ;
@@ -1738,7 +1737,7 @@ ls:StudyConcept a p:ObjectType, rdfs:Class ;
   rdfs:label "Study Concept" ;
   p:pluralLabel "Study Concepts" ;
   rdfs:comment "A short proposal for one study, reviewed by governance before a protocol is written: its rationale, objectives, population and design outline. Its study scenarios test how the study could run." ;
-  p:inDomain ls:DesignAndPlan ;
+  p:inDomain ls:ClinicalDevelopment ;
   p:titleTemplate "{ls:studyConceptName}" .
 
 ls:studyConceptStatus a p:StateDimension, owl:ObjectProperty ;
@@ -1760,7 +1759,7 @@ ls:StudyScenario a p:ObjectType, rdfs:Class ;
   rdfs:label "Study Scenario" ;
   p:pluralLabel "Study Scenarios" ;
   rdfs:comment "One possible approach to a study concept or a study: a protocol, a study budget and a site selection, worked on together and simulated as one." ;
-  p:inDomain ls:DesignAndPlan ;
+  p:inDomain ls:ClinicalDevelopment ;
   p:titleTemplate "{ls:scenarioName}" .
 
 ls:studyScenarioStatus a p:StateDimension, owl:ObjectProperty ;
@@ -1782,7 +1781,7 @@ ls:Population a p:ObjectType, rdfs:Class ;
   rdfs:label "Population" ;
   p:pluralLabel "Populations" ;
   rdfs:comment "Who a study is for, defined by its eligibility criteria." ;
-  p:inDomain ls:DesignAndPlan ;
+  p:inDomain ls:ClinicalDevelopment ;
   skos:exactMatch ncit:C70833 ;
   p:titleTemplate "{ls:populationText}" .
 
@@ -1794,7 +1793,7 @@ ls:Objective a p:ObjectType, rdfs:Class ;
   rdfs:label "Objective" ;
   p:pluralLabel "Objectives" ;
   rdfs:comment "A question a study asks." ;
-  p:inDomain ls:DesignAndPlan ;
+  p:inDomain ls:ClinicalDevelopment ;
   p:titleTemplate "{ls:objectiveText}" .
 
 ls:objectiveLevel a p:StateDimension, owl:ObjectProperty ;
@@ -1812,7 +1811,7 @@ ls:Estimand a p:ObjectType, rdfs:Class ;
   rdfs:label "Estimand" ;
   p:pluralLabel "Estimands" ;
   rdfs:comment "The precise treatment effect an objective targets, with its five ICH E9(R1) attributes." ;
-  p:inDomain ls:DesignAndPlan ;
+  p:inDomain ls:ClinicalDevelopment ;
   skos:exactMatch ncit:C188813 ;
   p:titleTemplate "Estimand: {ls:estimandVariable}" .
 
@@ -1847,7 +1846,7 @@ ls:Endpoint a p:ObjectType, rdfs:Class ;
   rdfs:label "Endpoint" ;
   p:pluralLabel "Endpoints" ;
   rdfs:comment "How an objective is measured: the variable and when it is measured." ;
-  p:inDomain ls:DesignAndPlan ;
+  p:inDomain ls:ClinicalDevelopment ;
   skos:closeMatch ncit:C25212 ;
   p:titleTemplate "{ls:endpointText}" .
 
@@ -1866,7 +1865,7 @@ ls:EligibilityCriterion a p:ObjectType, rdfs:Class ;
   rdfs:label "Eligibility Criterion" ;
   p:pluralLabel "Eligibility Criteria" ;
   rdfs:comment "One inclusion or exclusion rule, with the data that tests it at screening." ;
-  p:inDomain ls:DesignAndPlan ;
+  p:inDomain ls:ClinicalDevelopment ;
   skos:closeMatch ncit:C16112 ;
   p:titleTemplate "{ls:criterionText}" .
 
@@ -1896,7 +1895,7 @@ ls:Arm a p:ObjectType, rdfs:Class ;
   rdfs:label "Arm" ;
   p:pluralLabel "Arms" ;
   rdfs:comment "A planned treatment group." ;
-  p:inDomain ls:DesignAndPlan ;
+  p:inDomain ls:ClinicalDevelopment ;
   skos:exactMatch ncit:C174447 ;
   p:titleTemplate "{ls:armName}" .
 
@@ -1919,7 +1918,7 @@ ls:Intervention a p:ObjectType, rdfs:Class ;
   rdfs:label "Intervention" ;
   p:pluralLabel "Interventions" ;
   rdfs:comment "A drug, device or comparator given in an arm, with its dose and regimen." ;
-  p:inDomain ls:DesignAndPlan ;
+  p:inDomain ls:ClinicalDevelopment ;
   skos:closeMatch ncit:C16197 ;
   p:titleTemplate "{ls:interventionName}" .
 
@@ -1935,7 +1934,7 @@ ls:PlannedVisit a p:ObjectType, rdfs:Class ;
   rdfs:label "Planned Visit" ;
   p:pluralLabel "Planned Visits" ;
   rdfs:comment "A point in the study timeline, with its timing and window. Each patient's Visit is scheduled from one." ;
-  p:inDomain ls:DesignAndPlan ;
+  p:inDomain ls:ClinicalDevelopment ;
   skos:closeMatch ncit:C191214 ;
   p:titleTemplate "{ls:plannedVisitName}" .
 
@@ -1955,7 +1954,7 @@ ls:Assessment a p:ObjectType, rdfs:Class ;
   rdfs:label "Assessment" ;
   p:pluralLabel "Assessments" ;
   rdfs:comment "A procedure or measurement in the schedule of activities, with its burden and cost." ;
-  p:inDomain ls:DesignAndPlan ;
+  p:inDomain ls:ClinicalDevelopment ;
   p:titleTemplate "{ls:assessmentName}" .
 
 ls:assessmentPurpose a p:StateDimension, owl:ObjectProperty ;
@@ -1992,7 +1991,7 @@ ls:StudyBudget a p:ObjectType, rdfs:Class ;
   rdfs:label "Study Budget" ;
   p:pluralLabel "Study Budgets" ;
   rdfs:comment "The cost of a study scenario, or a ceiling set first as a constraint the scenario must meet." ;
-  p:inDomain ls:DesignAndPlan ;
+  p:inDomain ls:ClinicalDevelopment ;
   p:titleTemplate "{ls:budgetName}" .
 
 ls:studyBudgetStatus a p:StateDimension, owl:ObjectProperty ;
@@ -2025,7 +2024,7 @@ ls:SiteSelection a p:ObjectType, rdfs:Class ;
   rdfs:label "Site Selection" ;
   p:pluralLabel "Site Selections" ;
   rdfs:comment "The proposed sites for a study scenario, with the countries they are in." ;
-  p:inDomain ls:DesignAndPlan ;
+  p:inDomain ls:ClinicalDevelopment ;
   p:titleTemplate "{ls:selectionName}" .
 
 ls:siteSelectionStatus a p:StateDimension, owl:ObjectProperty ;
@@ -2043,7 +2042,7 @@ ls:ProposedSite a p:ObjectType, rdfs:Class ;
   rdfs:label "Proposed Site" ;
   p:pluralLabel "Proposed Sites" ;
   rdfs:comment "A site proposed in a site selection, with its expected enrollment and start-up time." ;
-  p:inDomain ls:DesignAndPlan ;
+  p:inDomain ls:ClinicalDevelopment ;
   p:titleTemplate "{ls:candidateSite} | Proposed site in {ls:siteCountry}" .
 
 ls:proposedSiteStatus a p:StateDimension, owl:ObjectProperty ;
@@ -2085,7 +2084,7 @@ ls:TrialSimulation a p:ObjectType, rdfs:Class ;
   rdfs:label "Trial Simulation" ;
   p:pluralLabel "Trial Simulations" ;
   rdfs:comment "A simulation of a study scenario, or of a development option's sequence of studies, as it stood at one moment, run many times under stated assumptions to predict outcomes." ;
-  p:inDomain ls:DesignAndPlan ;
+  p:inDomain ls:ClinicalDevelopment ;
   p:titleTemplate "Simulation of {ls:simulates}" .
 
 ls:trialSimulationRun a p:StateDimension, owl:ObjectProperty ;
@@ -2139,7 +2138,7 @@ ls:Forecast a p:ObjectType, rdfs:Class ;
   rdfs:label "Forecast" ;
   p:pluralLabel "Forecasts" ;
   rdfs:comment "One predicted outcome of a trial simulation, as a median with a range, such as the month the last patient is enrolled." ;
-  p:inDomain ls:DesignAndPlan ;
+  p:inDomain ls:ClinicalDevelopment ;
   p:titleTemplate "{ls:forecastMeasure}: {ls:forecastMedian} {ls:forecastUnit}" .
 
 ls:forecastCurrency a p:StateDimension, owl:ObjectProperty ;
@@ -2183,7 +2182,7 @@ ls:OutcomeTarget a p:ObjectType, rdfs:Class ;
   rdfs:label "Outcome Target" ;
   p:pluralLabel "Outcome Targets" ;
   rdfs:comment "What success means for an opportunity, a study concept or a study, on one measure, such as the last patient in within 20 months." ;
-  p:inDomain ls:DesignAndPlan ;
+  p:inDomain ls:ClinicalDevelopment ;
   p:titleTemplate "{ls:targetMeasure} {ls:targetComparison} {ls:targetThreshold} {ls:targetUnit}" .
 
 ls:outcomeTargetStatus a p:StateDimension, owl:ObjectProperty ;
@@ -2216,7 +2215,7 @@ ls:Contribution a p:ObjectType, rdfs:Class ;
   rdfs:label "Contribution" ;
   p:pluralLabel "Contributions" ;
   rdfs:comment "Protocol content a contributor authored or imported, mapped to protocol objects." ;
-  p:inDomain ls:DesignAndPlan ;
+  p:inDomain ls:ClinicalDevelopment ;
   p:titleTemplate "{ls:contributionName}" .
 
 ls:contributionMapping a p:StateDimension, owl:ObjectProperty ;
@@ -2238,7 +2237,7 @@ ls:DesignSignal a p:ObjectType, rdfs:Class ;
   rdfs:label "Design Signal" ;
   p:pluralLabel "Design Signals" ;
   rdfs:comment "Feedback from historical study data on the design object it concerns, such as a criterion that slowed enrollment in similar studies." ;
-  p:inDomain ls:DesignAndPlan ;
+  p:inDomain ls:ClinicalDevelopment ;
   p:titleTemplate "{ls:designSignalText}" .
 
 ls:designSignalStatus a p:StateDimension, owl:ObjectProperty ;
@@ -2256,7 +2255,7 @@ ls:Decision a p:ObjectType, rdfs:Class ;
   rdfs:label "Decision" ;
   p:pluralLabel "Decisions" ;
   rdfs:comment "A recorded choice on an opportunity, a study concept or a study: to pursue, park or stop it, to select a development option or a study scenario, or to approve a study's baseline." ;
-  p:inDomain ls:DesignAndPlan ;
+  p:inDomain ls:ClinicalDevelopment ;
   p:titleTemplate "{ls:decisionRationale}" .
 
 ls:decisionKind a p:StateDimension, owl:ObjectProperty ;

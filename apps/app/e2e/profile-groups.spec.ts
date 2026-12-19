@@ -7,13 +7,13 @@ test('the persona list is grouped by domain, and choosing someone still opens th
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 2, name: 'Your work' })).toBeVisible({ timeout: 30_000 });
   await page.getByRole('button', { name: /^Profile/ }).click();
-  for (const domain of ['Clinical Development', 'Design and Plan', 'Safety and Regulatory', 'Scientific Innovation', 'Access', 'Structure']) {
+  for (const domain of ['Clinical Development', 'Safety and Regulatory', 'Scientific Innovation', 'Access', 'Structure']) {
     await expect(page.getByRole('listbox', { name: new RegExp(`: ${domain}$`) })).toBeVisible();
   }
   await expect(page.getByRole('listbox', { name: /: Structure$/ }).getByRole('option', { name: /^Noor Rahman/ })).toBeVisible();
   await page.waitForTimeout(300);
   await page.screenshot({ path: 'test-results/profile-groups.png' });
-  await page.getByRole('listbox', { name: /: Design and Plan$/ }).getByRole('option', { name: /^Marcus Bell/ }).click();
+  await page.getByRole('listbox', { name: /: Clinical Development$/ }).getByRole('option', { name: /^Marcus Bell/ }).click();
   await expect(page.getByRole('main').getByRole('heading', { level: 1, name: /Marcus/ })).toBeVisible({ timeout: 30_000 });
 });
 

@@ -241,6 +241,8 @@ export interface ComposedInput {
   perObject?: boolean;
   /** True when the input takes a world description (spec 3.1, From a description), which is reviewed part by part. */
   worldDescription?: boolean;
+  /** True when the input takes joins (spec 3.1, Input), completed with the descriptions the object links to. */
+  joins?: boolean;
 }
 
 /** What a signed method asks the signer to agree to (spec 3.4, Electronic signatures). */
@@ -329,6 +331,8 @@ export interface SetMethodOption {
 
 export interface CommitResult {
   commit: string;
+  /** Why a recombination made no new version (spec 3.1, Effect): the reasons its combination was refused. */
+  refusals?: string[];
   changes: ChangeView[];
   created: string[];
   /** Described effects recorded as pending work (spec 3.4). */
@@ -2343,7 +2347,7 @@ export class Gateway {
         OPTIONAL { <${shape}> sh:property ?ps . ?ps sh:path ?path ; sh:hasValue ?value } }`);
     return constraints.every((c) =>
       (!c.class || ask(this.graph.store, `ASK { <${object}> a <${c.class}> }`)) &&
-      (!c.path || ask(this.graph.store, c.value.includes('://') ? `ASK { <${object}> <${c.path}> <${c.value}> }` : `ASK { <${object}> <${c.path}> ?v FILTER(STR(?v) = ${JSON.stringify(c.value)}) }`)),
+      (!c.path || ask(this.graph.store, c.value.includes('://') ? `ASK { <${object}> ${this.pathSparql(c.path)} <${c.value}> }` : `ASK { <${object}> ${this.pathSparql(c.path)} ?v FILTER(STR(?v) = ${JSON.stringify(c.value)}) }`)),
     );
   }
 
@@ -2543,7 +2547,7 @@ export class Gateway {
     const current = (property: string) => (object ? this.q(`SELECT ?v WHERE { <${object}> <${property}> ?v }`)[0]?.v : undefined);
     // Only objects that meet the property's node shapes qualify, such as a role for agents.
     const objectChoices = (types: string[], ps: string) => {
-      const nodeShapes = this.q(`SELECT ?n WHERE { <${ps}> sh:node ?n }`).map((r) => r.n);
+      const nodeShapes = this.q(`SELECT ?n WHERE { <${ps}> sh:node|p:offersOnly ?n }`).map((r) => r.n);
       const objects = types.filter((t) => t !== `${NS.p}Person` && this.canRead(principal, t))
         .flatMap((t) => this.q(`SELECT ?o WHERE { ?o a <${t}> ; p:identifier ?id ${this.scopeFilter(principal, '?o')} } ORDER BY ?id`).map((r) => this.summary(r.o)))
         .filter((o) => nodeShapes.every((n) => this.conformsSync(o.iri, n)))
@@ -2567,13 +2571,16 @@ export class Gateway {
         const choices = this.q(`SELECT ?value ?label WHERE { <${sh.path}> p:valuesFrom ?s . ?value skos:inScheme ?s ; skos:prefLabel ?label ; p:order ?order FILTER NOT EXISTS { ?value p:valueStatus p:ValueStatus-deprecated } } ORDER BY ?order`);
         fields.push({ ...base, kind: 'choice', required: true, choices: choices.map((c) => ({ value: c.value, label: c.label })), ...(value ? { value } : {}) });
       } else if (isRelationship) {
-        if (sh.max !== '1') continue; // Many-valued links are kept in the object's tabs.
+        // Many-valued links are kept in the object's tabs, except one the object needs to exist, chosen on create (spec 5.3).
+        const many = sh.max !== '1';
+        if (many && (mode === 'edit' || Number(sh.min ?? 0) < 1)) continue;
         const isParent = parent?.property === sh.path;
         if (isParent && mode === 'edit') continue; // An object does not move between the objects it belongs to.
         // A link is named by the type it reaches, such as Protocol, unless it reaches several, such as a program or an opportunity.
         const targets = this.targetsOf(sh.ps);
         const targetLabel = targets.length === 1 ? this.q(`SELECT ?l WHERE { <${targets[0]}> rdfs:label ?l }`)[0]?.l?.replace(/^./, (c) => c.toUpperCase()) : undefined;
-        fields.push({ ...base, ...(targetLabel ? { label: targetLabel } : {}), kind: 'object', required: isParent || titled.has(sh.path) || Number(sh.min ?? 0) > 0, choices: objectChoices(targets, sh.ps), ...(value ? { value } : {}) });
+        const plural = many && targets.length === 1 ? this.q(`SELECT ?l WHERE { <${targets[0]}> p:pluralLabel ?l }`)[0]?.l?.replace(/^./, (c) => c.toUpperCase()) : undefined;
+        fields.push({ ...base, ...(plural ? { label: plural } : targetLabel ? { label: targetLabel } : {}), kind: 'object', ...(many ? { many: true } : {}), required: isParent || titled.has(sh.path) || Number(sh.min ?? 0) > 0, choices: objectChoices(targets, sh.ps), ...(value ? { value } : {}) });
       } else if (sh.dt && sh.max === '1') {
         // A name the title shows is one line; other text may run longer.
         const kind = sh.dt === `${NS.xsd}decimal` || sh.dt === `${NS.xsd}integer` ? 'number' : sh.dt === `${NS.xsd}date` ? 'date' : sh.dt === `${NS.xsd}anyURI` ? 'url' : titled.has(sh.path) ? 'line' : 'text';
@@ -2586,9 +2593,9 @@ export class Gateway {
   }
 
   /** Checks a form's values against its fields: required ones given, numbers and dates well formed, choices allowed. */
-  private checkForm(fields: FormField[], values: Record<string, string>, editing: boolean): Map<FormField, Term | undefined> {
+  private checkForm(fields: FormField[], values: Record<string, string>, editing: boolean): Map<FormField, Term | Term[] | undefined> {
     const problems: string[] = [];
-    const resolved = new Map<FormField, Term | undefined>();
+    const resolved = new Map<FormField, Term | Term[] | undefined>();
     for (const name of Object.keys(values)) if (!fields.some((f) => f.name === name)) problems.push(`Unknown field ${name}`);
     for (const f of fields) {
       if (!(f.name in values) && editing) continue; // Not given: left as it is.
@@ -2596,6 +2603,14 @@ export class Gateway {
       if (!raw) {
         if (f.required) problems.push(`${f.label} is required`);
         else resolved.set(f, undefined);
+        continue;
+      }
+      if (f.many) {
+        // Several objects, sent separated by spaces, each one of the choices, none twice.
+        const chosen = [...new Set(raw.split(/\s+/).filter(Boolean))];
+        const wrong = chosen.filter((v) => !f.choices?.some((c) => c.value === v));
+        if (wrong.length) problems.push(`${f.label}: ${wrong.length === 1 ? 'one is' : 'some are'} not among the allowed choices`);
+        else resolved.set(f, chosen.map((v) => namedNode(v)));
         continue;
       }
       const dt = this.q(`SELECT ?dt WHERE { ?ps sh:path <${f.property}> ; sh:datatype ?dt } LIMIT 1`)[0]?.dt;
@@ -2685,7 +2700,7 @@ export class Gateway {
     const created = this.mint(work, type, changes);
     for (const { d, first } of this.q(`SELECT ?d ?first WHERE { ?d p:dimensionOf <${type}> ; p:valuesFrom ?s . ?first skos:inScheme ?s ; p:order 1
         FILTER NOT EXISTS { ?d p:chosenOnCreate true } FILTER NOT EXISTS { ?d p:startsEmpty true } }`)) this.set(work, created, d, namedNode(first), changes, false);
-    for (const [f, v] of resolved) if (v) this.set(work, created, f.property, v, changes, false);
+    for (const [f, v] of resolved) for (const one of v === undefined ? [] : Array.isArray(v) ? v : [v]) this.set(work, created, f.property, one, changes, false);
     // Set from the principal: the principal itself, or its value of a property, such as the organization it is a member of.
     for (const { path, from } of this.q(`SELECT ?path ?from WHERE { ?shape (sh:targetClass|p:describes) <${type}> ; sh:property ?ps . ?ps sh:path ?path . ?path p:setOnCreateFrom ?from }`)) {
       const value = from === `${NS.p}Principal` ? principal.person : this.q(`SELECT ?v WHERE { <${principal.person}> <${from}> ?v }`)[0]?.v;
@@ -3320,8 +3335,10 @@ export class Gateway {
     const resolved = this.checkForm(form.fields, values, true);
     const work: Graph = { store: this.workingCopy(), dataset: this.graph.dataset };
     const changes: Change[] = [];
-    for (const [f, v] of resolved) {
-      if ((f.value ?? '') === (v?.value ?? '')) continue;
+    for (const [f, given] of resolved) {
+      // Editing never offers a many-valued link (spec 5.3, Editing).
+      const v = Array.isArray(given) ? undefined : given;
+      if (Array.isArray(given) || (f.value ?? '') === (v?.value ?? '')) continue;
       this.set(work, object, f.property, v, changes);
     }
     if (!changes.length) throw new GatewayError(400, ['Nothing has changed']);
@@ -3550,12 +3567,19 @@ export class Gateway {
     const created: string[] = [];
     const pending: string[] = [];
     const granting: string[] = [];
+    let refusals: string[] | undefined;
     for (const effect of this.q(`SELECT ?e ?kind WHERE { <${method}> p:effect ?e . ?e a ?kind FILTER(STRSTARTS(STR(?kind), "${NS.p}")) } ORDER BY ?e`)) {
       const kind = effect.kind.slice(NS.p.length);
+      // A recombination that is refused stops the effects after it; the commit stands without them (spec 3.1, Effect).
+      if (refusals) break;
       if (kind === 'StateChange' && ask(this.graph.store, `ASK { <${effect.e}> p:onOthers true }`)) {
-        for (const other of others) this.applyStateChange(work, other, effect.e, resolvedInputs, changes);
-      } else if (kind === 'StateChange') this.applyStateChange(work, object, effect.e, resolvedInputs, changes);
-      else if (kind === 'Creation') created.push(this.applyCreation(work, object, effect.e, resolvedInputs, principal, at, changes));
+        for (const other of others) this.applyStateChange(work, other, effect.e, resolvedInputs, changes, created);
+      } else if (kind === 'StateChange') this.applyStateChange(work, object, effect.e, resolvedInputs, changes, created);
+      else if (kind === 'Recombination') {
+        const r = await this.applyRecombination(work, object, effect.e, resolvedInputs, principal, at, changes);
+        if (r.created) created.push(r.created);
+        else refusals = r.refusals;
+      } else if (kind === 'Creation') created.push(this.applyCreation(work, object, effect.e, resolvedInputs, principal, at, changes));
       else if (kind === 'Link') this.applyLink(work, object, effect.e, resolvedInputs, changes);
       else if (kind === 'DescribedEffect') pending.push(effect.e);
       else if (kind === 'ApplyStructureChange') this.applyStructure(work, object, changes);
@@ -3606,7 +3630,7 @@ export class Gateway {
       throw new GatewayError(400, problems);
     }
 
-    return { object, method, resolvedInputs, work, at, changes, created, pending };
+    return { object, method, resolvedInputs, work, at, changes, created, pending, ...(refusals ? { refusals } : {}) };
   }
 
   /** Preview a method (spec 3.4): what a commit would change, without saving anything. */
@@ -3625,7 +3649,7 @@ export class Gateway {
       freeStore(planned.work.store);
       return result;
     }
-    const { object, changes, created, pending, work } = await this.plan(principal, idOrIri, method, inputs);
+    const { object, changes, created, pending, work, refusals } = await this.plan(principal, idOrIri, method, inputs);
     // Deciding on a change set shows its impact (spec 3.7): of applying it, or for Roll back, of undoing it.
     const decidesChangeSet = ask(this.graph.store, `ASK { <${object}> a p:ChangeSet FILTER NOT EXISTS { <${method}> p:effect/a p:Creation } }`);
     const rollsBack = ask(this.graph.store, `ASK { <${method}> p:effect/a p:RollBackStructureChange }`);
@@ -3635,6 +3659,7 @@ export class Gateway {
       pending,
       pendingDescriptions: this.describe_(pending),
       background: analysisDescriptions(this.graph.store, method),
+      ...(refusals ? { refusals } : {}),
       ...(decidesChangeSet ? { impact: await this.structureImpact(object, rollsBack ? 'rollBack' : 'apply') } : {}),
     };
     freeStore(work.store);
@@ -3673,7 +3698,7 @@ export class Gateway {
     agentProposal?: string,
   ): Promise<CommitResult> {
     const accepted = draftGiven ? this.checkDraft(principal, this.resolveFor(principal, idOrIri), method, draftGiven) : undefined;
-    const { object, resolvedInputs, work, at, changes, created, pending } = await this.plan(principal, idOrIri, method, inputs, accepted?.text, others, also);
+    const { object, resolvedInputs, work, at, changes, created, pending, refusals } = await this.plan(principal, idOrIri, method, inputs, accepted?.text, others, also);
     const signature = this.checkSignature(principal, method, given);
     // An export imported is kept as given before the commit that read it is recorded (spec 3.3, Both directions).
     for (const c of changes.filter((x) => x.property === `${NS.p}exportChecksum` && x.newValue)) {
@@ -3744,6 +3769,7 @@ export class Gateway {
     freeStore(work.store);
     return {
       commit,
+      ...(refusals ? { refusals } : {}),
       changes: changeViews,
       created,
       pending,
@@ -4761,7 +4787,11 @@ export class Gateway {
     const model = this.options.askingModel!;
     const methodLabel = this.q(`SELECT ?l ?c WHERE { <${method}> rdfs:label ?l OPTIONAL { <${method}> rdfs:comment ?c } }`)[0];
     // The object's record, then those the skill declares it reads, as the person may read them (spec 3.3, Asking).
-    const records = [object, ...this.skillReads(principal, skill.skill, object)].map((o) => JSON.stringify(this.recordFor(this.read(principal, o)), null, 2));
+    // A version's world description is not among its details (spec 3.4, Preview, in detail), but a guide reads it.
+    const records = [object, ...this.skillReads(principal, skill.skill, object)].map((o) => {
+      const description = this.q(`SELECT ?d WHERE { <${o}> p:worldDescription ?d } LIMIT 1`)[0]?.d;
+      return JSON.stringify({ ...this.recordFor(this.read(principal, o)), ...(description ? { worldDescription: JSON.parse(description) } : {}) }, null, 2);
+    });
     const inputs: AskingInputSpec[] = skill.inputs.map((i) => ({ name: i.name, label: i.label, kind: askingKind(i.datatype) }));
     const turns: AskingTurn[] = this.turnsOf(conversation).map((t) => ({ speaker: t.speaker, text: t.text, ...(t.why ? { why: t.why } : {}) }));
     const mustPropose = turns.length >= ASKING_LIMITS.turns;
@@ -4784,7 +4814,7 @@ export class Gateway {
         await this.addTurns(conversation, [{ speaker: 'skill', text: question, ...(reply.why.trim() ? { why: reply.why.trim() } : {}) }]);
         return;
       }
-      const checked = await this.checkProposed(skill, reply.values, turns);
+      const checked = await this.checkProposed(skill, reply.values, turns, object);
       if (checked.problems.length) {
         problems = checked.problems;
         continue;
@@ -4806,7 +4836,7 @@ export class Gateway {
   }
 
   /** Each proposed value checked as its input would check it; every input the skill proposes must be given. */
-  private async checkProposed(skill: SkillRow, given: { name: string; value: string; quotes?: string[] }[], turns: AskingTurn[]): Promise<{ values: MadeProposal['values']; problems: string[] }> {
+  private async checkProposed(skill: SkillRow, given: { name: string; value: string; quotes?: string[] }[], turns: AskingTurn[], object: string): Promise<{ values: MadeProposal['values']; problems: string[] }> {
     // Only words the person said, word for word, are kept as a value's quotes: a part never cites what they did not say.
     const said = turns.filter((t) => t.speaker === 'person').map((t) => t.text.replace(/\s+/g, ' '));
     const grounded = (quotes: string[] = []) => [...new Set(quotes.map((q) => q.replace(/\s+/g, ' ').trim()).filter((q) => q && said.some((s) => s.includes(q))))];
@@ -4818,7 +4848,8 @@ export class Gateway {
         problems.push(`${i.label} is missing`);
         continue;
       }
-      if (i.datatype === `${NS.p}WorldDescription`) problems.push(...(await this.worldDescriptionProblems(i.label, v)));
+      if (i.datatype === `${NS.p}WorldDescription` || i.datatype === `${NS.p}DomainDescription`) problems.push(...(await this.worldDescriptionProblems(i.label, v, i.datatype)));
+      else if (i.datatype === `${NS.p}Joins`) problems.push(...(await this.joinedFromInput(object, i.input, i.label, v)).problems);
       else if ([`${NS.xsd}decimal`, `${NS.xsd}integer`].includes(i.datatype ?? '') && !/^-?\d+(\.\d+)?$/.test(v)) problems.push(`${i.label} must be a number`);
       else if (i.datatype === `${NS.xsd}date` && !/^\d{4}-\d{2}-\d{2}$/.test(v)) problems.push(`${i.label} must be a date, such as 2026-03-01`);
       const quotes = grounded(given.find((x) => x.name === i.name)?.quotes);
@@ -4828,16 +4859,50 @@ export class Gateway {
     return { values, problems };
   }
 
-  /** Why a world description does not pass: not JSON, or not a world once compiled and checked (spec 3.1). */
-  private async worldDescriptionProblems(label: string, text: string): Promise<string[]> {
+  /**
+   * Why a world description does not pass: not JSON, or not a world once compiled and checked (spec 3.1). A domain
+   * description must also name no areas.
+   */
+  private async worldDescriptionProblems(label: string, text: string, datatype = `${NS.p}WorldDescription`): Promise<string[]> {
     let description: unknown;
     try {
       description = JSON.parse(text);
     } catch {
       return [`${label} is not a world description in its fixed form`];
     }
+    if (datatype === `${NS.p}DomainDescription` && typeof description === 'object' && description !== null && ('domains' in description || 'uses' in description))
+      return [`${label} describes one area of work, so it names no areas: describe each area as its own domain model, and join them in a world model`];
     if (!this.options.checkWorld) return [`${label} cannot be checked here: this deployment has no way to check a world description`];
     return this.options.checkWorld(description);
+  }
+
+  /** The descriptions a joined world uses: those held by the objects the object links to along a relationship, by identifier. */
+  private usedDescriptions(object: string, along: string, graph?: Graph): unknown[] {
+    return this.q(`SELECT ?d ?id WHERE { <${object}> <${along}> ?v . ?v p:worldDescription ?d ; p:identifier ?id } ORDER BY ?id`, graph).map((r) => JSON.parse(r.d));
+  }
+
+  /**
+   * Joins completed into a joined world description (spec 3.1, Input): the world and joins given, and the descriptions the
+   * object links to along the input's relationship, as they are; checked as a joined world.
+   */
+  private async joinedFromInput(object: string, input: string, label: string, raw: string): Promise<{ text?: string; problems: string[] }> {
+    const along = this.q(`SELECT ?a WHERE { <${input}> p:usesAlong ?a }`)[0]?.a;
+    if (!along) return { problems: [`${label} names no objects whose descriptions it joins`] };
+    let given: { world?: unknown; joins?: unknown };
+    try {
+      given = JSON.parse(raw);
+    } catch {
+      return { problems: [`${label} are not joins in their fixed form: give the world and its joins`] };
+    }
+    if (typeof given !== 'object' || given === null || Array.isArray(given) || !given.world) return { problems: [`${label} are not joins in their fixed form: give the world and its joins`] };
+    return this.checkJoined({ world: given.world, uses: this.usedDescriptions(object, along), ...(given.joins !== undefined ? { joins: given.joins } : {}) });
+  }
+
+  private async checkJoined(joined: { world: unknown; uses: unknown[]; joins?: unknown }): Promise<{ text?: string; problems: string[] }> {
+    if (!joined.uses.length) return { problems: ['There are no domain descriptions to join'] };
+    if (!this.options.checkWorld) return { problems: ['Joins cannot be checked here: this deployment has no way to check a world description'] };
+    const problems = await this.options.checkWorld(joined);
+    return problems.length ? { problems } : { text: JSON.stringify(joined), problems: [] };
   }
 
   private conversationFor(principal: Principal, id: string): string {
@@ -5121,7 +5186,8 @@ export class Gateway {
       const base = { name: input.name, label: input.label, ...(input.perObject === 'true' ? { perObject: true } : {}) };
       if (input.datatype === `${NS.xsd}anyURI`) return { ...base, kind: 'url' };
       if (input.datatype === `${NS.xsd}decimal` || input.datatype === `${NS.xsd}integer`) return { ...base, kind: 'number' };
-      if (input.datatype === `${NS.p}WorldDescription`) return { ...base, kind: 'text', worldDescription: true };
+      if (input.datatype === `${NS.p}WorldDescription` || input.datatype === `${NS.p}DomainDescription`) return { ...base, kind: 'text', worldDescription: true };
+      if (input.datatype === `${NS.p}Joins`) return { ...base, kind: 'text', joins: true };
       if (input.datatype) return { ...base, kind: 'text' };
       if (input.takesFile === 'true') return { ...base, kind: 'file' };
       if (input.permissionsForMatch === 'true') {
@@ -5167,6 +5233,9 @@ export class Gateway {
         const title = titleOf(this.graph.store, c.value);
         return title && title.toLowerCase() !== c.label.toLowerCase() ? { ...c, label: `${c.label} · ${title}` } : c;
       });
+      // A link's input never offers an object the method's object links to already (spec 3.1, Effect).
+      const linked = new Set(this.q(`SELECT ?v WHERE { <${method}> p:effect ?e . ?e a p:Link ; p:toInput <${input.input}> ; p:linkedBy ?rel . <${object}> ?rel ?v }`).map((r) => r.v));
+      candidates.splice(0, candidates.length, ...candidates.filter((c) => !linked.has(c.value)));
       // Only objects that meet the input's shape qualify, such as cases that are not closed.
       const shapes = this.q(`SELECT ?shape WHERE { <${input.input}> p:inputShape ?shape }`).map((r) => r.shape);
       const qualifying = [];
@@ -5192,9 +5261,16 @@ export class Gateway {
         continue;
       }
       let value: Term;
-      if (input.datatype === `${NS.p}WorldDescription`) {
-        problems.push(...(await this.worldDescriptionProblems(input.label, raw)));
-        resolved.set(input.input, literal(raw, namedNode(input.datatype)));
+      if (input.datatype === `${NS.p}WorldDescription` || input.datatype === `${NS.p}DomainDescription`) {
+        problems.push(...(await this.worldDescriptionProblems(input.label, raw, input.datatype)));
+        resolved.set(input.input, literal(raw, namedNode(`${NS.p}WorldDescription`)));
+        continue;
+      }
+      if (input.datatype === `${NS.p}Joins`) {
+        // Joins are completed with the descriptions the object links to, and the value is the joined world description.
+        const joined = await this.joinedFromInput(object, input.input, input.label, raw);
+        problems.push(...joined.problems);
+        if (joined.text) resolved.set(input.input, literal(joined.text, namedNode(`${NS.p}WorldDescription`)));
         continue;
       }
       if (input.datatype) {
@@ -5291,18 +5367,20 @@ export class Gateway {
     }
   }
 
-  private applyStateChange(work: Graph, object: string, effect: string, inputs: Map<string, Term>, changes: Change[]) {
+  private applyStateChange(work: Graph, object: string, effect: string, inputs: Map<string, Term>, changes: Change[], created: string[] = []) {
     const e = this.q(`SELECT ?dim ?value ?fromInput ?along ?alongInverse ?whenInput ?whenValue WHERE { <${effect}> p:dimension ?dim .
         OPTIONAL { <${effect}> p:value ?value } OPTIONAL { <${effect}> p:valueFromInput ?fromInput } OPTIONAL { <${effect}> p:along ?along }
         OPTIONAL { <${effect}> p:alongInverse ?alongInverse } OPTIONAL { <${effect}> p:whenInput ?whenInput ; p:whenValue ?whenValue } }`)[0];
     if (e.whenInput && inputs.get(e.whenInput)?.value !== e.whenValue) return;
+    // It may leave out what the same commit creates, such as the version it makes current (spec 3.1, Effect).
+    const except = ask(this.graph.store, `ASK { <${effect}> p:exceptCreated true }`) ? new Set(created) : new Set<string>();
     const value = e.value ? namedNode(e.value) : inputs.get(e.fromInput);
     const targets = e.along
       ? this.q(`SELECT ?t WHERE { <${object}> <${e.along}> ?t }`, work).map((r) => r.t)
       : e.alongInverse
         ? this.q(`SELECT ?t WHERE { ?t <${e.alongInverse}> <${object}> }`, work).map((r) => r.t)
         : [object];
-    for (const target of targets) this.set(work, target, e.dim, value, changes);
+    for (const target of targets) if (!except.has(target)) this.set(work, target, e.dim, value, changes);
   }
 
   private applyCreation(work: Graph, object: string, effect: string, inputs: Map<string, Term>, principal: Principal, at: Date, changes: Change[]): string {
@@ -5356,8 +5434,33 @@ export class Gateway {
   }
 
   private applyLink(work: Graph, object: string, effect: string, inputs: Map<string, Term>, changes: Change[]) {
-    const e = this.q(`SELECT ?link ?input WHERE { <${effect}> p:linkedBy ?link ; p:toInput ?input }`)[0];
-    this.set(work, object, e.link, inputs.get(e.input), changes, false);
+    const e = this.q(`SELECT ?link ?input ?same WHERE { <${effect}> p:linkedBy ?link ; p:toInput ?input OPTIONAL { <${effect}> p:replacingSameAlong ?same } }`)[0];
+    const value = inputs.get(e.input);
+    // It replaces the links to objects that share the new one's value along a relationship, such as an older version.
+    if (e.same && value) {
+      for (const { old } of this.q(`SELECT ?old WHERE { <${object}> <${e.link}> ?old . ?old <${e.same}> ?v . <${value.value}> <${e.same}> ?v FILTER(?old != <${value.value}>) }`, work)) {
+        const q = quad(namedNode(object), namedNode(e.link), namedNode(old), defaultGraph());
+        work.store.delete(q);
+        changes.push({ subject: object, property: e.link, oldValue: namedNode(old) });
+      }
+    }
+    this.set(work, object, e.link, value, changes, false);
+  }
+
+  /**
+   * A recombination (spec 3.1, Effect): a new version from the joins of the version the object holds now and the
+   * descriptions it links to now. When they do not combine, nothing is created and the reasons are returned.
+   */
+  private async applyRecombination(work: Graph, object: string, effect: string, inputs: Map<string, Term>, principal: Principal, at: Date, changes: Change[]): Promise<{ created?: string; refusals?: string[] }> {
+    const e = this.q(`SELECT ?from ?state ?along WHERE { <${effect}> p:joinsFrom ?from ; p:usesAlong ?along OPTIONAL { <${effect}> p:inState ?state } }`)[0];
+    const current = this.q(`SELECT ?d WHERE { ?v <${e.from}> <${object}> ; p:worldDescription ?d ${e.state ? `. ?v ?dim <${e.state}>` : ''} }`, work)[0]?.d;
+    if (!current) return { refusals: ['There are no joins yet to combine again: shape the joins first'] };
+    const held = JSON.parse(current) as { world: unknown; joins?: unknown };
+    const joined = await this.checkJoined({ world: held.world, uses: this.usedDescriptions(object, e.along, work), ...(held.joins !== undefined ? { joins: held.joins } : {}) });
+    if (!joined.text) return { refusals: joined.problems };
+    const created = this.applyCreation(work, object, effect, inputs, principal, at, changes);
+    this.set(work, created, `${NS.p}worldDescription`, literal(joined.text, namedNode(`${NS.p}WorldDescription`)), changes, false);
+    return { created };
   }
 
   /** The commit's provenance record, as statements in its own named graph. */

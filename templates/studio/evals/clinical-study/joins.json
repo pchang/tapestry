@@ -1,0 +1,65 @@
+{
+  "relationships": [
+    {
+      "label": "event of",
+      "inverse": "adverse events",
+      "from": "Adverse event",
+      "to": "Patient",
+      "one": true
+    }
+  ],
+  "widens": [
+    {
+      "role": "Site coordinator",
+      "worksIn": [
+        "Drug safety"
+      ],
+      "reaches": [
+        "Adverse event"
+      ],
+      "creates": [
+        "Adverse event"
+      ],
+      "edits": [
+        "Adverse event"
+      ]
+    },
+    {
+      "role": "Safety physician",
+      "worksIn": [
+        "Clinical operations"
+      ],
+      "reaches": [
+        "Study",
+        "Site",
+        "Patient"
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "type": "Adverse event",
+      "identifier": "AE-1",
+      "properties": {
+        "what happened": "Admitted to hospital with pneumonia",
+        "started on": "2026-12-01"
+      },
+      "states": {
+        "Seriousness": "serious"
+      },
+      "links": {
+        "event of": "PAT-1"
+      }
+    },
+    {
+      "type": "Safety report",
+      "identifier": "SR-1",
+      "properties": {
+        "due": "2026-12-16"
+      },
+      "links": {
+        "report of": "AE-1"
+      }
+    }
+  ]
+}

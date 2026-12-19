@@ -1,0 +1,217 @@
+{
+  "world": {
+    "name": "drug-safety",
+    "label": "Drug safety",
+    "purpose": "Recording and assessing what goes wrong for patients, and reporting it to the regulators."
+  },
+  "types": [
+    {
+      "label": "Adverse event",
+      "plural": "Adverse events",
+      "purpose": "Something that went wrong medically for a patient.",
+      "prefix": "AE",
+      "properties": [
+        {
+          "label": "what happened",
+          "kind": "text"
+        },
+        {
+          "label": "started on",
+          "kind": "date"
+        },
+        {
+          "label": "causality",
+          "kind": "text"
+        }
+      ],
+      "states": [
+        {
+          "label": "Status",
+          "values": [
+            {
+              "label": "reported"
+            },
+            {
+              "label": "assessed"
+            },
+            {
+              "label": "closed"
+            }
+          ]
+        },
+        {
+          "label": "Seriousness",
+          "classifies": true,
+          "values": [
+            {
+              "label": "serious"
+            },
+            {
+              "label": "not serious"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Safety report",
+      "plural": "Safety reports",
+      "purpose": "A report to the regulators of a serious adverse event.",
+      "prefix": "SR",
+      "properties": [
+        {
+          "label": "due",
+          "kind": "date",
+          "deadline": true
+        }
+      ],
+      "states": [
+        {
+          "label": "Status",
+          "values": [
+            {
+              "label": "drafted"
+            },
+            {
+              "label": "checked"
+            },
+            {
+              "label": "submitted"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "label": "report of",
+      "inverse": "safety reports",
+      "from": "Safety report",
+      "to": "Adverse event",
+      "one": true,
+      "partOf": true
+    }
+  ],
+  "methods": [
+    {
+      "label": "Assess event",
+      "purpose": "A safety physician assesses how likely the drug caused it.",
+      "on": "Adverse event",
+      "inputs": [
+        {
+          "label": "causality",
+          "kind": "text"
+        }
+      ],
+      "needs": [
+        {
+          "states": "Status",
+          "values": [
+            "reported"
+          ]
+        }
+      ],
+      "moves": [
+        {
+          "states": "Status",
+          "to": "assessed"
+        }
+      ]
+    },
+    {
+      "label": "Close event",
+      "purpose": "Closes the event once it has resolved.",
+      "on": "Adverse event",
+      "needs": [
+        {
+          "states": "Status",
+          "values": [
+            "assessed"
+          ]
+        }
+      ],
+      "moves": [
+        {
+          "states": "Status",
+          "to": "closed"
+        }
+      ]
+    },
+    {
+      "label": "Check report",
+      "purpose": "A second safety physician checks the report.",
+      "on": "Safety report",
+      "needs": [
+        {
+          "states": "Status",
+          "values": [
+            "drafted"
+          ]
+        }
+      ],
+      "moves": [
+        {
+          "states": "Status",
+          "to": "checked"
+        }
+      ]
+    },
+    {
+      "label": "Submit report",
+      "purpose": "Submits the checked report to the regulators.",
+      "on": "Safety report",
+      "needs": [
+        {
+          "states": "Status",
+          "values": [
+            "checked"
+          ]
+        }
+      ],
+      "moves": [
+        {
+          "states": "Status",
+          "to": "submitted"
+        }
+      ]
+    }
+  ],
+  "roles": [
+    {
+      "label": "Safety physician",
+      "purpose": "Assesses adverse events and writes, checks and submits safety reports.",
+      "reaches": [
+        "Adverse event",
+        "Safety report"
+      ],
+      "creates": [
+        "Safety report"
+      ],
+      "edits": [
+        "Adverse event",
+        "Safety report"
+      ],
+      "runs": [
+        "Assess event",
+        "Close event",
+        "Check report",
+        "Submit report"
+      ]
+    }
+  ],
+  "people": [
+    {
+      "name": "Kwame Osei",
+      "roles": [
+        "Safety physician"
+      ]
+    },
+    {
+      "name": "Eszter Varga",
+      "roles": [
+        "Safety physician"
+      ]
+    }
+  ]
+}

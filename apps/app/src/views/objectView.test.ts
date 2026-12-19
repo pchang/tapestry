@@ -198,9 +198,9 @@ describe('Preview in the object panel (design system spec 4.4; platform spec 3.4
   const ava = { person: `${NS.d}person-ava-lindqvist` };
   async function version() {
     const gateway = withTemplate(STUDIO, [], { checkWorld: checkWorldDescription });
-    await gateway.create(ava, `${S}Project`, { projectName: 'Claims', projectAbout: 'An insurance claims operation.' });
-    await gateway.commit(ava, 'WM-1', `${S}ShapeWorldModel`, { description: JSON.stringify(claimsDescription()) });
-    return { gateway, view: gateway.read(ava, 'WMV-1') };
+    await gateway.create(ava, `${S}DomainModel`, { name: 'Claims', about: 'An insurance claims operation.' });
+    await gateway.commit(ava, 'DM-1', `${S}ShapeDomainModel`, { description: JSON.stringify(claimsDescription()) });
+    return { gateway, view: gateway.read(ava, 'DMV-1') };
   }
   const buttons = (root: ViewNode) => find(root, (n) => n.component === 'Button' && !n.lists);
 
@@ -221,7 +221,7 @@ describe('Preview in the object panel (design system spec 4.4; platform spec 3.4
     // The description is read through Preview, not among the details.
     expect(JSON.stringify(spec)).not.toContain('world description');
     // An object holding none offers no Preview.
-    expect(buttons(buildObjectView(gateway.read(ava, 'WM-1')).root).some((b) => b.previews)).toBe(false);
+    expect(buttons(buildObjectView(gateway.read(ava, 'DM-1')).root).some((b) => b.previews)).toBe(false);
   });
 
   it('shows a spinner while the world is built, and the reasons when it cannot be', async () => {

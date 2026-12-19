@@ -258,3 +258,23 @@ describe('an input that takes a file (design system spec 5.1)', () => {
     expect(changeLines(importing, added)).toEqual([{ term: 'Creates', value: 'Sofia Lindqvist, email: s@x.example' }]);
   });
 });
+
+describe('a many-valued link on a create form (design system spec 5.1; platform spec 5.3)', () => {
+  it('is a group of checkboxes, one per object it may name, sharing the field', () => {
+    const field = fieldFor({
+      name: 'joins',
+      label: 'Domain model versions',
+      kind: 'object',
+      many: true,
+      choices: [
+        { value: 'urn:DMV-1', label: 'DMV-1 Claims' },
+        { value: 'urn:DMV-2', label: 'DMV-2 Fraud' },
+      ],
+    });
+    expect(field.props).toMatchObject({ label: 'Domain model versions', isRequired: true, role: 'group' });
+    expect(field.children!.map((c) => [c.component, c.props!.label, c.props!.value, c.field])).toEqual([
+      ['Checkbox', 'DMV-1 Claims', 'urn:DMV-1', 'joins'],
+      ['Checkbox', 'DMV-2 Fraud', 'urn:DMV-2', 'joins'],
+    ]);
+  });
+});

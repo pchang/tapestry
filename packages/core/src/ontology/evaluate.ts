@@ -151,3 +151,96 @@ export function alternativesProblems(reference: WorldDescription, alternatives: 
       if (!Array.isArray(list) || !list.every((n) => typeof n === 'string' && n.trim())) problems.push(`Alternatives: ${kind} ${key} must be a list of names`);
   return problems;
 }
+
+/**
+ * Scoring proposed joins against reference joins (spec/domain-studio.md, 5, Joins). The domain descriptions are given,
+ * so the things joined keep their names: the things declared the same match as an unordered pair of the domains' types;
+ * a relationship across domains by the two types it joins, in either direction; a method across domains by the type it
+ * is on and its label or alternative; a role across domains by the role and each type of another domain it reaches.
+ */
+export interface JoinsScore {
+  same: PartScore;
+  relationships: PartScore;
+  methods: PartScore;
+  roles: PartScore;
+}
+
+export const JOIN_PARTS = ['same', 'relationships', 'methods', 'roles'] as const;
+
+/** The parts of joins that are scored, as a proposal may hold them. */
+export interface ScoredJoins {
+  same?: { first: { domain: string; type: string }; second: { domain: string; type: string } }[];
+  relationships?: { label: string; from: string; to: string }[];
+  methods?: { label: string; on: string }[];
+  roles?: { label: string; reaches?: string[] }[];
+  widens?: { role: string; reaches?: string[] }[];
+}
+
+function matchAll(reference: string[], proposal: string[]): PartScore {
+  const left = [...proposal];
+  const found: string[] = [];
+  const missed: string[] = [];
+  for (const r of reference) {
+    const i = left.indexOf(r);
+    if (i >= 0) {
+      left.splice(i, 1);
+      found.push(r);
+    } else missed.push(r);
+  }
+  return part(found, missed, left);
+}
+
+export function scoreJoins(reference: ScoredJoins, proposal: ScoredJoins, alternatives: Alternatives = {}): JoinsScore {
+  const thing = (r: { domain: string; type: string }) => `${r.domain}: ${r.type}`;
+  const pair = (a: string, b: string) => [a, b].sort((x, y) => normal(x).localeCompare(normal(y))).join(' and ');
+  const same = matchAll(
+    (reference.same ?? []).map((s) => pair(thing(s.first), thing(s.second))),
+    (proposal.same ?? []).map((s) => pair(thing(s.first), thing(s.second))),
+  );
+  // Relationships, by the two types they join; named by the reference's own words where found.
+  const relKey = (r: { from: string; to: string }) => pair(normal(r.from), normal(r.to));
+  const relName = (r: { label: string; from: string; to: string }) => `${r.from} ${r.label} ${r.to}`;
+  const refRels = reference.relationships ?? [];
+  const propRels = [...(proposal.relationships ?? [])];
+  const relFound: string[] = [];
+  const relMissed: string[] = [];
+  for (const rr of refRels) {
+    const i = propRels.findIndex((pr) => relKey(pr) === relKey(rr));
+    if (i >= 0) {
+      propRels.splice(i, 1);
+      relFound.push(relName(rr));
+    } else relMissed.push(relName(rr));
+  }
+  const relationships = part(relFound, relMissed, propRels.map(relName));
+  // Methods, on the same type, by label or alternative.
+  const propMethods = [...(proposal.methods ?? [])];
+  const mFound: string[] = [];
+  const mMissed: string[] = [];
+  for (const rm of reference.methods ?? []) {
+    const key = `${rm.on}: ${rm.label}`;
+    const names = new Set([rm.label, ...(alternatives.methods?.[key] ?? [])].map(normal));
+    const i = propMethods.findIndex((pm) => normal(pm.on) === normal(rm.on) && names.has(normal(pm.label)));
+    if (i >= 0) {
+      propMethods.splice(i, 1);
+      mFound.push(key);
+    } else mMissed.push(key);
+  }
+  const methods = part(mFound, mMissed, propMethods.map((m) => `${m.on}: ${m.label}`));
+  // Roles across domains: each type a role reaches through the joins, widened or described there.
+  const reach = (j: ScoredJoins) => [
+    ...(j.widens ?? []).flatMap((w) => (w.reaches ?? []).map((t) => `${w.role} reaches ${t}`)),
+    ...(j.roles ?? []).flatMap((r) => (r.reaches ?? []).map((t) => `${r.label} reaches ${t}`)),
+  ];
+  const norm = (items: string[]) => items.map(normal);
+  const refReach = reach(reference);
+  const propReach = reach(proposal);
+  const scored = matchAll(norm(refReach), norm(propReach));
+  const named = (items: string[], from: string[]) => items.map((n) => from.find((f) => normal(f) === n) ?? n);
+  const roles = { ...scored, found: named(scored.found, refReach), missed: named(scored.missed, refReach), invented: named(scored.invented, propReach) };
+  return { same, relationships, methods, roles };
+}
+
+/** Scores a run whose conversation ended with no joins proposed. */
+export function scoreNoJoins(reference: ScoredJoins): JoinsScore {
+  return scoreJoins(reference, {});
+}

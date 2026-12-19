@@ -4,7 +4,7 @@ import { validateView } from '@tapestry/pack-patternfly/validateView';
 import { claimsDescription } from '@tapestry/core/test/claimsDescription';
 import type { ConversationView, MethodComposition } from '../data/client';
 import { buildTalkReview } from './composeView';
-import { inWords, parseWorldDescription, worldDescriptionSections } from './worldDescriptionView';
+import { inWords, parseWorldDescription, worldDescriptionSections, joinsSections, parseJoins } from './worldDescriptionView';
 
 // A proposed world description, read in the person's terms (design system spec 5.1, Talk it through).
 
@@ -66,19 +66,19 @@ describe('a world description, read part by part', () => {
 });
 
 describe('Review the proposal, for a world description', () => {
-  const object = { iri: 'urn:WM-1', identifier: 'WM-1', type: 'urn:WorldModel', typeLabel: 'World model', title: 'World model of Claims', pluralLabel: 'World models', state: {} };
+  const object = { iri: 'urn:DM-1', identifier: 'DM-1', type: 'urn:DomainModel', typeLabel: 'Domain model', title: 'Claims', pluralLabel: 'Domain models', state: {} };
   const composition: MethodComposition = {
-    method: 'urn:ShapeWorldModel', label: 'Shape the world model', archetype: { archetype: 'urn:TalkItThrough', label: 'Talk it through' }, object,
-    inputs: [{ name: 'description', label: 'World description', kind: 'text', worldDescription: true }],
+    method: 'urn:ShapeDomainModel', label: 'Shape the domain model', archetype: { archetype: 'urn:TalkItThrough', label: 'Talk it through' }, object,
+    inputs: [{ name: 'description', label: 'Domain description', kind: 'text', worldDescription: true }],
   };
   const at = '2026-12-18T10:00:00Z';
   const conversation = (value: string): ConversationView => ({
-    conversation: 'urn:c', skill: 'urn:Modeling', skillLabel: 'Modeling', method: composition.method, methodLabel: 'Shape the world model', object: object.iri, objectIdentifier: 'WM-1', status: 'open',
+    conversation: 'urn:c', skill: 'urn:Modeling', skillLabel: 'Modeling', method: composition.method, methodLabel: 'Shape the domain model', object: object.iri, objectIdentifier: 'DM-1', status: 'open',
     turns: [{ speaker: 'skill', text: 'What does your team keep track of?', at }, ...said.map((text) => ({ speaker: 'person' as const, text, at }))],
     questionsAnswered: 2,
     proposal: {
       proposal: 'urn:p', skill: 'urn:Modeling', label: 'Modeling', version: '1.0', method: composition.method, ranBy: { model: 'claude-opus-5-5' }, reasoning: 'From what you said.',
-      values: [{ name: 'description', label: 'World description', value, valueLabel: value, restsOn: [], quotes: [said[0]] }], restsOn: [], generatedAt: at,
+      values: [{ name: 'description', label: 'Domain description', value, valueLabel: value, restsOn: [], quotes: [said[0]] }], restsOn: [], generatedAt: at,
     },
   });
 
@@ -87,12 +87,45 @@ describe('Review the proposal, for a world description', () => {
     expect(validateView(view)).toEqual({ valid: true, errors: [] });
     const all = labels(view.root);
     expect(all).toEqual(expect.arrayContaining(['Review the proposal', 'The things', 'Who does what', 'Accept']));
-    expect(all).not.toContain('World description');
+    expect(all).not.toContain('Domain description');
     expect(quotes(view.root)).toHaveLength(2);
   });
 
   it('shows a value as written when it does not read as a world description', () => {
     const all = labels(buildTalkReview(composition, { status: 'open', conversation: conversation('Claims, policies') }).root);
-    expect(all).toEqual(expect.arrayContaining(['World description', 'Claims, policies']));
+    expect(all).toEqual(expect.arrayContaining(['Domain description', 'Claims, policies']));
+  });
+});
+
+describe('Review the proposal, for joins (design system spec 5.1, Talk it through)', () => {
+  const proposed = {
+    world: { name: 'claims-operation', label: 'Claims operation', purpose: 'Claims and the fraud they sometimes hide.' },
+    joins: {
+      same: [{ first: { domain: 'Claims', type: 'Claim' }, second: { domain: 'Fraud', type: 'Claim' }, source: 'it is the same claim' }],
+      renames: [{ domain: 'Fraud', kind: 'role' as const, label: 'Analyst', to: 'Fraud analyst' }],
+      relationships: [{ label: 'raised from', inverse: 'referrals', from: 'Referral', to: 'Claim', one: true }],
+      widens: [{ role: 'Adjuster', worksIn: ['Fraud'], reaches: ['Referral'] }],
+    },
+  };
+
+  it('reads as joins only when the text is joins', () => {
+    expect(parseJoins(JSON.stringify(proposed))?.world.label).toBe('Claims operation');
+    expect(parseJoins('not json')).toBeUndefined();
+    expect(parseJoins(JSON.stringify({ world: proposed.world, joins: [] }))).toBeUndefined();
+  });
+
+  it('reads part by part: the world, the things that are one, the names, what crosses and who works across', () => {
+    const sections = joinsSections(proposed, ['Yes, it is the same claim in both.']);
+    expect(sections.map((s) => s[0].props!.label)).toEqual(['The world', 'One thing in both', 'Called differently here', 'How they relate', 'Working across areas']);
+    const all = JSON.stringify(sections);
+    for (const phrase of [
+      'The Claim of Claims and the Claim of Fraud are one thing, called Claim.',
+      '“it is the same claim”',
+      'The role Analyst of Fraud is called Fraud analyst here.',
+      'Each referral is raised from one claim.',
+      'Also works in Fraud.',
+      'Also sees Referral.',
+    ])
+      expect(all).toContain(phrase);
   });
 });

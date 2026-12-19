@@ -1,18 +1,18 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// The Studio's journeys (spec/domain-studio.md, 4. Journeys), against a gateway server holding the Studio. The guide's
-// model is a stand-in that asks two questions and proposes the claims world (e2e-studio/gateway.ts); everything else, the
-// page, the gateway, the compiler and the preview world, is the platform's own.
+// The Studio's journeys (spec/domain-studio.md, 4. Journeys), against a gateway server holding the Studio. The guides'
+// model is a stand-in (e2e-studio/gateway.ts); everything else, the page, the gateway, the compiler, the combiner and the
+// preview world, is the platform's own.
 test.setTimeout(120_000);
 test.describe.configure({ mode: 'serial' });
 
 const STUDIO = '/worlds/studio/';
 
-async function newProject(page: Page, name: string) {
+async function newDomainModel(page: Page, name: string) {
   await page.goto(STUDIO);
   await expect(page.getByRole('heading', { level: 1, name: /Ava/ })).toBeVisible({ timeout: 30_000 });
-  await page.getByRole('link', { name: /^Projects/ }).click();
-  await page.getByRole('button', { name: 'New Project' }).click();
+  await page.getByRole('link', { name: /^Domain models/ }).first().click();
+  await page.getByRole('button', { name: 'New Domain model' }).click();
   await page.getByRole('textbox', { name: 'Name' }).fill(name);
   await page.getByRole('textbox', { name: 'About' }).fill(`Our ${name.toLowerCase()} work.`);
   await page.getByRole('button', { name: 'Create' }).click();
@@ -31,19 +31,19 @@ const stages = 'A claim is open, then assessed, settled and closed, unless we de
 
 test('S1: from words to a working application', async ({ page, context }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await newProject(page, 'Claims');
+  await newDomainModel(page, 'Claims');
 
-  // Creating the project creates its world model, and the next step is to shape it; the count in the sidebar follows.
-  await expect(page.getByText(/Created PRJ-\d+, a new project/).first()).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole('link', { name: /^Projects 1/ })).toBeVisible();
-  await page.getByRole('button', { name: /^Shape the world model WM-\d+$/ }).first().click();
+  // The next step after creating a domain model is to shape it; the count in the sidebar follows.
+  await expect(page.getByText(/Created DM-\d+, a new domain model/).first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('link', { name: /^Domain models 1/ })).toBeVisible();
+  await page.getByRole('button', { name: /^Shape the domain model DM-\d+$/ }).first().click();
 
   // Talk it through: the guide asks, one question at a time, with why.
-  await expect(page.getByRole('heading', { level: 1, name: /Shape the world model · WM-\d+/ })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('heading', { level: 1, name: /Shape the domain model · DM-\d+/ })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText('What does your team keep track of?')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText('The things come first.')).toBeVisible();
   // The page starts where its content does, never cut off at its start.
-  const heading = await page.getByRole('heading', { level: 1, name: /Shape the world model/ }).boundingBox();
+  const heading = await page.getByRole('heading', { level: 1, name: /Shape the domain model/ }).boundingBox();
   const content = await page.locator('.app-talk').boundingBox();
   expect(heading!.x).toBeGreaterThanOrEqual(content!.x);
   expect(content!.x).toBeGreaterThan(290);
@@ -62,18 +62,16 @@ test('S1: from words to a working application', async ({ page, context }) => {
   await expect(page.getByText('"label"')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Accept' }).click();
-  await expect(page.getByText(/Shape the world model done on WM-\d+/).first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/Shape the domain model done on DM-\d+/).first()).toBeVisible({ timeout: 30_000 });
   // The outcome names the world rather than spelling out its description.
   await expect(page.getByText(/the world Claims, as reviewed/).first()).toBeVisible();
   await expect(page.getByText(/\{"world"/)).toHaveCount(0);
 
   // The version previews as a world of its own, in a new tab.
-  await page.getByRole('button', { name: 'Claims', exact: true }).click();
-  await page.getByRole('tab', { name: /World models/ }).click();
-  await page.getByRole('button', { name: /World model of Claims/ }).first().click();
+  await page.getByRole('button', { name: 'Claims', exact: true }).first().click();
   await expect(page.getByText('Status: drafted').first()).toBeVisible();
-  await page.getByRole('tab', { name: /World model versions/ }).click();
-  await page.getByRole('button', { name: /^Drafted/ }).first().click();
+  await page.getByRole('tab', { name: /Domain model versions/ }).click();
+  await page.getByRole('button', { name: /, drafted \d{4}-/ }).first().click();
   const [preview] = await Promise.all([context.waitForEvent('page'), page.getByRole('button', { name: 'Preview' }).click()]);
   await preview.waitForURL(/\/worlds\/preview-[0-9a-f]{16}\//, { timeout: 60_000 });
   expect(await preview.evaluate(() => window.opener)).toBeNull();
@@ -99,9 +97,9 @@ test('S1: from words to a working application', async ({ page, context }) => {
 
 test('S3: a break in the middle, and the conversation is where she left it', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await newProject(page, 'Hiring');
-  await expect(page.getByText(/Created PRJ-\d+, a new project/).first()).toBeVisible({ timeout: 30_000 });
-  await page.getByRole('button', { name: /^Shape the world model WM-\d+$/ }).first().click();
+  await newDomainModel(page, 'Hiring');
+  await expect(page.getByText(/Created DM-\d+, a new domain model/).first()).toBeVisible({ timeout: 30_000 });
+  await page.getByRole('button', { name: /^Shape the domain model DM-\d+$/ }).first().click();
   await expect(page.getByText('What does your team keep track of?')).toBeVisible({ timeout: 30_000 });
   await answer(page, things);
   await expect(page.getByText('Which stages does a claim pass through, from first to last?')).toBeVisible({ timeout: 30_000 });
@@ -111,12 +109,81 @@ test('S3: a break in the middle, and the conversation is where she left it', asy
   await page.reload();
   const dock = page.getByRole('region', { name: 'Processes set aside' });
   await expect(dock.getByText('1 question answered').first()).toBeVisible({ timeout: 30_000 });
-  await dock.getByRole('button', { name: /^Shape the world model WM-\d+$/ }).click();
-  await expect(page.getByRole('heading', { level: 1, name: /Shape the world model · WM-\d+/ })).toBeVisible({ timeout: 30_000 });
+  await dock.getByRole('button', { name: /^Shape the domain model DM-\d+$/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: /Shape the domain model · DM-\d+/ })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(things, { exact: true })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText('Which stages does a claim pass through, from first to last?')).toBeVisible();
 
   // And she carries on where she was.
   await answer(page, stages);
   await expect(page.getByRole('heading', { name: 'Review the proposal' })).toBeVisible({ timeout: 30_000 });
+});
+
+/** Opens a domain model from its list and accepts it, confirming. */
+async function acceptDomainModel(page: Page, name: string) {
+  await page.goto(STUDIO);
+  await page.getByRole('link', { name: /^Domain models/ }).first().click();
+  await page.getByRole('button', { name, exact: true }).first().click();
+  await page.locator('.app-object-panel').getByRole('button', { name: 'Accept the domain model' }).first().click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Accept the domain model' }).click();
+  await expect(page.getByText(/Accept the domain model done on DM-\d+/).first()).toBeVisible({ timeout: 30_000 });
+}
+
+test('S5: joining two areas', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  // Claims handling and fraud referrals, each shaped and accepted, so the journey stands on its own.
+  for (const [name, things, stages] of [
+    ['Claims handling', 'We keep track of claims, policies and adjusters.', 'A claim is open, then assessed, settled and closed, unless we deny it.'],
+    ['Fraud', 'We look into referrals of suspicious claims.', 'A referral is open, then investigating, until it is closed.'],
+  ]) {
+    await newDomainModel(page, name);
+    await page.getByRole('button', { name: /^Shape the domain model DM-\d+$/ }).first().click();
+    await expect(page.getByText('What does your team keep track of?')).toBeVisible({ timeout: 30_000 });
+    await answer(page, things);
+    await expect(page.getByText('Which stages does a claim pass through, from first to last?')).toBeVisible({ timeout: 30_000 });
+    await answer(page, stages);
+    await expect(page.getByRole('heading', { name: 'Review the proposal' })).toBeVisible({ timeout: 30_000 });
+    await page.getByRole('button', { name: 'Accept' }).click();
+    await expect(page.getByText(/Shape the domain model done on DM-\d+/).first()).toBeVisible({ timeout: 30_000 });
+    await acceptDomainModel(page, name);
+  }
+
+  // A world model joining the two: the versions it may join are offered as checkboxes, one each.
+  await page.goto(STUDIO);
+  await page.getByRole('link', { name: /^World models/ }).first().click();
+  await page.getByRole('button', { name: 'New World model' }).click();
+  const form = page.getByRole('dialog');
+  await form.getByRole('textbox', { name: 'Name' }).fill('Claims operation');
+  await form.getByRole('textbox', { name: 'About' }).fill('Claims and the fraud they sometimes hide.');
+  const versions = form.getByRole('group', { name: /Domain model versions/ }).getByRole('checkbox');
+  await expect(versions).toHaveCount(2);
+  for (const box of await versions.all()) await box.check();
+  await form.getByRole('button', { name: 'Create' }).click();
+  await expect(page.getByText(/Created WM-\d+, a new world model/).first()).toBeVisible({ timeout: 30_000 });
+
+  // Shape the joins: one question, then the joins read part by part, in her terms.
+  await page.getByRole('button', { name: /^Shape the joins WM-\d+$/ }).first().click();
+  await expect(page.getByText('Is a claim in claims handling the same claim that fraud refers to?')).toBeVisible({ timeout: 30_000 });
+  const same = 'Yes, it is the same claim in both.';
+  await answer(page, same);
+  await expect(page.getByRole('heading', { name: 'Review the proposal' })).toBeVisible({ timeout: 30_000 });
+  for (const section of ['The world', 'One thing in both', 'Working across areas']) await expect(page.getByRole('heading', { name: section, exact: true })).toBeVisible();
+  await expect(page.getByText('The Claim of Claims and the Claim of Fraud are one thing, called Claim.')).toBeVisible();
+  await expect(page.getByText('Also sees Referral.')).toBeVisible();
+  await expect(page.getByText('"same"')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Accept' }).click();
+  await expect(page.getByText(/Shape the joins done on WM-\d+/).first()).toBeVisible({ timeout: 30_000 });
+
+  // The version previews as one world, joined: the adjuster sees referrals.
+  await page.getByRole('button', { name: 'Claims operation', exact: true }).first().click();
+  await page.getByRole('tab', { name: /World model versions/ }).click();
+  await page.getByRole('button', { name: /, drafted \d{4}-/ }).first().click();
+  const [preview] = await Promise.all([context.waitForEvent('page'), page.getByRole('button', { name: 'Preview' }).click()]);
+  await preview.waitForURL(/\/worlds\/preview-[0-9a-f]{16}\//, { timeout: 60_000 });
+  await preview.setViewportSize({ width: 1440, height: 1000 });
+  await expect(preview.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 30_000 });
+  await preview.getByRole('button', { name: /^Profile/ }).click();
+  await preview.getByRole('option', { name: /^Tomás Reyes/ }).click();
+  await expect(preview.getByRole('heading', { level: 1, name: /Tomás/ })).toBeVisible({ timeout: 30_000 });
+  await expect(preview.getByRole('link', { name: 'Referrals 1 referral' })).toBeVisible();
 });

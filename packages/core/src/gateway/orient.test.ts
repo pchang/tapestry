@@ -21,22 +21,22 @@ describe('navigation shows each person the object world of their work (spec 5.1)
 
   it('gives the Clinical Data Manager only Clinical Development', () => {
     expect(nav(dataManager)).toEqual([
-      ['Clinical Development', ['Adverse Events', 'Data Queries', 'Data Records', 'Datasets', 'Patients', 'Protocols', 'Sites', 'Studies', 'Visits']],
+      ['Clinical Development', ['Adverse Events', 'Data Queries', 'Data Records', 'Datasets', 'Opportunities', 'Patients', 'Programs', 'Protocols', 'Sites', 'Studies', 'Visits']],
     ]);
   });
 
   it('lists entry types, and reaches contained types inside the objects they belong to (spec 5.1, Entry types)', () => {
-    // Every Design and Plan type but Program and Opportunity is part of another object; the Clinical Scientist also works across study concepts.
+    // Design and Plan is part of Clinical Development (domain spec 0.54). Every one of its types but Program and Opportunity is part of another
+    // object; the Clinical Scientist also works across study concepts.
     const scientist = as('person-nadia');
     expect(nav(scientist)).toEqual([
-      ['Clinical Development', ['Datasets', 'Protocols', 'Sites', 'Studies']],
-      ['Design and Plan', ['Opportunities', 'Programs', 'Study Concepts']],
+      ['Clinical Development', ['Datasets', 'Opportunities', 'Programs', 'Protocols', 'Sites', 'Studies', 'Study Concepts']],
     ]);
-    // The Portfolio Strategist starts from opportunities and programs, beside discovery's compounds.
+    // The Portfolio Strategist starts from opportunities and programs, with studies and sites beside them, and discovery's compounds.
     // Unlike the chemist, the strategist does not work across assay results; they are reached inside experiments.
     const strategist = nav(as('person-ingrid'));
-    expect(strategist.map(([domain]) => domain)).toEqual(['Design and Plan', 'Scientific Innovation']);
-    expect(strategist[0][1]).toEqual(['Opportunities', 'Programs']);
+    expect(strategist.map(([domain]) => domain)).toEqual(['Clinical Development', 'Scientific Innovation']);
+    expect(strategist[0][1]).toEqual(expect.arrayContaining(['Opportunities', 'Programs', 'Studies', 'Sites']));
     expect(strategist[1][1]).toContain('Compounds');
     expect(strategist[1][1]).not.toContain('Assay Results');
   });

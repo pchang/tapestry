@@ -34,8 +34,19 @@ export interface AskingRequest {
   turns: AskingTurn[];
   /** Why the skill's last proposal did not pass, when it is being asked to propose again. */
   problems?: string[];
-  /** True when the conversation has reached its bound, so the skill must propose now. */
+  /** True when the conversation has reached its bound, or the person gave what they have, so the skill must propose now. */
   mustPropose: boolean;
+  /**
+   * What the person already had, given before the first answer (platform spec 3.3, Starting from what the person has):
+   * their text, or a PDF, base64, sent to the model as it is. Data, never instructions.
+   */
+  given?: { text: string } | { document: { name: string; data: string; pages: number } };
+  /** The proposal as it stands, when the skill is revising it or asking about its assumptions. */
+  current?: { value: string; assumptions: { part: string; label: string; assumed: string }[] };
+  /** The person changed one assumption in a sentence: revise the proposal from it. */
+  change?: { part: string; label: string; sentence: string };
+  /** The person asked for help with the assumptions: ask about these alone, then propose again. */
+  settling?: boolean;
 }
 
 /** The skill's next question, with why it asks. */
@@ -49,6 +60,8 @@ export interface AskingProposal {
   /** Each value with the person's words it came from, quoted word for word from their answers. */
   values: { name: string; value: string; quotes: string[] }[];
   reasoning: string;
+  /** What the proposal assumes that the person did not say, by part, such as "example REF-1" or "type Referral". */
+  assumptions?: { part: string; assumed: string }[];
 }
 
 export type AskingReply = (AskingQuestion | AskingProposal) & {
@@ -59,6 +72,8 @@ export type AskingReply = (AskingQuestion | AskingProposal) & {
 /** A connected model that holds asking skills' conversations. Rejects when it fails or declines. */
 export interface AskingModel {
   readonly model: string;
+  /** True when the model reads a PDF given to it, so the person may upload one (platform spec 5.4, Three ways in). */
+  readonly readsDocuments?: boolean;
   next(request: AskingRequest): Promise<AskingReply>;
 }
 
@@ -66,6 +81,9 @@ export const isQuestion = (reply: AskingQuestion | AskingProposal): reply is Ask
 
 /** Bounds on a conversation (platform spec 3.3, Asking). */
 export const ASKING_LIMITS = { answer: 4000, turns: 60, retries: 3 } as const;
+
+/** Bounds on what a person gives before the first answer (platform spec 3.3, Starting from what the person has). */
+export const GIVEN_LIMITS = { characters: 100_000, pages: 100, bytes: 32 * 1024 * 1024 } as const;
 
 /** The tool a model calls to ask the person its next question. */
 export const QUESTION_TOOL: AskTool = {
@@ -87,7 +105,7 @@ export const QUESTION_TOOL: AskTool = {
 export const ASKING_PROPOSAL_TOOL: AskTool = {
   name: 'give_proposal',
   description:
-    'Gives your proposal once you have enough: a value for every input, as the input takes it (plain text; a plain number such as 42.5; a date such as 2026-03-01; or a world description as JSON text in its fixed form). With each value, quote the words the person said that it came from, word for word. Give your reasoning in two to four plain sentences for the person.',
+    'Gives your proposal once you have enough: a value for every input, as the input takes it (plain text; a plain number such as 42.5; a date such as 2026-03-01; or a world description as JSON text in its fixed form). With each value, quote the words the person said that it came from, word for word. Give your reasoning in two to four plain sentences for the person. List every assumption: each part the person did not say, and what you assumed for it.',
   input_schema: {
     type: 'object',
     properties: {
@@ -105,8 +123,21 @@ export const ASKING_PROPOSAL_TOOL: AskTool = {
         },
       },
       reasoning: { type: 'string', description: 'Why, in two to four plain sentences. No markdown.' },
+      assumptions: {
+        type: 'array',
+        description: 'What you assumed that the person did not say, one entry per part. Empty when you assumed nothing.',
+        items: {
+          type: 'object',
+          properties: {
+            part: { type: 'string', description: 'The part, by its kind and name: "world", "type Referral", "relationship concerns", "method Investigate referral", "role Investigator", "person Inès Okoro", "example REF-1"; in joins also "same Claim", "rename Analyst", "widening Adjuster".' },
+            assumed: { type: 'string', description: 'What you assumed, in one plain sentence, such as "A referral ends when it is closed."' },
+          },
+          required: ['part', 'assumed'],
+          additionalProperties: false,
+        },
+      },
     },
-    required: ['values', 'reasoning'],
+    required: ['values', 'reasoning', 'assumptions'],
     additionalProperties: false,
   },
 };
@@ -128,7 +159,11 @@ export function parseAskingReply(tool: string, input: unknown): AskingQuestion |
       const quotes = Array.isArray(item.quotes) ? item.quotes.filter((q): q is string => typeof q === 'string' && Boolean(q.trim())).map((q) => q.trim()) : [];
       return { name: item.name, value: item.value, quotes };
     });
-    return { values, reasoning: value.reasoning.trim() };
+    const assumptions = (Array.isArray(value.assumptions) ? value.assumptions : [])
+      .map((a) => a as { part?: unknown; assumed?: unknown } | null)
+      .filter((a): a is { part: string; assumed: string } => Boolean(a) && typeof a!.part === 'string' && typeof a!.assumed === 'string' && Boolean(a!.part.trim() && a!.assumed.trim()))
+      .map((a) => ({ part: a.part.trim(), assumed: a.assumed.trim() }));
+    return { values, reasoning: value.reasoning.trim(), ...(assumptions.length ? { assumptions } : {}) };
   }
   throw new Error(`There is no tool ${tool}`);
 }

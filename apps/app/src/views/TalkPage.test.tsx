@@ -45,6 +45,22 @@ const answered: ConversationView = {
     generatedAt: at,
   },
 };
+const drafted: ConversationView = {
+  ...base,
+  turns: [{ speaker: 'skill', text: 'I have drafted it from what you wrote. Review it below, the assumptions first.', at }],
+  given: { kind: 'text', characters: 40 },
+  proposal: {
+    ...answered.proposal!,
+    proposal: 'urn:proposal/2',
+    values: [{ name: 'finding', label: 'Finding', value: 'Burst pipe; covered.', valueLabel: 'Burst pipe; covered.', restsOn: [], quotes: [] }],
+    draftedFrom: 'exports/abc-written.txt',
+    assumptions: [
+      { part: 'example:CLM-1', label: 'Example CLM-1', assumed: 'Nothing you gave says this.', accepted: false },
+      { part: 'role:Adjuster', label: 'Adjuster', assumed: 'An adjuster assesses every claim.', accepted: false },
+    ],
+  },
+};
+const settledAll: ConversationView = { ...drafted, proposal: { ...drafted.proposal!, assumptions: drafted.proposal!.assumptions!.map((a) => ({ ...a, accepted: true })) } };
 const committed: CommitResult = { commit: 'urn:c1', changes: [], created: [], pending: [], pendingDescriptions: [], background: [] };
 
 function fakeClient(overrides: Partial<GatewayClient> = {}) {
@@ -53,7 +69,10 @@ function fakeClient(overrides: Partial<GatewayClient> = {}) {
     world: async () => ({ namespace: 'urn:test:', stateNamespace: 'urn:test:' }),
     people: async () => [{ person: 'urn:tomas', name: 'Tomás Reyes', roles: [{ role: 'urn:adjuster', label: 'Adjuster' }] }],
     compose: vi.fn(async () => composition),
+    talkStart: vi.fn(async () => ({ documents: false })),
     talk: vi.fn(async () => base),
+    draftFrom: vi.fn(async () => drafted),
+    settleAssumption: vi.fn(async () => drafted),
     answer: vi.fn(async () => answered),
     conversation: vi.fn(async () => base),
     discardConversation: vi.fn(async () => ({ ...base, status: 'discarded' as const })),
@@ -85,11 +104,23 @@ function open(client: GatewayClient, process?: ProcessRecord) {
   return { ...view, onDone, onCancel, onChange };
 }
 
+/** Three ways in: Help me describe it, then Start. */
+async function help() {
+  await userEvent.click(await screen.findByRole('radio', { name: 'Help me describe it' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Start' }));
+}
+
 describe('Talk it through', () => {
-  it('opens on the skill’s first question, with why it asks, starting the conversation once even when React mounts it twice', async () => {
+  it('opens on three ways in, asking nothing of the model, then on the skill’s first question once help is chosen, starting it once even when React mounts it twice', async () => {
     const client = fakeClient();
     open(client);
     expect(await screen.findByRole('heading', { level: 1, name: 'Assess claim · CLM-1' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'How do you want to start?' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Write it out' })).toBeInTheDocument();
+    // The connected model reads no documents here, so there is no upload.
+    expect(screen.queryByRole('radio', { name: 'Upload a document' })).not.toBeInTheDocument();
+    expect(client.talk).not.toHaveBeenCalled();
+    await help();
     expect(await screen.findByText('What did you find when you inspected the property?')).toBeInTheDocument();
     expect(screen.getByText('The finding is what the assessment records.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: "I don't know" })).toBeInTheDocument();
@@ -103,6 +134,7 @@ describe('Talk it through', () => {
   it('sends an answer, then continues as a review of the proposal, each part with the words it came from', async () => {
     const client = fakeClient();
     const { onDone } = open(client);
+    await help();
     await userEvent.type(await screen.findByPlaceholderText('Answer in your own words'), 'A burst pipe under the sink.');
     await userEvent.click(screen.getByRole('button', { name: 'Send' }));
     expect(client.answer).toHaveBeenCalledWith(expect.anything(), base.conversation, 'A burst pipe under the sink.');
@@ -120,6 +152,7 @@ describe('Talk it through', () => {
   it('a quick response is sent as the person’s answer', async () => {
     const client = fakeClient();
     open(client);
+    await help();
     await userEvent.click(await screen.findByRole('button', { name: 'Give me an example' }));
     expect(client.answer).toHaveBeenCalledWith(expect.anything(), base.conversation, 'Give me an example');
   });
@@ -127,6 +160,7 @@ describe('Talk it through', () => {
   it('discards only after a confirmation, and says so', async () => {
     const client = fakeClient();
     const { onCancel } = open(client);
+    await help();
     await screen.findByText('What did you find when you inspected the property?');
     await userEvent.click(screen.getByRole('button', { name: 'Discard' }));
     expect(client.discardConversation).not.toHaveBeenCalled();
@@ -137,10 +171,11 @@ describe('Talk it through', () => {
   });
 
   it('shows the gateway’s reasons when no model is connected, and no conversation', async () => {
-    const client = fakeClient({ talk: vi.fn(async () => Promise.reject(new RefusedError(['No model is connected to talk this through. A deployment connects one.']))) });
+    const client = fakeClient({ talkStart: vi.fn(async () => Promise.reject(new RefusedError(['No model is connected to talk this through. A deployment connects one.']))) });
     open(client);
     expect(await screen.findByText('No model is connected to talk this through. A deployment connects one.')).toBeInTheDocument();
     expect(screen.queryByPlaceholderText('Answer in your own words')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'How do you want to start?' })).not.toBeInTheDocument();
   });
 
   it('keeps what the person said and shows the reasons when the model fails', async () => {
@@ -150,6 +185,7 @@ describe('Talk it through', () => {
       conversation: vi.fn(async () => kept),
     });
     open(client);
+    await help();
     await userEvent.type(await screen.findByPlaceholderText('Answer in your own words'), 'A burst pipe.');
     await userEvent.click(screen.getByRole('button', { name: 'Send' }));
     expect(await screen.findByText('The model could not carry on the conversation. What you said is kept; try again.')).toBeInTheDocument();
@@ -165,16 +201,118 @@ describe('Talk it through', () => {
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ conversation: base.conversation, progress: { fraction: null, words: '0 questions answered' } }));
     expect(processProgress(composition, { status: 'incomplete' }, {}, { talk: { status: 'open', conversation: { ...base, questionsAnswered: 3 } } }).words).toBe('3 questions answered');
     expect(processProgress(composition, { status: 'incomplete' }, {}, { talk: { status: 'open', conversation: answered } }).words).toBe('Proposal ready');
+    expect(processProgress(composition, { status: 'incomplete' }, {}, { talk: { status: 'open', conversation: drafted } }).words).toBe('2 assumptions to settle');
+    expect(processProgress(composition, { status: 'incomplete' }, {}, { talk: { status: 'choosing', documents: false } }).words).toBe('Choosing how to start');
   });
 
-  it('has no detectable accessibility violations, talking or reviewing', async () => {
+  it('a conversation already under way opens where it was, not on the start', async () => {
+    const client = fakeClient({ talkStart: vi.fn(async () => ({ documents: true, conversation: base })) });
+    open(client);
+    expect(await screen.findByText('What did you find when you inspected the property?')).toBeInTheDocument();
+    expect(client.talk).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('heading', { name: 'How do you want to start?' })).not.toBeInTheDocument();
+  });
+
+  it('drafts from what is written, the assumptions first, and Accept waits until each is settled', async () => {
+    const client = fakeClient({ settleAssumption: vi.fn(async () => settledAll) });
+    const { onDone } = open(client);
+    await userEvent.click(await screen.findByRole('radio', { name: 'Write it out' }));
+    expect(screen.getByRole('button', { name: 'Draft it' })).toBeDisabled();
+    await userEvent.type(screen.getByRole('textbox', { name: 'What you have' }), 'A burst pipe under the sink.');
+    await userEvent.click(screen.getByRole('button', { name: 'Draft it' }));
+    expect(client.draftFrom).toHaveBeenCalledWith(expect.anything(), object.iri, composition.method, { text: 'A burst pipe under the sink.' });
+
+    expect(await screen.findByRole('heading', { name: 'Not in your document' })).toBeInTheDocument();
+    expect(screen.getAllByText('Assumed')).toHaveLength(2);
+    expect(screen.getByText('An adjuster assesses every claim.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Accept' })).toBeDisabled();
+    expect(screen.getByText('Accept or change each assumption first')).toBeInTheDocument();
+    // The proposal is in review, so there is nothing to answer.
+    expect(screen.queryByPlaceholderText('Answer in your own words')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Accept Example CLM-1' }));
+    expect(client.settleAssumption).toHaveBeenCalledWith(expect.anything(), base.conversation, 'example:CLM-1', { accept: true });
+    expect(await screen.findAllByText('Accepted')).toHaveLength(2);
+    await userEvent.click(screen.getByRole('button', { name: 'Accept' }));
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(client.commit).toHaveBeenCalledWith(expect.anything(), object.iri, composition.method, { finding: 'Burst pipe; covered.' }, undefined, undefined, 'urn:proposal/2');
+  });
+
+  it('changes an assumption in a sentence, and asks for help with them as a conversation', async () => {
+    const helping: ConversationView = { ...drafted, settling: true, turns: [...drafted.turns, { speaker: 'person', text: 'Help me with the assumptions.', at }, { speaker: 'skill', text: 'Who assesses claims?', at }] };
+    const settle = vi.fn(async (_p: unknown, _c: string, _part: string, action: object) => ('help' in action ? helping : drafted));
+    const client = fakeClient({ settleAssumption: settle as unknown as GatewayClient['settleAssumption'] });
+    open(client);
+    await userEvent.click(await screen.findByRole('radio', { name: 'Write it out' }));
+    await userEvent.type(screen.getByRole('textbox', { name: 'What you have' }), 'Claims.');
+    await userEvent.click(screen.getByRole('button', { name: 'Draft it' }));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Change Adjuster' }));
+    const field = screen.getByRole('textbox', { name: 'What Adjuster should be' });
+    expect(screen.getByRole('button', { name: 'Change it' })).toBeDisabled();
+    await userEvent.type(field, 'Only senior adjusters assess.');
+    await userEvent.click(screen.getByRole('button', { name: 'Change it' }));
+    expect(settle).toHaveBeenCalledWith(expect.anything(), base.conversation, 'role:Adjuster', { change: 'Only senior adjusters assess.' });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Ask for help with Example CLM-1' }));
+    expect(settle).toHaveBeenLastCalledWith(expect.anything(), base.conversation, '', { help: true });
+    expect(await screen.findByText('Who assesses claims?')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Answer in your own words')).toBeInTheDocument();
+  });
+
+  it('offers a PDF where the model reads documents, and drafts from it', async () => {
+    const client = fakeClient({ talkStart: vi.fn(async () => ({ documents: true })) });
+    open(client);
+    await userEvent.click(await screen.findByRole('radio', { name: 'Upload a document' }));
+    expect(screen.getByPlaceholderText('Drag a PDF here or upload one')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Draft it' })).toBeDisabled();
+    const pdf = new File(['%PDF-1.7 a note'], 'note.pdf', { type: 'application/pdf' });
+    await userEvent.upload(document.querySelector('input[type="file"]') as HTMLInputElement, pdf);
+    expect(await screen.findByText(/note\.pdf, \d+ bytes/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Draft it' }));
+    expect(client.draftFrom).toHaveBeenCalledWith(expect.anything(), object.iri, composition.method, { file: { name: 'note.pdf', data: btoa('%PDF-1.7 a note') } });
+  });
+
+  it('refuses any file but a PDF, saying why', async () => {
+    open(fakeClient({ talkStart: vi.fn(async () => ({ documents: true })) }));
+    const user = userEvent.setup({ applyAccept: false });
+    await user.click(await screen.findByRole('radio', { name: 'Upload a document' }));
+    await user.upload(document.querySelector('input[type="file"]') as HTMLInputElement, new File(['words'], 'note.docx', { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }));
+    expect(await screen.findByText('Only a PDF can be uploaded: note.docx is not one')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Draft it' })).toBeDisabled();
+  });
+
+  it('shows a draft’s refusal above Draft it, on the start', async () => {
+    const client = fakeClient({ draftFrom: vi.fn(async () => Promise.reject(new RefusedError(['What you write is at most 100,000 characters; this is 100,001']))) });
+    open(client);
+    await userEvent.click(await screen.findByRole('radio', { name: 'Write it out' }));
+    await userEvent.type(screen.getByRole('textbox', { name: 'What you have' }), 'Too much.');
+    await userEvent.click(screen.getByRole('button', { name: 'Draft it' }));
+    expect(await screen.findByText('What you write is at most 100,000 characters; this is 100,001')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'How do you want to start?' })).toBeInTheDocument();
+  });
+
+  it('has no detectable accessibility violations, starting, talking, reviewing or settling', async () => {
     const { container } = open(fakeClient());
-    await screen.findByText('What did you find when you inspected the property?');
     const scan = async () => (await axe.run(container, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } })).violations;
+    await screen.findByRole('heading', { name: 'How do you want to start?' });
+    expect(await scan()).toEqual([]);
+    await help();
+    await screen.findByText('What did you find when you inspected the property?');
     expect(await scan()).toEqual([]);
     await userEvent.type(screen.getByPlaceholderText('Answer in your own words'), 'A burst pipe under the sink.');
     await userEvent.click(screen.getByRole('button', { name: 'Send' }));
     await screen.findByText('Review the proposal');
     expect(await scan()).toEqual([]);
+  });
+
+  it('has no detectable accessibility violations reviewing assumptions', async () => {
+    const { container } = open(fakeClient());
+    await userEvent.click(await screen.findByRole('radio', { name: 'Write it out' }));
+    await userEvent.type(screen.getByRole('textbox', { name: 'What you have' }), 'Claims.');
+    expect((await axe.run(container, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } })).violations).toEqual([]);
+    await userEvent.click(screen.getByRole('button', { name: 'Draft it' }));
+    await screen.findByRole('heading', { name: 'Not in your document' });
+    expect((await axe.run(container, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } })).violations).toEqual([]);
   });
 });

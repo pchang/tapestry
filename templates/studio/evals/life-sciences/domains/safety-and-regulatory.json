@@ -1,0 +1,618 @@
+{
+  "world": {
+    "name": "safety-and-regulatory",
+    "label": "Safety and Regulatory",
+    "purpose": "Safety and Regulatory"
+  },
+  "types": [
+    {
+      "label": "Medical Inquiry",
+      "plural": "Medical Inquiries",
+      "purpose": "A question from a clinician or patient about a product.",
+      "prefix": "MI",
+      "states": [
+        {
+          "label": "Status",
+          "values": [
+            {
+              "label": "received"
+            },
+            {
+              "label": "answered"
+            },
+            {
+              "label": "closed"
+            }
+          ]
+        }
+      ],
+      "properties": [
+        {
+          "label": "question",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "label": "CAPA",
+      "plural": "CAPAs",
+      "purpose": "A corrective and preventive action.",
+      "prefix": "CAP",
+      "states": [
+        {
+          "label": "Status",
+          "values": [
+            {
+              "label": "planned"
+            },
+            {
+              "label": "in progress"
+            },
+            {
+              "label": "effective"
+            },
+            {
+              "label": "ineffective",
+              "exit": true
+            }
+          ]
+        }
+      ],
+      "properties": [
+        {
+          "label": "action",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "label": "Quality Event",
+      "plural": "Quality Events",
+      "purpose": "A deviation, complaint or audit finding.",
+      "prefix": "QE",
+      "states": [
+        {
+          "label": "Status",
+          "values": [
+            {
+              "label": "open"
+            },
+            {
+              "label": "investigating"
+            },
+            {
+              "label": "CAPA assigned"
+            },
+            {
+              "label": "closed"
+            }
+          ]
+        },
+        {
+          "label": "Severity",
+          "values": [
+            {
+              "label": "minor"
+            },
+            {
+              "label": "major"
+            },
+            {
+              "label": "critical"
+            }
+          ]
+        }
+      ],
+      "properties": [
+        {
+          "label": "description",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "label": "Submission",
+      "plural": "Submissions",
+      "purpose": "A regulatory filing to an authority.",
+      "prefix": "SUB",
+      "states": [
+        {
+          "label": "Status",
+          "values": [
+            {
+              "label": "draft"
+            },
+            {
+              "label": "in review"
+            },
+            {
+              "label": "submitted"
+            },
+            {
+              "label": "acknowledged"
+            }
+          ]
+        },
+        {
+          "label": "Deadline",
+          "values": [
+            {
+              "label": "on track"
+            },
+            {
+              "label": "due soon"
+            },
+            {
+              "label": "overdue"
+            }
+          ]
+        }
+      ],
+      "properties": [
+        {
+          "label": "due on",
+          "kind": "date",
+          "deadline": true
+        }
+      ]
+    },
+    {
+      "label": "Signal",
+      "plural": "Signals",
+      "purpose": "A possible new risk detected across many cases.",
+      "prefix": "SIG",
+      "states": [
+        {
+          "label": "Status",
+          "values": [
+            {
+              "label": "detected"
+            },
+            {
+              "label": "under evaluation"
+            },
+            {
+              "label": "confirmed"
+            },
+            {
+              "label": "refuted",
+              "exit": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Product",
+      "plural": "Products",
+      "purpose": "A marketed or investigational product.",
+      "prefix": "PRO",
+      "states": [
+        {
+          "label": "Status",
+          "values": [
+            {
+              "label": "investigational"
+            },
+            {
+              "label": "approved"
+            },
+            {
+              "label": "withdrawn",
+              "exit": true
+            }
+          ]
+        }
+      ],
+      "properties": [
+        {
+          "label": "name",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "label": "Safety Case",
+      "plural": "Safety Cases",
+      "purpose": "One report of an adverse reaction in one patient.",
+      "prefix": "SC",
+      "states": [
+        {
+          "label": "Workflow",
+          "values": [
+            {
+              "label": "received"
+            },
+            {
+              "label": "triaged"
+            },
+            {
+              "label": "assessed"
+            },
+            {
+              "label": "reported"
+            },
+            {
+              "label": "closed"
+            }
+          ]
+        },
+        {
+          "label": "Seriousness",
+          "values": [
+            {
+              "label": "non-serious"
+            },
+            {
+              "label": "serious"
+            }
+          ]
+        },
+        {
+          "label": "Expectedness",
+          "values": [
+            {
+              "label": "expected"
+            },
+            {
+              "label": "unexpected"
+            }
+          ]
+        },
+        {
+          "label": "Causality",
+          "values": [
+            {
+              "label": "unassessed"
+            },
+            {
+              "label": "unrelated"
+            },
+            {
+              "label": "possible"
+            },
+            {
+              "label": "probable"
+            }
+          ]
+        }
+      ],
+      "properties": [
+        {
+          "label": "narrative",
+          "kind": "text"
+        },
+        {
+          "label": "received on",
+          "kind": "date"
+        },
+        {
+          "label": "note from the reporter",
+          "kind": "text"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "label": "concerns",
+      "inverse": "is named in",
+      "from": "Safety Case",
+      "to": "Product"
+    },
+    {
+      "label": "aggregates",
+      "inverse": "is aggregated in",
+      "from": "Signal",
+      "to": "Safety Case"
+    },
+    {
+      "label": "resolves",
+      "inverse": "is resolved by",
+      "from": "CAPA",
+      "to": "Quality Event",
+      "one": true,
+      "partOf": true
+    },
+    {
+      "label": "duplicate of",
+      "inverse": "is duplicated by",
+      "from": "Safety Case",
+      "to": "Safety Case",
+      "one": true
+    }
+  ],
+  "methods": [
+    {
+      "label": "Assess",
+      "purpose": "Assesses causality for a triaged case.",
+      "on": "Safety Case",
+      "moves": [
+        {
+          "states": "Workflow",
+          "to": "assessed"
+        }
+      ],
+      "needs": [
+        {
+          "states": "Workflow",
+          "values": [
+            "triaged"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Assign CAPA",
+      "purpose": "Assigns a corrective and preventive action.",
+      "on": "Quality Event",
+      "moves": [
+        {
+          "states": "Status",
+          "to": "CAPA assigned"
+        }
+      ],
+      "inputs": [
+        {
+          "label": "Action",
+          "kind": "text"
+        }
+      ],
+      "needs": [
+        {
+          "states": "Status",
+          "values": [
+            "investigating"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Close case",
+      "purpose": "Closes a reported case, or an assessed case that needs no expedited report.",
+      "on": "Safety Case",
+      "moves": [
+        {
+          "states": "Workflow",
+          "to": "closed"
+        }
+      ]
+    },
+    {
+      "label": "Close quality event",
+      "purpose": "Closes a quality event whose CAPA worked.",
+      "on": "Quality Event",
+      "moves": [
+        {
+          "states": "Status",
+          "to": "closed"
+        }
+      ],
+      "needs": [
+        {
+          "states": "Status",
+          "values": [
+            "CAPA assigned"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Confirm signal",
+      "purpose": "Confirms a signal as a real risk.",
+      "on": "Signal",
+      "moves": [
+        {
+          "states": "Status",
+          "to": "confirmed"
+        }
+      ],
+      "inputs": [
+        {
+          "label": "Rationale",
+          "kind": "text"
+        }
+      ],
+      "needs": [
+        {
+          "states": "Status",
+          "values": [
+            "under evaluation"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Evaluate signal",
+      "purpose": "Starts evaluating a detected signal.",
+      "on": "Signal",
+      "moves": [
+        {
+          "states": "Status",
+          "to": "under evaluation"
+        }
+      ],
+      "needs": [
+        {
+          "states": "Status",
+          "values": [
+            "detected"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Merge duplicate",
+      "purpose": "Merges this case into a case it duplicates.",
+      "on": "Safety Case",
+      "moves": [
+        {
+          "states": "Workflow",
+          "to": "closed"
+        }
+      ]
+    },
+    {
+      "label": "Refute signal",
+      "purpose": "Refutes a signal.",
+      "on": "Signal",
+      "moves": [
+        {
+          "states": "Status",
+          "to": "refuted"
+        }
+      ],
+      "inputs": [
+        {
+          "label": "Rationale",
+          "kind": "text"
+        }
+      ],
+      "needs": [
+        {
+          "states": "Status",
+          "values": [
+            "under evaluation"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Send for review",
+      "purpose": "Sends a draft submission for review.",
+      "on": "Submission",
+      "moves": [
+        {
+          "states": "Status",
+          "to": "in review"
+        }
+      ],
+      "needs": [
+        {
+          "states": "Status",
+          "values": [
+            "draft"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Start CAPA",
+      "purpose": "Starts work on a planned CAPA.",
+      "on": "CAPA",
+      "moves": [
+        {
+          "states": "Status",
+          "to": "in progress"
+        }
+      ],
+      "needs": [
+        {
+          "states": "Status",
+          "values": [
+            "planned"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Start investigation",
+      "purpose": "Starts investigating an open quality event.",
+      "on": "Quality Event",
+      "moves": [
+        {
+          "states": "Status",
+          "to": "investigating"
+        }
+      ],
+      "needs": [
+        {
+          "states": "Status",
+          "values": [
+            "open"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Submit",
+      "purpose": "Approves and submits a reviewed submission.",
+      "on": "Submission",
+      "moves": [
+        {
+          "states": "Status",
+          "to": "submitted"
+        }
+      ],
+      "needs": [
+        {
+          "states": "Status",
+          "values": [
+            "in review"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Triage",
+      "purpose": "Triages a received case: sets seriousness and expectedness.",
+      "on": "Safety Case",
+      "moves": [
+        {
+          "states": "Workflow",
+          "to": "triaged"
+        }
+      ],
+      "needs": [
+        {
+          "states": "Workflow",
+          "values": [
+            "received"
+          ]
+        }
+      ]
+    }
+  ],
+  "roles": [
+    {
+      "label": "Drug Safety Physician",
+      "purpose": "Protects patients and meets reporting deadlines.",
+      "reaches": [
+        "CAPA",
+        "Medical Inquiry",
+        "Product",
+        "Quality Event",
+        "Safety Case",
+        "Signal",
+        "Submission"
+      ],
+      "runs": [
+        "Refute signal",
+        "Confirm signal",
+        "Evaluate signal",
+        "Submit",
+        "Send for review",
+        "Close case",
+        "Merge duplicate",
+        "Assess",
+        "Triage"
+      ],
+      "creates": [
+        "Product",
+        "Medical Inquiry"
+      ],
+      "edits": [
+        "Product",
+        "Medical Inquiry"
+      ]
+    }
+  ],
+  "people": [
+    {
+      "name": "Chloé Martin",
+      "roles": [
+        "Drug Safety Physician"
+      ]
+    }
+  ]
+}

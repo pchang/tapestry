@@ -1,0 +1,2489 @@
+{
+  "world": {
+    "name": "clinical-development",
+    "label": "Clinical Development",
+    "purpose": "Clinical Development"
+  },
+  "types": [
+    {
+      "label": "Decision",
+      "plural": "Decisions",
+      "purpose": "A recorded choice on an opportunity, a study concept or a study: to pursue, park or stop it, to select a development option or a study scenario, or to approve a study's baseline.",
+      "prefix": "DEC",
+      "states": [
+        {
+          "label": "Kind",
+          "values": [
+            {
+              "label": "pursue"
+            },
+            {
+              "label": "park"
+            },
+            {
+              "label": "stop"
+            },
+            {
+              "label": "select"
+            },
+            {
+              "label": "approve baseline"
+            }
+          ]
+        }
+      ],
+      "properties": [
+        {
+          "label": "decided on",
+          "kind": "date"
+        },
+        {
+          "label": "rationale",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "label": "Design Signal",
+      "plural": "Design Signals",
+      "purpose": "Feedback from historical study data on the design object it concerns, such as a criterion that slowed enrollment in similar studies.",
+      "prefix": "DS",
+      "states": [
+        {
+          "label": "Status",
+          "values": [
+            {
+              "label": "raised"
+            },
+            {
+              "label": "acknowledged"
+            },
+            {
+              "label": "dismissed"
+            }
+          ]
+        }
+      ],
+      "properties": [
+        {
+          "label": "signal",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "label": "Contribution",
+      "plural": "Contributions",
+      "purpose": "Protocol content a contributor authored or imported, mapped to protocol objects.",
+      "prefix": "CTB",
+      "states": [
+        {
+          "label": "Mapping",
+          "values": [
+            {
+              "label": "proposed"
+            },
+            {
+              "label": "confirmed"
+            }
+          ]
+        }
+      ],
+      "properties": [
+        {
+          "label": "name",
+          "kind": "text"
+        },
+        {
+          "label": "source",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "label": "Outcome Target",
+      "plural": "Outcome Targets",
+      "purpose": "What success means for an opportunity, a study concept or a study, on one measure, such as the last patient in within 20 months.",
+      "prefix": "OT",
+      "states": [
+        {
+          "label": "Status",
+          "values": [
+            {
+              "label": "proposed"
+            },
+            {
+              "label": "agreed"
+            }
+          ]
+        },
+        {
+          "label": "Measure",
+          "values": [
+            {
+              "label": "last patient in"
+            },
+            {
+              "label": "probability of success"
+            },
+            {
+              "label": "total cost"
+            },
+            {
+              "label": "serious adverse events"
+            },
+            {
+              "label": "patient burden"
+            },
+            {
+              "label": "site burden"
+            },
+            {
+              "label": "probability of technical and regulatory success"
+            },
+            {
+              "label": "time to submission"
+            },
+            {
+              "label": "development cost"
+            }
+          ],
+          "classifies": true
+        }
+      ],
+      "properties": [
+        {
+          "label": "comparison",
+          "kind": "text"
+        },
+        {
+          "label": "threshold",
+          "kind": "number"
+        },
+        {
+          "label": "unit",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "label": "Forecast",
+      "plural": "Forecasts",
+      "purpose": "One predicted outcome of a trial simulation, as a median with a range, such as the month the last patient is enrolled.",
+      "prefix": "FC",
+      "states": [
+        {
+          "label": "Currency",
+          "values": [
+            {
+              "label": "current"
+            },
+            {
+              "label": "out of date"
+            }
+          ]
+        },
+        {
+          "label": "Measure",
+          "values": [
+            {
+              "label": "last patient in"
+            },
+            {
+              "label": "probability of success"
+            },
+            {
+              "label": "total cost"
+            },
+            {
+              "label": "serious adverse events"
+            },
+            {
+              "label": "patient burden"
+            },
+            {
+              "label": "site burden"
+            },
+            {
+              "label": "probability of technical and regulatory success"
+            },
+            {
+              "label": "time to submission"
+            },
+            {
+              "label": "development cost"
+            }
+          ]
+        },
+        {
+          "label": "Against target",
+          "values": [
+            {
+              "label": "met"
+            },
+            {
+              "label": "missed"
+            },
+            {
+              "label": "no target"
+            }
+          ]
+        }
+      ],
+      "properties": [
+        {
+          "label": "high",
+          "kind": "number"
+        },
+        {
+          "label": "low",
+          "kind": "number"
+        },
+        {
+          "label": "median",
+          "kind": "number"
+        },
+        {
+          "label": "unit",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "label": "Trial Simulation",
+      "plural": "Trial Simulations",
+      "purpose": "A simulation of a study scenario, or of a development option's sequence of studies, as it stood at one moment, run many times under stated assumptions to predict outcomes.",
+      "prefix": "TS",
+      "states": [
+        {
+          "label": "Run",
+          "values": [
+            {
+              "label": "queued"
+            },
+            {
+              "label": "running"
+            },
+            {
+              "label": "complete"
+            },
+            {
+              "label": "failed"
+            }
+          ]
+        }
+      ],
+      "properties": [
+        {
+          "label": "assumed effect",
+          "kind": "text"
+        },
+        {
+          "label": "response on control",
+          "kind": "number"
+        },
+        {
+          "label": "dropout rate",
+          "kind": "number"
+        },
+        {
+          "label": "recruitment rate",
+          "kind": "number"
+        },
+        {
+          "label": "serious adverse events per 100 patient-years",
+          "kind": "number"
+        },
+        {
+          "label": "scenario as of",
+          "kind": "date"
+        },
+        {
+          "label": "screen failure rate",
+          "kind": "number"
+        },
+        {
+          "label": "simulated trials",
+          "kind": "whole number"
+        },
+        {
+          "label": "model",
+          "kind": "text"
+        },
+        {
+          "label": "response on treatment",
+          "kind": "number"
+        }
+      ]
+    },
+    {
+      "label": "Proposed Site",
+      "plural": "Proposed Sites",
+      "purpose": "A site proposed in a site selection, with its expected enrollment and start-up time.",
+      "prefix": "PS",
+      "states": [
+        {
+          "label": "Status",
+          "values": [
+            {
+              "label": "proposed"
+            },
+            {
+              "label": "shortlisted"
+            },
+            {
+              "label": "rejected"
+            }
+          ],
+          "classifies": true
+        }
+      ],
+      "properties": [
+        {
+          "label": "activation",
+          "kind": "whole number"
+        },
+        {
+          "label": "equipment",
+          "kind": "text"
+        },
+        {
+          "label": "monthly cost",
+          "kind": "number"
+        },
+        {
+          "label": "patients per month",
+          "kind": "number"
+        },
+        {
+          "label": "site count",
+          "kind": "whole number"
+        },
+        {
+          "label": "country",
+          "kind": "text"
+        },
+        {
+          "label": "start-up cost",
+          "kind": "number"
+        }
+      ]
+    },
+    {
+      "label": "Site Selection",
+      "plural": "Site Selections",
+      "purpose": "The proposed sites for a study scenario, with the countries they are in.",
+      "prefix": "SS",
+      "states": [
+        {
+          "label": "Status",
+          "values": [
+            {
+              "label": "draft"
+            },
+            {
+              "label": "approved"
+            }
+          ]
+        }
+      ],
+      "properties": [
+        {
+          "label": "name",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "label": "Study Budget",
+      "plural": "Study Budgets",
+      "purpose": "The cost of a study scenario, or a ceiling set first as a constraint the scenario must meet.",
+      "prefix": "SB",
+      "states": [
+        {
+          "label": "Status",
+          "values": [
+            {
+              "label": "draft"
+            },
+            {
+              "label": "approved"
+            }
+          ]
+        },
+        {
+          "label": "Fit",
+          "values": [
+            {
+              "label": "within ceiling"
+            },
+            {
+              "label": "over ceiling"
+            }
+          ]
+        }
+      ],
+      "properties": [
+        {
+          "label": "ceiling",
+          "kind": "number"
+        },
+        {
+          "label": "name",
+          "kind": "text"
+        },
+        {
+          "label": "total",
+          "kind": "number"
+        }
+      ]
+    },
+    {
+      "label": "Assessment",
+      "plural": "Assessments",
+      "purpose": "A procedure or measurement in the schedule of activities, with its burden and cost.",
+      "prefix": "AS",
+      "states": [
+        {
+          "label": "Purpose",
+          "values": [
+            {
+              "label": "endpoint"
+            },
+            {
+              "label": "eligibility"
+            },
+            {
+              "label": "safety"
+            },
+            {
+              "label": "regulatory"
+            },
+            {
+              "label": "none recorded"
+            }
+          ],
+          "classifies": true
+        },
+        {
+          "label": "Burden",
+          "values": [
+            {
+              "label": "low"
+            },
+            {
+              "label": "moderate"
+            },
+            {
+              "label": "high"
+            }
+          ],
+          "classifies": true
+        }
+      ],
+      "properties": [
+        {
+          "label": "name",
+          "kind": "text"
+        },
+        {
+          "label": "cost per visit",
+          "kind": "number"
+        },
+        {
+          "label": "time on site",
+          "kind": "whole number"
+        },
+        {
+          "label": "needs equipment",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "label": "Planned Visit",
+      "plural": "Planned Visits",
+      "purpose": "A point in the study timeline, with its timing and window. Each patient's Visit is scheduled from one.",
+      "prefix": "PV",
+      "properties": [
+        {
+          "label": "name",
+          "kind": "text"
+        },
+        {
+          "label": "study day",
+          "kind": "whole number"
+        },
+        {
+          "label": "window",
+          "kind": "whole number"
+        }
+      ]
+    },
+    {
+      "label": "Intervention",
+      "plural": "Interventions",
+      "purpose": "A drug, device or comparator given in an arm, with its dose and regimen.",
+      "prefix": "INT",
+      "properties": [
+        {
+          "label": "name",
+          "kind": "text"
+        },
+        {
+          "label": "dose and regimen",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "label": "Arm",
+      "plural": "Arms",
+      "purpose": "A planned treatment group.",
+      "prefix": "ARM",
+      "states": [
+        {
+          "label": "Role",
+          "values": [
+            {
+              "label": "experimental"
+            },
+            {
+              "label": "active control"
+            },
+            {
+              "label": "placebo control"
+            }
+          ],
+          "classifies": true
+        }
+      ],
+      "properties": [
+        {
+          "label": "allocation",
+          "kind": "whole number"
+        },
+        {
+          "label": "name",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "label": "Eligibility Criterion",
+      "plural": "Eligibility Criteria",
+      "purpose": "One inclusion or exclusion rule, with the data that tests it at screening.",
+      "prefix": "EC",
+      "states": [
+        {
+          "label": "Kind",
+          "values": [
+            {
+              "label": "inclusion"
+            },
+            {
+              "label": "exclusion"
+            }
+          ],
+          "classifies": true
+        },
+        {
+          "label": "Testability",
+          "values": [
+            {
+              "label": "testable"
+            },
+            {
+              "label": "needs data"
+            }
+          ],
+          "classifies": true
+        }
+      ],
+      "properties": [
+        {
+          "label": "criterion",
+          "kind": "text"
+        },
+        {
+          "label": "tested by",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "label": "Endpoint",
+      "plural": "Endpoints",
+      "purpose": "How an objective is measured: the variable and when it is measured.",
+      "prefix": "EP",
+      "states": [
+        {
+          "label": "Type",
+          "values": [
+            {
+              "label": "efficacy"
+            },
+            {
+              "label": "safety"
+            },
+            {
+              "label": "pharmacokinetic"
+            },
+            {
+              "label": "patient-reported"
+            }
+          ],
+          "classifies": true
+        }
+      ],
+      "properties": [
+        {
+          "label": "statement",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "label": "Estimand",
+      "plural": "Estimands",
+      "purpose": "The precise treatment effect an objective targets, with its five ICH E9(R1) attributes.",
+      "prefix": "EST",
+      "states": [
+        {
+          "label": "Completeness",
+          "values": [
+            {
+              "label": "incomplete"
+            },
+            {
+              "label": "complete"
+            }
+          ]
+        }
+      ],
+      "properties": [
+        {
+          "label": "population",
+          "kind": "text"
+        },
+        {
+          "label": "treatment",
+          "kind": "text"
+        },
+        {
+          "label": "variable",
+          "kind": "text"
+        },
+        {
+          "label": "intercurrent events",
+          "kind": "text"
+        },
+        {
+          "label": "population-level summary",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "label": "Objective",
+      "plural": "Objectives",
+      "purpose": "A question a study asks.",
+      "prefix": "OBJ",
+      "states": [
+        {
+          "label": "Level",
+          "values": [
+            {
+              "label": "primary"
+            },
+            {
+              "label": "secondary"
+            },
+            {
+              "label": "exploratory"
+            }
+          ],
+          "classifies": true
+        }
+      ],
+      "properties": [
+        {
+          "label": "statement",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "label": "Population",
+      "plural": "Populations",
+      "purpose": "Who a study is for, defined by its eligibility criteria.",
+      "prefix": "POP",
+      "properties": [
+        {
+          "label": "description",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "label": "Study Scenario",
+      "plural": "Study Scenarios",
+      "purpose": "One possible approach to a study concept or a study: a protocol, a study budget and a site selection, worked on together and simulated as one.",
+      "prefix": "SSC",
+      "states": [
+        {
+          "label": "Status",
+          "values": [
+            {
+              "label": "draft"
+            },
+            {
+              "label": "selected"
+            },
+            {
+              "label": "set aside"
+            }
+          ]
+        }
+      ],
+      "properties": [
+        {
+          "label": "what it changes",
+          "kind": "text"
+        },
+        {
+          "label": "name",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "label": "Study Concept",
+      "plural": "Study Concepts",
+      "purpose": "A short proposal for one study, reviewed by governance before a protocol is written: its rationale, objectives, population and design outline. Its study scenarios test how the study could run.",
+      "prefix": "STC",
+      "states": [
+        {
+          "label": "Status",
+          "values": [
+            {
+              "label": "draft"
+            },
+            {
+              "label": "in review"
+            },
+            {
+              "label": "approved"
+            },
+            {
+              "label": "parked"
+            },
+            {
+              "label": "rejected"
+            }
+          ]
+        }
+      ],
+      "properties": [
+        {
+          "label": "rationale",
+          "kind": "text"
+        },
+        {
+          "label": "name",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "label": "Development Option",
+      "plural": "Development Options",
+      "purpose": "One path to an opportunity's goal, or to a program's: the study concepts it would run and in what order, simulated together for its chance of success, time and cost.",
+      "prefix": "OPT",
+      "states": [
+        {
+          "label": "Status",
+          "values": [
+            {
+              "label": "draft"
+            },
+            {
+              "label": "selected"
+            },
+            {
+              "label": "set aside"
+            }
+          ]
+        }
+      ],
+      "properties": [
+        {
+          "label": "name",
+          "kind": "text"
+        },
+        {
+          "label": "summary",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "label": "Opportunity",
+      "plural": "Opportunities",
+      "purpose": "A portfolio or asset opportunity being explored: a new asset from discovery, a new indication for an existing one, or a scientific question that bears on several programs. It can lead to a new program, a change to one, or nothing.",
+      "prefix": "OPP",
+      "states": [
+        {
+          "label": "Status",
+          "values": [
+            {
+              "label": "exploring"
+            },
+            {
+              "label": "recommended"
+            },
+            {
+              "label": "pursued"
+            },
+            {
+              "label": "parked"
+            },
+            {
+              "label": "not pursued"
+            }
+          ]
+        },
+        {
+          "label": "Kind",
+          "values": [
+            {
+              "label": "new asset"
+            },
+            {
+              "label": "new indication"
+            },
+            {
+              "label": "scientific question"
+            }
+          ],
+          "classifies": true
+        }
+      ],
+      "properties": [
+        {
+          "label": "name",
+          "kind": "text"
+        },
+        {
+          "label": "rationale",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "label": "Target Product Profile",
+      "plural": "Target Product Profiles",
+      "purpose": "The labeling a program aims for: indication, population, dosing, and its target and minimum efficacy and safety claims.",
+      "prefix": "TPP",
+      "states": [
+        {
+          "label": "Status",
+          "values": [
+            {
+              "label": "draft"
+            },
+            {
+              "label": "endorsed"
+            },
+            {
+              "label": "superseded"
+            }
+          ]
+        }
+      ],
+      "properties": [
+        {
+          "label": "minimum claim",
+          "kind": "text"
+        },
+        {
+          "label": "target claim",
+          "kind": "text"
+        },
+        {
+          "label": "indication",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "label": "Program",
+      "plural": "Programs",
+      "purpose": "Groups research at the organizational level, such as the development of one candidate. Persists across concepts and studies.",
+      "prefix": "PRG",
+      "states": [
+        {
+          "label": "Status",
+          "values": [
+            {
+              "label": "active"
+            },
+            {
+              "label": "on hold"
+            },
+            {
+              "label": "discontinued"
+            }
+          ]
+        }
+      ],
+      "properties": [
+        {
+          "label": "name",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "label": "Adverse Event",
+      "plural": "Adverse Events",
+      "purpose": "Something harmful that happened to a patient during the study.",
+      "prefix": "AE",
+      "states": [
+        {
+          "label": "Entry",
+          "values": [
+            {
+              "label": "entered"
+            },
+            {
+              "label": "verified"
+            }
+          ]
+        },
+        {
+          "label": "Seriousness",
+          "values": [
+            {
+              "label": "non-serious"
+            },
+            {
+              "label": "serious"
+            }
+          ]
+        },
+        {
+          "label": "Outcome",
+          "values": [
+            {
+              "label": "ongoing"
+            },
+            {
+              "label": "resolved"
+            }
+          ]
+        },
+        {
+          "label": "Reporting",
+          "values": [
+            {
+              "label": "not reported"
+            },
+            {
+              "label": "reported to safety"
+            },
+            {
+              "label": "reconciled"
+            }
+          ]
+        }
+      ],
+      "properties": [
+        {
+          "label": "verbatim term",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "label": "Data Query",
+      "plural": "Data Queries",
+      "purpose": "A question raised about a data record.",
+      "prefix": "DAT",
+      "states": [
+        {
+          "label": "Status",
+          "values": [
+            {
+              "label": "open"
+            },
+            {
+              "label": "answered"
+            },
+            {
+              "label": "closed"
+            }
+          ]
+        }
+      ],
+      "properties": [
+        {
+          "label": "answer",
+          "kind": "text"
+        },
+        {
+          "label": "question",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "label": "Data Record",
+      "plural": "Data Records",
+      "purpose": "A captured data point: a lab value, vital sign, diary entry or device reading.",
+      "prefix": "DR",
+      "states": [
+        {
+          "label": "Entry",
+          "values": [
+            {
+              "label": "entered"
+            },
+            {
+              "label": "verified"
+            }
+          ]
+        },
+        {
+          "label": "Source",
+          "values": [
+            {
+              "label": "site"
+            },
+            {
+              "label": "patient"
+            },
+            {
+              "label": "device"
+            },
+            {
+              "label": "health record"
+            }
+          ]
+        }
+      ],
+      "properties": [
+        {
+          "label": "value",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "label": "Visit",
+      "plural": "Visits",
+      "purpose": "A scheduled encounter with a patient.",
+      "prefix": "VIS",
+      "states": [
+        {
+          "label": "Status",
+          "values": [
+            {
+              "label": "scheduled"
+            },
+            {
+              "label": "completed"
+            },
+            {
+              "label": "missed",
+              "exit": true
+            }
+          ]
+        }
+      ],
+      "properties": [
+        {
+          "label": "reason missed",
+          "kind": "text"
+        },
+        {
+          "label": "scheduled on",
+          "kind": "date",
+          "deadline": true
+        },
+        {
+          "label": "visit",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "label": "Patient",
+      "plural": "Patients",
+      "purpose": "A person enrolled in a study. Labeled participant in studies without a disease state.",
+      "prefix": "PT",
+      "states": [
+        {
+          "label": "Enrollment",
+          "values": [
+            {
+              "label": "screened"
+            },
+            {
+              "label": "consented"
+            },
+            {
+              "label": "randomized"
+            },
+            {
+              "label": "completed"
+            },
+            {
+              "label": "withdrawn",
+              "exit": true
+            }
+          ]
+        },
+        {
+          "label": "Arm",
+          "values": [
+            {
+              "label": "unassigned"
+            },
+            {
+              "label": "assigned"
+            }
+          ]
+        },
+        {
+          "label": "Arm visibility",
+          "values": [
+            {
+              "label": "hidden"
+            },
+            {
+              "label": "revealed"
+            }
+          ]
+        }
+      ],
+      "properties": [
+        {
+          "label": "assigned arm",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "label": "Site",
+      "plural": "Sites",
+      "purpose": "A hospital or clinic running the study.",
+      "prefix": "SITE",
+      "states": [
+        {
+          "label": "Status",
+          "values": [
+            {
+              "label": "selected"
+            },
+            {
+              "label": "activated"
+            },
+            {
+              "label": "closed"
+            }
+          ]
+        },
+        {
+          "label": "Payment",
+          "values": [
+            {
+              "label": "current"
+            },
+            {
+              "label": "overdue"
+            }
+          ],
+          "classifies": true
+        }
+      ],
+      "properties": [
+        {
+          "label": "name",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "label": "Protocol",
+      "plural": "Protocols",
+      "purpose": "The plan a study is conducted under: its objectives, design, eligibility and schedule of assessments. Each version is its own protocol; an amendment is a new version that amends the one before it.",
+      "prefix": "PROT",
+      "states": [
+        {
+          "label": "Status",
+          "values": [
+            {
+              "label": "draft"
+            },
+            {
+              "label": "in review"
+            },
+            {
+              "label": "approved"
+            },
+            {
+              "label": "superseded"
+            }
+          ]
+        }
+      ],
+      "properties": [
+        {
+          "label": "amendment summary",
+          "kind": "text"
+        },
+        {
+          "label": "effective on",
+          "kind": "date"
+        },
+        {
+          "label": "planned enrollment",
+          "kind": "whole number"
+        },
+        {
+          "label": "primary objective",
+          "kind": "text"
+        },
+        {
+          "label": "name",
+          "kind": "text"
+        },
+        {
+          "label": "version",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "label": "Study",
+      "plural": "Studies",
+      "purpose": "A clinical trial of one or more formulations, in patients or in people without the disease.",
+      "prefix": "ST",
+      "states": [
+        {
+          "label": "Status",
+          "values": [
+            {
+              "label": "planned"
+            },
+            {
+              "label": "enrolling"
+            },
+            {
+              "label": "active"
+            },
+            {
+              "label": "closed"
+            },
+            {
+              "label": "locked"
+            }
+          ]
+        },
+        {
+          "label": "Phase",
+          "values": [
+            {
+              "label": "I"
+            },
+            {
+              "label": "II"
+            },
+            {
+              "label": "III"
+            }
+          ],
+          "classifies": true
+        },
+        {
+          "label": "Blinding",
+          "values": [
+            {
+              "label": "blinded"
+            },
+            {
+              "label": "unblinded"
+            }
+          ],
+          "classifies": true
+        }
+      ],
+      "properties": [
+        {
+          "label": "title",
+          "kind": "text"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "label": "runs at",
+      "inverse": "hosts",
+      "from": "Study",
+      "to": "Site"
+    },
+    {
+      "label": "conducted under",
+      "inverse": "governs",
+      "from": "Study",
+      "to": "Protocol",
+      "one": true
+    },
+    {
+      "label": "amends",
+      "inverse": "is amended by",
+      "from": "Protocol",
+      "to": "Protocol",
+      "one": true
+    },
+    {
+      "label": "enrolled in",
+      "inverse": "enrolls",
+      "from": "Patient",
+      "to": "Study",
+      "one": true,
+      "partOf": true
+    },
+    {
+      "label": "enrolled at",
+      "inverse": "enrolls",
+      "from": "Patient",
+      "to": "Site",
+      "one": true
+    },
+    {
+      "label": "for",
+      "inverse": "has",
+      "from": "Visit",
+      "to": "Patient",
+      "one": true,
+      "partOf": true
+    },
+    {
+      "label": "captured at",
+      "inverse": "captures",
+      "from": "Data Record",
+      "to": "Visit",
+      "one": true,
+      "partOf": true
+    },
+    {
+      "label": "raised on",
+      "inverse": "has",
+      "from": "Data Query",
+      "to": "Data Record",
+      "one": true,
+      "partOf": true
+    },
+    {
+      "label": "experienced by",
+      "inverse": "experienced",
+      "from": "Adverse Event",
+      "to": "Patient",
+      "one": true,
+      "partOf": true
+    },
+    {
+      "label": "informs",
+      "inverse": "is informed by",
+      "from": "Opportunity",
+      "to": "Program"
+    },
+    {
+      "label": "belongs to",
+      "inverse": "includes",
+      "from": "Study",
+      "to": "Program",
+      "one": true
+    },
+    {
+      "label": "is the aim of",
+      "inverse": "aims at",
+      "from": "Target Product Profile",
+      "to": "Opportunity",
+      "one": true,
+      "partOf": true
+    },
+    {
+      "label": "plans",
+      "inverse": "is planned in",
+      "from": "Development Option",
+      "to": "Study Concept"
+    },
+    {
+      "label": "uses",
+      "inverse": "is used in",
+      "from": "Study Scenario",
+      "to": "Protocol",
+      "one": true
+    },
+    {
+      "label": "is used in",
+      "inverse": "uses",
+      "from": "Study Budget",
+      "to": "Study Scenario",
+      "one": true,
+      "partOf": true
+    },
+    {
+      "label": "began from",
+      "inverse": "seeded",
+      "from": "Study",
+      "to": "Study Scenario",
+      "one": true
+    },
+    {
+      "label": "comes from",
+      "inverse": "forecasts",
+      "from": "Forecast",
+      "to": "Trial Simulation",
+      "one": true,
+      "partOf": true
+    },
+    {
+      "label": "is measured against",
+      "inverse": "measures",
+      "from": "Forecast",
+      "to": "Outcome Target",
+      "one": true
+    },
+    {
+      "label": "specified in",
+      "inverse": "specifies",
+      "from": "Arm",
+      "to": "Protocol",
+      "one": true,
+      "partOf": true
+    },
+    {
+      "label": "defines",
+      "inverse": "is defined by",
+      "from": "Eligibility Criterion",
+      "to": "Population",
+      "one": true,
+      "partOf": true
+    },
+    {
+      "label": "measures",
+      "inverse": "is measured by",
+      "from": "Endpoint",
+      "to": "Objective",
+      "one": true,
+      "partOf": true
+    },
+    {
+      "label": "is the estimand of",
+      "inverse": "targets",
+      "from": "Estimand",
+      "to": "Objective",
+      "one": true,
+      "partOf": true
+    },
+    {
+      "label": "requires",
+      "inverse": "produces data for",
+      "from": "Endpoint",
+      "to": "Assessment"
+    },
+    {
+      "label": "given in",
+      "inverse": "gives",
+      "from": "Intervention",
+      "to": "Arm"
+    },
+    {
+      "label": "performed at",
+      "inverse": "performs",
+      "from": "Assessment",
+      "to": "Planned Visit"
+    },
+    {
+      "label": "scheduled from",
+      "inverse": "schedules",
+      "from": "Visit",
+      "to": "Planned Visit",
+      "one": true
+    },
+    {
+      "label": "proposed in",
+      "inverse": "proposes",
+      "from": "Proposed Site",
+      "to": "Site Selection",
+      "one": true,
+      "partOf": true
+    },
+    {
+      "label": "proposes",
+      "inverse": "is proposed as",
+      "from": "Proposed Site",
+      "to": "Site",
+      "one": true
+    },
+    {
+      "label": "contributes to",
+      "inverse": "has",
+      "from": "Contribution",
+      "to": "Protocol",
+      "one": true,
+      "partOf": true
+    }
+  ],
+  "methods": [
+    {
+      "label": "Answer query",
+      "purpose": "Answers an open query.",
+      "on": "Data Query",
+      "moves": [
+        {
+          "states": "Status",
+          "to": "answered"
+        }
+      ],
+      "inputs": [
+        {
+          "label": "Answer",
+          "kind": "text"
+        }
+      ],
+      "needs": [
+        {
+          "states": "Status",
+          "values": [
+            "open"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Approve protocol",
+      "purpose": "Approves a reviewed protocol version, which supersedes the version it amends.",
+      "on": "Protocol",
+      "moves": [
+        {
+          "states": "Status",
+          "to": "approved"
+        }
+      ],
+      "needs": [
+        {
+          "states": "Status",
+          "values": [
+            "in review"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Close query",
+      "purpose": "Closes an answered query.",
+      "on": "Data Query",
+      "moves": [
+        {
+          "states": "Status",
+          "to": "closed"
+        }
+      ],
+      "needs": [
+        {
+          "states": "Status",
+          "values": [
+            "answered"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Compare study scenarios",
+      "purpose": "Compares two to four study scenarios of one study concept or study by their current forecasts, and selects one; the others are set aside.",
+      "on": "Study Scenario",
+      "moves": [
+        {
+          "states": "Status",
+          "to": "selected"
+        }
+      ],
+      "inputs": [
+        {
+          "label": "Rationale",
+          "kind": "text"
+        }
+      ],
+      "needs": [
+        {
+          "states": "Status",
+          "values": [
+            "draft",
+            "selected"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Complete visit",
+      "purpose": "Records that a scheduled visit took place.",
+      "on": "Visit",
+      "moves": [
+        {
+          "states": "Status",
+          "to": "completed"
+        }
+      ],
+      "needs": [
+        {
+          "states": "Status",
+          "values": [
+            "scheduled"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Consent",
+      "purpose": "Records a screened patient's informed consent.",
+      "on": "Patient",
+      "moves": [
+        {
+          "states": "Enrollment",
+          "to": "consented"
+        }
+      ],
+      "inputs": [
+        {
+          "label": "eConsent record",
+          "kind": "text"
+        }
+      ],
+      "needs": [
+        {
+          "states": "Enrollment",
+          "values": [
+            "screened"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Lock study",
+      "purpose": "Locks a closed study's data.",
+      "on": "Study",
+      "moves": [
+        {
+          "states": "Status",
+          "to": "locked"
+        }
+      ],
+      "needs": [
+        {
+          "states": "Status",
+          "values": [
+            "closed"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Randomize",
+      "purpose": "Randomizes a consented patient to a study arm.",
+      "on": "Patient",
+      "moves": [
+        {
+          "states": "Enrollment",
+          "to": "randomized"
+        },
+        {
+          "states": "Arm",
+          "to": "assigned"
+        }
+      ],
+      "needs": [
+        {
+          "states": "Enrollment",
+          "values": [
+            "consented"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Re-query",
+      "purpose": "Reopens an answered query whose answer does not resolve it, saying why.",
+      "on": "Data Query",
+      "moves": [
+        {
+          "states": "Status",
+          "to": "open"
+        }
+      ],
+      "inputs": [
+        {
+          "label": "Why the answer does not resolve it",
+          "kind": "text"
+        }
+      ],
+      "needs": [
+        {
+          "states": "Status",
+          "values": [
+            "answered"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Reconcile adverse event",
+      "purpose": "Confirms that a reported event and its safety case agree: seriousness, dates and outcome (SAE reconciliation).",
+      "on": "Adverse Event",
+      "moves": [
+        {
+          "states": "Reporting",
+          "to": "reconciled"
+        }
+      ],
+      "needs": [
+        {
+          "states": "Reporting",
+          "values": [
+            "reported to safety"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Record missed visit",
+      "purpose": "Records that a scheduled visit did not take place, and why.",
+      "on": "Visit",
+      "moves": [
+        {
+          "states": "Status",
+          "to": "missed"
+        }
+      ],
+      "inputs": [
+        {
+          "label": "Reason",
+          "kind": "text"
+        }
+      ],
+      "needs": [
+        {
+          "states": "Status",
+          "values": [
+            "scheduled"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Send protocol for review",
+      "purpose": "Sends a draft protocol version for review.",
+      "on": "Protocol",
+      "moves": [
+        {
+          "states": "Status",
+          "to": "in review"
+        }
+      ],
+      "needs": [
+        {
+          "states": "Status",
+          "values": [
+            "draft"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Unblind patient",
+      "purpose": "Reveals one patient's arm, for safety assessment only.",
+      "on": "Patient",
+      "moves": [
+        {
+          "states": "Arm visibility",
+          "to": "revealed"
+        }
+      ],
+      "inputs": [
+        {
+          "label": "Justification",
+          "kind": "text"
+        }
+      ],
+      "needs": [
+        {
+          "states": "Arm visibility",
+          "values": [
+            "hidden"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Verify adverse event",
+      "purpose": "Confirms an adverse event against its source documents (source data verification).",
+      "on": "Adverse Event",
+      "moves": [
+        {
+          "states": "Entry",
+          "to": "verified"
+        }
+      ],
+      "needs": [
+        {
+          "states": "Entry",
+          "values": [
+            "entered"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Verify data record",
+      "purpose": "Confirms a data record against its source document (source data verification).",
+      "on": "Data Record",
+      "moves": [
+        {
+          "states": "Entry",
+          "to": "verified"
+        }
+      ],
+      "needs": [
+        {
+          "states": "Entry",
+          "values": [
+            "entered"
+          ]
+        }
+      ]
+    }
+  ],
+  "roles": [
+    {
+      "label": "Biostatistician",
+      "purpose": "Makes a design answer its question reliably and efficiently: estimands, sample size, allocation and the assumptions of trial simulations.",
+      "reaches": [
+        "Arm",
+        "Assessment",
+        "Contribution",
+        "Decision",
+        "Design Signal",
+        "Development Option",
+        "Eligibility Criterion",
+        "Endpoint",
+        "Estimand",
+        "Forecast",
+        "Intervention",
+        "Objective",
+        "Opportunity",
+        "Outcome Target",
+        "Planned Visit",
+        "Population",
+        "Program",
+        "Proposed Site",
+        "Protocol",
+        "Site",
+        "Site Selection",
+        "Study",
+        "Study Budget",
+        "Study Concept",
+        "Study Scenario",
+        "Target Product Profile",
+        "Trial Simulation"
+      ],
+      "creates": [
+        "Endpoint",
+        "Estimand",
+        "Objective"
+      ],
+      "edits": [
+        "Endpoint",
+        "Estimand",
+        "Objective"
+      ]
+    },
+    {
+      "label": "Clinical Data Manager",
+      "purpose": "Gets clean data to study lock.",
+      "reaches": [
+        "Adverse Event",
+        "Arm",
+        "Assessment",
+        "Contribution",
+        "Data Query",
+        "Data Record",
+        "Decision",
+        "Design Signal",
+        "Development Option",
+        "Eligibility Criterion",
+        "Endpoint",
+        "Estimand",
+        "Forecast",
+        "Intervention",
+        "Objective",
+        "Opportunity",
+        "Outcome Target",
+        "Patient",
+        "Planned Visit",
+        "Population",
+        "Program",
+        "Proposed Site",
+        "Protocol",
+        "Site",
+        "Site Selection",
+        "Study",
+        "Study Budget",
+        "Study Concept",
+        "Study Scenario",
+        "Target Product Profile",
+        "Trial Simulation",
+        "Visit"
+      ],
+      "runs": [
+        "Approve protocol",
+        "Send protocol for review",
+        "Lock study",
+        "Reconcile adverse event",
+        "Re-query",
+        "Close query"
+      ],
+      "creates": [
+        "Visit",
+        "Protocol",
+        "Site",
+        "Study"
+      ],
+      "edits": [
+        "Visit",
+        "Protocol",
+        "Site",
+        "Study"
+      ]
+    },
+    {
+      "label": "Clinical Operations Lead",
+      "purpose": "Makes a plan that delivers on time and on budget: site selections, study budgets and the simulations that test them. Oversees the outside agents of the sponsor's service providers (ICH E6(R3)).",
+      "reaches": [
+        "Arm",
+        "Assessment",
+        "Contribution",
+        "Decision",
+        "Design Signal",
+        "Development Option",
+        "Eligibility Criterion",
+        "Endpoint",
+        "Estimand",
+        "Forecast",
+        "Intervention",
+        "Objective",
+        "Opportunity",
+        "Outcome Target",
+        "Planned Visit",
+        "Population",
+        "Program",
+        "Proposed Site",
+        "Protocol",
+        "Site",
+        "Site Selection",
+        "Study",
+        "Study Budget",
+        "Study Concept",
+        "Study Scenario",
+        "Target Product Profile",
+        "Trial Simulation"
+      ],
+      "runs": [
+        "Compare study scenarios"
+      ],
+      "creates": [
+        "Site",
+        "Proposed Site",
+        "Site Selection",
+        "Study Budget",
+        "Study Scenario"
+      ],
+      "edits": [
+        "Site",
+        "Proposed Site",
+        "Site Selection",
+        "Study Budget",
+        "Study Scenario"
+      ]
+    },
+    {
+      "label": "Clinical Research Associate",
+      "purpose": "Monitors sites for the sponsor: verifies data against source documents and raises queries.",
+      "reaches": [
+        "Adverse Event",
+        "Arm",
+        "Assessment",
+        "Contribution",
+        "Data Query",
+        "Data Record",
+        "Decision",
+        "Design Signal",
+        "Development Option",
+        "Eligibility Criterion",
+        "Endpoint",
+        "Estimand",
+        "Forecast",
+        "Intervention",
+        "Objective",
+        "Opportunity",
+        "Outcome Target",
+        "Patient",
+        "Planned Visit",
+        "Population",
+        "Program",
+        "Proposed Site",
+        "Protocol",
+        "Site",
+        "Site Selection",
+        "Study",
+        "Study Budget",
+        "Study Concept",
+        "Study Scenario",
+        "Target Product Profile",
+        "Trial Simulation",
+        "Visit"
+      ],
+      "runs": [
+        "Verify adverse event",
+        "Verify data record"
+      ]
+    },
+    {
+      "label": "Clinical Research Coordinator",
+      "purpose": "Runs the study at a site: consents and randomizes patients, holds visits, records data and adverse events, and answers queries.",
+      "reaches": [
+        "Adverse Event",
+        "Arm",
+        "Assessment",
+        "Contribution",
+        "Data Query",
+        "Data Record",
+        "Decision",
+        "Design Signal",
+        "Development Option",
+        "Eligibility Criterion",
+        "Endpoint",
+        "Estimand",
+        "Forecast",
+        "Intervention",
+        "Objective",
+        "Opportunity",
+        "Outcome Target",
+        "Patient",
+        "Planned Visit",
+        "Population",
+        "Program",
+        "Proposed Site",
+        "Protocol",
+        "Site",
+        "Site Selection",
+        "Study",
+        "Study Budget",
+        "Study Concept",
+        "Study Scenario",
+        "Target Product Profile",
+        "Trial Simulation",
+        "Visit"
+      ],
+      "runs": [
+        "Answer query",
+        "Record missed visit",
+        "Complete visit",
+        "Randomize",
+        "Consent"
+      ],
+      "creates": [
+        "Visit",
+        "Patient"
+      ],
+      "edits": [
+        "Visit",
+        "Patient"
+      ]
+    },
+    {
+      "label": "Clinical Scientist",
+      "purpose": "Shapes a design that answers the right question for the program: concepts, scenarios, objectives, criteria and assessments.",
+      "reaches": [
+        "Arm",
+        "Assessment",
+        "Contribution",
+        "Decision",
+        "Design Signal",
+        "Development Option",
+        "Eligibility Criterion",
+        "Endpoint",
+        "Estimand",
+        "Forecast",
+        "Intervention",
+        "Objective",
+        "Opportunity",
+        "Outcome Target",
+        "Planned Visit",
+        "Population",
+        "Program",
+        "Proposed Site",
+        "Protocol",
+        "Site",
+        "Site Selection",
+        "Study",
+        "Study Budget",
+        "Study Concept",
+        "Study Scenario",
+        "Target Product Profile",
+        "Trial Simulation"
+      ],
+      "runs": [
+        "Compare study scenarios"
+      ],
+      "creates": [
+        "Outcome Target",
+        "Assessment",
+        "Planned Visit",
+        "Intervention",
+        "Arm",
+        "Eligibility Criterion",
+        "Endpoint",
+        "Estimand",
+        "Objective",
+        "Population",
+        "Protocol",
+        "Study Scenario",
+        "Study Concept"
+      ],
+      "edits": [
+        "Outcome Target",
+        "Assessment",
+        "Planned Visit",
+        "Intervention",
+        "Arm",
+        "Eligibility Criterion",
+        "Endpoint",
+        "Estimand",
+        "Objective",
+        "Population",
+        "Protocol",
+        "Study Scenario",
+        "Study Concept"
+      ]
+    },
+    {
+      "label": "CRO Data Manager",
+      "purpose": "Keeps data clean at a contract research organization's sites: answers and closes data queries there, registers its organization's agents and decides their proposals.",
+      "reaches": [
+        "Arm",
+        "Assessment",
+        "Contribution",
+        "Data Query",
+        "Data Record",
+        "Decision",
+        "Design Signal",
+        "Development Option",
+        "Eligibility Criterion",
+        "Endpoint",
+        "Estimand",
+        "Forecast",
+        "Intervention",
+        "Objective",
+        "Opportunity",
+        "Outcome Target",
+        "Patient",
+        "Planned Visit",
+        "Population",
+        "Program",
+        "Proposed Site",
+        "Protocol",
+        "Site",
+        "Site Selection",
+        "Study",
+        "Study Budget",
+        "Study Concept",
+        "Study Scenario",
+        "Target Product Profile",
+        "Trial Simulation",
+        "Visit"
+      ],
+      "runs": [
+        "Close query",
+        "Answer query"
+      ]
+    },
+    {
+      "label": "External CRO agent",
+      "purpose": "A contract research organization's agent. Answers data queries, and proposes closing them, at its organization's sites, through the gateway, under the same policy as people (platform spec 3.4, Outside agents).",
+      "reaches": [
+        "Data Query",
+        "Data Record",
+        "Patient",
+        "Site",
+        "Study",
+        "Visit"
+      ],
+      "runs": [
+        "Close query",
+        "Answer query"
+      ]
+    },
+    {
+      "label": "Medical Writer",
+      "purpose": "Accountable for one coherent, approvable protocol: confirms contributions, writes the narrative and sends each version for review.",
+      "reaches": [
+        "Arm",
+        "Assessment",
+        "Contribution",
+        "Decision",
+        "Design Signal",
+        "Development Option",
+        "Eligibility Criterion",
+        "Endpoint",
+        "Estimand",
+        "Forecast",
+        "Intervention",
+        "Objective",
+        "Opportunity",
+        "Outcome Target",
+        "Planned Visit",
+        "Population",
+        "Program",
+        "Proposed Site",
+        "Protocol",
+        "Site",
+        "Site Selection",
+        "Study",
+        "Study Budget",
+        "Study Concept",
+        "Study Scenario",
+        "Target Product Profile",
+        "Trial Simulation"
+      ],
+      "runs": [
+        "Send protocol for review"
+      ],
+      "creates": [
+        "Assessment",
+        "Planned Visit",
+        "Intervention",
+        "Arm",
+        "Eligibility Criterion",
+        "Endpoint",
+        "Objective",
+        "Population",
+        "Contribution",
+        "Protocol"
+      ],
+      "edits": [
+        "Assessment",
+        "Planned Visit",
+        "Intervention",
+        "Arm",
+        "Eligibility Criterion",
+        "Endpoint",
+        "Objective",
+        "Population",
+        "Contribution",
+        "Protocol"
+      ]
+    },
+    {
+      "label": "Portfolio Strategist",
+      "purpose": "Recommends which assets, indications and development options the organization should fund, from discovery's candidates and from simulated chance of success, time and cost.",
+      "reaches": [
+        "Arm",
+        "Assessment",
+        "Contribution",
+        "Decision",
+        "Design Signal",
+        "Development Option",
+        "Eligibility Criterion",
+        "Endpoint",
+        "Estimand",
+        "Forecast",
+        "Intervention",
+        "Objective",
+        "Opportunity",
+        "Outcome Target",
+        "Planned Visit",
+        "Population",
+        "Program",
+        "Proposed Site",
+        "Protocol",
+        "Site",
+        "Site Selection",
+        "Study",
+        "Study Budget",
+        "Study Concept",
+        "Study Scenario",
+        "Target Product Profile",
+        "Trial Simulation"
+      ],
+      "creates": [
+        "Outcome Target",
+        "Target Product Profile",
+        "Development Option",
+        "Opportunity",
+        "Program"
+      ],
+      "edits": [
+        "Outcome Target",
+        "Target Product Profile",
+        "Development Option",
+        "Opportunity",
+        "Program"
+      ]
+    },
+    {
+      "label": "Program Leader",
+      "purpose": "Leads one asset's development: its target product profile, its development options and the study concepts it puts forward.",
+      "reaches": [
+        "Arm",
+        "Assessment",
+        "Contribution",
+        "Decision",
+        "Design Signal",
+        "Development Option",
+        "Eligibility Criterion",
+        "Endpoint",
+        "Estimand",
+        "Forecast",
+        "Intervention",
+        "Objective",
+        "Opportunity",
+        "Outcome Target",
+        "Planned Visit",
+        "Population",
+        "Program",
+        "Proposed Site",
+        "Protocol",
+        "Site",
+        "Site Selection",
+        "Study",
+        "Study Budget",
+        "Study Concept",
+        "Study Scenario",
+        "Target Product Profile",
+        "Trial Simulation"
+      ],
+      "runs": [
+        "Compare study scenarios"
+      ],
+      "creates": [
+        "Outcome Target",
+        "Study Concept",
+        "Target Product Profile",
+        "Development Option",
+        "Opportunity",
+        "Program"
+      ],
+      "edits": [
+        "Outcome Target",
+        "Study Concept",
+        "Target Product Profile",
+        "Development Option",
+        "Opportunity",
+        "Program"
+      ]
+    }
+  ],
+  "people": [
+    {
+      "name": "Ben Okafor",
+      "roles": [
+        "Clinical Data Manager"
+      ]
+    },
+    {
+      "name": "Grace Oyelaran",
+      "roles": [
+        "Medical Writer"
+      ]
+    },
+    {
+      "name": "Ingrid Solberg",
+      "roles": [
+        "Portfolio Strategist"
+      ]
+    },
+    {
+      "name": "Kwame Asante",
+      "roles": [
+        "Program Leader"
+      ]
+    },
+    {
+      "name": "Lena Park",
+      "roles": [
+        "CRO Data Manager"
+      ]
+    },
+    {
+      "name": "Marcus Bell",
+      "roles": [
+        "Clinical Data Manager",
+        "Clinical Operations Lead"
+      ]
+    },
+    {
+      "name": "Mira Castellanos",
+      "roles": [
+        "CRO Data Manager"
+      ]
+    },
+    {
+      "name": "Nadia Haddad",
+      "roles": [
+        "Clinical Scientist"
+      ]
+    },
+    {
+      "name": "Priya Natarajan",
+      "roles": [
+        "Clinical Research Associate"
+      ]
+    },
+    {
+      "name": "Rafael Costa",
+      "roles": [
+        "CRO Data Manager"
+      ]
+    },
+    {
+      "name": "Rosa Ferreira",
+      "roles": [
+        "Clinical Scientist",
+        "Medical Writer"
+      ]
+    },
+    {
+      "name": "Sam Whitfield",
+      "roles": [
+        "Clinical Research Coordinator"
+      ]
+    },
+    {
+      "name": "Tomás Lindqvist",
+      "roles": [
+        "Biostatistician"
+      ]
+    },
+    {
+      "name": "External CRO agent stand-in",
+      "roles": [
+        "External CRO agent"
+      ]
+    }
+  ]
+}

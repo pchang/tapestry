@@ -22,6 +22,8 @@ export interface RenderHost {
   onInvalid?: (errors: string[]) => void;
   /** The values of the fields being composed, by input name (view spec `field`). The renderer never stores them. */
   values?: Record<string, string>;
+  /** Settles an assumption of a proposal (view spec `settles`): accepts it, opens its change field, sends the change, or asks for help. */
+  onSettle?: (part: string, how: 'accept' | 'change' | 'send' | 'help') => void;
   /** Called when the person changes a field. */
   onField?: (field: string, value: string) => void;
   /** Called when the person presses a button with an intent, or closes a Modal (cancel). */
@@ -476,43 +478,81 @@ function fileSize(bytes: number): string {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
+/** A file's bytes as base64, read in chunks so a large file does not overflow the call stack. */
+function base64Of(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+}
+
+/** A PDF, by its type or, where the browser gives none, its name. */
+const isPdf = (file: File) => file.type === 'application/pdf' || (!file.type && /\.pdf$/i.test(file.name));
+
 /**
  * A File upload bound to a field (design system spec 5.1): one file, its name and size shown once chosen, and Clear to
- * choose another. The field holds the file as given, its name and text, which only a preview or commit sends.
+ * choose another. The field holds the file as given, its name and text, which only a preview or commit sends. With
+ * accept "pdf" it takes only a PDF, held as base64 with its name and size, and refuses any other file, saying why.
  */
 function BoundFileUpload({ node, host }: { node: ViewNode; host: RenderHost }) {
   const generatedId = useId();
   const groupId = useContext(FieldIdContext);
+  const [refused, setRefused] = useState<string>();
   const field = node.field!;
-  const props = (node.props ?? {}) as { 'aria-label': string; isRequired?: boolean };
-  let chosen: { name: string; text: string } | undefined;
+  const props = (node.props ?? {}) as { 'aria-label': string; isRequired?: boolean; accept?: 'pdf' };
+  const pdf = props.accept === 'pdf';
+  let chosen: { name: string; text?: string; size?: number } | undefined;
   try {
     const value = host.values?.[field];
-    chosen = value ? (JSON.parse(value) as { name: string; text: string }) : undefined;
+    chosen = value ? (JSON.parse(value) as { name: string; text?: string; size?: number }) : undefined;
   } catch {
     chosen = undefined;
   }
-  const size = chosen ? new Blob([chosen.text]).size : 0;
+  const size = chosen ? (chosen.size ?? new Blob([chosen.text ?? '']).size) : 0;
   return (
     <FileUpload
       id={groupId ?? generatedId}
-      type="text"
-      value={chosen?.text ?? ''}
+      {...(pdf ? {} : { type: 'text' as const })}
+      value={pdf ? '' : (chosen?.text ?? '')}
       filename={chosen?.name ?? ''}
-      filenamePlaceholder="Drag a file here or upload one"
+      filenamePlaceholder={pdf ? 'Drag a PDF here or upload one' : 'Drag a file here or upload one'}
       filenameAriaLabel={`${props['aria-label']} file name`}
       browseButtonText="Upload"
       hideDefaultPreview
       isRequired={props.isRequired}
+      {...(pdf
+        ? {
+            dropzoneProps: {
+              accept: { 'application/pdf': ['.pdf'] },
+              onDropRejected: (rejections: { file: File }[]) => {
+                setRefused(`Only a PDF can be uploaded: ${rejections[0]?.file.name ?? 'that file'} is not one`);
+                host.onField?.(field, '');
+              },
+            },
+          }
+        : {})}
       onFileInputChange={(_event, file) => {
-        void file.text().then((text) => host.onField?.(field, JSON.stringify({ name: file.name, text })));
+        if (!pdf) {
+          void file.text().then((text) => host.onField?.(field, JSON.stringify({ name: file.name, text })));
+          return;
+        }
+        if (!isPdf(file)) {
+          setRefused(`Only a PDF can be uploaded: ${file.name} is not one`);
+          host.onField?.(field, '');
+          return;
+        }
+        setRefused(undefined);
+        void file.arrayBuffer().then((buffer) => host.onField?.(field, JSON.stringify({ name: file.name, data: base64Of(buffer), size: file.size })));
       }}
-      onClearClick={() => host.onField?.(field, '')}
+      onClearClick={() => {
+        setRefused(undefined);
+        host.onField?.(field, '');
+      }}
     >
-      {chosen && (
+      {(chosen || refused) && (
         <FileUploadHelperText>
           <HelperText>
-            <HelperTextItem>{`${chosen.name}, ${fileSize(size)}`}</HelperTextItem>
+            {refused ? <HelperTextItem variant="error">{refused}</HelperTextItem> : <HelperTextItem>{`${chosen!.name}, ${fileSize(size)}`}</HelperTextItem>}
           </HelperText>
         </FileUploadHelperText>
       )}
@@ -708,6 +748,10 @@ function Node({ node, host, ref }: { node: ViewNode; host: RenderHost; ref?: Ref
   if (entry.id === 'Button' && node.edits) {
     const object = node.edits;
     props.onClick = () => host.onEdit?.(object);
+  }
+  if (entry.id === 'Button' && node.settles) {
+    const { part, how } = node.settles;
+    props.onClick = () => host.onSettle?.(part, how);
   }
   if (entry.id === 'Button' && node.previews) {
     const object = node.previews;

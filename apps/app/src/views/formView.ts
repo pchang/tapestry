@@ -21,6 +21,7 @@ const asInput = (f: FormField): ComposedInput => ({
   label: f.label,
   kind: f.kind === 'date' ? 'date' : f.kind,
   ...(f.choices ? { choices: f.choices } : {}),
+  ...(f.many ? { many: true } : {}),
   ...(f.required ? {} : { optional: true }),
 });
 

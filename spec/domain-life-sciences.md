@@ -1,6 +1,6 @@
 # Domain Spec: Life Sciences Thread
 
-Version 0.53. December 18, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.66.
+Version 0.54. December 18, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.66.
 
 This spec applies the abstract platform pattern to three related life sciences domains. It defines the domains, their object types, the links between them, the personas, the journeys the platform must support and the regulatory obligations it must meet. It is the first domain applied under section 6 of the platform spec.
 
@@ -13,7 +13,7 @@ The platform spec stays domain-free. Everything domain-specific lives here.
 The three domains form one lifecycle: from molecule, to patient, to the real world, and back.
 
 1. **Scientific Innovation.** A molecule is designed, tested in the lab and made in a controlled process.
-2. **Clinical Development.** The molecule is tested on patients in a clinical trial. Its first work domain, **Design and Plan**, conceives, designs and simulates each study before anyone is enrolled (section 3.4).
+2. **Clinical Development.** The molecule is tested on patients in a clinical trial. Its first part, **Design and Plan**, conceives, designs and simulates each study before anyone is enrolled (section 3.4). Design and Plan is part of this domain, not a domain of its own.
 3. **Safety and Regulatory.** What happens to patients is monitored, assessed and reported to regulators, during the trial and after launch.
 
 What is learned in each domain flows back to the others. A safety signal sends scientists back to the molecule. A manufacturing deviation can explain an adverse event. The links between domains are the point of the platform.
@@ -128,7 +128,7 @@ Covers a clinical trial from design to locked data.
 
 ### 3.4 Design and Plan
 
-Design and Plan is its own work domain: where the organization decides which assets and indications to fund, and where each study is conceived, designed, planned and simulated before a single patient is enrolled. It takes candidates from Scientific Innovation and hands designs to Clinical Development, and is described here because most of its objects are about studies. Its object types, state dimensions and relationships are built (sections 3.5 and 3.6). Run trial simulation is built, with a reference trial model (section 3.7); its other methods are specified and not yet built (section 3.8). The model follows the design note *Authoring the Protocol as Structure* (October 31, 2026) and the product direction of November 20, 2026. Where those are silent, common industry practice fills the gap.
+Design and Plan is the part of Clinical Development where the organization decides which assets and indications to fund, and where each study is conceived, designed, planned and simulated before a single patient is enrolled. It is not a work domain of its own: its types are in Clinical Development, and so is everyone who works in it. It takes candidates from Scientific Innovation and hands designs to the studies that run them. Its object types, state dimensions and relationships are built (sections 3.5 and 3.6). Run trial simulation is built, with a reference trial model (section 3.7); its other methods are specified and not yet built (section 3.8). The model follows the design note *Authoring the Protocol as Structure* (October 31, 2026) and the product direction of November 20, 2026. Where those are silent, common industry practice fills the gap.
 
 #### 3.4.1 Simulate the trial before it runs
 
@@ -292,7 +292,7 @@ Phase changes what dominates a design. Phase I studies are first-in-human, with 
 - Contribution **contributes to** Protocol. Design Signal **is about** an Eligibility Criterion, Assessment, Planned Visit, Objective, Endpoint, Proposed Site or Study Budget. Decision **decides on** Opportunity, Study Concept or Study, and **chooses** a Development Option or Study Scenario.
 - Eligibility Criterion **justified by** Assay Result or Safety Case (cross-domain).
 
-**Where each object lives.** Containment decides navigation (platform spec section 5.1, Entry types). Only Programs and Opportunities are entry types in Design and Plan; every other type is part of something and opens inside it:
+**Where each object lives.** Containment decides navigation (platform spec section 5.1, Entry types). Only Programs and Opportunities are entry types of Design and Plan; every other type is part of something and opens inside it:
 
 | Starting from | You reach |
 |---|---|
@@ -510,18 +510,18 @@ These are the domain's canonical roles (platform spec section 3.3). Each Can and
 | Clinical Research Associate | Clinical Development | Make sure site data match their sources | Verify data records and adverse events against source documents, raise queries | Enter or change site data. Answer queries. See unblinded arms |
 | Clinical Data Manager | Clinical Development | Get clean data to study lock | Raise, close and re-query queries, report adverse events to safety and reconcile them with their safety cases, lock studies, and send, approve and amend protocol versions | See unblinded arms. Change safety assessments |
 | Drug Safety Physician | Safety and Regulatory | Protect patients and meet reporting deadlines | Triage, assess, flag and merge cases, run detection and evaluate, confirm and refute signals, request unblinding, prepare submissions and approve those they did not prepare | Change clinical data. Release batches |
-| Portfolio Strategist | Design and Plan and Scientific Innovation | Fund the assets and indications most likely to reach patients | Explore opportunities and development options, from discovery's compounds | See patient-level clinical data |
-| Program Leader | Design and Plan and Clinical Development | Take one asset to submission | Shape the target product profile, development options and study concepts of a program or opportunity | See unblinded arms |
-| Clinical Scientist | Design and Plan and Clinical Development | A design that answers the right question for the program | Explore study concepts and study scenarios, shape objectives, criteria and assessments, amend protocol versions | See unblinded arms |
-| Biostatistician | Design and Plan and Clinical Development | A design that answers its question reliably and efficiently | Define estimands and the assumptions of trial simulations | See unblinded arms |
-| Medical Writer | Design and Plan and Clinical Development | One coherent, approvable protocol | Confirm contributions, write the narrative, send protocol versions for review | See unblinded arms |
-| Clinical Operations Lead | Design and Plan, Clinical Development and Partners (the platform's own domain) | A plan that delivers on time and on budget, with service providers overseen | Build study budgets and site selections, run and compare trial simulations; approve, suspend, resume and retire outside agents; make, widen and end assignments of organizations and people to studies and sites | See unblinded arms. Approve an agent they registered |
+| Portfolio Strategist | Clinical Development and Scientific Innovation | Fund the assets and indications most likely to reach patients | Explore opportunities and development options, from discovery's compounds | See patient-level clinical data |
+| Program Leader | Clinical Development | Take one asset to submission | Shape the target product profile, development options and study concepts of a program or opportunity | See unblinded arms |
+| Clinical Scientist | Clinical Development | A design that answers the right question for the program | Explore study concepts and study scenarios, shape objectives, criteria and assessments, amend protocol versions | See unblinded arms |
+| Biostatistician | Clinical Development | A design that answers its question reliably and efficiently | Define estimands and the assumptions of trial simulations | See unblinded arms |
+| Medical Writer | Clinical Development | One coherent, approvable protocol | Confirm contributions, write the narrative, send protocol versions for review | See unblinded arms |
+| Clinical Operations Lead | Clinical Development and Partners (the platform's own domain) | A plan that delivers on time and on budget, with service providers overseen | Build study budgets and site selections, run and compare trial simulations; approve, suspend, resume and retire outside agents; make, widen and end assignments of organizations and people to studies and sites | See unblinded arms. Approve an agent they registered |
 | CRO Data Manager | Clinical Development and Partners | Clean data at the contract research organization's sites, and an agent it can answer for | Answer and close data queries at its organization's sites; register its organization's agents and decide their proposals | See unblinded arms. See anything outside its organization's sites. Approve its own agents |
 | Quality Lead | Scientific Innovation and Safety and Regulatory | Keep every batch compliant | Release and quarantine batches, open, investigate and close quality events, assign CAPAs and record their outcomes | Assess safety cases, or see a patient's assigned arm |
 | Structure Steward | Structure (the platform's own domain) | A structure that keeps up with the work and stays healthy | Draft, propose, withdraw, apply and roll back change sets; approve those for parts nobody else owns, when someone else drafted them | See any type that holds personal health data. Approve a change set alone that they drafted |
 | Access Steward | Access (the platform's own domain) | The right people holding the right roles, for as long as their work needs them | Grant, change and end holdings; review suggestions from the variants people hold, and dismiss them or send one to the Structure Steward as a new default; match a newcomer's permissions to roles; import a CRO's export of its people's grants, and map its grants; end or keep the holdings of people a later export no longer lists; approve or decline grants and changes that widen someone's access to personal health data, when another Access Steward made them | See any of the domain's records. Grant, approve or end a holding of their own. Approve a grant they made |
 
-Each role's navigation lists the entry types of its work domains (platform spec section 5.1). A role also works across some contained types, which stay in its navigation: the clinical roles across patients, visits, data records, data queries and adverse events; the external agent across data queries; the Quality Lead across quality events and CAPAs; the Drug Safety Physician across quality events; the Computational Chemist across assay results. The Clinical Scientist and Program Leader work across study concepts. The other Design and Plan personas work across none: they start from opportunities, programs, studies and protocols.
+Each role's navigation lists the entry types of its work domains (platform spec section 5.1). A role also works across some contained types, which stay in its navigation: the clinical roles across patients, visits, data records, data queries and adverse events; the external agent across data queries; the Quality Lead across quality events and CAPAs; the Drug Safety Physician across quality events; the Computational Chemist across assay results. The Clinical Scientist and Program Leader work across study concepts. Since Design and Plan is part of Clinical Development, everyone in Clinical Development sees its entry types, opportunities and programs, beside studies and sites, and the Portfolio Strategist sees studies and sites beside opportunities and programs. What each may do is still set by its permissions.
 
 The six Design and Plan personas run Run trial simulation (Clinical Scientist, Biostatistician and Clinical Operations Lead) and the protocol methods named for them until the methods of section 3.8 are built; they read and navigate the design and plan graph now.
 
@@ -1114,7 +1114,6 @@ Patients, visits, data records, data queries, adverse events, safety cases and m
 - Portfolio decisions weigh commercial value, such as risk-adjusted net present value, as well as chance of success, time and cost. Which commercial data and which persona (new product planning, health economics) bring value into a development option's forecasts?
 - How does discovery hand a candidate to the portfolio? Which Scientific Innovation results (assay results, simulations, the candidate's stage) should an opportunity draw on, and should a target product profile set the criteria a compound must meet to be promoted to candidate?
 - Investigator-initiated study proposals, submitted by outside investigators to medical affairs, are a different kind of study concept. Do they belong in this model, and with which persona?
-- Is Design and Plan still the right name for a domain that now holds portfolio decisions, or should portfolio be its own work domain?
 - Where do clinical supply, risk-based quality and feasibility surveys fit: as further elements of a study scenario, or as plans that follow the selected one?
 - How are patient burden and site burden scored? Counting visits and procedures is a start; published scores weight invasive procedures and time on site.
 - Program is a type here and also a word used elsewhere in the company. Does it mean the same thing everywhere it is used?
@@ -1179,3 +1178,4 @@ Patients, visits, data records, data queries, adverse events, safety cases and m
 | 0.51 | 2026-12-14 | Next steps (platform spec 0.58): J14's last step says where the submission went, Handed on to Dev Raman, the reviewer Chloé named, and why it is not hers (rule 5). New J15: Sam Whitfield adds a patient and is offered Add Visit to them, while types that come only through methods are not offered. |
 | 0.52 | 2026-12-15 | Every object's identifier, such as SC-003, is the platform's identifier property (platform spec 0.59), no longer one of this domain's terms; identifiers and their prefixes are unchanged. |
 | 0.53 | 2026-12-18 | The world names Medidata's brand (platform spec 0.66), so it keeps Medidata's green and logo while the platform's own brand is Tapestry's. |
+| 0.54 | 2026-12-18 | Design and Plan is part of Clinical Development, as it was always meant to be, not a work domain of its own. Its types move into Clinical Development, the roles that worked in both now work in Clinical Development, and every Clinical Development role sees its entry types, opportunities and programs. The Portfolio Strategist works in Clinical Development and Scientific Innovation. |

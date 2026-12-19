@@ -1,0 +1,497 @@
+{
+  "world": {
+    "name": "clinical-operations",
+    "label": "Clinical operations",
+    "purpose": "Planning studies, switching on sites and enrolling patients."
+  },
+  "types": [
+    {
+      "label": "Study",
+      "plural": "Studies",
+      "purpose": "A clinical study of a drug, run to its protocol.",
+      "prefix": "STU",
+      "properties": [
+        {
+          "label": "protocol number",
+          "kind": "text"
+        },
+        {
+          "label": "title",
+          "kind": "text"
+        },
+        {
+          "label": "drug",
+          "kind": "text"
+        },
+        {
+          "label": "target enrolment",
+          "kind": "whole number"
+        }
+      ],
+      "states": [
+        {
+          "label": "Status",
+          "values": [
+            {
+              "label": "planned"
+            },
+            {
+              "label": "enrolling"
+            },
+            {
+              "label": "enrolment closed"
+            },
+            {
+              "label": "complete"
+            },
+            {
+              "label": "stopped early",
+              "exit": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Site",
+      "plural": "Sites",
+      "purpose": "A hospital where a study runs.",
+      "prefix": "SIT",
+      "properties": [
+        {
+          "label": "hospital",
+          "kind": "text"
+        },
+        {
+          "label": "country",
+          "kind": "text"
+        },
+        {
+          "label": "lead doctor",
+          "kind": "text"
+        }
+      ],
+      "states": [
+        {
+          "label": "Status",
+          "values": [
+            {
+              "label": "selected"
+            },
+            {
+              "label": "switched on"
+            },
+            {
+              "label": "closed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Patient",
+      "plural": "Patients",
+      "purpose": "A person who takes part in a study at a site.",
+      "prefix": "PAT",
+      "properties": [
+        {
+          "label": "patient number",
+          "kind": "text"
+        },
+        {
+          "label": "enrolled on",
+          "kind": "date"
+        }
+      ],
+      "states": [
+        {
+          "label": "Status",
+          "values": [
+            {
+              "label": "screening"
+            },
+            {
+              "label": "enrolled"
+            },
+            {
+              "label": "finished"
+            },
+            {
+              "label": "screen failure",
+              "exit": true
+            },
+            {
+              "label": "dropped out",
+              "exit": true
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "label": "site of",
+      "inverse": "sites",
+      "from": "Site",
+      "to": "Study",
+      "one": true,
+      "partOf": true
+    },
+    {
+      "label": "enrolled at",
+      "inverse": "patients",
+      "from": "Patient",
+      "to": "Site",
+      "one": true,
+      "partOf": true
+    }
+  ],
+  "methods": [
+    {
+      "label": "Open enrolment",
+      "purpose": "Opens the study to patients.",
+      "on": "Study",
+      "needs": [
+        {
+          "states": "Status",
+          "values": [
+            "planned"
+          ]
+        }
+      ],
+      "moves": [
+        {
+          "states": "Status",
+          "to": "enrolling"
+        }
+      ]
+    },
+    {
+      "label": "Close enrolment",
+      "purpose": "Stops taking new patients.",
+      "on": "Study",
+      "needs": [
+        {
+          "states": "Status",
+          "values": [
+            "enrolling"
+          ]
+        }
+      ],
+      "moves": [
+        {
+          "states": "Status",
+          "to": "enrolment closed"
+        }
+      ]
+    },
+    {
+      "label": "Complete study",
+      "purpose": "Marks the study complete once the last patient is done.",
+      "on": "Study",
+      "needs": [
+        {
+          "states": "Status",
+          "values": [
+            "enrolment closed"
+          ]
+        }
+      ],
+      "moves": [
+        {
+          "states": "Status",
+          "to": "complete"
+        }
+      ]
+    },
+    {
+      "label": "Stop study early",
+      "purpose": "Stops the study before it completes.",
+      "on": "Study",
+      "inputs": [
+        {
+          "label": "reason",
+          "kind": "text"
+        }
+      ],
+      "needs": [
+        {
+          "states": "Status",
+          "values": [
+            "planned",
+            "enrolling",
+            "enrolment closed"
+          ]
+        }
+      ],
+      "moves": [
+        {
+          "states": "Status",
+          "to": "stopped early"
+        }
+      ]
+    },
+    {
+      "label": "Switch on site",
+      "purpose": "Contracts and ethics approval are done, so the site can take patients.",
+      "on": "Site",
+      "needs": [
+        {
+          "states": "Status",
+          "values": [
+            "selected"
+          ]
+        }
+      ],
+      "moves": [
+        {
+          "states": "Status",
+          "to": "switched on"
+        }
+      ]
+    },
+    {
+      "label": "Close site",
+      "purpose": "Closes the site.",
+      "on": "Site",
+      "needs": [
+        {
+          "states": "Status",
+          "values": [
+            "selected",
+            "switched on"
+          ]
+        }
+      ],
+      "moves": [
+        {
+          "states": "Status",
+          "to": "closed"
+        }
+      ]
+    },
+    {
+      "label": "Enrol patient",
+      "purpose": "The patient qualified and is enrolled.",
+      "on": "Patient",
+      "inputs": [
+        {
+          "label": "patient number",
+          "kind": "text"
+        },
+        {
+          "label": "enrolled on",
+          "kind": "date"
+        }
+      ],
+      "needs": [
+        {
+          "states": "Status",
+          "values": [
+            "screening"
+          ]
+        }
+      ],
+      "moves": [
+        {
+          "states": "Status",
+          "to": "enrolled"
+        }
+      ]
+    },
+    {
+      "label": "Record screen failure",
+      "purpose": "The patient did not qualify.",
+      "on": "Patient",
+      "needs": [
+        {
+          "states": "Status",
+          "values": [
+            "screening"
+          ]
+        }
+      ],
+      "moves": [
+        {
+          "states": "Status",
+          "to": "screen failure"
+        }
+      ]
+    },
+    {
+      "label": "Record finish",
+      "purpose": "The patient finished the study.",
+      "on": "Patient",
+      "needs": [
+        {
+          "states": "Status",
+          "values": [
+            "enrolled"
+          ]
+        }
+      ],
+      "moves": [
+        {
+          "states": "Status",
+          "to": "finished"
+        }
+      ]
+    },
+    {
+      "label": "Record drop out",
+      "purpose": "The patient left the study early.",
+      "on": "Patient",
+      "inputs": [
+        {
+          "label": "reason",
+          "kind": "text"
+        }
+      ],
+      "needs": [
+        {
+          "states": "Status",
+          "values": [
+            "enrolled"
+          ]
+        }
+      ],
+      "moves": [
+        {
+          "states": "Status",
+          "to": "dropped out"
+        }
+      ]
+    }
+  ],
+  "roles": [
+    {
+      "label": "Study manager",
+      "purpose": "Plans studies, picks and switches on sites, and opens and closes enrolment.",
+      "reaches": [
+        "Study",
+        "Site",
+        "Patient"
+      ],
+      "creates": [
+        "Study",
+        "Site"
+      ],
+      "edits": [
+        "Study",
+        "Site"
+      ],
+      "runs": [
+        "Open enrolment",
+        "Close enrolment",
+        "Complete study",
+        "Stop study early",
+        "Switch on site",
+        "Close site"
+      ]
+    },
+    {
+      "label": "Site coordinator",
+      "purpose": "Screens and enrols patients and reports adverse events.",
+      "reaches": [
+        "Study",
+        "Site",
+        "Patient"
+      ],
+      "creates": [
+        "Patient"
+      ],
+      "edits": [
+        "Patient"
+      ],
+      "runs": [
+        "Enrol patient",
+        "Record screen failure",
+        "Record finish",
+        "Record drop out"
+      ]
+    }
+  ],
+  "people": [
+    {
+      "name": "Hannah Berg",
+      "roles": [
+        "Study manager"
+      ]
+    },
+    {
+      "name": "Tom Oduya",
+      "roles": [
+        "Study manager"
+      ]
+    },
+    {
+      "name": "Lucia Romano",
+      "roles": [
+        "Site coordinator"
+      ]
+    },
+    {
+      "name": "Mehmet Aydin",
+      "roles": [
+        "Site coordinator"
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "type": "Study",
+      "identifier": "STU-1",
+      "properties": {
+        "protocol number": "BX-301",
+        "title": "Bexatinib in moderate asthma",
+        "drug": "bexatinib",
+        "target enrolment": 240
+      },
+      "states": {
+        "Status": "enrolling"
+      }
+    },
+    {
+      "type": "Site",
+      "identifier": "SIT-1",
+      "properties": {
+        "hospital": "Hospital Clínic",
+        "country": "Spain",
+        "lead doctor": "Dr Pérez"
+      },
+      "states": {
+        "Status": "switched on"
+      },
+      "links": {
+        "site of": "STU-1"
+      }
+    },
+    {
+      "type": "Site",
+      "identifier": "SIT-2",
+      "properties": {
+        "hospital": "Charité",
+        "country": "Germany",
+        "lead doctor": "Dr Weber"
+      },
+      "links": {
+        "site of": "STU-1"
+      }
+    },
+    {
+      "type": "Patient",
+      "identifier": "PAT-1",
+      "properties": {
+        "patient number": "301-001",
+        "enrolled on": "2026-10-04"
+      },
+      "states": {
+        "Status": "enrolled"
+      },
+      "links": {
+        "enrolled at": "SIT-1"
+      }
+    }
+  ]
+}

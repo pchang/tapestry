@@ -5,7 +5,8 @@ import { templateProperties, titlePrefixes } from '../ontology/titles';
 import { DraftingError, sha256, type Drafter } from './drafting';
 import { containsWords, interpret, normalize, type Interpretation, type SearchModel, type SearchPlan } from './search';
 import { PROPOSAL_TOOL, type SkillModel } from './skills';
-import { ASKING_LIMITS, isQuestion, type AskingInputSpec, type AskingModel, type AskingTurn } from './asking';
+import { ASKING_LIMITS, GIVEN_LIMITS, isQuestion, type AskingInputSpec, type AskingModel, type AskingRequest, type AskingTurn } from './asking';
+import { citedPage, citedWords, findPart, keepSources, partsOf } from '../ontology/parts';
 import { MAX_NEXT_STEPS, NEXT_STEPS_TOOL, type NextStepCandidate, type NextStepModel } from './nextSteps';
 import { ANSWER_TOOL, DRAFT_CHANGE_TOOL, checkTurns, MAX_ABOUT, type AnswerStatus, type AskModel, type AskTool, type AskToolOutput, type AskTurn } from './ask';
 import { archetypeOf, type Archetype } from '../ontology/archetypes';
@@ -78,7 +79,7 @@ function worldDescriptionLabel(text: string): string {
 
 export class GatewayError extends Error {
   constructor(
-    readonly status: 400 | 401 | 403 | 404 | 415 | 429 | 502,
+    readonly status: 400 | 401 | 403 | 404 | 413 | 415 | 429 | 502,
     readonly reasons: string[],
   ) {
     super(reasons.join('; '));
@@ -241,6 +242,8 @@ export interface ComposedInput {
   perObject?: boolean;
   /** True when the input takes a world description (spec 3.1, From a description), which is reviewed part by part. */
   worldDescription?: boolean;
+  /** True when the input takes joins (spec 3.1, Input), completed with the descriptions the object links to. */
+  joins?: boolean;
 }
 
 /** What a signed method asks the signer to agree to (spec 3.4, Electronic signatures). */
@@ -329,6 +332,8 @@ export interface SetMethodOption {
 
 export interface CommitResult {
   commit: string;
+  /** Why a recombination made no new version (spec 3.1, Effect): the reasons its combination was refused. */
+  refusals?: string[];
   changes: ChangeView[];
   created: string[];
   /** Described effects recorded as pending work (spec 3.4). */
@@ -468,6 +473,30 @@ export interface ProposalView {
   recommended?: { iri: string; identifier: string };
   restsOn: { iri: string; identifier: string }[];
   generatedAt: string;
+  /** What the proposal assumes that the person did not give, by part (spec 3.3, Asking): each accepted, or still to settle. */
+  assumptions?: ProposalAssumption[];
+  /** Where what the person gave is kept, for a proposal drafted from a text or a PDF. */
+  draftedFrom?: string;
+}
+
+/** One assumption of a proposal (spec 3.3, Asking, Assumptions are marked). */
+export interface ProposalAssumption {
+  /** The part, by its key (ontology/parts.ts). */
+  part: string;
+  /** The part as the person reads it. */
+  label: string;
+  assumed: string;
+  /** True once the person accepted it. */
+  accepted: boolean;
+}
+
+/** What a person gave before the first answer: a text, or a PDF (spec 3.3, Starting from what the person has). */
+export type GivenView = { kind: 'text'; characters: number } | { kind: 'document'; name: string; pages?: number };
+
+/** Where Talk it through starts (spec 5.4, Three ways in): the conversation under way, if any, and whether a PDF may be given. */
+export interface TalkStart {
+  conversation?: ConversationView;
+  documents: boolean;
 }
 
 /** An asking skill's conversation (spec 3.3, Asking), as the person having it sees it. */
@@ -485,6 +514,10 @@ export interface ConversationView {
   questionsAnswered: number;
   /** The proposal the conversation last gave, once the skill has enough. */
   proposal?: ProposalView;
+  /** What the person gave to draft from, when they started from a text or a PDF. */
+  given?: GivenView;
+  /** True while the skill asks about the proposal's assumptions, at the person's request. */
+  settling?: boolean;
 }
 
 /** The skills that serve a method, for the principal: each one's proposal, or why it did not run. */
@@ -637,6 +670,23 @@ export function memoryExports(): ExportStore {
 }
 
 /** Where an export is kept: by its checksum, with its file name made safe. */
+/** A PDF's bytes, as a string of one character per byte, from base64. Works in the browser and on the server. */
+export function pdfBytes(base64: string): string {
+  return atob(base64);
+}
+
+/**
+ * A PDF's pages, counted from its structure, never its text (spec 3.3, Starting from what the person has): the page
+ * objects, or the page tree's count. Undefined when the structure does not show them, as when it is compressed.
+ */
+export function pdfPages(bytes: string): number | undefined {
+  const objects = bytes.match(/\/Type\s*\/Page(?![A-Za-z])/g)?.length ?? 0;
+  let tree = 0;
+  for (const m of bytes.matchAll(/\/Type\s*\/Pages\b[^]{0,400}?\/Count\s+(\d+)|\/Count\s+(\d+)[^]{0,400}?\/Type\s*\/Pages\b/g)) tree = Math.max(tree, Number(m[1] ?? m[2]));
+  const pages = Math.max(objects, tree);
+  return pages || undefined;
+}
+
 export function exportLocation(checksum: string, name: string): string {
   return `exports/${checksum}-${name.replace(/[^A-Za-z0-9._-]+/g, '_').slice(0, 80)}`;
 }
@@ -814,7 +864,7 @@ interface SkillRow {
 }
 
 /** A proposal as made, before it is recorded. */
-type MadeProposal = Pick<ProposalView, 'values' | 'recommended' | 'reasoning' | 'restsOn' | 'ranBy' | 'fellBack'>;
+type MadeProposal = Pick<ProposalView, 'values' | 'recommended' | 'reasoning' | 'restsOn' | 'ranBy' | 'fellBack' | 'draftedFrom'> & { assumptions?: Omit<ProposalAssumption, 'accepted'>[] };
 
 export class Gateway {
   private commitCount = 0;
@@ -1336,7 +1386,8 @@ export class Gateway {
 
   /**
    * The object world of the principal's work: the entry types of their roles' work domains, limited to what they may
-   * read (spec 5.1). A type whose objects are part of another object is reached inside it, unless the role works across it.
+   * read (spec 5.1). A type whose objects are part of another object is reached inside it, unless the role works across it;
+   * a type a role works across from another domain is listed in the role's domain too.
    */
   navigation(principal: Principal): NavigationDomain[] {
     this.authorize(principal);
@@ -1352,7 +1403,12 @@ export class Gateway {
       domain,
       label,
       types: this.q(`SELECT ?type ?label ?pluralLabel (COUNT(?o) AS ?count) WHERE {
-          ?type a p:ObjectType ; p:inDomain <${domain}> ; rdfs:label ?label ; p:pluralLabel ?pluralLabel .
+          ?type a p:ObjectType ; rdfs:label ?label ; p:pluralLabel ?pluralLabel .
+          # Its own types, and those its roles there work across from another domain (spec 3.1, Domains described apart, and joined).
+          { ?type p:inDomain <${domain}> } UNION {
+            ${this.rolesValues(principal)} ?role p:worksIn <${domain}> ; p:worksAcross ?type .
+            # Once only: not when the person works in the type's own domain too.
+            FILTER NOT EXISTS { ${this.rolesValues(principal, '?other')} ?other p:worksIn ?own . ?type p:inDomain ?own } }
           OPTIONAL { ?o a ?type ${this.scopeFilter(principal, '?o')} } } GROUP BY ?type ?label ?pluralLabel ORDER BY ?label`)
         .filter((t) => !hidden.has(t.type) && !contained.has(t.type))
         .map((t) => ({ type: t.type, label: t.label, pluralLabel: t.pluralLabel, count: Number(t.count), ...(this.mayCreate(principal, t.type) ? { creatable: true } : {}) })),
@@ -2337,7 +2393,7 @@ export class Gateway {
         OPTIONAL { <${shape}> sh:property ?ps . ?ps sh:path ?path ; sh:hasValue ?value } }`);
     return constraints.every((c) =>
       (!c.class || ask(this.graph.store, `ASK { <${object}> a <${c.class}> }`)) &&
-      (!c.path || ask(this.graph.store, c.value.includes('://') ? `ASK { <${object}> <${c.path}> <${c.value}> }` : `ASK { <${object}> <${c.path}> ?v FILTER(STR(?v) = ${JSON.stringify(c.value)}) }`)),
+      (!c.path || ask(this.graph.store, c.value.includes('://') ? `ASK { <${object}> ${this.pathSparql(c.path)} <${c.value}> }` : `ASK { <${object}> ${this.pathSparql(c.path)} ?v FILTER(STR(?v) = ${JSON.stringify(c.value)}) }`)),
     );
   }
 
@@ -2537,7 +2593,7 @@ export class Gateway {
     const current = (property: string) => (object ? this.q(`SELECT ?v WHERE { <${object}> <${property}> ?v }`)[0]?.v : undefined);
     // Only objects that meet the property's node shapes qualify, such as a role for agents.
     const objectChoices = (types: string[], ps: string) => {
-      const nodeShapes = this.q(`SELECT ?n WHERE { <${ps}> sh:node ?n }`).map((r) => r.n);
+      const nodeShapes = this.q(`SELECT ?n WHERE { <${ps}> sh:node|p:offersOnly ?n }`).map((r) => r.n);
       const objects = types.filter((t) => t !== `${NS.p}Person` && this.canRead(principal, t))
         .flatMap((t) => this.q(`SELECT ?o WHERE { ?o a <${t}> ; p:identifier ?id ${this.scopeFilter(principal, '?o')} } ORDER BY ?id`).map((r) => this.summary(r.o)))
         .filter((o) => nodeShapes.every((n) => this.conformsSync(o.iri, n)))
@@ -2561,13 +2617,16 @@ export class Gateway {
         const choices = this.q(`SELECT ?value ?label WHERE { <${sh.path}> p:valuesFrom ?s . ?value skos:inScheme ?s ; skos:prefLabel ?label ; p:order ?order FILTER NOT EXISTS { ?value p:valueStatus p:ValueStatus-deprecated } } ORDER BY ?order`);
         fields.push({ ...base, kind: 'choice', required: true, choices: choices.map((c) => ({ value: c.value, label: c.label })), ...(value ? { value } : {}) });
       } else if (isRelationship) {
-        if (sh.max !== '1') continue; // Many-valued links are kept in the object's tabs.
+        // Many-valued links are kept in the object's tabs, except one the object needs to exist, chosen on create (spec 5.3).
+        const many = sh.max !== '1';
+        if (many && (mode === 'edit' || Number(sh.min ?? 0) < 1)) continue;
         const isParent = parent?.property === sh.path;
         if (isParent && mode === 'edit') continue; // An object does not move between the objects it belongs to.
         // A link is named by the type it reaches, such as Protocol, unless it reaches several, such as a program or an opportunity.
         const targets = this.targetsOf(sh.ps);
         const targetLabel = targets.length === 1 ? this.q(`SELECT ?l WHERE { <${targets[0]}> rdfs:label ?l }`)[0]?.l?.replace(/^./, (c) => c.toUpperCase()) : undefined;
-        fields.push({ ...base, ...(targetLabel ? { label: targetLabel } : {}), kind: 'object', required: isParent || titled.has(sh.path) || Number(sh.min ?? 0) > 0, choices: objectChoices(targets, sh.ps), ...(value ? { value } : {}) });
+        const plural = many && targets.length === 1 ? this.q(`SELECT ?l WHERE { <${targets[0]}> p:pluralLabel ?l }`)[0]?.l?.replace(/^./, (c) => c.toUpperCase()) : undefined;
+        fields.push({ ...base, ...(plural ? { label: plural } : targetLabel ? { label: targetLabel } : {}), kind: 'object', ...(many ? { many: true } : {}), required: isParent || titled.has(sh.path) || Number(sh.min ?? 0) > 0, choices: objectChoices(targets, sh.ps), ...(value ? { value } : {}) });
       } else if (sh.dt && sh.max === '1') {
         // A name the title shows is one line; other text may run longer.
         const kind = sh.dt === `${NS.xsd}decimal` || sh.dt === `${NS.xsd}integer` ? 'number' : sh.dt === `${NS.xsd}date` ? 'date' : sh.dt === `${NS.xsd}anyURI` ? 'url' : titled.has(sh.path) ? 'line' : 'text';
@@ -2580,9 +2639,9 @@ export class Gateway {
   }
 
   /** Checks a form's values against its fields: required ones given, numbers and dates well formed, choices allowed. */
-  private checkForm(fields: FormField[], values: Record<string, string>, editing: boolean): Map<FormField, Term | undefined> {
+  private checkForm(fields: FormField[], values: Record<string, string>, editing: boolean): Map<FormField, Term | Term[] | undefined> {
     const problems: string[] = [];
-    const resolved = new Map<FormField, Term | undefined>();
+    const resolved = new Map<FormField, Term | Term[] | undefined>();
     for (const name of Object.keys(values)) if (!fields.some((f) => f.name === name)) problems.push(`Unknown field ${name}`);
     for (const f of fields) {
       if (!(f.name in values) && editing) continue; // Not given: left as it is.
@@ -2590,6 +2649,14 @@ export class Gateway {
       if (!raw) {
         if (f.required) problems.push(`${f.label} is required`);
         else resolved.set(f, undefined);
+        continue;
+      }
+      if (f.many) {
+        // Several objects, sent separated by spaces, each one of the choices, none twice.
+        const chosen = [...new Set(raw.split(/\s+/).filter(Boolean))];
+        const wrong = chosen.filter((v) => !f.choices?.some((c) => c.value === v));
+        if (wrong.length) problems.push(`${f.label}: ${wrong.length === 1 ? 'one is' : 'some are'} not among the allowed choices`);
+        else resolved.set(f, chosen.map((v) => namedNode(v)));
         continue;
       }
       const dt = this.q(`SELECT ?dt WHERE { ?ps sh:path <${f.property}> ; sh:datatype ?dt } LIMIT 1`)[0]?.dt;
@@ -2679,7 +2746,7 @@ export class Gateway {
     const created = this.mint(work, type, changes);
     for (const { d, first } of this.q(`SELECT ?d ?first WHERE { ?d p:dimensionOf <${type}> ; p:valuesFrom ?s . ?first skos:inScheme ?s ; p:order 1
         FILTER NOT EXISTS { ?d p:chosenOnCreate true } FILTER NOT EXISTS { ?d p:startsEmpty true } }`)) this.set(work, created, d, namedNode(first), changes, false);
-    for (const [f, v] of resolved) if (v) this.set(work, created, f.property, v, changes, false);
+    for (const [f, v] of resolved) for (const one of v === undefined ? [] : Array.isArray(v) ? v : [v]) this.set(work, created, f.property, one, changes, false);
     // Set from the principal: the principal itself, or its value of a property, such as the organization it is a member of.
     for (const { path, from } of this.q(`SELECT ?path ?from WHERE { ?shape (sh:targetClass|p:describes) <${type}> ; sh:property ?ps . ?ps sh:path ?path . ?path p:setOnCreateFrom ?from }`)) {
       const value = from === `${NS.p}Principal` ? principal.person : this.q(`SELECT ?v WHERE { <${principal.person}> <${from}> ?v }`)[0]?.v;
@@ -3314,8 +3381,10 @@ export class Gateway {
     const resolved = this.checkForm(form.fields, values, true);
     const work: Graph = { store: this.workingCopy(), dataset: this.graph.dataset };
     const changes: Change[] = [];
-    for (const [f, v] of resolved) {
-      if ((f.value ?? '') === (v?.value ?? '')) continue;
+    for (const [f, given] of resolved) {
+      // Editing never offers a many-valued link (spec 5.3, Editing).
+      const v = Array.isArray(given) ? undefined : given;
+      if (Array.isArray(given) || (f.value ?? '') === (v?.value ?? '')) continue;
       this.set(work, object, f.property, v, changes);
     }
     if (!changes.length) throw new GatewayError(400, ['Nothing has changed']);
@@ -3544,12 +3613,19 @@ export class Gateway {
     const created: string[] = [];
     const pending: string[] = [];
     const granting: string[] = [];
+    let refusals: string[] | undefined;
     for (const effect of this.q(`SELECT ?e ?kind WHERE { <${method}> p:effect ?e . ?e a ?kind FILTER(STRSTARTS(STR(?kind), "${NS.p}")) } ORDER BY ?e`)) {
       const kind = effect.kind.slice(NS.p.length);
+      // A recombination that is refused stops the effects after it; the commit stands without them (spec 3.1, Effect).
+      if (refusals) break;
       if (kind === 'StateChange' && ask(this.graph.store, `ASK { <${effect.e}> p:onOthers true }`)) {
-        for (const other of others) this.applyStateChange(work, other, effect.e, resolvedInputs, changes);
-      } else if (kind === 'StateChange') this.applyStateChange(work, object, effect.e, resolvedInputs, changes);
-      else if (kind === 'Creation') created.push(this.applyCreation(work, object, effect.e, resolvedInputs, principal, at, changes));
+        for (const other of others) this.applyStateChange(work, other, effect.e, resolvedInputs, changes, created);
+      } else if (kind === 'StateChange') this.applyStateChange(work, object, effect.e, resolvedInputs, changes, created);
+      else if (kind === 'Recombination') {
+        const r = await this.applyRecombination(work, object, effect.e, resolvedInputs, principal, at, changes);
+        if (r.created) created.push(r.created);
+        else refusals = r.refusals;
+      } else if (kind === 'Creation') created.push(this.applyCreation(work, object, effect.e, resolvedInputs, principal, at, changes));
       else if (kind === 'Link') this.applyLink(work, object, effect.e, resolvedInputs, changes);
       else if (kind === 'DescribedEffect') pending.push(effect.e);
       else if (kind === 'ApplyStructureChange') this.applyStructure(work, object, changes);
@@ -3600,7 +3676,7 @@ export class Gateway {
       throw new GatewayError(400, problems);
     }
 
-    return { object, method, resolvedInputs, work, at, changes, created, pending };
+    return { object, method, resolvedInputs, work, at, changes, created, pending, ...(refusals ? { refusals } : {}) };
   }
 
   /** Preview a method (spec 3.4): what a commit would change, without saving anything. */
@@ -3619,7 +3695,7 @@ export class Gateway {
       freeStore(planned.work.store);
       return result;
     }
-    const { object, changes, created, pending, work } = await this.plan(principal, idOrIri, method, inputs);
+    const { object, changes, created, pending, work, refusals } = await this.plan(principal, idOrIri, method, inputs);
     // Deciding on a change set shows its impact (spec 3.7): of applying it, or for Roll back, of undoing it.
     const decidesChangeSet = ask(this.graph.store, `ASK { <${object}> a p:ChangeSet FILTER NOT EXISTS { <${method}> p:effect/a p:Creation } }`);
     const rollsBack = ask(this.graph.store, `ASK { <${method}> p:effect/a p:RollBackStructureChange }`);
@@ -3629,6 +3705,7 @@ export class Gateway {
       pending,
       pendingDescriptions: this.describe_(pending),
       background: analysisDescriptions(this.graph.store, method),
+      ...(refusals ? { refusals } : {}),
       ...(decidesChangeSet ? { impact: await this.structureImpact(object, rollsBack ? 'rollBack' : 'apply') } : {}),
     };
     freeStore(work.store);
@@ -3667,7 +3744,7 @@ export class Gateway {
     agentProposal?: string,
   ): Promise<CommitResult> {
     const accepted = draftGiven ? this.checkDraft(principal, this.resolveFor(principal, idOrIri), method, draftGiven) : undefined;
-    const { object, resolvedInputs, work, at, changes, created, pending } = await this.plan(principal, idOrIri, method, inputs, accepted?.text, others, also);
+    const { object, resolvedInputs, work, at, changes, created, pending, refusals } = await this.plan(principal, idOrIri, method, inputs, accepted?.text, others, also);
     const signature = this.checkSignature(principal, method, given);
     // An export imported is kept as given before the commit that read it is recorded (spec 3.3, Both directions).
     for (const c of changes.filter((x) => x.property === `${NS.p}exportChecksum` && x.newValue)) {
@@ -3738,6 +3815,7 @@ export class Gateway {
     freeStore(work.store);
     return {
       commit,
+      ...(refusals ? { refusals } : {}),
       changes: changeViews,
       created,
       pending,
@@ -4542,7 +4620,19 @@ export class Gateway {
         ...(made.recommended ? [add(proposal, `${NS.p}recommended`, namedNode(made.recommended.iri))] : []),
         add(proposal, `${NS.prov}generatedAtTime`, xsdDateTime(at)),
         ...(conversation ? [add(proposal, `${NS.p}fromConversation`, namedNode(conversation))] : []),
+        ...(made.draftedFrom ? [add(proposal, `${NS.p}draftedFrom`, literal(made.draftedFrom))] : []),
       ];
+      (made.assumptions ?? []).forEach((a, n) => {
+        const node = `${proposal}/assumption/${n + 1}`;
+        quads.push(
+          add(proposal, `${NS.p}assumption`, namedNode(node)),
+          add(node, RDF_TYPE, namedNode(`${NS.p}Assumption`)),
+          add(node, `${NS.p}order`, literal(String(n + 1), namedNode(`${NS.xsd}integer`))),
+          add(node, `${NS.p}part`, literal(a.part)),
+          add(node, `${NS.p}partLabel`, literal(a.label)),
+          add(node, `${NS.p}assumed`, literal(a.assumed)),
+        );
+      });
       for (const v of made.values) {
         const input = skill.inputs.find((i) => i.name === v.name)!;
         const node = `${proposal}/value/${v.name}`;
@@ -4571,6 +4661,8 @@ export class Gateway {
         ...(made.recommended ? { recommended: made.recommended } : {}),
         restsOn: made.restsOn,
         generatedAt: at.toISOString(),
+        ...(made.assumptions?.length ? { assumptions: made.assumptions.map((a) => ({ ...a, accepted: false })) } : {}),
+        ...(made.draftedFrom ? { draftedFrom: made.draftedFrom } : {}),
       };
     });
   }
@@ -4581,6 +4673,9 @@ export class Gateway {
     const head = this.q(`SELECT ?method WHERE { GRAPH <${proposal}> { <${proposal}> a p:Proposal ; p:method ?method } }`)[0];
     if (!head) throw new GatewayError(400, [`No proposal ${proposalGiven}`]);
     if (head.method !== method) throw new GatewayError(400, ['This proposal was made for another method']);
+    // Every assumption must be accepted or changed before its proposal is committed (spec 3.3, Settling each assumption).
+    const unsettled = (this.proposalAssumptions(proposal) ?? []).filter((a) => !a.accepted);
+    if (unsettled.length) throw new GatewayError(400, [`Accept or change each assumption first: ${unsettled.map((a) => a.label).join(', ')}`]);
     const forObjects = this.q(`SELECT ?o WHERE { GRAPH <${proposal}> { <${proposal}> p:proposalFor ?o } }`).map((r) => r.o);
     if (forObjects.length !== objects.length || objects.some((o) => !forObjects.includes(o))) throw new GatewayError(400, ['This proposal was made for other objects']);
     const proposed = this.q(`SELECT ?input ?name ?value WHERE { GRAPH <${proposal}> { <${proposal}> p:proposedValue ?v . ?v p:valueOf ?input ; p:proposedAs ?value } ?input p:inputName ?name } ORDER BY ?name`);
@@ -4615,7 +4710,9 @@ export class Gateway {
     let conversation = this.openConversation(principal, object, method);
     if (!conversation) conversation = await this.startConversation(principal, object, method, skill);
     const turns = this.turnsOf(conversation);
-    if (!turns.length || turns[turns.length - 1].speaker === 'person') await this.nextTurn(principal, conversation, object, method, skill);
+    // A draft the model could not finish is drafted again from what was given, not asked about.
+    const undrafted = !turns.length && Boolean(this.givenOf(conversation)) && !this.latestProposal(conversation);
+    if (!turns.length || turns[turns.length - 1].speaker === 'person') await this.nextTurn(principal, conversation, object, method, skill, undrafted ? { mustPropose: true } : {});
     return this.conversationView(conversation);
   }
 
@@ -4653,6 +4750,187 @@ export class Gateway {
       for (const q of added) this.graph.store.add(q);
       return this.conversationView(conversation);
     });
+  }
+
+  /**
+   * Where Talk it through starts (spec 5.4, Three ways in): the principal's conversation already under way, if any, and
+   * whether a PDF may be given. Nothing is asked of the model.
+   */
+  async talkStart(principal: Principal, idOrIri: string, method: string): Promise<TalkStart> {
+    const { object } = await this.askingCheck(principal, idOrIri, method);
+    const open = this.openConversation(principal, object, method);
+    const view = open ? this.conversationView(open) : undefined;
+    return { ...(view && (view.turns.length || view.given) ? { conversation: view } : {}), documents: Boolean(this.options.askingModel?.readsDocuments) };
+  }
+
+  /**
+   * Drafts from what the person has (spec 3.3, Starting from what the person has): a text, or a PDF as base64. It is kept,
+   * the skill proposes in one go, and each part cites where it came from or is listed as an assumption.
+   */
+  async draftFrom(principal: Principal, idOrIri: string, method: string, given: { text?: string; file?: { name: string; data: string } }): Promise<ConversationView> {
+    const { object, skill } = await this.askingCheck(principal, idOrIri, method);
+    const kept = await this.keepGiven(given);
+    let conversation = this.openConversation(principal, object, method);
+    if (conversation) {
+      const view = this.conversationView(conversation);
+      if (view.questionsAnswered || view.given || view.proposal) throw new GatewayError(400, ['This is already under way: carry on with it, or discard it to start again']);
+    } else conversation = await this.startConversation(principal, object, method, skill);
+    await this.recordConversation(conversation, [
+      [`${NS.p}givenKind`, literal(kept.view.kind)],
+      [`${NS.p}draftedFrom`, literal(kept.location)],
+      ...(kept.view.kind === 'text' ? [[`${NS.p}givenCharacters`, literal(String(kept.view.characters), namedNode(`${NS.xsd}integer`))] as [string, Term]] : []),
+      ...(kept.view.kind === 'document' ? [[`${NS.p}givenName`, literal(kept.view.name)] as [string, Term]] : []),
+      ...(kept.view.kind === 'document' && kept.view.pages ? [[`${NS.p}givenPages`, literal(String(kept.view.pages), namedNode(`${NS.xsd}integer`))] as [string, Term]] : []),
+    ]);
+    await this.nextTurn(principal, conversation, object, method, skill, { mustPropose: true });
+    return this.conversationView(conversation);
+  }
+
+  /**
+   * Settles one assumption of the conversation's proposal (spec 3.3, Settling each assumption): accepts it, changes it in
+   * a sentence the skill revises the proposal from, or asks for help, which carries the conversation on about the
+   * assumptions alone.
+   */
+  async settleAssumption(principal: Principal, conversationId: string, part: string, action: { accept: true } | { change: string } | { help: true }): Promise<ConversationView> {
+    const conversation = this.conversationFor(principal, conversationId);
+    const view = this.conversationView(conversation);
+    if (view.status !== 'open') throw new GatewayError(400, [`This conversation is ${view.status}`]);
+    const { skill } = await this.askingCheck(principal, view.object, view.method);
+    const unsettled = (view.proposal?.assumptions ?? []).filter((a) => !a.accepted);
+    if ('help' in action) {
+      if (!unsettled.length) throw new GatewayError(400, ['Every assumption is settled']);
+      if (view.settling) throw new GatewayError(400, ['The skill is already asking about the assumptions: answer its question']);
+      await this.recordConversation(conversation, [[`${NS.p}settling`, literal('true', namedNode(`${NS.xsd}boolean`))]]);
+      await this.addTurns(conversation, [{ speaker: 'person', text: 'Help me with the assumptions.' }]);
+      await this.nextTurn(principal, conversation, view.object, view.method, skill);
+      return this.conversationView(conversation);
+    }
+    const assumption = unsettled.find((a) => a.part === part);
+    if (!assumption) throw new GatewayError(400, [(view.proposal?.assumptions ?? []).some((a) => a.part === part) ? 'That assumption is already accepted' : 'The proposal assumes nothing about that']);
+    if ('accept' in action) {
+      await this.recordConversation(conversation, [[`${NS.p}acceptedPart`, literal(part)]]);
+      return this.conversationView(conversation);
+    }
+    const sentence = action.change.trim();
+    if (!sentence) throw new GatewayError(400, ['Say what it should be, in a sentence']);
+    if (sentence.length > ASKING_LIMITS.answer) throw new GatewayError(400, [`A change is at most ${ASKING_LIMITS.answer} characters`]);
+    // The sentence is the person's answer about that part, kept before the model is asked.
+    await this.addTurns(conversation, [{ speaker: 'person', text: `About ${assumption.label}: ${sentence}` }]);
+    const before = this.latestProposal(conversation);
+    await this.nextTurn(principal, conversation, view.object, view.method, skill, { change: { part, label: assumption.label, sentence } });
+    // Settled once the skill has revised the proposal from it, and stays settled through later revisions.
+    if (this.latestProposal(conversation) !== before) await this.recordConversation(conversation, [[`${NS.p}changedPart`, literal(part)]]);
+    return this.conversationView(conversation);
+  }
+
+  /** Checks and keeps what a person gave: a text, or a PDF within its bounds (spec 3.3, Starting from what the person has). */
+  private async keepGiven(given: { text?: string; file?: { name: string; data: string } }): Promise<{ location: string; view: GivenView }> {
+    if (Boolean(given.text !== undefined) === Boolean(given.file)) throw new GatewayError(400, ['Give a text or a PDF, one of the two']);
+    if (given.text !== undefined) {
+      const text = given.text.trim();
+      if (!text) throw new GatewayError(400, ['Write what you have first']);
+      if (text.length > GIVEN_LIMITS.characters) throw new GatewayError(400, [`What you write is at most ${GIVEN_LIMITS.characters.toLocaleString('en-US')} characters; this is ${text.length.toLocaleString('en-US')}`]);
+      return { location: this.exports.keep(await sha256(text), 'written.txt', text), view: { kind: 'text', characters: text.length } };
+    }
+    const file = given.file!;
+    if (!this.options.askingModel?.readsDocuments) throw new GatewayError(400, ['The connected model does not read documents: write it out instead']);
+    if (typeof file.name !== 'string' || !/\.pdf$/i.test(file.name.trim())) throw new GatewayError(400, [`Upload a PDF: ${String(file.name ?? 'that file').trim()} is not one`]);
+    const data = typeof file.data === 'string' ? file.data.replace(/\s+/g, '') : '';
+    if (!data || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) throw new GatewayError(400, ['The file did not arrive whole: upload it again']);
+    const bytes = pdfBytes(data);
+    if (bytes.length > GIVEN_LIMITS.bytes) throw new GatewayError(400, [`A PDF is at most ${GIVEN_LIMITS.bytes / 1024 / 1024} MB`]);
+    if (!bytes.startsWith('%PDF-')) throw new GatewayError(400, [`${file.name} is not a PDF`]);
+    const pages = pdfPages(bytes);
+    if (pages !== undefined && pages > GIVEN_LIMITS.pages) throw new GatewayError(400, [`A PDF is at most ${GIVEN_LIMITS.pages} pages; ${file.name} has ${pages}`]);
+    const name = file.name.trim();
+    // Kept as given, base64, and never read here: the model reads it.
+    return { location: this.exports.keep(await sha256(data), `${name}.base64`, data), view: { kind: 'document', name, ...(pages ? { pages } : {}) } };
+  }
+
+  /** What the person gave to draft from, as the conversation records it, read back from where it is kept. */
+  private givenOf(conversation: string): { view: GivenView; location: string; text?: string; request: () => NonNullable<AskingRequest['given']> } | undefined {
+    const r = this.q(`SELECT ?kind ?location ?name ?pages ?characters WHERE { GRAPH <${conversation}> { <${conversation}> p:givenKind ?kind ; p:draftedFrom ?location
+        OPTIONAL { <${conversation}> p:givenName ?name } OPTIONAL { <${conversation}> p:givenPages ?pages } OPTIONAL { <${conversation}> p:givenCharacters ?characters } } }`)[0];
+    if (!r) return undefined;
+    const read = () => {
+      const content = this.exports.read(r.location);
+      if (content === undefined) throw new GatewayError(404, ['What you gave is no longer kept here: start again from it']);
+      return content;
+    };
+    if (r.kind === 'text') {
+      const text = read();
+      return { view: { kind: 'text', characters: Number(r.characters ?? text.length) }, location: r.location, text, request: () => ({ text }) };
+    }
+    const pages = r.pages ? Number(r.pages) : undefined;
+    return { view: { kind: 'document', name: r.name, ...(pages ? { pages } : {}) }, location: r.location, request: () => ({ document: { name: r.name, data: read(), pages: pages ?? 0 } }) };
+  }
+
+  private isSettling(conversation: string): boolean {
+    return ask(this.graph.store, `ASK { GRAPH <${conversation}> { <${conversation}> p:settling true } }`);
+  }
+
+  /** The latest proposal a conversation gave. */
+  private latestProposal(conversation: string): string | undefined {
+    return this.q(`SELECT ?p WHERE { GRAPH ?p { ?p a p:Proposal ; p:fromConversation <${conversation}> ; prov:generatedAtTime ?at } } ORDER BY DESC(?at) DESC(STRLEN(STR(?p))) DESC(?p) LIMIT 1`)[0]?.p;
+  }
+
+  /** Adds facts about a conversation to its graph, and removes others, through the queue and the journal. */
+  private recordConversation(conversation: string, add: [string, Term][], remove: [string, Term][] = []): Promise<void> {
+    return this.enqueue(async () => {
+      const c = namedNode(conversation);
+      const removed = remove.map(([p, o]) => quad(c, namedNode(p), o, c)).filter((q) => this.graph.store.has(q));
+      const added = add.map(([p, o]) => quad(c, namedNode(p), o, c));
+      this.options.journal?.append('conversation', this.now(), removed, added);
+      for (const q of removed) this.graph.store.delete(q);
+      for (const q of added) this.graph.store.add(q);
+    });
+  }
+
+  /** True when the skill's input takes a description or joins, whose parts cite and assume (spec 3.3, Asking). */
+  private describes(skill: SkillRow, name: string): boolean {
+    const datatype = skill.inputs.find((i) => i.name === name)?.datatype;
+    return [`${NS.p}WorldDescription`, `${NS.p}DomainDescription`, `${NS.p}Joins`].includes(datatype ?? '');
+  }
+
+  /**
+   * A draft's values grounded in what the person gave (spec 3.3, Each part cites where it came from): sources not found
+   * are dropped, and the assumptions listed by part, the model's own and every part that cites nothing, leaving out what
+   * the person has accepted or just changed.
+   */
+  private groundDraft(skill: SkillRow, values: MadeProposal['values'], given: NonNullable<ReturnType<Gateway['givenOf']>>, turns: AskingTurn[], conversation: string, stated: { part: string; assumed: string }[], changed?: string) {
+    const said = [...(given.text ? [citedWords(given.text)] : []), ...turns.filter((t) => t.speaker === 'person').map((t) => citedWords(t.text))];
+    const kept = (source: string) => {
+      const page = citedPage(source);
+      if (given.view.kind === 'document' && page !== undefined) return page >= 1 && (given.view.pages === undefined || page <= given.view.pages);
+      const words = citedWords(source);
+      return Boolean(words) && said.some((x) => x.includes(words));
+    };
+    // A changed part leaves the list; an accepted one stays on it, shown accepted, through later revisions.
+    const settled = new Set([...this.changedParts(conversation), ...(changed ? [changed] : [])]);
+    const assumptions: Omit<ProposalAssumption, 'accepted'>[] = [];
+    const grounded = values.map((v) => {
+      if (!this.describes(skill, v.name)) return v;
+      let value: unknown;
+      try {
+        value = JSON.parse(v.value);
+      } catch {
+        return v;
+      }
+      value = keepSources(value, kept);
+      const parts = partsOf(value);
+      const listed = new Map<string, string>();
+      for (const a of stated) {
+        const m = /^(world|type|relationship|method|role|person|example|same|rename|widening)\b\s*(.*)$/i.exec(a.part);
+        const part = (m ? findPart(parts, { kind: m[1].toLowerCase(), name: m[2] || m[1] }) : undefined) ?? findPart(parts, { name: a.part }) ?? parts.find((p) => p.kind === 'world');
+        if (part && !settled.has(part.key)) listed.set(part.key, listed.has(part.key) ? `${listed.get(part.key)} ${a.assumed}` : a.assumed);
+      }
+      for (const part of parts) if (!part.cited && !settled.has(part.key) && !listed.has(part.key)) listed.set(part.key, 'Nothing you gave says this.');
+      // In the order the parts are read.
+      for (const part of parts) if (listed.has(part.key)) assumptions.push({ part: part.key, label: part.label, assumed: listed.get(part.key)! });
+      const text = JSON.stringify(value);
+      return { ...v, value: text, valueLabel: text };
+    });
+    return { values: grounded, assumptions };
   }
 
   /** The asking skill the principal may use for a method on an object, once every check of running it passes. */
@@ -4751,26 +5029,50 @@ export class Gateway {
    * proposal that does not pass goes back to the model with the reasons, at most three times; then the reasons are the
    * skill's message and the conversation goes on (spec 3.3, Asking).
    */
-  private async nextTurn(principal: Principal, conversation: string, object: string, method: string, skill: SkillRow): Promise<void> {
+  private async nextTurn(
+    principal: Principal,
+    conversation: string,
+    object: string,
+    method: string,
+    skill: SkillRow,
+    mode: { mustPropose?: boolean; change?: { part: string; label: string; sentence: string } } = {},
+  ): Promise<void> {
     const model = this.options.askingModel!;
+    // A draft from what the person gave, and its assumptions as they stand (spec 3.3, Starting from what the person has).
+    const given = this.givenOf(conversation);
+    const settling = this.isSettling(conversation);
+    const latest = settling || mode.change ? this.latestProposal(conversation) : undefined;
+    const standing = latest ? this.proposalViewOf(latest) : undefined;
+    const described = standing?.values.find((v) => this.describes(skill, v.name)) ?? standing?.values[0];
+    const current = standing && described ? { value: described.value, assumptions: (standing.assumptions ?? []).filter((a) => !a.accepted).map(({ part, label, assumed }) => ({ part, label, assumed })) } : undefined;
     const methodLabel = this.q(`SELECT ?l ?c WHERE { <${method}> rdfs:label ?l OPTIONAL { <${method}> rdfs:comment ?c } }`)[0];
     // The object's record, then those the skill declares it reads, as the person may read them (spec 3.3, Asking).
-    const records = [object, ...this.skillReads(principal, skill.skill, object)].map((o) => JSON.stringify(this.recordFor(this.read(principal, o)), null, 2));
+    // A version's world description is not among its details (spec 3.4, Preview, in detail), but a guide reads it.
+    const records = [object, ...this.skillReads(principal, skill.skill, object)].map((o) => {
+      const description = this.q(`SELECT ?d WHERE { <${o}> p:worldDescription ?d } LIMIT 1`)[0]?.d;
+      return JSON.stringify({ ...this.recordFor(this.read(principal, o)), ...(description ? { worldDescription: JSON.parse(description) } : {}) }, null, 2);
+    });
     const inputs: AskingInputSpec[] = skill.inputs.map((i) => ({ name: i.name, label: i.label, kind: askingKind(i.datatype) }));
     const turns: AskingTurn[] = this.turnsOf(conversation).map((t) => ({ speaker: t.speaker, text: t.text, ...(t.why ? { why: t.why } : {}) }));
-    const mustPropose = turns.length >= ASKING_LIMITS.turns;
+    const mustPropose = turns.length >= ASKING_LIMITS.turns || Boolean(mode.mustPropose || mode.change);
+    const extra = {
+      ...(given ? { given: given.request() } : {}),
+      ...(current ? { current } : {}),
+      ...(mode.change ? { change: mode.change } : {}),
+      ...(settling ? { settling: true } : {}),
+    };
     let problems: string[] | undefined;
     for (let attempt = 0; attempt <= ASKING_LIMITS.retries; attempt++) {
       let reply;
       try {
-        reply = await model.next({ instructions: skill.instructions, method: `${methodLabel.l}${methodLabel.c ? `: ${methodLabel.c}` : ''}`, inputs, records, turns, ...(problems ? { problems } : {}), mustPropose });
+        reply = await model.next({ instructions: skill.instructions, method: `${methodLabel.l}${methodLabel.c ? `: ${methodLabel.c}` : ''}`, inputs, records, turns, ...(problems ? { problems } : {}), mustPropose, ...extra });
       } catch (error) {
         console.warn(`The asking model could not carry on ${skill.label}.`, error instanceof Error ? error.message : error);
         throw new GatewayError(502, ['The model could not carry on the conversation. What you said is kept; try again.']);
       }
       if (isQuestion(reply)) {
         if (mustPropose) {
-          problems = [`The conversation has reached ${ASKING_LIMITS.turns} turns, so propose now from what you have`];
+          problems = [mode.change ? 'Revise the proposal from the person\'s sentence now: do not ask' : mode.mustPropose ? 'Propose now from what the person gave, and list what you assume' : `The conversation has reached ${ASKING_LIMITS.turns} turns, so propose now from what you have`];
           continue;
         }
         const question = reply.question.trim();
@@ -4778,13 +5080,29 @@ export class Gateway {
         await this.addTurns(conversation, [{ speaker: 'skill', text: question, ...(reply.why.trim() ? { why: reply.why.trim() } : {}) }]);
         return;
       }
-      const checked = await this.checkProposed(skill, reply.values, turns);
+      const checked = await this.checkProposed(skill, reply.values, turns, object, given?.text);
       if (checked.problems.length) {
         problems = checked.problems;
         continue;
       }
-      const made: MadeProposal = { values: checked.values, reasoning: reply.reasoning.trim(), restsOn: [{ iri: object, identifier: this.summary(object).identifier }], ranBy: { model: reply.model } };
-      await this.addTurns(conversation, [{ speaker: 'skill', text: 'I have enough to propose. Review it below.' }]);
+      const draft = given ? this.groundDraft(skill, checked.values, given, turns, conversation, reply.assumptions ?? [], mode.change?.part) : undefined;
+      const made: MadeProposal = {
+        values: draft?.values ?? checked.values,
+        reasoning: reply.reasoning.trim(),
+        restsOn: [{ iri: object, identifier: this.summary(object).identifier }],
+        ranBy: { model: reply.model },
+        ...(draft?.assumptions.length ? { assumptions: draft.assumptions } : {}),
+        ...(given ? { draftedFrom: given.location } : {}),
+      };
+      const said = !given
+        ? 'I have enough to propose. Review it below.'
+        : mode.change
+          ? `I have changed ${mode.change.label} as you said. Review it below.`
+          : turns.some((t) => t.speaker === 'person')
+            ? 'I have revised the proposal. Review it below.'
+            : `I have drafted it from ${given.view.kind === 'text' ? 'what you wrote' : given.view.name}. Review it below${draft?.assumptions.length ? ', the assumptions first' : ''}.`;
+      await this.addTurns(conversation, [{ speaker: 'skill', text: said }]);
+      if (settling) await this.recordConversation(conversation, [], [[`${NS.p}settling`, literal('true', namedNode(`${NS.xsd}boolean`))]]);
       await this.recordProposal(principal, skill, method, [object], made, conversation);
       return;
     }
@@ -4800,9 +5118,15 @@ export class Gateway {
   }
 
   /** Each proposed value checked as its input would check it; every input the skill proposes must be given. */
-  private async checkProposed(skill: SkillRow, given: { name: string; value: string; quotes?: string[] }[], turns: AskingTurn[]): Promise<{ values: MadeProposal['values']; problems: string[] }> {
-    // Only words the person said, word for word, are kept as a value's quotes: a part never cites what they did not say.
-    const said = turns.filter((t) => t.speaker === 'person').map((t) => t.text.replace(/\s+/g, ' '));
+  private async checkProposed(
+    skill: SkillRow,
+    given: { name: string; value: string; quotes?: string[] }[],
+    turns: AskingTurn[],
+    object: string,
+    text?: string,
+  ): Promise<{ values: MadeProposal['values']; problems: string[] }> {
+    // Only words the person said or wrote, word for word, are kept as a value's quotes: a part never cites what they did not say.
+    const said = [...(text ? [text] : []), ...turns.filter((t) => t.speaker === 'person').map((t) => t.text)].map((t) => t.replace(/\s+/g, ' '));
     const grounded = (quotes: string[] = []) => [...new Set(quotes.map((q) => q.replace(/\s+/g, ' ').trim()).filter((q) => q && said.some((s) => s.includes(q))))];
     const problems: string[] = [];
     const values: MadeProposal['values'] = [];
@@ -4812,7 +5136,8 @@ export class Gateway {
         problems.push(`${i.label} is missing`);
         continue;
       }
-      if (i.datatype === `${NS.p}WorldDescription`) problems.push(...(await this.worldDescriptionProblems(i.label, v)));
+      if (i.datatype === `${NS.p}WorldDescription` || i.datatype === `${NS.p}DomainDescription`) problems.push(...(await this.worldDescriptionProblems(i.label, v, i.datatype)));
+      else if (i.datatype === `${NS.p}Joins`) problems.push(...(await this.joinedFromInput(object, i.input, i.label, v)).problems);
       else if ([`${NS.xsd}decimal`, `${NS.xsd}integer`].includes(i.datatype ?? '') && !/^-?\d+(\.\d+)?$/.test(v)) problems.push(`${i.label} must be a number`);
       else if (i.datatype === `${NS.xsd}date` && !/^\d{4}-\d{2}-\d{2}$/.test(v)) problems.push(`${i.label} must be a date, such as 2026-03-01`);
       const quotes = grounded(given.find((x) => x.name === i.name)?.quotes);
@@ -4822,16 +5147,50 @@ export class Gateway {
     return { values, problems };
   }
 
-  /** Why a world description does not pass: not JSON, or not a world once compiled and checked (spec 3.1). */
-  private async worldDescriptionProblems(label: string, text: string): Promise<string[]> {
+  /**
+   * Why a world description does not pass: not JSON, or not a world once compiled and checked (spec 3.1). A domain
+   * description must also name no areas.
+   */
+  private async worldDescriptionProblems(label: string, text: string, datatype = `${NS.p}WorldDescription`): Promise<string[]> {
     let description: unknown;
     try {
       description = JSON.parse(text);
     } catch {
       return [`${label} is not a world description in its fixed form`];
     }
+    if (datatype === `${NS.p}DomainDescription` && typeof description === 'object' && description !== null && ('domains' in description || 'uses' in description))
+      return [`${label} describes one area of work, so it names no areas: describe each area as its own domain model, and join them in a world model`];
     if (!this.options.checkWorld) return [`${label} cannot be checked here: this deployment has no way to check a world description`];
     return this.options.checkWorld(description);
+  }
+
+  /** The descriptions a joined world uses: those held by the objects the object links to along a relationship, by identifier. */
+  private usedDescriptions(object: string, along: string, graph?: Graph): unknown[] {
+    return this.q(`SELECT ?d ?id WHERE { <${object}> <${along}> ?v . ?v p:worldDescription ?d ; p:identifier ?id } ORDER BY ?id`, graph).map((r) => JSON.parse(r.d));
+  }
+
+  /**
+   * Joins completed into a joined world description (spec 3.1, Input): the world and joins given, and the descriptions the
+   * object links to along the input's relationship, as they are; checked as a joined world.
+   */
+  private async joinedFromInput(object: string, input: string, label: string, raw: string): Promise<{ text?: string; problems: string[] }> {
+    const along = this.q(`SELECT ?a WHERE { <${input}> p:usesAlong ?a }`)[0]?.a;
+    if (!along) return { problems: [`${label} names no objects whose descriptions it joins`] };
+    let given: { world?: unknown; joins?: unknown };
+    try {
+      given = JSON.parse(raw);
+    } catch {
+      return { problems: [`${label} are not joins in their fixed form: give the world and its joins`] };
+    }
+    if (typeof given !== 'object' || given === null || Array.isArray(given) || !given.world) return { problems: [`${label} are not joins in their fixed form: give the world and its joins`] };
+    return this.checkJoined({ world: given.world, uses: this.usedDescriptions(object, along), ...(given.joins !== undefined ? { joins: given.joins } : {}) });
+  }
+
+  private async checkJoined(joined: { world: unknown; uses: unknown[]; joins?: unknown }): Promise<{ text?: string; problems: string[] }> {
+    if (!joined.uses.length) return { problems: ['There are no domain descriptions to join'] };
+    if (!this.options.checkWorld) return { problems: ['Joins cannot be checked here: this deployment has no way to check a world description'] };
+    const problems = await this.options.checkWorld(joined);
+    return problems.length ? { problems } : { text: JSON.stringify(joined), problems: [] };
   }
 
   private conversationFor(principal: Principal, id: string): string {
@@ -4847,7 +5206,8 @@ export class Gateway {
     const r = this.q(`SELECT ?object ?method ?methodLabel ?skill ?skillLabel ?status WHERE { GRAPH <${conversation}> { <${conversation}> p:conversationOf ?object ; p:method ?method ;
         p:askedBy ?skill ; p:conversationStatus ?status } ?method rdfs:label ?methodLabel . ?skill rdfs:label ?skillLabel }`)[0];
     const turns = this.turnsOf(conversation);
-    const proposal = this.q(`SELECT ?p WHERE { GRAPH ?p { ?p a p:Proposal ; p:fromConversation <${conversation}> ; prov:generatedAtTime ?at } } ORDER BY DESC(?at) DESC(STRLEN(STR(?p))) DESC(?p) LIMIT 1`)[0]?.p;
+    const proposal = this.latestProposal(conversation);
+    const given = this.givenOf(conversation);
     return {
       conversation,
       skill: r.skill,
@@ -4860,13 +5220,16 @@ export class Gateway {
       turns,
       questionsAnswered: turns.filter((t) => t.speaker === 'person').length,
       ...(proposal ? { proposal: this.proposalViewOf(proposal) } : {}),
+      ...(given ? { given: given.view } : {}),
+      ...(this.isSettling(conversation) ? { settling: true } : {}),
     };
   }
 
   /** A recorded proposal, read back as it was shown. */
   private proposalViewOf(proposal: string): ProposalView {
-    const head = this.q(`SELECT ?skill ?label ?version ?method ?ranBy ?reasoning ?at ?fellBack WHERE { GRAPH <${proposal}> { <${proposal}> p:proposedBy ?skill ; p:skillVersion ?version ;
-        p:method ?method ; p:ranBy ?ranBy ; p:reasoning ?reasoning ; prov:generatedAtTime ?at OPTIONAL { <${proposal}> p:fellBack ?fellBack } } ?skill rdfs:label ?label }`)[0];
+    const head = this.q(`SELECT ?skill ?label ?version ?method ?ranBy ?reasoning ?at ?fellBack ?from WHERE { GRAPH <${proposal}> { <${proposal}> p:proposedBy ?skill ; p:skillVersion ?version ;
+        p:method ?method ; p:ranBy ?ranBy ; p:reasoning ?reasoning ; prov:generatedAtTime ?at OPTIONAL { <${proposal}> p:fellBack ?fellBack } OPTIONAL { <${proposal}> p:draftedFrom ?from } } ?skill rdfs:label ?label }`)[0];
+    const assumptions = this.proposalAssumptions(proposal);
     const procedure = this.q(`SELECT ?l WHERE { ?pr rdfs:label ?l FILTER(STR(?l) = ${JSON.stringify(head.ranBy)}) . <${head.skill}> p:referenceProcedure ?pr }`)[0];
     const values = this.q(`SELECT ?v ?name ?label ?value WHERE { GRAPH <${proposal}> { <${proposal}> p:proposedValue ?v . ?v p:valueOf ?input ; p:proposedAs ?value } ?input p:inputName ?name ; rdfs:label ?label ; p:order ?order } ORDER BY ?order`);
     const quotes = (v: string) => this.q(`SELECT ?q WHERE { GRAPH <${proposal}> { <${v}> p:quotes ?q } }`).map((r) => r.q).sort();
@@ -4886,7 +5249,28 @@ export class Gateway {
       }),
       restsOn,
       generatedAt: head.at,
+      ...(assumptions?.length ? { assumptions } : {}),
+      ...(head.from ? { draftedFrom: head.from } : {}),
     };
+  }
+
+  /** A proposal's assumptions, in order, each accepted or not as the person settled it in its conversation. */
+  private proposalAssumptions(proposal: string): ProposalAssumption[] | undefined {
+    const rows = this.q(`SELECT ?part ?label ?assumed ?conversation WHERE { GRAPH <${proposal}> { <${proposal}> p:assumption ?a . ?a p:order ?order ; p:part ?part ; p:partLabel ?label ; p:assumed ?assumed
+        OPTIONAL { <${proposal}> p:fromConversation ?conversation } } } ORDER BY ?order`);
+    if (!rows.length) return undefined;
+    const accepted = new Set(rows[0].conversation ? this.acceptedParts(rows[0].conversation) : []);
+    return rows.map((r) => ({ part: r.part, label: r.label, assumed: r.assumed, accepted: accepted.has(r.part) }));
+  }
+
+  /** The parts whose assumptions the person accepted in a conversation. */
+  private acceptedParts(conversation: string): string[] {
+    return this.q(`SELECT ?part WHERE { GRAPH <${conversation}> { <${conversation}> p:acceptedPart ?part } }`).map((r) => r.part);
+  }
+
+  /** The parts whose assumptions the person changed, each revised by the skill. */
+  private changedParts(conversation: string): string[] {
+    return this.q(`SELECT ?part WHERE { GRAPH <${conversation}> { <${conversation}> p:changedPart ?part } }`).map((r) => r.part);
   }
 
   // ---------------------------------------------------------------- generated drafts (spec 3.4)
@@ -5115,7 +5499,8 @@ export class Gateway {
       const base = { name: input.name, label: input.label, ...(input.perObject === 'true' ? { perObject: true } : {}) };
       if (input.datatype === `${NS.xsd}anyURI`) return { ...base, kind: 'url' };
       if (input.datatype === `${NS.xsd}decimal` || input.datatype === `${NS.xsd}integer`) return { ...base, kind: 'number' };
-      if (input.datatype === `${NS.p}WorldDescription`) return { ...base, kind: 'text', worldDescription: true };
+      if (input.datatype === `${NS.p}WorldDescription` || input.datatype === `${NS.p}DomainDescription`) return { ...base, kind: 'text', worldDescription: true };
+      if (input.datatype === `${NS.p}Joins`) return { ...base, kind: 'text', joins: true };
       if (input.datatype) return { ...base, kind: 'text' };
       if (input.takesFile === 'true') return { ...base, kind: 'file' };
       if (input.permissionsForMatch === 'true') {
@@ -5161,6 +5546,9 @@ export class Gateway {
         const title = titleOf(this.graph.store, c.value);
         return title && title.toLowerCase() !== c.label.toLowerCase() ? { ...c, label: `${c.label} · ${title}` } : c;
       });
+      // A link's input never offers an object the method's object links to already (spec 3.1, Effect).
+      const linked = new Set(this.q(`SELECT ?v WHERE { <${method}> p:effect ?e . ?e a p:Link ; p:toInput <${input.input}> ; p:linkedBy ?rel . <${object}> ?rel ?v }`).map((r) => r.v));
+      candidates.splice(0, candidates.length, ...candidates.filter((c) => !linked.has(c.value)));
       // Only objects that meet the input's shape qualify, such as cases that are not closed.
       const shapes = this.q(`SELECT ?shape WHERE { <${input.input}> p:inputShape ?shape }`).map((r) => r.shape);
       const qualifying = [];
@@ -5186,9 +5574,16 @@ export class Gateway {
         continue;
       }
       let value: Term;
-      if (input.datatype === `${NS.p}WorldDescription`) {
-        problems.push(...(await this.worldDescriptionProblems(input.label, raw)));
-        resolved.set(input.input, literal(raw, namedNode(input.datatype)));
+      if (input.datatype === `${NS.p}WorldDescription` || input.datatype === `${NS.p}DomainDescription`) {
+        problems.push(...(await this.worldDescriptionProblems(input.label, raw, input.datatype)));
+        resolved.set(input.input, literal(raw, namedNode(`${NS.p}WorldDescription`)));
+        continue;
+      }
+      if (input.datatype === `${NS.p}Joins`) {
+        // Joins are completed with the descriptions the object links to, and the value is the joined world description.
+        const joined = await this.joinedFromInput(object, input.input, input.label, raw);
+        problems.push(...joined.problems);
+        if (joined.text) resolved.set(input.input, literal(joined.text, namedNode(`${NS.p}WorldDescription`)));
         continue;
       }
       if (input.datatype) {
@@ -5285,18 +5680,20 @@ export class Gateway {
     }
   }
 
-  private applyStateChange(work: Graph, object: string, effect: string, inputs: Map<string, Term>, changes: Change[]) {
+  private applyStateChange(work: Graph, object: string, effect: string, inputs: Map<string, Term>, changes: Change[], created: string[] = []) {
     const e = this.q(`SELECT ?dim ?value ?fromInput ?along ?alongInverse ?whenInput ?whenValue WHERE { <${effect}> p:dimension ?dim .
         OPTIONAL { <${effect}> p:value ?value } OPTIONAL { <${effect}> p:valueFromInput ?fromInput } OPTIONAL { <${effect}> p:along ?along }
         OPTIONAL { <${effect}> p:alongInverse ?alongInverse } OPTIONAL { <${effect}> p:whenInput ?whenInput ; p:whenValue ?whenValue } }`)[0];
     if (e.whenInput && inputs.get(e.whenInput)?.value !== e.whenValue) return;
+    // It may leave out what the same commit creates, such as the version it makes current (spec 3.1, Effect).
+    const except = ask(this.graph.store, `ASK { <${effect}> p:exceptCreated true }`) ? new Set(created) : new Set<string>();
     const value = e.value ? namedNode(e.value) : inputs.get(e.fromInput);
     const targets = e.along
       ? this.q(`SELECT ?t WHERE { <${object}> <${e.along}> ?t }`, work).map((r) => r.t)
       : e.alongInverse
         ? this.q(`SELECT ?t WHERE { ?t <${e.alongInverse}> <${object}> }`, work).map((r) => r.t)
         : [object];
-    for (const target of targets) this.set(work, target, e.dim, value, changes);
+    for (const target of targets) if (!except.has(target)) this.set(work, target, e.dim, value, changes);
   }
 
   private applyCreation(work: Graph, object: string, effect: string, inputs: Map<string, Term>, principal: Principal, at: Date, changes: Change[]): string {
@@ -5350,8 +5747,33 @@ export class Gateway {
   }
 
   private applyLink(work: Graph, object: string, effect: string, inputs: Map<string, Term>, changes: Change[]) {
-    const e = this.q(`SELECT ?link ?input WHERE { <${effect}> p:linkedBy ?link ; p:toInput ?input }`)[0];
-    this.set(work, object, e.link, inputs.get(e.input), changes, false);
+    const e = this.q(`SELECT ?link ?input ?same WHERE { <${effect}> p:linkedBy ?link ; p:toInput ?input OPTIONAL { <${effect}> p:replacingSameAlong ?same } }`)[0];
+    const value = inputs.get(e.input);
+    // It replaces the links to objects that share the new one's value along a relationship, such as an older version.
+    if (e.same && value) {
+      for (const { old } of this.q(`SELECT ?old WHERE { <${object}> <${e.link}> ?old . ?old <${e.same}> ?v . <${value.value}> <${e.same}> ?v FILTER(?old != <${value.value}>) }`, work)) {
+        const q = quad(namedNode(object), namedNode(e.link), namedNode(old), defaultGraph());
+        work.store.delete(q);
+        changes.push({ subject: object, property: e.link, oldValue: namedNode(old) });
+      }
+    }
+    this.set(work, object, e.link, value, changes, false);
+  }
+
+  /**
+   * A recombination (spec 3.1, Effect): a new version from the joins of the version the object holds now and the
+   * descriptions it links to now. When they do not combine, nothing is created and the reasons are returned.
+   */
+  private async applyRecombination(work: Graph, object: string, effect: string, inputs: Map<string, Term>, principal: Principal, at: Date, changes: Change[]): Promise<{ created?: string; refusals?: string[] }> {
+    const e = this.q(`SELECT ?from ?state ?along WHERE { <${effect}> p:joinsFrom ?from ; p:usesAlong ?along OPTIONAL { <${effect}> p:inState ?state } }`)[0];
+    const current = this.q(`SELECT ?d WHERE { ?v <${e.from}> <${object}> ; p:worldDescription ?d ${e.state ? `. ?v ?dim <${e.state}>` : ''} }`, work)[0]?.d;
+    if (!current) return { refusals: ['There are no joins yet to combine again: shape the joins first'] };
+    const held = JSON.parse(current) as { world: unknown; joins?: unknown };
+    const joined = await this.checkJoined({ world: held.world, uses: this.usedDescriptions(object, e.along, work), ...(held.joins !== undefined ? { joins: held.joins } : {}) });
+    if (!joined.text) return { refusals: joined.problems };
+    const created = this.applyCreation(work, object, effect, inputs, principal, at, changes);
+    this.set(work, created, `${NS.p}worldDescription`, literal(joined.text, namedNode(`${NS.p}WorldDescription`)), changes, false);
+    return { created };
   }
 
   /** The commit's provenance record, as statements in its own named graph. */

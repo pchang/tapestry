@@ -133,7 +133,7 @@ ls:ClinicalScientist a p:Role ;
   p:mayCreate ls:StudyConcept, ls:StudyScenario, ls:Protocol, ls:Population, ls:Objective, ls:Estimand, ls:Endpoint, ls:EligibilityCriterion, ls:Arm, ls:Intervention, ls:PlannedVisit, ls:Assessment, ls:OutcomeTarget ;
   p:mayEdit ls:StudyConcept, ls:StudyScenario, ls:Protocol, ls:Population, ls:Objective, ls:Estimand, ls:Endpoint, ls:EligibilityCriterion, ls:Arm, ls:Intervention, ls:PlannedVisit, ls:Assessment, ls:OutcomeTarget ;
   p:worksAcross ls:StudyConcept ;
-  p:worksIn ls:DesignAndPlan, ls:ClinicalDevelopment ;
+  p:worksIn ls:ClinicalDevelopment ;
   rdfs:label "Clinical Scientist" ;
   rdfs:comment "Shapes a design that answers the right question for the program: concepts, scenarios, objectives, criteria and assessments." ;
   p:mayRun ls:AmendProtocol, ls:RunTrialSimulation, ls:CompareStudyScenarios ;
@@ -143,7 +143,7 @@ ls:Biostatistician a p:Role ;
   p:watches ls:Metric-IncompleteEstimands, ls:Metric-ForecastsMissingTarget ;
   p:mayCreate ls:Objective, ls:Estimand, ls:Endpoint ;
   p:mayEdit ls:Objective, ls:Estimand, ls:Endpoint ;
-  p:worksIn ls:DesignAndPlan, ls:ClinicalDevelopment ;
+  p:worksIn ls:ClinicalDevelopment ;
   rdfs:label "Biostatistician" ;
   rdfs:comment "Makes a design answer its question reliably and efficiently: estimands, sample size, allocation and the assumptions of trial simulations." ;
   p:mayRun ls:RunTrialSimulation ;
@@ -153,7 +153,7 @@ ls:MedicalWriter a p:Role ;
   p:watches ls:Metric-ContributionsToConfirm, ls:Metric-ProtocolsInDraft ;
   p:mayCreate ls:Protocol, ls:Contribution, ls:Population, ls:Objective, ls:Endpoint, ls:EligibilityCriterion, ls:Arm, ls:Intervention, ls:PlannedVisit, ls:Assessment ;
   p:mayEdit ls:Protocol, ls:Contribution, ls:Population, ls:Objective, ls:Endpoint, ls:EligibilityCriterion, ls:Arm, ls:Intervention, ls:PlannedVisit, ls:Assessment ;
-  p:worksIn ls:DesignAndPlan, ls:ClinicalDevelopment ;
+  p:worksIn ls:ClinicalDevelopment ;
   rdfs:label "Medical Writer" ;
   rdfs:comment "Accountable for one coherent, approvable protocol: confirms contributions, writes the narrative and sends each version for review." ;
   p:mayRun ls:SendProtocolForReview ;
@@ -163,7 +163,7 @@ ls:ClinicalOperationsLead a p:Role ;
   p:watches ls:Metric-BudgetsOverCeiling, ls:Metric-ForecastsMissingTarget, ls:Metric-DesignSignalsRaised, ls:Metric-SitesStillProposed, ls:Metric-AgentsAwaitingApproval, ls:Metric-AgentsPaused ;
   p:mayCreate ls:StudyScenario, ls:StudyBudget, ls:SiteSelection, ls:ProposedSite, ls:Site, p:Organization, p:Assignment ;
   p:mayEdit ls:StudyScenario, ls:StudyBudget, ls:SiteSelection, ls:ProposedSite, ls:Site, p:Organization ;
-  p:worksIn ls:DesignAndPlan, ls:ClinicalDevelopment, p:Partners ;
+  p:worksIn ls:ClinicalDevelopment, p:Partners ;
   rdfs:label "Clinical Operations Lead" ;
   rdfs:comment "Makes a plan that delivers on time and on budget: site selections, study budgets and the simulations that test them. Oversees the outside agents of the sponsor's service providers (ICH E6(R3))." ;
   p:mayRun ls:RunTrialSimulation, ls:CompareStudyScenarios, p:ApproveAgent, p:OnlyPropose, p:SuspendAgent, p:ResumeAgent, p:RetireAgent,
@@ -174,7 +174,7 @@ ls:PortfolioStrategist a p:Role ;
   p:watches ls:Metric-OpportunitiesExploring, ls:Metric-OpportunitiesAwaitingDecision, ls:Metric-ForecastsMissingTarget ;
   p:mayCreate ls:Program, ls:Opportunity, ls:DevelopmentOption, ls:TargetProductProfile, ls:OutcomeTarget ;
   p:mayEdit ls:Program, ls:Opportunity, ls:DevelopmentOption, ls:TargetProductProfile, ls:OutcomeTarget ;
-  p:worksIn ls:DesignAndPlan, ls:ScientificInnovation ;
+  p:worksIn ls:ClinicalDevelopment, ls:ScientificInnovation ;
   rdfs:label "Portfolio Strategist" ;
   rdfs:comment "Recommends which assets, indications and development options the organization should fund, from discovery's candidates and from simulated chance of success, time and cost." ;
   p:mayAccessAllTypes true .
@@ -183,7 +183,7 @@ ls:ProgramLeader a p:Role ;
   p:watches ls:Metric-StudyConceptsInDraft, ls:Metric-OpportunitiesAwaitingDecision, ls:Metric-ForecastsMissingTarget ;
   p:mayCreate ls:Program, ls:Opportunity, ls:DevelopmentOption, ls:TargetProductProfile, ls:StudyConcept, ls:OutcomeTarget ;
   p:mayEdit ls:Program, ls:Opportunity, ls:DevelopmentOption, ls:TargetProductProfile, ls:StudyConcept, ls:OutcomeTarget ;
-  p:worksIn ls:DesignAndPlan, ls:ClinicalDevelopment ;
+  p:worksIn ls:ClinicalDevelopment ;
   p:worksAcross ls:StudyConcept ;
   p:mayRun ls:CompareStudyScenarios ;
   rdfs:label "Program Leader" ;
@@ -461,12 +461,12 @@ ls:DrugSafetyPhysician p:mainlyIn ls:SafetyAndRegulatory .
 ls:QualityLead p:mainlyIn ls:ScientificInnovation .
 ls:ExternalCROAgent p:mainlyIn ls:ClinicalDevelopment .
 ls:CRODataManager p:mainlyIn ls:ClinicalDevelopment .
-ls:ClinicalScientist p:mainlyIn ls:DesignAndPlan .
-ls:Biostatistician p:mainlyIn ls:DesignAndPlan .
-ls:MedicalWriter p:mainlyIn ls:DesignAndPlan .
-ls:ClinicalOperationsLead p:mainlyIn ls:DesignAndPlan .
-ls:PortfolioStrategist p:mainlyIn ls:DesignAndPlan .
-ls:ProgramLeader p:mainlyIn ls:DesignAndPlan .
+ls:ClinicalScientist p:mainlyIn ls:ClinicalDevelopment .
+ls:Biostatistician p:mainlyIn ls:ClinicalDevelopment .
+ls:MedicalWriter p:mainlyIn ls:ClinicalDevelopment .
+ls:ClinicalOperationsLead p:mainlyIn ls:ClinicalDevelopment .
+ls:PortfolioStrategist p:mainlyIn ls:ClinicalDevelopment .
+ls:ProgramLeader p:mainlyIn ls:ClinicalDevelopment .
 
 # Outside agents (domain spec section 6): proposals for the person who answers for the agent, and the sponsor's oversight.
 

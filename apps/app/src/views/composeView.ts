@@ -4,7 +4,7 @@ import type { CommitResult, ConversationView, DraftView, MethodComposition, Obje
 import type { ComposedInput, StructureImpact } from '@tapestry/core/gateway/gateway';
 import type { Progress } from '../processes/processes';
 import { dialogBody } from './layout';
-import { parseWorldDescription, worldDescriptionSections } from './worldDescriptionView';
+import { joinsSections, parseJoins, parseWorldDescription, worldDescriptionSections } from './worldDescriptionView';
 
 /**
  * The Confirm and Fill in patterns (design system spec 5.1), as view specs. The pattern is fixed by the
@@ -84,8 +84,8 @@ export function fieldFor(input: ComposedInput, values: Record<string, string> = 
     props: { label: input.label, isRequired: !input.optional, ...(role === 'radiogroup' ? { role, isInline: true } : role ? { role } : {}) },
     children,
   });
-  if (input.kind === 'choice' && input.many) {
-    // Many values: one checkbox per value, stacked so each label reads in full (design system spec 5.1).
+  if ((input.kind === 'choice' || input.kind === 'object') && input.many && input.choices) {
+    // Many values, or many objects: one checkbox per value, stacked so each label reads in full (design system spec 5.1).
     return group(input.choices!.map((c) => ({ component: 'Checkbox', props: { label: c.label, value: c.value }, field: input.name })), 'group');
   }
   if (input.kind === 'choice' && (input.choices?.length ?? 0) <= MAX_RADIOS) {
@@ -436,8 +436,141 @@ export const QUICK_RESPONSES = ["I don't know", 'Give me an example'];
 
 export type TalkState =
   | { status: 'starting' }
+  /** Three ways in, before anything is asked of the model; documents is whether a PDF may be given. */
+  | { status: 'choosing'; documents: boolean }
   | { status: 'refused'; reasons: string[] }
   | { status: 'open'; conversation: ConversationView };
+
+/** The fields of the start (design system spec 5.1, Three ways in) and of an assumption's change. None is a method input. */
+export const TALK_FIELDS = { way: 'talkWay', written: 'talkWritten', document: 'talkDocument', change: 'talkChange' } as const;
+
+/** What the chosen way gives the gateway: a text, a PDF, help, or nothing yet. */
+export function talkStartChoice(values: Record<string, string>, documents: boolean): { text: string } | { file: { name: string; data: string } } | 'help' | undefined {
+  const way = values[TALK_FIELDS.way];
+  if (way === 'help') return 'help';
+  if (way === 'write') return values[TALK_FIELDS.written]?.trim() ? { text: values[TALK_FIELDS.written] } : undefined;
+  if (way === 'upload' && documents) {
+    try {
+      const file = JSON.parse(values[TALK_FIELDS.document] ?? '') as { name?: string; data?: string };
+      return file.name && file.data ? { file: { name: file.name, data: file.data } } : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Three ways in (design system spec 5.1): "How do you want to start?", then a selectable card each, one chosen at a time:
+ * Write it out, with a large Text area; Upload a document, with File upload taking a PDF, shown only where the model reads
+ * documents; and Help me describe it. Draft it, or Start for help, is disabled until there is what it needs, with a
+ * Spinner while the draft runs; a refusal shows as a danger Alert above it.
+ */
+export function buildTalkStart(
+  composition: MethodComposition,
+  documents: boolean,
+  values: Record<string, string>,
+  options: { drafting?: boolean; problems?: string[] } = {},
+): ViewSpec {
+  const way = values[TALK_FIELDS.way];
+  const card = (value: string, title: string, line: string): ViewNode => ({
+    component: 'Card',
+    props: { isSelectable: true, value, isCompact: true, isFullHeight: true },
+    field: TALK_FIELDS.way,
+    children: [
+      { component: 'CardTitle', props: { label: title, component: 'h3' } },
+      { component: 'CardBody', children: [{ component: 'Content', props: { label: line } }] },
+    ],
+  });
+  const cards = [card('write', 'Write it out', 'Paste or type what you have'), ...(documents ? [card('upload', 'Upload a document', 'A PDF of up to 100 pages')] : []), card('help', 'Help me describe it', 'Answer a few questions')];
+  const items: ViewNode[][] = [
+    [
+      { component: 'Title', props: { label: 'How do you want to start?', headingLevel: 'h2', size: 'lg' } },
+      // A row of cards, stacking on phones.
+      { component: 'Grid', props: { hasGutter: true }, children: cards.map((c) => ({ component: 'GridItem', props: { md: (12 / cards.length) as 4 | 6 }, children: [c] })) },
+    ],
+  ];
+  if (way === 'write')
+    items.push([{ component: 'Form', children: [{ component: 'FormGroup', props: { label: 'What you have' }, children: [{ component: 'TextArea', props: { 'aria-label': 'What you have', autoResize: true }, field: TALK_FIELDS.written }] }] }]);
+  if (way === 'upload' && documents)
+    items.push([{ component: 'Form', children: [{ component: 'FormGroup', props: { label: 'Your document' }, children: [{ component: 'FileUpload', props: { 'aria-label': 'Your document', accept: 'pdf' }, field: TALK_FIELDS.document }] }] }]);
+  if (options.problems?.length)
+    items.push([{ component: 'Alert', props: { variant: 'danger', title: 'The gateway refused it', isInline: true, component: 'h2' }, children: options.problems.map((r) => text(r)) }]);
+  const ready = talkStartChoice(values, documents);
+  const actions: ViewNode[] = [
+    ...(way ? [{ component: 'Button', props: { label: way === 'help' ? 'Start' : 'Draft it', variant: 'primary', isDisabled: !ready || options.drafting }, intent: 'submit' } as ViewNode] : []),
+    ...(options.drafting
+      ? [{ component: 'Spinner', props: { size: 'md', 'aria-valuetext': way === 'upload' ? 'Reading your document' : 'Reading what you wrote' } } as ViewNode, text(way === 'upload' ? 'Reading your document' : 'Reading what you wrote')]
+      : []),
+    { component: 'Button', props: { label: 'Back', variant: 'link', isDisabled: options.drafting }, intent: 'cancel' },
+  ];
+  items.push([{ component: 'Flex', props: { gap: { default: 'gapMd' }, flexWrap: { default: 'wrap' }, alignItems: { default: 'alignItemsCenter' } }, children: actions }]);
+  return { pattern: 'choose-a-starting-point', because: `${composition.label} opens on three ways in, and nothing is asked of the model until one is chosen (platform spec 5.4)`, root: stack(items) };
+}
+
+/**
+ * Assumptions first (design system spec 5.1): under "Not in your document", each part nothing the person gave says, with
+ * an orange Assumed label and what was assumed, then Accept, Change and Ask for help; once accepted, a green Accepted
+ * label. Change opens a one-line field for a sentence.
+ */
+export function assumptionsSection(proposal: NonNullable<ConversationView['proposal']>, options: { changing?: string; values?: Record<string, string>; busy?: boolean } = {}): ViewNode[][] {
+  const assumptions = proposal.assumptions ?? [];
+  if (!assumptions.length) return [];
+  const { busy = false } = options;
+  const group = (a: (typeof assumptions)[number]): ViewNode => ({
+    component: 'DescriptionListGroup',
+    children: [
+      { component: 'DescriptionListTerm', props: { label: a.label } },
+      {
+        component: 'DescriptionListDescription',
+        children: [
+          stack([
+            [
+              {
+                component: 'Flex',
+                props: { gap: { default: 'gapSm' }, alignItems: { default: 'alignItemsCenter' }, flexWrap: { default: 'wrap' } },
+                children: [
+                  a.accepted ? { component: 'Label', props: { label: 'Accepted', color: 'green', isCompact: true } } : { component: 'Label', props: { label: 'Assumed', color: 'orange', isCompact: true } },
+                  text(a.assumed),
+                ],
+              },
+            ],
+            ...(a.accepted
+              ? []
+              : options.changing === a.part
+                ? [
+                    [
+                      { component: 'Form', children: [{ component: 'FormGroup', props: { label: `What ${a.label} should be` }, children: [{ component: 'TextInput', props: { 'aria-label': `What ${a.label} should be` }, field: TALK_FIELDS.change }] }] },
+                      {
+                        component: 'Flex',
+                        props: { gap: { default: 'gapSm' }, flexWrap: { default: 'wrap' } },
+                        children: [
+                          { component: 'Button', props: { label: 'Change it', variant: 'secondary', size: 'sm', isDisabled: busy || !options.values?.[TALK_FIELDS.change]?.trim() }, settles: { part: a.part, how: 'send' as const } },
+                          { component: 'Button', props: { label: 'Cancel', variant: 'link', size: 'sm', isDisabled: busy }, settles: { part: '', how: 'change' as const } },
+                        ],
+                      },
+                    ],
+                  ]
+                : [
+                    [
+                      {
+                        component: 'Flex',
+                        props: { gap: { default: 'gapSm' }, flexWrap: { default: 'wrap' } },
+                        children: [
+                          { component: 'Button', props: { label: 'Accept', variant: 'secondary', size: 'sm', isDisabled: busy, 'aria-label': `Accept ${a.label}` }, settles: { part: a.part, how: 'accept' as const } },
+                          { component: 'Button', props: { label: 'Change', variant: 'link', size: 'sm', isDisabled: busy, 'aria-label': `Change ${a.label}` }, settles: { part: a.part, how: 'change' as const } },
+                          { component: 'Button', props: { label: 'Ask for help', variant: 'link', size: 'sm', isDisabled: busy, 'aria-label': `Ask for help with ${a.label}` }, settles: { part: '', how: 'help' as const } },
+                        ],
+                      },
+                    ],
+                  ]),
+          ]),
+        ],
+      },
+    ],
+  });
+  return [[{ component: 'Title', props: { label: 'Not in your document', headingLevel: 'h3', size: 'md' } }, { component: 'DescriptionList', props: { isCompact: true }, children: assumptions.map(group) }]];
+}
 
 /** The page's heading: its title, the object's title under it, and Minimize when it can be set aside. */
 export function buildTalkHeading(composition: MethodComposition, minimizable: boolean): ViewSpec {
@@ -456,11 +589,12 @@ export function buildTalkHeading(composition: MethodComposition, minimizable: bo
 export function buildTalkReview(
   composition: MethodComposition,
   state: TalkState,
-  options: { submitting?: boolean; problems?: string[]; confirmingDiscard?: boolean } = {},
+  options: { submitting?: boolean; problems?: string[]; confirmingDiscard?: boolean; changing?: string; values?: Record<string, string> } = {},
 ): ViewSpec {
   const back: ViewNode = { component: 'Button', props: { label: 'Back', variant: 'link' }, intent: 'cancel' };
   const { submitting = false } = options;
   const items: ViewNode[][] = [];
+  if (state.status === 'choosing' || state.status === 'starting') return { pattern: 'talk-it-through', because: 'The conversation has not started', root: stack([]) };
   if (state.status === 'refused') {
     items.push([{ component: 'Alert', props: { variant: 'danger', title: `${composition.label} cannot be talked through`, isInline: true, component: 'h2' }, children: state.reasons.map((r) => text(r)) }]);
     items.push([back]);
@@ -485,13 +619,20 @@ export function buildTalkReview(
       text(proposal.reasoning, 'p'),
     ]);
     // A world description is read part by part in the person's terms; every other value as it is, with its quotes.
-    const said = state.status === 'open' ? state.conversation.turns.filter((t) => t.speaker === 'person').map((t) => t.text) : [];
-    const described = (name: string, value: string) => (composition.inputs.find((i) => i.name === name)?.worldDescription ? parseWorldDescription(value) : undefined);
+    // A draft's sources were kept by the gateway only where it found them, so each is shown (spec 3.3, Each part cites where it came from).
+    const said = state.status !== 'open' ? [] : state.conversation.given ? ('kept' as const) : state.conversation.turns.filter((t) => t.speaker === 'person').map((t) => t.text);
+    // The assumptions first (design system spec 5.1, Assumptions first).
+    items.push(...assumptionsSection(proposal, { changing: options.changing, values: options.values, busy: submitting }));
+    // Joins are read part by part too (design system spec 5.1, Talk it through).
+    const described = (name: string, value: string): ViewNode[][] | undefined => {
+      const input = composition.inputs.find((i) => i.name === name);
+      const description = input?.worldDescription ? parseWorldDescription(value) : undefined;
+      if (description) return worldDescriptionSections(description, said);
+      const joins = input?.joins ? parseJoins(value) : undefined;
+      return joins ? joinsSections(joins, said) : undefined;
+    };
     const plain = proposal.values.filter((v) => !described(v.name, v.value));
-    for (const v of proposal.values) {
-      const description = described(v.name, v.value);
-      if (description) items.push(...worldDescriptionSections(description, said));
-    }
+    for (const v of proposal.values) items.push(...(described(v.name, v.value) ?? []));
     if (plain.length)
       items.push([
         {
@@ -516,6 +657,7 @@ export function buildTalkReview(
         },
       ]);
   }
+  const unsettled = Boolean(proposal?.assumptions?.some((a) => !a.accepted));
   const actions: ViewNode[] = options.confirmingDiscard
     ? [
         text('Discard this conversation? What you said stays in the record, and nothing on the object changes.', 'p'),
@@ -523,7 +665,8 @@ export function buildTalkReview(
         { component: 'Button', props: { label: 'Keep talking', variant: 'link', isDisabled: submitting }, intent: 'edit' },
       ]
     : [
-        ...(proposal ? [{ component: 'Button', props: { label: 'Accept', variant: 'primary', isDisabled: submitting }, intent: 'submit' } as ViewNode] : []),
+        ...(proposal ? [{ component: 'Button', props: { label: 'Accept', variant: 'primary', isDisabled: submitting || unsettled }, intent: 'submit' } as ViewNode] : []),
+        ...(proposal && unsettled ? [text('Accept or change each assumption first', 'small')] : []),
         ...(state.status === 'open' ? [{ component: 'Button', props: { label: 'Discard', variant: 'tertiary', isDisabled: submitting }, intent: 'discard' } as ViewNode] : []),
         back,
       ];
@@ -767,11 +910,18 @@ export function successNotice(composition: MethodComposition, result: CommitResu
   if (result.signature) {
     lines.push({ term: 'Signed by', value: `${result.signature.signerName}${result.signature.development ? ' (development signature, not valid)' : ''}` });
   }
+  // Part of the method was refused, and what came after it did not run (platform spec 3.1, Effect): a warning, with why.
+  const refused = result.refusals ?? [];
   return {
     component: 'Alert',
     // Above the page's main heading, so its title is a paragraph, not a heading.
-    props: { variant: 'success', title: `${composition.label} done on ${composition.object.identifier}`, isInline: true, component: 'p' },
-    children: lines.map((l) => text(`${l.term}: ${l.value}`)),
+    props: {
+      variant: refused.length ? 'warning' : 'success',
+      title: refused.length ? `${composition.label} done on ${composition.object.identifier}, but it stopped short` : `${composition.label} done on ${composition.object.identifier}`,
+      isInline: true,
+      component: 'p',
+    },
+    children: [...refused.map((r) => text(r)), ...lines.map((l) => text(`${l.term}: ${l.value}`))],
   };
 }
 
@@ -788,8 +938,12 @@ export function processProgress(
   if (archetype === 'Talk it through') {
     const talk = extra.talk;
     if (!talk || talk.status === 'starting') return { fraction: null, words: 'Starting' };
+    if (talk.status === 'choosing') return { fraction: null, words: 'Choosing how to start' };
     if (talk.status === 'refused') return { fraction: 0, words: 'Cannot be talked through', status: 'danger' };
-    if (talk.conversation.proposal) return { fraction: 1, words: 'Proposal ready' };
+    if (talk.conversation.proposal) {
+      const open = (talk.conversation.proposal.assumptions ?? []).filter((a) => !a.accepted).length;
+      return open ? { fraction: null, words: `${open} ${open === 1 ? 'assumption' : 'assumptions'} to settle` } : { fraction: 1, words: 'Proposal ready' };
+    }
     const n = talk.conversation.questionsAnswered;
     // How far along it is, in the archetype's terms: questions answered (design system spec 5.1).
     return { fraction: null, words: `${n} ${n === 1 ? 'question' : 'questions'} answered` };

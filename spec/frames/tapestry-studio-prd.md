@@ -95,8 +95,8 @@ The Studio holds four kinds of thing, each standing on its own, listed in the fl
 
 - **Domain model.** One area of work, described only in its own terms: its types, properties, states, relationships, methods, roles and examples. It refers to nothing outside itself, so it can be reused in any world. It has versions, as a world model has in stage 1, and can be previewed on its own.
 - **World model.** A choice of domain models, each at a fixed version, and its own part: everything that spans them. It has versions.
-- **Design system variation.** A named set of token overrides on PatternFly. Small edits apply as they are saved; before a major update the designer keeps the current look as a named version, which is never edited.
-- **Project.** A name, a sentence, one world model at a fixed version and one variation, current or a kept version. It is what is previewed and published. Several projects may share a world model or a variation.
+- **Design system variation.** A named set of token overrides on PatternFly. Small edits apply as they are saved; before a major update the designer keeps the current look as a named **design system version**, which is never edited.
+- **Project.** A name, a sentence, one world model at a fixed version and one variation, current or one of its design system versions. It is what is previewed and published. Several projects may share a world model or a variation.
 
 Stage 1's Project-contains-World-model is replaced. Stage 1's data is seed and local journals only: each existing world model version becomes a domain model version and a world model that uses it alone; old journals are moved aside once, as before.
 
@@ -147,7 +147,7 @@ Tapestry publishes no application code. A project becomes a **world package**: i
 
 1. **Domain model:** Create → a start page → a draft from text or a PDF, or Talk it through → review, assumptions first → Accept → a new version, current → Preview alone.
 2. **World model:** Create, choosing domain models → Shape the joins, from a start page → combining checked on every proposal, each refusal naming both sides → Accept. When a domain model has a newer version: Take newer version → combined again → anything broken settled in the joins.
-3. **Variation:** Create → the form beside its live preview → Save. Keep this version, before a major change.
+3. **Variation:** Create → the form beside its live preview → Save. Keep this version, a design system version, before a major change.
 4. **Project:** Create, with a world model version and a variation → Preview, the world in its variation → Move to newer version, when offered → Publish → the commit, linked.
 
 ### The proof
@@ -168,7 +168,7 @@ Stage 2 fails without: the four objects and their versions; combining in the com
 
 1. Talk it through for the joins: drafting from text and the review stay.
 2. PDF upload: text stays.
-3. Kept variation versions.
+3. Design system versions.
 4. Take newer version and Move to newer version: pinning stays; moving waits.
 5. Typeface, radius, density and surfaces: the brand stays.
 

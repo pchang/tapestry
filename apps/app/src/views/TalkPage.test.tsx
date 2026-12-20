@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
 import { StrictMode } from 'react';
@@ -115,6 +115,9 @@ describe('Talk it through', () => {
     const client = fakeClient();
     open(client);
     expect(await screen.findByRole('heading', { level: 1, name: 'Assess claim · CLM-1' })).toBeInTheDocument();
+    // A large modal over the page, named by its title, with a close button (design system spec 5.1).
+    const dialog = screen.getByRole('dialog', { name: 'Assess claim · CLM-1' });
+    expect(within(dialog).getByRole('button', { name: 'Close' })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'How do you want to start?' })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Write it out' })).toBeInTheDocument();
     // The connected model reads no documents here, so there is no upload.

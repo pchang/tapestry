@@ -1,11 +1,12 @@
 // @vitest-environment node
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NS } from '../ontology/ontology';
 import { GatewayError } from './gateway';
-import { openGateway } from '../test/lifeSciences';
+import { openGateway as openTemplateGateway } from './node';
+import { LIFE_SCIENCES, openGateway } from '../test/lifeSciences';
 import { JournalError } from './journal';
 
 // Each test restarts the gateway, which replays the journal and validates a commit or two.
@@ -74,7 +75,20 @@ describe('persistence (platform spec 3.4)', () => {
   it('refuses to replay a journal onto a different seed graph', () => {
     fresh();
     expect(() => openGateway(journalPath(), { extraTurtle: ['<urn:x> <urn:y> <urn:z> .'] })).toThrow(
-      new JournalError('The journal was written on a different seed graph. Replaying it would give a wrong state.'),
+      new JournalError('The journal was written on a different ontology or seed graph. Replaying it would give a wrong state.'),
+    );
+  });
+
+  it('refuses to replay a journal onto a different ontology, with the seed unchanged', () => {
+    dir = mkdtempSync(join(tmpdir(), 'lsh-journal-'));
+    // A copy of the template's ontology, so the model can change while its seed graph stays as it was.
+    const template = { ...LIFE_SCIENCES, ontologyDir: join(dir, 'ontology') };
+    cpSync(LIFE_SCIENCES.ontologyDir, template.ontologyDir, { recursive: true });
+    openTemplateGateway(journalPath(), template);
+    expect(() => openTemplateGateway(journalPath(), template)).not.toThrow();
+    appendFileSync(join(template.ontologyDir, 'changed.ttl'), `<${NS.ls}Changed> a <http://www.w3.org/2000/01/rdf-schema#Class> .\n`);
+    expect(() => openTemplateGateway(journalPath(), template)).toThrow(
+      new JournalError('The journal was written on a different ontology or seed graph. Replaying it would give a wrong state.'),
     );
   });
 });

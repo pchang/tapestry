@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { Modal, ModalBody, ModalHeader } from '@patternfly/react-core';
 import MessageBar from '@patternfly/chatbot/dist/dynamic/MessageBar';
 import MessageBox from '@patternfly/chatbot/dist/dynamic/MessageBox';
 import Message from '@patternfly/chatbot/dist/dynamic/Message';
@@ -10,13 +11,14 @@ import type { ProcessRecord, ProcessSnapshot } from '../processes/processes';
 import { usePrincipal } from '../principal/PrincipalProvider';
 import { product } from '../config/product';
 import './TalkPage.css';
-import { buildTalkHeading, buildTalkReview, buildTalkStart, discardedConversationNotice, processProgress, QUICK_RESPONSES, TALK_FIELDS, talkStartChoice, type TalkState } from './composeView';
+import { buildTalkMinimize, buildTalkReview, buildTalkStart, discardedConversationNotice, processProgress, QUICK_RESPONSES, TALK_FIELDS, talkStartChoice, talkTitle, type TalkState } from './composeView';
 
 const time = (at: string) => new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 const reasonsOf = (e: unknown) => (e instanceof RefusedError ? e.reasons : [String(e)]);
 
 /**
- * Talk it through (design system spec 5.1): a page titled with the method and the object. It opens on three ways in,
+ * Talk it through (design system spec 5.1): a large modal titled with the method and the object, with Minimize beside its
+ * close button, opening over the page as every method does. It opens on three ways in,
  * asking nothing of the model until one is chosen: a text or a PDF is drafted from in one go, its assumptions reviewed
  * first; help starts the conversation. A conversation already under way opens where it was. The page holds the conversation of
  * the method's asking skill in PatternFly's chatbot components, laid in the page. The skill's questions are bot
@@ -53,6 +55,7 @@ export function TalkPage({
   // One request per page: carrying on asks the model, which is paid for and recorded, so a remount must not ask again.
   const starting = useRef<Promise<TalkState>>(undefined);
   const end = useRef<HTMLDivElement>(null);
+  const titleId = useId();
 
   useEffect(() => {
     let cancelled = false;
@@ -195,121 +198,130 @@ export function TalkPage({
   const firstName = name.trim().split(/\s+/)[0];
 
   return (
-    <div className="app-talk">
-      <ViewRenderer view={buildTalkHeading(composition, Boolean(onMinimize))} host={{ onIntent: (intent) => intent === 'minimize' && onMinimize?.() }} />
-      {state.status === 'choosing' && (
-        <ViewRenderer
-          view={buildTalkStart(composition, state.documents, values, {
-            drafting: submitting,
-            problems,
-          })}
-          host={{
-            values,
-            onField: (field, value) => setValues((v) => ({ ...v, [field]: value })),
-            onIntent: (intent) => (intent === 'cancel' ? onCancel() : intent === 'submit' ? begin() : undefined),
-          }}
-        />
-      )}
-      {state.status !== 'refused' && state.status !== 'choosing' && (
-        <div className="app-talk__conversation">
-          <MessageBox ariaLabel="Conversation">
-            {turns.map((t, i) =>
-              t.speaker === 'skill' ? (
-                <Message
-                  key={i}
-                  // Each message is a landmark of its own, so each is named apart: by its place in the conversation.
-                  aria-label={`${conversation?.skillLabel ?? product.name}, message ${i + 1}`}
-                  isLiveRegion={i === turns.length - 1}
-                  timestamp={time(t.at)}
-                  role="bot"
-                  name={conversation?.skillLabel ?? product.name}
-                  avatar={<RobotIcon />}
-                  content={t.text}
-                  extraContent={
-                    t.why
-                      ? {
-                          afterMainContent: <small className="app-talk__why">{t.why}</small>,
-                        }
-                      : undefined
+    <Modal variant="large" isOpen onClose={() => onCancel()} aria-labelledby={titleId} className="app-talk-modal">
+      <ModalHeader
+        title={talkTitle(composition)}
+        labelId={titleId}
+        description={composition.object.title}
+        help={onMinimize ? <ViewRenderer view={buildTalkMinimize()} host={{ onIntent: (intent) => intent === 'minimize' && onMinimize() }} /> : undefined}
+      />
+      <ModalBody>
+        <div className="app-talk">
+          {state.status === 'choosing' && (
+            <ViewRenderer
+              view={buildTalkStart(composition, state.documents, values, {
+                drafting: submitting,
+                problems,
+              })}
+              host={{
+                values,
+                onField: (field, value) => setValues((v) => ({ ...v, [field]: value })),
+                onIntent: (intent) => (intent === 'cancel' ? onCancel() : intent === 'submit' ? begin() : undefined),
+              }}
+            />
+          )}
+          {state.status !== 'refused' && state.status !== 'choosing' && (
+            <div className="app-talk__conversation">
+              <MessageBox ariaLabel="Conversation">
+                {turns.map((t, i) =>
+                  t.speaker === 'skill' ? (
+                    <Message
+                      key={i}
+                      // Each message is a landmark of its own, so each is named apart: by its place in the conversation.
+                      aria-label={`${conversation?.skillLabel ?? product.name}, message ${i + 1}`}
+                      isLiveRegion={i === turns.length - 1}
+                      timestamp={time(t.at)}
+                      role="bot"
+                      name={conversation?.skillLabel ?? product.name}
+                      avatar={<RobotIcon />}
+                      content={t.text}
+                      extraContent={
+                        t.why
+                          ? {
+                              afterMainContent: <small className="app-talk__why">{t.why}</small>,
+                            }
+                          : undefined
+                      }
+                      quickResponses={
+                        i === lastQuestion
+                          ? QUICK_RESPONSES.map((r) => ({
+                              id: r,
+                              content: r,
+                              onClick: () => answer(r),
+                            }))
+                          : undefined
+                      }
+                    />
+                  ) : (
+                    <Message key={i} aria-label={`${firstName}, message ${i + 1}`} isLiveRegion={false} timestamp={time(t.at)} role="user" name={firstName} isAvatarHidden content={t.text} />
+                  ),
+                )}
+                {sending !== undefined && <Message aria-label={`${firstName}, message ${turns.length + 1}`} role="user" name={firstName} isAvatarHidden content={sending} />}
+                {waiting && (
+                  <Message
+                    aria-label="The next message, on its way"
+                    role="bot"
+                    name={conversation?.skillLabel ?? product.name}
+                    avatar={<RobotIcon />}
+                    isLoading
+                    content=""
+                    loadingWord="Thinking of the next question"
+                  />
+                )}
+                <div ref={end} />
+              </MessageBox>
+              {talking && <MessageBar onSendMessage={(m) => answer(String(m))} placeholder="Answer in your own words" hasAttachButton={false} alwayShowSendButton isSendButtonDisabled={!canAnswer} />}
+            </div>
+          )}
+          {state.status !== 'choosing' && (
+            <ViewRenderer
+              view={buildTalkReview(composition, state, {
+                submitting,
+                problems,
+                confirmingDiscard,
+                changing,
+                values,
+              })}
+              host={{
+                values,
+                onField: (field, value) => setValues((v) => ({ ...v, [field]: value })),
+                onSettle: settle,
+                onIntent: (intent) => {
+                  if (intent === 'cancel') return onCancel();
+                  if (intent === 'minimize') return onMinimize?.();
+                  if (intent === 'edit') return setConfirmingDiscard(false);
+                  if (!conversation || submitting) return;
+                  if (intent === 'discard') {
+                    if (!confirmingDiscard) return setConfirmingDiscard(true);
+                    setSubmitting(true);
+                    client.discardConversation(principal, conversation.conversation).then(
+                      (c) => onCancel(discardedConversationNotice(c)),
+                      (e: unknown) => {
+                        setSubmitting(false);
+                        setConfirmingDiscard(false);
+                        setProblems(reasonsOf(e));
+                      },
+                    );
+                    return;
                   }
-                  quickResponses={
-                    i === lastQuestion
-                      ? QUICK_RESPONSES.map((r) => ({
-                          id: r,
-                          content: r,
-                          onClick: () => answer(r),
-                        }))
-                      : undefined
-                  }
-                />
-              ) : (
-                <Message key={i} aria-label={`${firstName}, message ${i + 1}`} isLiveRegion={false} timestamp={time(t.at)} role="user" name={firstName} isAvatarHidden content={t.text} />
-              ),
-            )}
-            {sending !== undefined && <Message aria-label={`${firstName}, message ${turns.length + 1}`} role="user" name={firstName} isAvatarHidden content={sending} />}
-            {waiting && (
-              <Message
-                aria-label="The next message, on its way"
-                role="bot"
-                name={conversation?.skillLabel ?? product.name}
-                avatar={<RobotIcon />}
-                isLoading
-                content=""
-                loadingWord="Thinking of the next question"
-              />
-            )}
-            <div ref={end} />
-          </MessageBox>
-          {talking && <MessageBar onSendMessage={(m) => answer(String(m))} placeholder="Answer in your own words" hasAttachButton={false} alwayShowSendButton isSendButtonDisabled={!canAnswer} />}
-        </div>
-      )}
-      {state.status !== 'choosing' && (
-        <ViewRenderer
-          view={buildTalkReview(composition, state, {
-            submitting,
-            problems,
-            confirmingDiscard,
-            changing,
-            values,
-          })}
-          host={{
-            values,
-            onField: (field, value) => setValues((v) => ({ ...v, [field]: value })),
-            onSettle: settle,
-            onIntent: (intent) => {
-              if (intent === 'cancel') return onCancel();
-              if (intent === 'minimize') return onMinimize?.();
-              if (intent === 'edit') return setConfirmingDiscard(false);
-              if (!conversation || submitting) return;
-              if (intent === 'discard') {
-                if (!confirmingDiscard) return setConfirmingDiscard(true);
-                setSubmitting(true);
-                client.discardConversation(principal, conversation.conversation).then(
-                  (c) => onCancel(discardedConversationNotice(c)),
-                  (e: unknown) => {
-                    setSubmitting(false);
-                    setConfirmingDiscard(false);
-                    setProblems(reasonsOf(e));
-                  },
-                );
-                return;
-              }
-              if (intent !== 'submit' || !conversation.proposal) return;
-              const { proposal } = conversation;
-              setSubmitting(true);
-              setProblems(undefined);
-              const inputs = Object.fromEntries(proposal.values.map((v) => [v.name, v.value]));
-              client.commit(principal, composition.object.iri, composition.method, inputs, undefined, undefined, proposal.proposal).then(
-                (result) => onDone(composition, result),
-                (e: unknown) => {
-                  setSubmitting(false);
-                  setProblems(reasonsOf(e));
+                  if (intent !== 'submit' || !conversation.proposal) return;
+                  const { proposal } = conversation;
+                  setSubmitting(true);
+                  setProblems(undefined);
+                  const inputs = Object.fromEntries(proposal.values.map((v) => [v.name, v.value]));
+                  client.commit(principal, composition.object.iri, composition.method, inputs, undefined, undefined, proposal.proposal).then(
+                    (result) => onDone(composition, result),
+                    (e: unknown) => {
+                      setSubmitting(false);
+                      setProblems(reasonsOf(e));
+                    },
+                  );
                 },
-              );
-            },
-          }}
-        />
-      )}
-    </div>
+              }}
+            />
+          )}
+        </div>
+      </ModalBody>
+    </Modal>
   );
 }

@@ -1,6 +1,6 @@
 # Ontology-Driven AI Platform: Prompt Specification
 
-Version 0.71. December 19, 2026. Author: Paul Chang.
+Version 0.72. December 19, 2026. Author: Paul Chang.
 
 This is a living prompt. It drives the development of the platform. The spec leads and the code follows: every change starts here and is then built. When the platform falls short, the gap is closed in the spec first, then in the code. The spec is the asset.
 
@@ -298,7 +298,7 @@ Effects described in words are recorded with the commit as pending work, so noth
 - Every commit and every recorded read is written to the journal, and flushed to disk, before the gateway answers. A request the gateway answered is never lost.
 - Each entry holds exactly what changed: the statements removed and added, including the commit's own provenance record.
 - Each entry carries a SHA-256 fingerprint of itself and of the entry before it. Changing, removing or reordering any past entry breaks the chain, and the gateway refuses to start until the journal is restored. This makes the audit trail tamper-evident.
-- The journal's first entry fingerprints the seed graph it builds on. The gateway refuses to replay a journal onto a different seed.
+- The journal's first entry fingerprints the ontology and the seed graph it builds on. The gateway refuses to replay a journal onto a different ontology or seed: what was valid under one model may not be under another, and a graph that does not conform refuses every later change.
 - On start, the gateway loads the ontology and seed, checks the chain, and replays every entry.
 - Commits run one at a time, on a working copy of the graph. Readers never see a commit that has not finished, and two commits never interleave.
 
@@ -820,3 +820,4 @@ To resolve in future versions of this spec.
 | 0.69 | 2026-12-19 | For the Studio's stage 2 types. A create form asks for a many-valued link the object needs to exist, as a choice of several, and may offer only the objects meeting a shape it names (`p:offersOnly`) (section 5.3). Inputs: a domain description (`p:DomainDescription`), and joins (`p:Joins`), completed with the descriptions the object links to (`p:usesAlong`) and checked as a joined world. Effects: a state change may leave out what the commit creates (`p:exceptCreated`); a link may replace one that shares its value along a relationship (`p:replacingSameAlong`); a recombination (`p:Recombination`) makes a new version from the current joins and the descriptions linked now, or, when they do not combine, stops there and returns the reasons. A skill is given the world description each record it reads holds (section 3.3). |
 | 0.70 | 2026-12-19 | Drafting from a text or a PDF (section 3.3, Asking). Nothing is asked of the model until the person chooses how to start. A PDF is never read by the platform: its pages are counted from its structure to hold the bound, or left unknown where the structure does not show them, and a citation of a PDF keeps its page when it is in the document, its words as the model read them. The proposal lists its assumptions by part, apart from the value, which holds no marks, and records what it was drafted from. Each assumption is accepted, changed in a sentence or talked through; a commit from a proposal with unsettled assumptions is refused. |
 | 0.71 | 2026-12-19 | Looks (section 3.1): the platform's look properties, product name, logo, brand color, typeface, corner radius, density and surfaces, taken by any type through its shape; a brand color checked for contrast and refused with the nearest that passes, a logo checked and refused naming what it holds, never cleaned; `p:copiesLook` keeps a look on a created object; `p:describedAlong` and `p:lookAlong` let an object preview a description it reaches, in the look it reaches; the stylesheet made by the gateway, token values only, checked as it is made. Effect: an unlink (`p:Unlink`). Preview, in detail (section 3.4): a world shown in a look is named by the description and the look together, its stylesheet served at `api/look.css`. |
+| 0.72 | 2026-12-19 | Persistence (section 3.4): the journal fingerprints the ontology as well as the seed graph, so a journal written under one model is refused at start under another, rather than replayed into a graph that no longer conforms and refuses every change. |

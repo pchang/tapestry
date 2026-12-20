@@ -1,10 +1,10 @@
 /// <reference path="./shacl-engine.d.ts" />
 import rdf from 'rdf-ext';
 import { Validator } from 'shacl-engine';
-import { validations } from 'shacl-engine/sparql.js';
 import { backgroundBlocks } from './analyses';
 import { archetypeOf, type Archetype } from './archetypes';
 import { ask, iri, select, type Graph } from './ontology';
+import { answeredBy, validations } from './sparqlConstraints';
 
 /**
  * Which methods can run on an object, and why the others cannot (platform spec 4, steps 3 and 6).
@@ -56,14 +56,25 @@ export async function methodsFor(graph: Graph, object: string, mayRun?: (method:
   return options;
 }
 
-/** A validator for the graph's current state. Reuse it across checks of the same state; building one compiles every shape. */
+const validators = new WeakMap<Graph['dataset'], Validator>();
+
+/**
+ * A validator for the graph's current state, compiled from its shapes once and kept while that state is current.
+ * A graph's dataset is never changed in place: a change gives it a new dataset, and so a validator compiled anew.
+ */
 export function validatorFor(graph: Graph): Validator {
-  return new Validator(graph.dataset, { factory: rdf, validations });
+  let validator = validators.get(graph.dataset);
+  if (!validator) {
+    validator = new Validator(graph.dataset, { factory: rdf, validations });
+    validators.set(graph.dataset, validator);
+  }
+  return validator;
 }
 
 /** The messages of every shape the focus node does not conform to. Empty when it conforms to all. */
 export async function conformanceProblems(graph: Graph, focus: string, shapes: string[], validator = validatorFor(graph)): Promise<string[]> {
   const problems: string[] = [];
+  answeredBy(graph.dataset, graph.store);
   for (const shape of shapes) {
     const report = await validator.validate({ dataset: graph.dataset, terms: [iri(focus)] }, [{ terms: [iri(shape)] }]);
     for (const result of report.results) problems.push(...result.message.map((m) => m.value));
@@ -76,7 +87,8 @@ export async function conformanceProblems(graph: Graph, focus: string, shapes: s
  * Validates instance data against every shape that targets it. Returns the problems found. A validator compiled once
  * from the same shapes may be given, so the shapes are not compiled again for every check.
  */
-export async function validateData(graph: Graph, validator = new Validator(graph.dataset, { factory: rdf, validations })): Promise<string[]> {
+export async function validateData(graph: Graph, validator = validatorFor(graph)): Promise<string[]> {
+  answeredBy(graph.dataset, graph.store);
   const report = await validator.validate({ dataset: graph.dataset });
   return report.results.map(
     (r) => `${r.focusNode.term.value}: ${r.message.map((m) => m.value).join('; ') || r.sourceShape?.term.value}`,

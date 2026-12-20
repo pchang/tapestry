@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { appendFileSync, cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -7,7 +7,7 @@ import { NS } from '../ontology/ontology';
 import { GatewayError } from './gateway';
 import { openGateway as openTemplateGateway } from './node';
 import { LIFE_SCIENCES, openGateway } from '../test/lifeSciences';
-import { JournalError } from './journal';
+import { ChangedJournalError, JournalError, StaleJournalError } from './journal';
 
 // Each test restarts the gateway, which replays the journal and validates a commit or two.
 vi.setConfig({ testTimeout: 60_000 });
@@ -60,7 +60,9 @@ describe('persistence (platform spec 3.4)', () => {
     const tampered = lines();
     tampered[1] = tampered[1].replace('quarantined', 'released');
     writeFileSync(journalPath(), `${tampered.join('\n')}\n`);
-    expect(() => openGateway(journalPath())).toThrow(new JournalError('Journal entry 1 does not match its fingerprint. The journal may have been changed.'));
+    expect(() => openGateway(journalPath())).toThrow(
+      new ChangedJournalError(`Entry 1 of the journal ${journalPath()} does not match its fingerprint. The journal may have been changed.`, journalPath()),
+    );
   });
 
   it('refuses to start when an entry was removed', async () => {
@@ -69,13 +71,13 @@ describe('persistence (platform spec 3.4)', () => {
     await gateway.commit(elena, 'QE-1', ls('StartInvestigation'), { investigator: 'person-elena' });
     const [genesis, , second] = lines();
     writeFileSync(journalPath(), `${genesis}\n${second}\n`);
-    expect(() => openGateway(journalPath())).toThrow(JournalError);
+    expect(() => openGateway(journalPath())).toThrow(ChangedJournalError);
   });
 
   it('refuses to replay a journal onto a different seed graph', () => {
     fresh();
     expect(() => openGateway(journalPath(), { extraTurtle: ['<urn:x> <urn:y> <urn:z> .'] })).toThrow(
-      new JournalError('The journal was written on a different ontology or seed graph. Replaying it would give a wrong state.'),
+      new StaleJournalError(`The journal ${journalPath()} was written on a different ontology or seed graph. Replaying it would give a wrong state.`, journalPath()),
     );
   });
 
@@ -87,9 +89,68 @@ describe('persistence (platform spec 3.4)', () => {
     openTemplateGateway(journalPath(), template);
     expect(() => openTemplateGateway(journalPath(), template)).not.toThrow();
     appendFileSync(join(template.ontologyDir, 'changed.ttl'), `<${NS.ls}Changed> a <http://www.w3.org/2000/01/rdf-schema#Class> .\n`);
-    expect(() => openTemplateGateway(journalPath(), template)).toThrow(
-      new JournalError('The journal was written on a different ontology or seed graph. Replaying it would give a wrong state.'),
-    );
+    expect(() => openTemplateGateway(journalPath(), template)).toThrow(StaleJournalError);
+  });
+
+  it('names the journal it refuses', () => {
+    fresh();
+    try {
+      openGateway(journalPath(), { extraTurtle: ['<urn:x> <urn:y> <urn:z> .'] });
+      expect.unreachable();
+    } catch (error) {
+      expect(error).toBeInstanceOf(JournalError);
+      expect((error as JournalError).path).toBe(journalPath());
+    }
+  });
+});
+
+describe('setting a stale journal aside (platform spec 3.4, Persistence)', () => {
+  const changedSeed = ['<urn:x> <urn:y> <urn:z> .'];
+  const at = new Date('2026-12-20T14:42:46.123Z');
+
+  it('renames a stale journal beside itself, unchanged, and starts again from the seed', async () => {
+    const first = fresh();
+    await first.commit(elena, 'B-002', ls('QuarantineBatch'), { reason: 'Deviation' });
+    const before = readFileSync(journalPath(), 'utf8');
+
+    const told: string[] = [];
+    const restarted = openGateway(journalPath(), { extraTurtle: changedSeed, setAsideStaleJournal: true, onSetAside: (to) => told.push(to), now: () => at });
+    const setAside = join(dir, 'journal.set-aside-20261220T144246Z.jsonl');
+    expect(told).toEqual([setAside]);
+    expect(readFileSync(setAside, 'utf8')).toBe(before);
+    expect(restarted.commits()).toEqual([]);
+    expect(restarted.read(elena, 'B-002').state.Quality).not.toBe('quarantined');
+    // The new journal builds on the new seed, so the next start replays it.
+    expect(lines()).toHaveLength(1);
+    expect(() => openGateway(journalPath(), { extraTurtle: changedSeed })).not.toThrow();
+  });
+
+  it('never sets aside over another file', () => {
+    fresh();
+    openGateway(journalPath(), { extraTurtle: changedSeed, setAsideStaleJournal: true, now: () => at });
+    openGateway(journalPath(), { setAsideStaleJournal: true, now: () => at });
+    expect(readdirSync(dir).sort()).toEqual(['journal.jsonl', 'journal.set-aside-20261220T144246Z-2.jsonl', 'journal.set-aside-20261220T144246Z.jsonl']);
+  });
+
+  it('leaves a journal written on the same ontology and seed where it is', async () => {
+    const first = fresh();
+    await first.commit(elena, 'B-002', ls('QuarantineBatch'), { reason: 'Deviation' });
+    const told: string[] = [];
+    const restarted = openGateway(journalPath(), { setAsideStaleJournal: true, onSetAside: (to) => told.push(to) });
+    expect(told).toEqual([]);
+    expect(restarted.commits()).toHaveLength(1);
+    expect(readdirSync(dir)).toEqual(['journal.jsonl']);
+  });
+
+  it('never sets aside a changed journal, even when asked', async () => {
+    const gateway = fresh();
+    await gateway.commit(elena, 'B-002', ls('QuarantineBatch'), { reason: 'Deviation' });
+    const tampered = lines();
+    tampered[1] = tampered[1].replace('quarantined', 'released');
+    writeFileSync(journalPath(), `${tampered.join('\n')}\n`);
+    expect(() => openGateway(journalPath(), { extraTurtle: changedSeed, setAsideStaleJournal: true })).toThrow(ChangedJournalError);
+    expect(readdirSync(dir)).toEqual(['journal.jsonl']);
+    expect(existsSync(journalPath())).toBe(true);
   });
 });
 

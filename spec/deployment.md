@@ -1,6 +1,6 @@
 # Deployment
 
-Version 0.5. December 20, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.73, sections 3.4 and 7.
+Version 0.6. December 20, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.75, sections 3.4 and 7.
 
 How the platform runs for people to use: one service, with the gateway and the page it serves, a connected Claude model, and sign-in. It is domain-free: a domain brings its ontology and seed graph, not its own deployment.
 
@@ -48,6 +48,8 @@ Without `TAPESTRY_OIDC_CLIENT_ID`, the gateway refuses to start outside developm
 
 The journal is the record of every commit and audited read (platform spec 3.4, Persistence). Cloud Run's disk is not kept: a new instance starts from the seed graph and an empty journal. Until the journal has durable storage, a Cloud Run deployment is a demo deployment with synthetic data only, and the page says nothing it does is kept beyond the instance. Durable storage for the journal is an open question (platform spec 9). Each journaled world has a journal of its own; no journal holds two worlds. Besides the main world, a deployment serves the templates it is built with as journaled worlds, each at `/worlds/<name>/` from its template's ontology and seed graph, such as the Studio, where a team describes its world (product spec section 3).
 
+A deployment never sets a journal aside. On one's own machine, a change to a world's ontology or seed makes its journal stale, and the gateway refuses to start, naming the journal. `scripts/startup --set-aside-journals` starts it with `TAPESTRY_SET_ASIDE_JOURNALS=1`, which, in development mode only, renames each stale journal to `journal.set-aside-<time>.jsonl` beside it and starts that world from its seed; the gateway refuses to start if the setting is given without `TAPESTRY_GATEWAY_DEV=1`. A journal whose chain is broken is never set aside.
+
 ## 5. Version Log
 
 | Version | Date | Change |
@@ -57,3 +59,4 @@ The journal is the record of every commit and audited read (platform spec 3.4, P
 | 0.3 | 2026-12-15 | Worlds: each world at its own address, `/worlds/<name>/` with its `api` and `mcp`, the main world also at the root; an unknown world is not found; preview worlds in memory, reached only by someone signed in whom the world admits, or in development; a journal per journaled world. Applies to platform spec 0.60. |
 | 0.4 | 2026-12-17 | Journaled worlds besides the main one: a deployment serves the templates it is built with, each from its own journal under `LSH_WORLDS_DIR`. Applies to platform spec 0.63. |
 | 0.5 | 2026-12-20 | Settings are named `TAPESTRY_*`, the development header `X-Tapestry-Person`, the sign-in cookies `tapestry_session` and `tapestry_signin`, and the Cloud Run service and its secrets `tapestry` and `tapestry-…`: nothing is named for the platform's first deployment. A deployment made before keeps its secrets under the old names until they are created again under the new. |
+| 0.6 | 2026-12-20 | The journal: on one's own machine, `scripts/startup --set-aside-journals` (`TAPESTRY_SET_ASIDE_JOURNALS=1`) sets stale journals aside, renamed beside themselves, and starts those worlds from their seeds; refused outside development mode; a broken journal is never set aside. Applies to platform spec 0.75. |

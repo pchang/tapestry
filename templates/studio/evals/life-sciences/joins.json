@@ -101,6 +101,12 @@
         "Simulation",
         "Submission"
       ],
+      "sees": [
+        {
+          "type": "Safety Case",
+          "property": "note from the reporter"
+        }
+      ],
       "runs": [
         "Report to safety"
       ]
@@ -271,6 +277,12 @@
       ],
       "runs": [
         "Unblind patient"
+      ],
+      "sees": [
+        {
+          "type": "Patient",
+          "property": "assigned arm"
+        }
       ]
     },
     {

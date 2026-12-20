@@ -3720,8 +3720,8 @@ export class Gateway {
       // A recombination that is refused stops the effects after it; the commit stands without them (spec 3.1, Effect).
       if (refusals) break;
       if (kind === 'StateChange' && ask(this.graph.store, `ASK { <${effect.e}> p:onOthers true }`)) {
-        for (const other of others) this.applyStateChange(work, other, effect.e, resolvedInputs, changes, created);
-      } else if (kind === 'StateChange') this.applyStateChange(work, object, effect.e, resolvedInputs, changes, created);
+        for (const other of others) this.applyStateChange(work, other, effect.e, resolvedInputs, changes, created, principal);
+      } else if (kind === 'StateChange') this.applyStateChange(work, object, effect.e, resolvedInputs, changes, created, principal);
       else if (kind === 'Recombination') {
         const r = await this.applyRecombination(work, object, effect.e, resolvedInputs, principal, at, changes);
         if (r.created) created.push(r.created);
@@ -5786,7 +5786,7 @@ export class Gateway {
     }
   }
 
-  private applyStateChange(work: Graph, object: string, effect: string, inputs: Map<string, Term>, changes: Change[], created: string[] = []) {
+  private applyStateChange(work: Graph, object: string, effect: string, inputs: Map<string, Term>, changes: Change[], created: string[] = [], principal?: Principal) {
     const e = this.q(`SELECT ?dim ?value ?fromInput ?along ?alongInverse ?whenInput ?whenValue WHERE { <${effect}> p:dimension ?dim .
         OPTIONAL { <${effect}> p:value ?value } OPTIONAL { <${effect}> p:valueFromInput ?fromInput } OPTIONAL { <${effect}> p:along ?along }
         OPTIONAL { <${effect}> p:alongInverse ?alongInverse } OPTIONAL { <${effect}> p:whenInput ?whenInput ; p:whenValue ?whenValue } }`)[0];
@@ -5799,7 +5799,13 @@ export class Gateway {
       : e.alongInverse
         ? this.q(`SELECT ?t WHERE { ?t <${e.alongInverse}> <${object}> }`, work).map((r) => r.t)
         : [object];
-    for (const target of targets) if (!except.has(target)) this.set(work, target, e.dim, value, changes);
+    // It may record who ran the method on what it moved, so a later method can be kept from them (spec 3.1, Effect; p:notBy).
+    const actorAs = principal && this.q(`SELECT ?p WHERE { <${effect}> p:recordsActorAs ?p }`)[0]?.p;
+    for (const target of targets) {
+      if (except.has(target)) continue;
+      this.set(work, target, e.dim, value, changes);
+      if (actorAs) this.set(work, target, actorAs, namedNode(principal.person), changes);
+    }
   }
 
   private applyCreation(work: Graph, object: string, effect: string, inputs: Map<string, Term>, principal: Principal, at: Date, changes: Change[]): string {

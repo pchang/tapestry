@@ -26,6 +26,7 @@
           ]
         }
       ],
+      "personalData": true,
       "properties": [
         {
           "label": "question",
@@ -277,6 +278,7 @@
           ]
         }
       ],
+      "personalData": true,
       "properties": [
         {
           "label": "narrative",
@@ -288,7 +290,8 @@
         },
         {
           "label": "note from the reporter",
-          "kind": "text"
+          "kind": "text",
+          "sensitive": true
         }
       ]
     }
@@ -551,7 +554,8 @@
             "in review"
           ]
         }
-      ]
+      ],
+      "signature": "Approval: I approve this report for submission to the regulatory authority."
     },
     {
       "label": "Triage",
@@ -604,6 +608,12 @@
       "edits": [
         "Product",
         "Medical Inquiry"
+      ],
+      "sees": [
+        {
+          "type": "Safety Case",
+          "property": "note from the reporter"
+        }
       ]
     }
   ],

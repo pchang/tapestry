@@ -116,11 +116,11 @@ describe('AnthropicAskingModel', () => {
 
   it('is connected only with a key in the environment', () => {
     expect(askingModelFromEnvironment({})).toBeUndefined();
-    expect(askingModelFromEnvironment({ LSH_ANTHROPIC_API_KEY: 'k', LSH_ASKING_MODEL: 'claude-sonnet-5-5' })?.model).toBe('claude-sonnet-5-5');
+    expect(askingModelFromEnvironment({ TAPESTRY_ANTHROPIC_API_KEY: 'k', TAPESTRY_ASKING_MODEL: 'claude-sonnet-5-5' })?.model).toBe('claude-sonnet-5-5');
   });
 
-  const key = process.env.LSH_ANTHROPIC_API_KEY;
-  it.skipIf(!key)('asks a first question, then proposes from the answers (live, when LSH_ANTHROPIC_API_KEY is set)', async () => {
+  const key = process.env.TAPESTRY_ANTHROPIC_API_KEY;
+  it.skipIf(!key)('asks a first question, then proposes from the answers (live, when TAPESTRY_ANTHROPIC_API_KEY is set)', async () => {
     const model = askingModelFromEnvironment()!;
     const first = await model.next(request());
     expect(first).toMatchObject({ question: expect.any(String), model: expect.stringMatching(/^claude-/) });

@@ -6,16 +6,16 @@
 @prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix prov:    <http://www.w3.org/ns/prov#> .
-@prefix p:       <https://w3id.org/lsh-platform/platform#> .
-@prefix ls:      <https://w3id.org/lsh-platform/life-sciences#> .
-@prefix lst:     <https://w3id.org/lsh-platform/life-sciences/term#> .
-@prefix lsh:     <https://w3id.org/lsh-platform/life-sciences/shape#> .
+@prefix p:       <https://w3id.org/tapestry-platform/platform#> .
+@prefix ls:      <https://w3id.org/tapestry-platform/life-sciences#> .
+@prefix lst:     <https://w3id.org/tapestry-platform/life-sciences/term#> .
+@prefix lss:     <https://w3id.org/tapestry-platform/life-sciences/shape#> .
 @prefix ncit:    <http://purl.obolibrary.org/obo/NCIT_> .
-<https://w3id.org/lsh-platform/life-sciences/measures> a owl:Ontology ;
-  dcterms:title "LS&H life sciences measures" ;
+<https://w3id.org/tapestry-platform/life-sciences/measures> a owl:Ontology ;
+  dcterms:title "Life sciences measures" ;
   rdfs:comment "The standard observations this domain measures, as shapes, and when they are expected (domain spec 3.10; platform spec 3.2, Measures and observations). NCIt mappings checked against the NCI Thesaurus service on 2026-11-24." ;
   owl:versionInfo "0.1.0" ;
-  owl:versionIRI <https://w3id.org/lsh-platform/life-sciences/measures/0.1.0> ;
+  owl:versionIRI <https://w3id.org/tapestry-platform/life-sciences/measures/0.1.0> ;
   dcterms:created "2026-11-24"^^xsd:date .
 
 # Blood pressure: two components, each a shape on the observed value.
@@ -65,13 +65,13 @@ p:Dataset p:inDomain ls:ClinicalDevelopment .
 p:DatasetVersion p:inDomain ls:ClinicalDevelopment .
 p:DataPoint p:inDomain ls:ClinicalDevelopment ; p:holdsPersonalData true .
 
-lsh:Dataset-for a sh:PropertyShape ; sh:path p:datasetFor ; sh:class ls:Study ; sh:maxCount 1 ; sh:name "is for" .
-p:Shape-Dataset sh:property lsh:Dataset-for .
-lsh:DataPoint-of a sh:PropertyShape ; sh:path p:pointOf ; sh:class ls:Patient ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "is about" .
-lsh:DataPoint-at a sh:PropertyShape ; sh:path p:atOccasion ; sh:class ls:Visit ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "at" .
-p:Shape-DataPoint sh:property lsh:DataPoint-of, lsh:DataPoint-at .
-lsh:Assessment-measures a sh:PropertyShape ; sh:path p:measures ; sh:class p:Measure ; sh:name "measures" .
-lsh:Assessment sh:property lsh:Assessment-measures .
+lss:Dataset-for a sh:PropertyShape ; sh:path p:datasetFor ; sh:class ls:Study ; sh:maxCount 1 ; sh:name "is for" .
+p:Shape-Dataset sh:property lss:Dataset-for .
+lss:DataPoint-of a sh:PropertyShape ; sh:path p:pointOf ; sh:class ls:Patient ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "is about" .
+lss:DataPoint-at a sh:PropertyShape ; sh:path p:atOccasion ; sh:class ls:Visit ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "at" .
+p:Shape-DataPoint sh:property lss:DataPoint-of, lss:DataPoint-at .
+lss:Assessment-measures a sh:PropertyShape ; sh:path p:measures ; sh:class p:Measure ; sh:name "measures" .
+lss:Assessment sh:property lss:Assessment-measures .
 
 # The Clinical Data Manager checks dataset versions and watches the data points they find (domain spec section 6, Home metrics).
 

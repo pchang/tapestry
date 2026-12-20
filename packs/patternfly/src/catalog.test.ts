@@ -79,10 +79,8 @@ describe('tokens', () => {
     expect(css).toContain(`${name}:`);
   });
 
-  it('holds Tapestry first, as the platform\'s own brand, and every brand sets the same tokens', () => {
-    expect(catalog.brands.map((b) => b.key)).toEqual(['tapestry', 'medidata']);
-    const names = (b: (typeof catalog.brands)[number]) => b.tokens.map((t) => `${t.name} ${'mode' in t ? t.mode : ''}`);
-    for (const brand of catalog.brands) expect(names(brand)).toEqual(names(catalog.brands[0]));
+  it('holds only Tapestry, the platform\'s own brand: a world\'s own brand is a look it carries (design system spec 1, Brands)', () => {
+    expect(catalog.brands.map((b) => b.key)).toEqual(['tapestry']);
   });
 
   it('brand.css declares exactly each brand\'s palette, with its values, each in its mode', () => {
@@ -92,12 +90,11 @@ describe('tokens', () => {
     const declared = (selector: string) => [...block(selector).matchAll(brandDeclaration)].map(([, name, value]) => ({ name, value }));
     const inMode = (brand: (typeof catalog.brands)[number], dark: boolean) =>
       brand.tokens.filter((t) => ('mode' in t && t.mode === 'dark') === dark).map(({ name, value }) => ({ name, value }));
-    for (const [i, brand] of catalog.brands.entries()) {
-      // The platform's own brand is the default; another applies where the page's world names it.
-      const only = i === 0 ? '' : `[data-brand="${brand.key}"]`;
-      expect(declared(`html:root${only}`)).toEqual(inMode(brand, false));
+    // The platform's own brand is the only one, the page's default.
+    for (const brand of catalog.brands) {
+      expect(declared('html:root')).toEqual(inMode(brand, false));
       // A dark value outranks the light one by coming after it with the same specificity.
-      expect(declared(`html.pf-v6-theme-dark${only}`)).toEqual(inMode(brand, true));
+      expect(declared('html.pf-v6-theme-dark')).toEqual(inMode(brand, true));
     }
     expect([...css.matchAll(brandDeclaration)]).toHaveLength(catalog.brands.reduce((n, b) => n + b.tokens.length, 0));
   });

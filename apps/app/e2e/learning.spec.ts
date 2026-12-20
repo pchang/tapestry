@@ -60,7 +60,7 @@ test('an Access Steward accepts a common variant as a new default, and applying 
   await expect(approve.getByText(/its defaults become the permissions of Clinical Research Associate who also runs Re-query\. Nobody's access changes\./)).toBeVisible();
   await expect(approve.getByText('Clinical Research Associate who also runs Re-query merges into Clinical Research Associate')).toBeVisible();
   await expect(approve.getByText('Holding-6 (Priya Natarajan): now holds Clinical Research Associate without Re-query, with the same permissions')).toBeVisible();
-  await expect(approve.getByText(/LS&H life sciences roles 0\.2\.0 → 0\.3\.0/)).toBeVisible();
+  await expect(approve.getByText(/Life sciences roles 0\.2\.0 → 0\.3\.0/)).toBeVisible();
   await page.waitForTimeout(600);
   await page.screenshot({ path: 'test-results/learning-2-impact.png' });
   await approve.getByRole('button', { name: 'Approve' }).last().click();

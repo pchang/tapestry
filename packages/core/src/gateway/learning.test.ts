@@ -166,7 +166,7 @@ describe('J10: learning from variants', () => {
     const changeSet = drafted.created[0];
 
     const preview = await g.preview(noor, changeSet, p('ApproveChangeSet'));
-    expect(preview.impact).toMatchObject({ notConforming: [], versions: ['LS&H life sciences roles 0.2.0 → 0.3.0'] });
+    expect(preview.impact).toMatchObject({ notConforming: [], versions: ['Life sciences roles 0.2.0 → 0.3.0'] });
     expect(preview.impact!.structure).toEqual([
       "Clinical Research Associate: its defaults become the permissions of Clinical Research Associate who also runs Re-query. Nobody's access changes.",
       'Clinical Research Associate who also runs Re-query merges into Clinical Research Associate',
@@ -187,7 +187,7 @@ describe('J10: learning from variants', () => {
     expect(g.read(kai, 'Holding-6').title).toBe('Priya Natarajan as Clinical Research Associate without Re-query');
     // Holdings are repointed in place, never ended, so the record reads the same on every day.
     expect(g.read(kai, 'Holding-6').properties.until).toBeUndefined();
-    expect(g.read(noor, changeSet).properties.version).toBe('LS&H life sciences roles 0.2.0 → 0.3.0');
+    expect(g.read(noor, changeSet).properties.version).toBe('Life sciences roles 0.2.0 → 0.3.0');
     // Priya is now the odd one out, so a review is suggested; the accepted suggestion stays accepted.
     expect(Object.values(suggestions(g)).filter((s) => s.status === 'open')).toEqual([
       { kind: 'heldByOne', status: 'open', variant: d('variant-dsp-no-unblinding'), holders: '1 of 2' },
@@ -201,7 +201,7 @@ describe('J10: learning from variants', () => {
     const before = everyonesPermissions(g);
     const changeSet = await makeRequeryTheDefault(g);
     const back = await g.preview(noor, changeSet, p('RollBackChangeSet'));
-    expect(back.impact).toMatchObject({ notConforming: [], versions: ['LS&H life sciences roles 0.3.0 → 0.2.0'] });
+    expect(back.impact).toMatchObject({ notConforming: [], versions: ['Life sciences roles 0.3.0 → 0.2.0'] });
     expect(back.impact!.structure).toEqual(expect.arrayContaining(['Clinical Research Associate who also runs Re-query is in use again', 'Holding-6 (Priya Natarajan): now holds Clinical Research Associate, with the same permissions']));
     await g.commit(noor, changeSet, p('RollBackChangeSet'));
     expect(everyonesPermissions(g)).toEqual(before);

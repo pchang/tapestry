@@ -39,9 +39,9 @@ With Docker, the whole stack, nothing else to install:
 docker compose up
 ```
 
-Then open http://localhost:5173 and choose a person to act as from Profile. To connect Claude, set `LSH_ANTHROPIC_API_KEY` in your shell before `docker compose up`.
+Then open http://localhost:5173 and choose a person to act as from Profile. To connect Claude, set `TAPESTRY_ANTHROPIC_API_KEY` in your shell before `docker compose up`.
 
-Or run `scripts/startup`, which does the same in one step: it starts Docker if it is not running, connects Claude when it finds an Anthropic key (`LSH_ANTHROPIC_API_KEY`, or on a Mac the Keychain item `anthropic-api-key`), and opens the app once it answers. Its first lines say how to store the key.
+Or run `scripts/startup`, which does the same in one step: it starts Docker if it is not running, connects Claude when it finds an Anthropic key (`TAPESTRY_ANTHROPIC_API_KEY`, or on a Mac the Keychain item `anthropic-api-key`), and opens the app once it answers. Its first lines say how to store the key.
 
 Without Docker, on Node 22 or later:
 

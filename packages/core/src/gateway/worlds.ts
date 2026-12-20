@@ -1,4 +1,5 @@
 import type { IncomingMessage } from 'node:http';
+import { LookError, stylesheetOf, type Look } from '../design/look';
 import type { Gateway } from './gateway';
 
 /**
@@ -22,11 +23,32 @@ export interface ServedWorld {
   look?: ServedLook;
 }
 
-/** A served world's look: the stylesheet the page loads, and the product name and logo it shows in place of the brand's. */
+/** A served world's look: the stylesheet the page loads, and the product name and logos it shows in place of the platform's. */
 export interface ServedLook {
   productName: string;
   logo?: string;
+  darkLogo?: string;
   stylesheet: string;
+}
+
+/** A look as it is served: its stylesheet made and checked now. Throws LookError, naming each problem, when it does not pass. */
+export function servedLookOf(look: Look): ServedLook {
+  return { productName: look.productName, ...(look.logo ? { logo: look.logo } : {}), ...(look.darkLogo ? { darkLogo: look.darkLogo } : {}), stylesheet: stylesheetOf(look) };
+}
+
+/**
+ * The look a world's own ontology carries, served (platform spec 3.1, Namespace), or undefined when it carries none. A world
+ * whose look does not pass is not served: the error names each problem.
+ */
+export function ownServedLook(name: string, gateway: Gateway): ServedLook | undefined {
+  const look = gateway.ownLook();
+  if (!look) return undefined;
+  try {
+    return servedLookOf(look);
+  } catch (error) {
+    if (error instanceof LookError) throw new Error(`The world ${name}'s look is refused: ${error.reasons.join('; ')}`);
+    throw error;
+  }
 }
 
 const NAME = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
@@ -95,7 +117,9 @@ export class Worlds {
   serve(name: string, gateway: Gateway, options: { preview?: boolean; admits?: ServedWorld['admits']; look?: ServedLook } = {}): ServedWorld {
     if (!NAME.test(name)) throw new Error(`A world's name is lowercase letters, digits and hyphens, at most 63: ${JSON.stringify(name)}`);
     if (this.served.has(name)) throw new Error(`A world named ${name} is already served`);
-    const world: ServedWorld = { name, gateway, preview: options.preview ?? false, ...(options.admits ? { admits: options.admits } : {}), ...(options.look ? { look: options.look } : {}) };
+    // A world is shown in the look it was opened in, or else in its own (platform spec 3.1, Namespace and Looks).
+    const look = options.look ?? ownServedLook(name, gateway);
+    const world: ServedWorld = { name, gateway, preview: options.preview ?? false, ...(options.admits ? { admits: options.admits } : {}), ...(look ? { look } : {}) };
     this.served.set(name, world);
     return world;
   }

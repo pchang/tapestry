@@ -136,8 +136,8 @@ describe('AnthropicAskModel', () => {
     }
   });
 
-  const key = process.env.LSH_ANTHROPIC_API_KEY;
-  it.skipIf(!key)('answers "which serious adverse events are not reported to safety yet?" with Claude (live, when LSH_ANTHROPIC_API_KEY is set)', async () => {
+  const key = process.env.TAPESTRY_ANTHROPIC_API_KEY;
+  it.skipIf(!key)('answers "which serious adverse events are not reported to safety yet?" with Claude (live, when TAPESTRY_ANTHROPIC_API_KEY is set)', async () => {
     const result = await withSeed([], { askModel: askModelFromEnvironment() }).ask(ben, 'Which serious adverse events are not reported to safety yet?');
     expect(result.answer).toMatchObject({ status: 'answered', model: expect.stringMatching(/^claude-/) });
     expect(result.answer!.cited.map((c) => c.identifier)).toEqual(expect.arrayContaining(['AE-003', 'AE-005']));
@@ -145,6 +145,6 @@ describe('AnthropicAskModel', () => {
 
   it('is connected only with a key in the environment', () => {
     expect(askModelFromEnvironment({})).toBeUndefined();
-    expect(askModelFromEnvironment({ LSH_ANTHROPIC_API_KEY: 'k', LSH_ASK_MODEL: 'claude-sonnet-5-5' })?.model).toBe('claude-sonnet-5-5');
+    expect(askModelFromEnvironment({ TAPESTRY_ANTHROPIC_API_KEY: 'k', TAPESTRY_ASK_MODEL: 'claude-sonnet-5-5' })?.model).toBe('claude-sonnet-5-5');
   });
 });

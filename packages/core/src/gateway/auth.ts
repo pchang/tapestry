@@ -45,8 +45,8 @@ export interface Account {
   name: string;
 }
 
-const SESSION_COOKIE = 'lsh_session';
-const FLOW_COOKIE = 'lsh_signin';
+const SESSION_COOKIE = 'tapestry_session';
+const FLOW_COOKIE = 'tapestry_signin';
 const EIGHT_HOURS = 8 * 60 * 60;
 /** The flow cookie lives as long as a person might take on the provider's sign-in page. */
 const TEN_MINUTES = 10 * 60;
@@ -208,20 +208,20 @@ export class SignIn {
 
 /** Sign-in from the deployment's environment (deployment.md, Configuration), or undefined when it is not configured. */
 export function signInFromEnvironment(env: Record<string, string | undefined> = process.env): SignIn | undefined {
-  const clientId = env.LSH_OIDC_CLIENT_ID?.trim();
+  const clientId = env.TAPESTRY_OIDC_CLIENT_ID?.trim();
   if (!clientId) return undefined;
   const list = (value?: string) => (value ?? '').split(',').map((v) => v.trim()).filter(Boolean);
   const required = (name: string) => {
     const value = env[name]?.trim();
-    if (!value) throw new Error(`${name} is required when LSH_OIDC_CLIENT_ID is set`);
+    if (!value) throw new Error(`${name} is required when TAPESTRY_OIDC_CLIENT_ID is set`);
     return value;
   };
   return new SignIn({
     clientId,
-    clientSecret: required('LSH_OIDC_CLIENT_SECRET'),
-    publicUrl: required('LSH_PUBLIC_URL'),
-    sessionSecret: required('LSH_SESSION_SECRET'),
-    allowedEmails: list(env.LSH_ACCESS_EMAILS),
-    allowedDomains: list(env.LSH_ACCESS_DOMAINS),
+    clientSecret: required('TAPESTRY_OIDC_CLIENT_SECRET'),
+    publicUrl: required('TAPESTRY_PUBLIC_URL'),
+    sessionSecret: required('TAPESTRY_SESSION_SECRET'),
+    allowedEmails: list(env.TAPESTRY_ACCESS_EMAILS),
+    allowedDomains: list(env.TAPESTRY_ACCESS_DOMAINS),
   });
 }

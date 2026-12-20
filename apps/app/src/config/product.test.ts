@@ -5,7 +5,7 @@ import { catalog } from '@tapestry/pack-patternfly/catalog';
 import { brands, logoAddress, PLATFORM_BRAND, product, setBrand, setLook } from './product';
 
 // Brands (design system spec 1 and 4.1): a world names the brand it is shown in; without one it is the platform's own.
-afterEach(() => setBrand(undefined));
+afterEach(() => setBrand());
 
 describe('brands', () => {
   it('are exactly the catalog’s, the platform’s own first', () => {
@@ -14,23 +14,19 @@ describe('brands', () => {
     for (const [key, brand] of Object.entries(brands)) expect(brand.key).toBe(key);
   });
 
-  it('show the page in the platform’s own brand, Tapestry, until a world names another', () => {
+  it('show the page in the platform’s own brand, Tapestry, until a world shows its own look', () => {
     expect(product).toMatchObject({ name: 'Tapestry', brand: 'tapestry', logo: { name: 'Tapestry', scale: 0.8 } });
-    expect(document.documentElement.hasAttribute('data-brand')).toBe(false);
   });
 
-  it('take the brand the world names: its product name, its logo and its palette', () => {
-    setBrand('medidata');
-    expect(product).toMatchObject({ name: 'LS&H Ecosystem', brand: 'medidata', logo: { name: 'Medidata LS&H Ecosystem' } });
-    expect(document.documentElement.getAttribute('data-brand')).toBe('medidata');
-    setBrand(undefined);
-    expect(product.name).toBe('Tapestry');
-    expect(document.documentElement.hasAttribute('data-brand')).toBe(false);
+  it('title the browser tab with the platform’s product name, never a fixed label', () => {
+    document.title = 'Something else';
+    setBrand();
+    expect(document.title).toBe('Tapestry');
   });
 
-  it('fall back to the platform’s own for a brand the design system does not have', () => {
-    expect(setBrand('acme').key).toBe('tapestry');
-    expect(document.documentElement.hasAttribute('data-brand')).toBe(false);
+  it('hold no world’s brand: a world’s own is a look it carries (design system spec 1, Brands)', () => {
+    expect(Object.keys(brands)).toEqual(['tapestry']);
+    expect(setBrand().key).toBe('tapestry');
   });
 
   it('each have their logo files, a light copy and a white one for dark mode', () => {
@@ -47,11 +43,10 @@ describe('a look', () => {
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>';
 
   it('shows its product name and logo, and its stylesheet on the root marked data-look, in place of a named brand', () => {
-    setBrand('medidata');
     setLook({ productName: 'Northwind', logo: svg }, '/worlds/p-1/api/look.css');
     expect(product.name).toBe('Northwind');
+    expect(document.title).toBe('Northwind');
     expect(product.logo).toEqual({ light: logoAddress(svg), name: 'Northwind' });
-    expect(document.documentElement).not.toHaveAttribute('data-brand');
     expect(document.documentElement).toHaveAttribute('data-look');
     const links = document.querySelectorAll<HTMLLinkElement>('link[data-look]');
     expect(links).toHaveLength(1);
@@ -61,6 +56,13 @@ describe('a look', () => {
     expect(logoAddress(svg).startsWith('data:image/svg+xml')).toBe(true);
   });
 
+  it('shows its dark logo in dark mode where it gives one, as a world\'s own look may (platform spec 3.1, Namespace)', () => {
+    const dark = svg.replace('<rect', '<rect fill="#FFFFFF"');
+    setLook({ productName: 'Northwind Portal', logo: svg, darkLogo: dark }, 'data:text/css,');
+    expect(product.logo).toEqual({ light: logoAddress(svg), dark: logoAddress(dark), name: 'Northwind Portal' });
+    expect(document.title).toBe('Northwind Portal');
+  });
+
   it('keeps one stylesheet as the look changes, shows the name without a logo, and gives way to a named brand', () => {
     setLook({ productName: 'Northwind', logo: svg }, '/a/look.css');
     setLook({ productName: 'Contoso' }, '/b/look.css');
@@ -68,7 +70,8 @@ describe('a look', () => {
     expect(document.querySelector('link[data-look]')!.getAttribute('href')).toBe('/b/look.css');
     expect(product.logo).toBeUndefined();
     expect(product.name).toBe('Contoso');
-    setBrand(undefined);
+    setBrand();
+    expect(document.title).toBe('Tapestry');
     expect(document.querySelector('link[data-look]')).toBeNull();
     expect(document.documentElement).not.toHaveAttribute('data-look');
   });

@@ -194,7 +194,7 @@ describe('an outside agent’s page (design system spec 4.4, Activity)', () => {
 });
 
 describe('Preview in the object panel (design system spec 4.4; platform spec 3.4, Many worlds)', () => {
-  const S = 'https://w3id.org/lsh-platform/studio#';
+  const S = 'https://w3id.org/tapestry-platform/studio#';
   const ava = { person: `${NS.d}person-ava-lindqvist` };
   async function version() {
     const gateway = withTemplate(STUDIO, [], { checkWorld: checkWorldDescription });

@@ -10,34 +10,34 @@ import { Worlds } from '@tapestry/core/gateway/worlds';
 
 /**
  * Starts the gateway with the ontology, the seed graph and its journal (deployment.md, Configuration).
- *   PORT or LSH_GATEWAY_PORT  port to listen on (default 8787; Cloud Run sets PORT)
- *   LSH_GATEWAY_JOURNAL  the main world's journal file (default var/journal.jsonl). Delete it to start again from the seed.
- *   LSH_WORLDS_DIR       the other journaled worlds' journals, each at <name>/journal.jsonl (default var/worlds)
- *   LSH_GATEWAY_DEV=1    development mode, on one's own machine only: principals come from the X-LSH-Person header, acting with every role that person holds
- *   LSH_OIDC_CLIENT_ID, LSH_OIDC_CLIENT_SECRET, LSH_PUBLIC_URL, LSH_SESSION_SECRET, LSH_ACCESS_EMAILS, LSH_ACCESS_DOMAINS
+ *   PORT or TAPESTRY_GATEWAY_PORT  port to listen on (default 8787; Cloud Run sets PORT)
+ *   TAPESTRY_GATEWAY_JOURNAL  the main world's journal file (default var/journal.jsonl). Delete it to start again from the seed.
+ *   TAPESTRY_WORLDS_DIR       the other journaled worlds' journals, each at <name>/journal.jsonl (default var/worlds)
+ *   TAPESTRY_GATEWAY_DEV=1    development mode, on one's own machine only: principals come from the X-Tapestry-Person header, acting with every role that person holds
+ *   TAPESTRY_OIDC_CLIENT_ID, TAPESTRY_OIDC_CLIENT_SECRET, TAPESTRY_PUBLIC_URL, TAPESTRY_SESSION_SECRET, TAPESTRY_ACCESS_EMAILS, TAPESTRY_ACCESS_DOMAINS
  *                        sign-in with Google (platform spec 3.4, Identity)
- *   LSH_DEMO_PERSONAS=1  a demo deployment with synthetic data: signed-in accounts act as any person; development signatures
- *   LSH_STATIC_DIR       the built page, served from the same origin (default: none)
- *   LSH_ANTHROPIC_API_KEY  connects Claude to draft, to understand searches and to answer questions (platform spec 3.4 and 5.2)
- *   LSH_AGENT_TOKEN_ISSUER, LSH_AGENT_TOKEN_JWKS  accept outside agents' access tokens from this identity provider, for the
- *                        audience LSH_PUBLIC_URL/mcp (platform spec 3.4, Outside agents)
+ *   TAPESTRY_DEMO_PERSONAS=1  a demo deployment with synthetic data: signed-in accounts act as any person; development signatures
+ *   TAPESTRY_STATIC_DIR       the built page, served from the same origin (default: none)
+ *   TAPESTRY_ANTHROPIC_API_KEY  connects Claude to draft, to understand searches and to answer questions (platform spec 3.4 and 5.2)
+ *   TAPESTRY_AGENT_TOKEN_ISSUER, TAPESTRY_AGENT_TOKEN_JWKS  accept outside agents' access tokens from this identity provider, for the
+ *                        audience TAPESTRY_PUBLIC_URL/mcp (platform spec 3.4, Outside agents)
  */
-const port = Number(process.env.PORT ?? process.env.LSH_GATEWAY_PORT ?? 8787);
-const journal = process.env.LSH_GATEWAY_JOURNAL ?? 'var/journal.jsonl';
-const worldsDir = process.env.LSH_WORLDS_DIR?.trim() || 'var/worlds';
-const developmentMode = process.env.LSH_GATEWAY_DEV === '1';
-const demoPersonas = process.env.LSH_DEMO_PERSONAS === '1';
+const port = Number(process.env.PORT ?? process.env.TAPESTRY_GATEWAY_PORT ?? 8787);
+const journal = process.env.TAPESTRY_GATEWAY_JOURNAL ?? 'var/journal.jsonl';
+const worldsDir = process.env.TAPESTRY_WORLDS_DIR?.trim() || 'var/worlds';
+const developmentMode = process.env.TAPESTRY_GATEWAY_DEV === '1';
+const demoPersonas = process.env.TAPESTRY_DEMO_PERSONAS === '1';
 const signIn = signInFromEnvironment();
-const staticDir = process.env.LSH_STATIC_DIR?.trim() || undefined;
+const staticDir = process.env.TAPESTRY_STATIC_DIR?.trim() || undefined;
 const agentTokens = agentTokensFromEnvironment();
 
 // A deployment never runs open: outside development mode it needs sign-in (deployment.md, Configuration).
 if (!developmentMode && !signIn) {
-  console.error('Refusing to start: set LSH_OIDC_CLIENT_ID and the other sign-in settings, or LSH_GATEWAY_DEV=1 on your own machine.');
+  console.error('Refusing to start: set TAPESTRY_OIDC_CLIENT_ID and the other sign-in settings, or TAPESTRY_GATEWAY_DEV=1 on your own machine.');
   process.exit(1);
 }
 if (developmentMode && signIn) {
-  console.error('Refusing to start: development mode and sign-in are exclusive. Unset LSH_GATEWAY_DEV for a deployment.');
+  console.error('Refusing to start: development mode and sign-in are exclusive. Unset TAPESTRY_GATEWAY_DEV for a deployment.');
   process.exit(1);
 }
 
@@ -59,7 +59,7 @@ const studio = openGateway(studioJournal, STUDIO, models);
 worlds.serve(STUDIO.world, studio);
 const server = createGatewayServer(worlds, { developmentMode, signIn, demoPersonas, staticDir, agentTokens });
 server.listen(port, () => {
-  console.log(`LS&H gateway on http://localhost:${port} (HTTP at /api, MCP at /mcp${staticDir ? ', the page at /' : ''})`);
+  console.log(`Tapestry gateway on http://localhost:${port} (HTTP at /api, MCP at /mcp${staticDir ? ', the page at /' : ''})`);
   const replayed = gateway.commits().length;
   console.log(`Main world: ${LIFE_SCIENCES.world}, also at /worlds/${LIFE_SCIENCES.world}/.`);
   console.log(`Journal: ${journal}. ${replayed} ${replayed === 1 ? 'commit' : 'commits'} replayed.`);

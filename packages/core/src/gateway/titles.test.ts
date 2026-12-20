@@ -21,9 +21,9 @@ describe('titles from the ontology', () => {
   const title = (who: typeof dsp, id: string) => g.read(who, id).title;
 
   it.each([
-    [chemist, 'C-101', 'LSH-4471, JAK1 inhibitor'],
-    [chemist, 'SIM-1', 'ADMET prediction for LSH-4471, JAK1 inhibitor'],
-    [chemist, 'EXP-2', 'Thermodynamic solubility study, LSH-4388, JAK1 inhibitor'],
+    [chemist, 'C-101', 'CMP-4471, JAK1 inhibitor'],
+    [chemist, 'SIM-1', 'ADMET prediction for CMP-4471, JAK1 inhibitor'],
+    [chemist, 'EXP-2', 'Thermodynamic solubility study, CMP-4388, JAK1 inhibitor'],
     [chemist, 'AR-1', 'JAK1 IC50 4.2 nM'],
     [quality, 'B-002', 'Lot VL25-2410-02'],
     [quality, 'QE-1', 'Tablet hardness below specification in lot VL25-2410-02'],

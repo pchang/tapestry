@@ -18,7 +18,7 @@ const CLOCK_SKEW_SECONDS = 60;
 export interface AgentTokenOptions {
   /** The identity provider that issues agents' tokens, as its tokens name it. */
   issuer: string;
-  /** This gateway's resource identifier: the audience every token must be issued for, such as https://lsh.example.com/mcp. */
+  /** This gateway's resource identifier: the audience every token must be issued for, such as https://tapestry.example.com/mcp. */
   audience: string;
   /** The identity provider's published keys. */
   jwksUri?: string;
@@ -42,7 +42,7 @@ export class AgentTokens {
       resource: this.options.audience,
       authorization_servers: [this.options.issuer],
       bearer_methods_supported: ['header'],
-      resource_name: 'LS&H intelligence gateway',
+      resource_name: 'Tapestry intelligence gateway',
     };
   }
 
@@ -81,14 +81,14 @@ export class AgentTokens {
 }
 
 /**
- * Agent tokens from the deployment's settings (deployment.md, Configuration): LSH_AGENT_TOKEN_ISSUER, LSH_AGENT_TOKEN_JWKS
- * and LSH_PUBLIC_URL, whose /mcp is the audience. Undefined when the deployment accepts no outside agents.
+ * Agent tokens from the deployment's settings (deployment.md, Configuration): TAPESTRY_AGENT_TOKEN_ISSUER, TAPESTRY_AGENT_TOKEN_JWKS
+ * and TAPESTRY_PUBLIC_URL, whose /mcp is the audience. Undefined when the deployment accepts no outside agents.
  */
 export function agentTokensFromEnvironment(env = process.env): AgentTokens | undefined {
-  const issuer = env.LSH_AGENT_TOKEN_ISSUER?.trim();
-  const jwksUri = env.LSH_AGENT_TOKEN_JWKS?.trim();
-  const publicUrl = env.LSH_PUBLIC_URL?.trim();
+  const issuer = env.TAPESTRY_AGENT_TOKEN_ISSUER?.trim();
+  const jwksUri = env.TAPESTRY_AGENT_TOKEN_JWKS?.trim();
+  const publicUrl = env.TAPESTRY_PUBLIC_URL?.trim();
   if (!issuer && !jwksUri) return undefined;
-  if (!issuer || !jwksUri || !publicUrl) throw new Error('Outside agents need LSH_AGENT_TOKEN_ISSUER, LSH_AGENT_TOKEN_JWKS and LSH_PUBLIC_URL together');
+  if (!issuer || !jwksUri || !publicUrl) throw new Error('Outside agents need TAPESTRY_AGENT_TOKEN_ISSUER, TAPESTRY_AGENT_TOKEN_JWKS and TAPESTRY_PUBLIC_URL together');
   return new AgentTokens({ issuer, jwksUri, audience: new URL('/mcp', publicUrl).toString() });
 }

@@ -28,7 +28,7 @@ interface PrincipalContext {
 const Context = createContext<PrincipalContext | null>(null);
 /** Who was chosen is kept per world: each world has its own people (deployment.md, Worlds). */
 const world = worldOfPage(window.location.pathname);
-const STORAGE_KEY = world ? `lsh.principal.${world}` : 'lsh.principal';
+const STORAGE_KEY = world ? `tapestry.principal.${world}` : 'tapestry.principal';
 /** The first persona shown: the Drug Safety Physician has the fullest To do in the seed graph. */
 const DEFAULT_PERSON_SUFFIX = 'person-chloe';
 
@@ -53,9 +53,10 @@ export function PrincipalProvider({ children, fallback }: { children: ReactNode;
         // sign-in page among it, is shown in its brand (platform spec 3.1, Namespace).
         const world = await client.world();
         setWorld(world);
-        // A world opened in a look takes its stylesheet in place of a brand (platform spec 3.1, Looks).
-        if (world.look) setLook(world.look, `${apiBase(window.location.pathname)}/look.css`);
-        else setBrand(world.brand);
+        // A world in a look, its own or one it was opened in, takes its stylesheet in place of the platform's brand (platform
+        // spec 3.1, Namespace and Looks); any other is shown in the platform's own.
+        if (world.look) setLook(world.look, world.look.stylesheet ?? `${apiBase(window.location.pathname)}/look.css`);
+        else setBrand();
         let me: Me;
         try {
           me = await client.me();

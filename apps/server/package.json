@@ -5,7 +5,7 @@
   "type": "module",
   "description": "The gateway as a service: core, a template and a model adapter, served over HTTP and MCP.",
   "scripts": {
-    "dev": "LSH_GATEWAY_DEV=1 tsx main.ts",
+    "dev": "TAPESTRY_GATEWAY_DEV=1 tsx main.ts",
     "start": "tsx main.ts",
     "typecheck": "tsc --noEmit -p ."
   },

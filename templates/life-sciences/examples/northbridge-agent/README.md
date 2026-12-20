@@ -32,7 +32,7 @@ NB_DEVELOPMENT=1 npx tsx examples/northbridge-agent/main.ts
 Against a deployment, use Northbridge's registration with the sponsor:
 
 ```bash
-NB_GATEWAY_URL=https://lsh.example.com NB_TOKEN_ENDPOINT=https://idp.example.com/token NB_CLIENT_ID=northbridge-query-agent NB_PRIVATE_KEY_FILE=northbridge.pem npx tsx examples/northbridge-agent/main.ts
+NB_GATEWAY_URL=https://tapestry.example.com NB_TOKEN_ENDPOINT=https://idp.example.com/token NB_CLIENT_ID=northbridge-query-agent NB_PRIVATE_KEY_FILE=northbridge.pem npx tsx examples/northbridge-agent/main.ts
 ```
 
 ## What the sponsor controls

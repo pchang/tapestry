@@ -2,15 +2,15 @@
 @prefix owl:     <http://www.w3.org/2002/07/owl#> .
 @prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
-@prefix p:       <https://w3id.org/lsh-platform/platform#> .
-@prefix s:       <https://w3id.org/lsh-platform/studio#> .
-@prefix st:      <https://w3id.org/lsh-platform/studio/term#> .
+@prefix p:       <https://w3id.org/tapestry-platform/platform#> .
+@prefix s:       <https://w3id.org/tapestry-platform/studio#> .
+@prefix st:      <https://w3id.org/tapestry-platform/studio/term#> .
 
-<https://w3id.org/lsh-platform/studio/skills> a owl:Ontology ;
+<https://w3id.org/tapestry-platform/studio/skills> a owl:Ontology ;
   dcterms:title "Tapestry Studio skills" ;
   rdfs:comment "The guides: the modeling skill that serves Shape the domain model, and the joining skill that serves Shape the joins (domain-studio.md, section 2)." ;
   owl:versionInfo "0.2.0" ;
-  owl:versionIRI <https://w3id.org/lsh-platform/studio/skills/0.2.0> ;
+  owl:versionIRI <https://w3id.org/tapestry-platform/studio/skills/0.2.0> ;
   dcterms:created "2026-12-17"^^xsd:date .
 
 s:ModelingSkill a p:Skill ;

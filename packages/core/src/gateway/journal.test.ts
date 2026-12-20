@@ -20,7 +20,7 @@ let dir: string;
 const journalPath = () => join(dir, 'journal.jsonl');
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 const fresh = () => {
-  dir = mkdtempSync(join(tmpdir(), 'lsh-journal-'));
+  dir = mkdtempSync(join(tmpdir(), 'tapestry-journal-'));
   return openGateway(journalPath());
 };
 const lines = () => readFileSync(journalPath(), 'utf8').split('\n').filter(Boolean);
@@ -80,7 +80,7 @@ describe('persistence (platform spec 3.4)', () => {
   });
 
   it('refuses to replay a journal onto a different ontology, with the seed unchanged', () => {
-    dir = mkdtempSync(join(tmpdir(), 'lsh-journal-'));
+    dir = mkdtempSync(join(tmpdir(), 'tapestry-journal-'));
     // A copy of the template's ontology, so the model can change while its seed graph stays as it was.
     const template = { ...LIFE_SCIENCES, ontologyDir: join(dir, 'ontology') };
     cpSync(LIFE_SCIENCES.ontologyDir, template.ontologyDir, { recursive: true });

@@ -6,16 +6,16 @@
 @prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix prov:    <http://www.w3.org/ns/prov#> .
-@prefix p:       <https://w3id.org/lsh-platform/platform#> .
-@prefix ls:      <https://w3id.org/lsh-platform/life-sciences#> .
-@prefix lst:     <https://w3id.org/lsh-platform/life-sciences/term#> .
-@prefix lsh:     <https://w3id.org/lsh-platform/life-sciences/shape#> .
+@prefix p:       <https://w3id.org/tapestry-platform/platform#> .
+@prefix ls:      <https://w3id.org/tapestry-platform/life-sciences#> .
+@prefix lst:     <https://w3id.org/tapestry-platform/life-sciences/term#> .
+@prefix lss:     <https://w3id.org/tapestry-platform/life-sciences/shape#> .
 @prefix ncit:    <http://purl.obolibrary.org/obo/NCIT_> .
-<https://w3id.org/lsh-platform/platform> a owl:Ontology ;
-  dcterms:title "LS&H platform vocabulary" ;
+<https://w3id.org/tapestry-platform/platform> a owl:Ontology ;
+  dcterms:title "Tapestry platform vocabulary" ;
   rdfs:comment "Domain-free vocabulary for what SHACL does not describe: object types, state dimensions, methods, inputs, effects, business rules and roles (platform spec section 3.1)." ;
   owl:versionInfo "0.5.0" ;
-  owl:versionIRI <https://w3id.org/lsh-platform/platform/0.5.0> ;
+  owl:versionIRI <https://w3id.org/tapestry-platform/platform/0.5.0> ;
   dcterms:created "2026-11-08"^^xsd:date .
 
 p:Domain a rdfs:Class ;
@@ -757,12 +757,6 @@ p:stateNamespace a owl:DatatypeProperty ;
   rdfs:domain owl:Ontology ;
   rdfs:range xsd:anyURI .
 
-p:brand a owl:DatatypeProperty ;
-  rdfs:label "brand" ;
-  rdfs:comment "Declared on a world's ontology: the key of the design system's brand it is shown in, such as \"medidata\". Without one, or with one the design system does not have, it is shown in the platform's own brand. How the world looks, never what it means (platform spec 3.1, Namespace)." ;
-  rdfs:domain owl:Ontology ;
-  rdfs:range xsd:string .
-
 p:identifier a owl:DatatypeProperty ;
   rdfs:label "identifier" ;
   rdfs:comment "Every object's stable reference for people and agents, such as SC-003, the same property in every domain (platform spec 3.1, Identifier)." ;
@@ -1284,6 +1278,7 @@ p:SvgImage a rdfs:Datatype ;
 
 p:productName a owl:DatatypeProperty ; rdfs:label "product name" ; rdfs:comment "The look's product name: the masthead's text where there is no logo, the sign-in page's title and the chat's name." ; p:order 11 .
 p:logo a owl:DatatypeProperty ; rdfs:label "logo" ; rdfs:comment "The look's logo, an SVG, shown as an image in place of the product name." ; p:order 12 .
+p:darkLogo a owl:DatatypeProperty ; rdfs:label "dark logo" ; rdfs:comment "A copy of the look's logo for dark mode, an SVG checked as the logo is; without one the logo shows in both modes." ; p:order 18 .
 p:brandColor a owl:DatatypeProperty ; rdfs:label "brand color" ; rdfs:comment "The look's one color, from which its palette is derived." ; p:order 13 .
 p:typeface a owl:ObjectProperty ; rdfs:label "typeface" ; rdfs:comment "One of the choices the design system offers, in its scheme; a look's shape names them with sh:in." ; p:order 14 .
 p:cornerRadius a owl:ObjectProperty ; rdfs:label "corner radius" ; rdfs:comment "One of the choices the design system offers, in its scheme; a look's shape names them with sh:in." ; p:order 15 .
@@ -1955,7 +1950,7 @@ p:Shape-Operation-notStructure a sh:SPARQLConstraint ;
   sh:message "The platform's own value sets, such as a change set's status, change only with a release" ;
   sh:prefixes p:prefixes ;
   sh:select """SELECT $this WHERE { { $this p:onValueSet ?s } UNION { $this p:onValue/skos:inScheme ?s }
-    FILTER(STRSTARTS(STR(?s), "https://w3id.org/lsh-platform/platform#")) }""" .
+    FILTER(STRSTARTS(STR(?s), "https://w3id.org/tapestry-platform/platform#")) }""" .
 
 p:Shape-Operation-defaultsNeed a sh:SPARQLConstraint ;
   sh:message "Changing a role's defaults needs the role and one of its variants" ;
@@ -1971,11 +1966,11 @@ p:Shape-Operation-platformRole a sh:SPARQLConstraint ;
   sh:message "The platform's own roles, such as the Access Steward, change only with a release, and a role an agent acts as only through the agent's approval" ;
   sh:prefixes p:prefixes ;
   sh:select """SELECT $this WHERE { $this p:onRole ?r .
-    FILTER(STRSTARTS(STR(?r), "https://w3id.org/lsh-platform/platform#") || EXISTS { ?r p:forAgents true }) }""" .
+    FILTER(STRSTARTS(STR(?r), "https://w3id.org/tapestry-platform/platform#") || EXISTS { ?r p:forAgents true }) }""" .
 
 p:prefixes a owl:Ontology ;
   sh:declare p:prefixes-p, p:prefixes-skos .
-p:prefixes-p a sh:PrefixDeclaration ; sh:prefix "p" ; sh:namespace "https://w3id.org/lsh-platform/platform#"^^xsd:anyURI .
+p:prefixes-p a sh:PrefixDeclaration ; sh:prefix "p" ; sh:namespace "https://w3id.org/tapestry-platform/platform#"^^xsd:anyURI .
 p:prefixes-skos a sh:PrefixDeclaration ; sh:prefix "skos" ; sh:namespace "http://www.w3.org/2004/02/skos/core#"^^xsd:anyURI .
 
 # The lifecycle of a change set, as methods (platform spec 3.7). Apply and Roll back carry structure effects.
@@ -2142,7 +2137,7 @@ p:Shape-IsCurrentValue-query a sh:SPARQLConstraint ;
   sh:message "The value is deprecated, or belongs to the platform's own value sets" ;
   sh:prefixes p:prefixes ;
   sh:select """SELECT $this WHERE { { $this p:valueStatus p:ValueStatus-deprecated }
-    UNION { $this skos:inScheme ?s FILTER(STRSTARTS(STR(?s), "https://w3id.org/lsh-platform/platform#")) } }""" .
+    UNION { $this skos:inScheme ?s FILTER(STRSTARTS(STR(?s), "https://w3id.org/tapestry-platform/platform#")) } }""" .
 
 p:ChangeRoleDefaults-role a p:Input ; p:inputName "role" ; rdfs:label "Role" ; p:order 1 ; p:objectOf p:Role ; p:recordedAs p:onRole .
 p:ChangeRoleDefaults-variant a p:Input ; p:inputName "variant" ; rdfs:label "Variant whose permissions become the defaults" ; p:order 2 ; p:objectOf p:Variant ; p:recordedAs p:fromVariant .

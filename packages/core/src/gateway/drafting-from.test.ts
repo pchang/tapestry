@@ -12,7 +12,7 @@ import { claimsDescription } from '../test/claimsDescription';
 // is scripted; what Claude is sent is tested in adapters/anthropic.
 vi.setConfig({ testTimeout: 30_000 });
 
-const S = 'https://w3id.org/lsh-platform/studio#';
+const S = 'https://w3id.org/tapestry-platform/studio#';
 const ava = { person: `${NS.d}person-ava-lindqvist` };
 const SHAPE = `${S}ShapeDomainModel`;
 

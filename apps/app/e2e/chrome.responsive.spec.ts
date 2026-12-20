@@ -1,8 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { brands } from '../src/config/product';
 
-// The main world is the life sciences world, which names Medidata's brand (platform spec 3.1, Namespace).
-const medidata = brands.medidata;
+// The main world is the life sciences world, which carries Medidata's brand as its own look (platform spec 3.1, Namespace).
+const logoName = 'Medidata LS&H Ecosystem';
 
 // Design system spec, section 4: tested at 320px, md and xl.
 const widths = [
@@ -13,17 +12,17 @@ const widths = [
 
 for (const mode of ['light', 'dark'] as const) for (const { label, width } of widths) {
   test(`chrome works at ${label} in ${mode} mode`, async ({ page }) => {
-    await page.addInitScript((m) => localStorage.setItem('lsh.appearance', m), mode);
+    await page.addInitScript((m) => localStorage.setItem('tapestry.appearance', m), mode);
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/');
 
-    await expect(page.getByRole('link', { name: medidata.logo!.name!, exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: logoName, exact: true })).toBeVisible();
     for (const name of ['Notifications', 'Settings', 'Profile']) {
       await expect(page.getByRole('button', { name })).toBeVisible();
     }
 
     // Logo and actions share one row at every width (design system spec 4.1).
-    const logoBox = await page.getByRole('link', { name: medidata.logo!.name!, exact: true }).boundingBox();
+    const logoBox = await page.getByRole('link', { name: logoName, exact: true }).boundingBox();
     const profileBox = await page.getByRole('button', { name: 'Profile' }).boundingBox();
     expect(Math.abs(logoBox!.y + logoBox!.height / 2 - (profileBox!.y + profileBox!.height / 2))).toBeLessThan(8);
 

@@ -218,7 +218,7 @@ describe('notifications', () => {
 describe('background runs in the journal', () => {
   let dir: string | undefined;
   afterEach(() => dir && rmSync(dir, { recursive: true, force: true }));
-  const journal = () => join((dir ??= mkdtempSync(join(tmpdir(), 'lsh-runs-'))), 'journal.jsonl');
+  const journal = () => join((dir ??= mkdtempSync(join(tmpdir(), 'tapestry-runs-'))), 'journal.jsonl');
 
   it('replays the run, its result and its notification, read or not, after a restart', async () => {
     const path = journal();

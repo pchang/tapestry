@@ -1,6 +1,6 @@
 # Domain Spec: Life Sciences Thread
 
-Version 0.54. December 18, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.66.
+Version 0.56. December 20, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.74.
 
 This spec applies the abstract platform pattern to three related life sciences domains. It defines the domains, their object types, the links between them, the personas, the journeys the platform must support and the regulatory obligations it must meet. It is the first domain applied under section 6 of the platform spec.
 
@@ -23,7 +23,7 @@ Patient centricity rule: the platform never calls a person in a study a "subject
 
 ### Reference grounding
 
-Each domain is modeled on the scope of an existing Dassault Systèmes brand. The brands ground the model in real practice. The spec uses discipline names, not product names. The world is shown in Medidata's brand (`p:brand "medidata"`, design system spec section 1, Brands). Development and automated testing use the fictional seed graph in section 11. Real systems of record connect through adapters at the gateway (platform spec section 7).
+Each domain is modeled on the scope of an existing Dassault Systèmes brand. The brands ground the model in real practice. The spec uses discipline names, not product names. The world carries its own look (platform spec section 3.1, Namespace): the product name Medidata LS&H Ecosystem, Medidata's approved wordmark with its white copy for dark mode, Medidata green, #007B5F, Inter, PatternFly's corner radius, the default density and translucent surfaces. Development and automated testing use the fictional seed graph in section 11. Real systems of record connect through adapters at the gateway (platform spec section 7).
 
 | Domain | Modeled on | Core disciplines |
 |---|---|---|
@@ -757,14 +757,14 @@ The domain is written in the platform's ontology format (platform spec section 3
 | `rules.ttl` | The business rules in section 7, with their parameters |
 | `roles.ttl` | The personas in section 6: what they reach, the methods they may run and the sensitive properties they see |
 
-- **Namespace.** `https://w3id.org/lsh-platform/life-sciences#`, with concepts under `…/life-sciences/term#` and shapes under `…/life-sciences/shape#` (platform spec section 3.1). Example and seed data use `https://example.org/`, which is reserved for examples, so it can never be mistaken for real records.
+- **Namespace.** `https://w3id.org/tapestry-platform/life-sciences#`, with concepts under `…/life-sciences/term#` and shapes under `…/life-sciences/shape#` (platform spec section 3.1). Example and seed data use `https://example.org/`, which is reserved for examples, so it can never be mistaken for real records.
 - **Titles.** Each type titles its objects from a template (platform spec section 3.1, Title). The first alternative whose values are all present is used:
 
   | Type | Title | Example |
   |---|---|---|
-  | Compound | Its name, or "Analog of" its parent | LSH-4471, JAK1 inhibitor |
-  | Simulation | Model type, prediction for the compound | ADMET prediction for LSH-4471, JAK1 inhibitor |
-  | Experiment | Aim, compound | Kinase selectivity panel, LSH-4471, JAK1 inhibitor |
+  | Compound | Its name, or "Analog of" its parent | CMP-4471, JAK1 inhibitor |
+  | Simulation | Model type, prediction for the compound | ADMET prediction for CMP-4471, JAK1 inhibitor |
+  | Experiment | Aim, compound | Kinase selectivity panel, CMP-4471, JAK1 inhibitor |
   | Assay Result | The result | JAK1 IC50 4.2 nM |
   | Formulation | Its name | Velcorin 25 mg film-coated tablet |
   | Process | Manufacturing process for the formulation | Manufacturing process for Velcorin 25 mg film-coated tablet |
@@ -1061,7 +1061,7 @@ Small and fictional. Used for development and automated testing, and enough to r
 
 All names, compounds, products, sites, lots, studies and people are invented. Product names, such as Velcorin and Duxalate, belong to no real medicine.
 
-The seed graph is `data/life-sciences/seed.ttl`, under `https://example.org/lsh-data/`. It starts each journey at its first step:
+The seed graph is `data/life-sciences/seed.ttl`, under `https://example.org/tapestry-data/`. It starts each journey at its first step:
 
 | Journey | Starts with |
 |---|---|
@@ -1179,3 +1179,5 @@ Patients, visits, data records, data queries, adverse events, safety cases and m
 | 0.52 | 2026-12-15 | Every object's identifier, such as SC-003, is the platform's identifier property (platform spec 0.59), no longer one of this domain's terms; identifiers and their prefixes are unchanged. |
 | 0.53 | 2026-12-18 | The world names Medidata's brand (platform spec 0.66), so it keeps Medidata's green and logo while the platform's own brand is Tapestry's. |
 | 0.54 | 2026-12-18 | Design and Plan is part of Clinical Development, as it was always meant to be, not a work domain of its own. Its types move into Clinical Development, the roles that worked in both now work in Clinical Development, and every Clinical Development role sees its entry types, opportunities and programs. The Portfolio Strategist works in Clinical Development and Scientific Innovation. |
+| 0.55 | 2026-12-20 | Namespace `https://w3id.org/tapestry-platform/life-sciences#` and seed data under `https://example.org/tapestry-data/` (platform spec 0.73); the ontology files are titled "Life sciences …"; the example compounds are numbered CMP-, not LSH-. |
+| 0.56 | 2026-12-20 | The world carries its own look in place of naming a brand (platform spec 0.74): Medidata LS&H Ecosystem, Medidata's wordmark and its white copy, Medidata green, Inter, PatternFly's corners, the default density and translucent surfaces. |

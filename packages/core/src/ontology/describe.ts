@@ -128,7 +128,7 @@ export interface CompileOptions {
   list?: number;
 }
 
-const BASE = 'https://w3id.org/lsh-platform/worlds/';
+const BASE = 'https://w3id.org/tapestry-platform/worlds/';
 const WORLD_NAME = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const PREFIX = /^[A-Z]{2,5}$/;
 const IDENTIFIER = /^([A-Z]{2,5})-([1-9][0-9]{0,5})$/;

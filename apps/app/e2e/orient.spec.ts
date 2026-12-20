@@ -110,7 +110,7 @@ test('on a phone, navigation is a drawer that closes when a destination is chose
 for (const mode of ['light', 'dark'] as const) {
   for (const width of [320, 768, 1280]) {
     test(`To do has no accessibility violations at ${width}px in ${mode} mode`, async ({ page }) => {
-      await page.addInitScript((m) => localStorage.setItem('lsh.appearance', m), mode);
+      await page.addInitScript((m) => localStorage.setItem('tapestry.appearance', m), mode);
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/');
       await todoCards(page);

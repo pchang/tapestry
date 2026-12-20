@@ -4,7 +4,7 @@
 #   scripts/startup        then the app opens at http://localhost:5173; Ctrl+C stops it
 #
 # It starts Docker if it is not running, connects Claude when an Anthropic key is found, and opens the app once it answers.
-# The key comes from LSH_ANTHROPIC_API_KEY if it is set, otherwise, on a Mac, from the Keychain item "anthropic-api-key":
+# The key comes from TAPESTRY_ANTHROPIC_API_KEY if it is set, otherwise, on a Mac, from the Keychain item "anthropic-api-key":
 #
 #   security add-generic-password -a "$USER" -s anthropic-api-key -w
 #
@@ -36,15 +36,15 @@ if ! docker info >/dev/null 2>&1; then
   fi
 fi
 
-if [ -z "${LSH_ANTHROPIC_API_KEY:-}" ] && command -v security >/dev/null 2>&1; then
-  LSH_ANTHROPIC_API_KEY="$(security find-generic-password -s anthropic-api-key -w 2>/dev/null || true)"
+if [ -z "${TAPESTRY_ANTHROPIC_API_KEY:-}" ] && command -v security >/dev/null 2>&1; then
+  TAPESTRY_ANTHROPIC_API_KEY="$(security find-generic-password -s anthropic-api-key -w 2>/dev/null || true)"
 fi
-if [ -n "${LSH_ANTHROPIC_API_KEY:-}" ]; then
+if [ -n "${TAPESTRY_ANTHROPIC_API_KEY:-}" ]; then
   echo "Claude is connected."
 else
   echo "No Anthropic key found, so Claude is not connected. See the top of scripts/startup to add one."
 fi
-export LSH_ANTHROPIC_API_KEY="${LSH_ANTHROPIC_API_KEY:-}"
+export TAPESTRY_ANTHROPIC_API_KEY="${TAPESTRY_ANTHROPIC_API_KEY:-}"
 
 echo "Running branch $(git branch --show-current 2>/dev/null || echo unknown). Ctrl+C stops everything."
 

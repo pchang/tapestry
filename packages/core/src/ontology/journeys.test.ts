@@ -8,8 +8,8 @@ import { ask, NS } from './ontology';
 vi.setConfig({ testTimeout: 30_000 });
 
 /** Example graphs for the journeys in domain spec section 10. Fictional, like the seed graph. */
-const PREFIX = `@prefix ls: <${NS.ls}> . @prefix lst: <${NS.lst}> . @prefix d: <https://example.org/lsh/data/> .\n`;
-const D = (id: string) => `https://example.org/lsh/data/${id}`;
+const PREFIX = `@prefix ls: <${NS.ls}> . @prefix lst: <${NS.lst}> . @prefix d: <https://example.org/tapestry/data/> .\n`;
+const D = (id: string) => `https://example.org/tapestry/data/${id}`;
 
 async function check(turtle: string, object: string, method: string, role?: string) {
   const graph = loadOntology([PREFIX + turtle]);

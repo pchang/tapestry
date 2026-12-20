@@ -24,10 +24,10 @@ async function rejected(promise: Promise<unknown>): Promise<GatewayError> {
 describe('the Claude drafter', () => {
   it('is connected only by the deployment’s key', () => {
     expect(drafterFromEnvironment({})).toBeUndefined();
-    expect(drafterFromEnvironment({ LSH_ANTHROPIC_API_KEY: '  ' })).toBeUndefined();
-    const drafter = drafterFromEnvironment({ LSH_ANTHROPIC_API_KEY: 'sk-ant-not-a-real-key' });
+    expect(drafterFromEnvironment({ TAPESTRY_ANTHROPIC_API_KEY: '  ' })).toBeUndefined();
+    const drafter = drafterFromEnvironment({ TAPESTRY_ANTHROPIC_API_KEY: 'sk-ant-not-a-real-key' });
     expect(drafter?.model).toBe('claude-opus-5-5');
-    expect(drafterFromEnvironment({ LSH_ANTHROPIC_API_KEY: 'k', LSH_DRAFTING_MODEL: 'claude-sonnet-5-5' })?.model).toBe('claude-sonnet-5-5');
+    expect(drafterFromEnvironment({ TAPESTRY_ANTHROPIC_API_KEY: 'k', TAPESTRY_DRAFTING_MODEL: 'claude-sonnet-5-5' })?.model).toBe('claude-sonnet-5-5');
   });
 
   it('turns a refused credential into a reason, and records nothing', async () => {
@@ -38,8 +38,8 @@ describe('the Claude drafter', () => {
     expect(refusal.reasons).toEqual(['The drafting model refused the deployment’s credential. Nothing was recorded.']);
   });
 
-  const key = process.env.LSH_ANTHROPIC_API_KEY;
-  it.skipIf(!key)('drafts a narrative for SC-003 with Claude (live, when LSH_ANTHROPIC_API_KEY is set)', async () => {
+  const key = process.env.TAPESTRY_ANTHROPIC_API_KEY;
+  it.skipIf(!key)('drafts a narrative for SC-003 with Claude (live, when TAPESTRY_ANTHROPIC_API_KEY is set)', async () => {
     const gateway = withSeed([], { drafter: drafterFromEnvironment() });
     const draft = await gateway.draft(chloe, 'SC-003', NARRATIVE);
     expect(draft.model).toMatch(/^claude-/);

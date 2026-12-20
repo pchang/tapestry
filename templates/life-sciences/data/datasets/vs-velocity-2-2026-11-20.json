@@ -3,9 +3,9 @@
  "datasetJSONVersion": "1.1",
  "fileOID": "VELOCITY-2.VS.2026-11-20",
  "dbLastModifiedDateTime": "2026-11-20T17:45:00",
- "originator": "LS&H seed graph, fictional",
+ "originator": "Seed graph, fictional",
  "sourceSystem": {
-  "name": "LS&H seed",
+  "name": "Life sciences seed",
   "version": "1"
  },
  "studyOID": "VELOCITY-2",

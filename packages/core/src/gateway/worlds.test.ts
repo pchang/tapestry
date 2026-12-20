@@ -36,7 +36,7 @@ async function start(worlds: Worlds, options: HttpOptions = { developmentMode: t
     fetch(`${origin}${path}`, { ...init, headers: { 'content-type': 'application/json', ...headers } }).then(async (r) => ({ status: r.status, body: await r.json() }));
 }
 
-const elena = { 'x-lsh-person': 'person-elena' };
+const elena = { 'x-tapestry-person': 'person-elena' };
 const quarantine = { method: 'POST', body: JSON.stringify({ inputs: { reason: 'Deviation' } }) };
 
 describe('the worlds a server serves', () => {
@@ -119,7 +119,7 @@ describe('the worlds a server serves', () => {
 describe('a world built from Turtle', () => {
   it('is read in its own namespace, starts with no commits, and refuses Turtle that does not parse', () => {
     const gateway = fromTurtle(previewTurtle());
-    expect(gateway.world()).toEqual({ namespace: NS.ls, stateNamespace: NS.lst, brand: 'medidata' });
+    expect(gateway.world()).toEqual({ namespace: NS.ls, stateNamespace: NS.lst });
     expect(gateway.commits()).toEqual([]);
     expect(() => fromTurtle([`@prefix p: <${NS.p}> . <x:y> a p:ObjectType ; p:nonsense .`])).toThrow();
   });

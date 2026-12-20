@@ -16,11 +16,11 @@ export const NS = {
   sh: 'http://www.w3.org/ns/shacl#',
   skos: 'http://www.w3.org/2004/02/skos/core#',
   dcterms: 'http://purl.org/dc/terms/',
-  p: 'https://w3id.org/lsh-platform/platform#',
-  ls: 'https://w3id.org/lsh-platform/life-sciences#',
-  lst: 'https://w3id.org/lsh-platform/life-sciences/term#',
-  lsh: 'https://w3id.org/lsh-platform/life-sciences/shape#',
-  d: 'https://example.org/lsh-data/',
+  p: 'https://w3id.org/tapestry-platform/platform#',
+  ls: 'https://w3id.org/tapestry-platform/life-sciences#',
+  lst: 'https://w3id.org/tapestry-platform/life-sciences/term#',
+  lss: 'https://w3id.org/tapestry-platform/life-sciences/shape#',
+  d: 'https://example.org/tapestry-data/',
 } as const;
 
 export const PREFIXES = Object.entries(NS)

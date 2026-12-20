@@ -17,7 +17,7 @@ describe('seed graph (domain spec section 11)', () => {
   });
 
   it('uses only the example namespace for its records', () => {
-    expect(count(`?x p:identifier ?id FILTER(!STRSTARTS(STR(?x), "https://example.org/lsh-data/"))`)).toBe(0);
+    expect(count(`?x p:identifier ?id FILTER(!STRSTARTS(STR(?x), "https://example.org/tapestry-data/"))`)).toBe(0);
   });
 
   it.each([

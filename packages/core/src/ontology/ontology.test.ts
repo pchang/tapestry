@@ -27,7 +27,7 @@ describe('ontology files', () => {
   });
 
   it('carry a semantic version on every ontology', () => {
-    const unversioned = q(`SELECT ?o WHERE { ?o a owl:Ontology FILTER NOT EXISTS { ?o owl:versionInfo ?v } FILTER(?o NOT IN (lsh:prefixes, p:prefixes)) }`);
+    const unversioned = q(`SELECT ?o WHERE { ?o a owl:Ontology FILTER NOT EXISTS { ?o owl:versionInfo ?v } FILTER(?o NOT IN (lss:prefixes, p:prefixes)) }`);
     expect(unversioned).toEqual([]);
   });
 });

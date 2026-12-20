@@ -12,8 +12,8 @@ import { AgentTokens } from './agentTokens';
 import { createMcpServer } from './mcp';
 import { compiledWorld } from './node';
 import { DescriptionError } from '../ontology/describe';
-import { Worlds, type Admits, type ServedLook, type ServedWorld } from './worlds';
-import { LookError, stylesheetOf } from '../design/look';
+import { servedLookOf, Worlds, type Admits, type ServedLook, type ServedWorld } from './worlds';
+import { LookError } from '../design/look';
 
 /**
  * JSON over HTTP for the experience layer (platform spec section 3.4, Transport).
@@ -76,8 +76,8 @@ import { LookError, stylesheetOf } from '../design/look';
  *   GET  /healthz                            the gateway is up
  *
  * Identity (platform spec 3.4): with sign-in, every request needs a session. The account acts as its own person, with every
- * role they hold (platform spec 3.3, Many hats); in a demo deployment, as any person named by X-LSH-Person. Without sign-in,
- * development mode reads the person from the X-LSH-Person header, and otherwise every request is refused. No request names
+ * role they hold (platform spec 3.3, Many hats); in a demo deployment, as any person named by X-Tapestry-Person. Without sign-in,
+ * development mode reads the person from the X-Tapestry-Person header, and otherwise every request is refused. No request names
  * a role.
  * Requests that change anything must be JSON, so another site cannot forge one with the session cookie.
  */
@@ -108,7 +108,7 @@ async function principalFrom(gateway: Gateway, req: IncomingMessage, options: Ht
     // Checked on every request, before anything else: a suspended agent is stopped at its next request.
     return gateway.admit(agent);
   }
-  const person = req.headers['x-lsh-person'];
+  const person = req.headers['x-tapestry-person'];
   if (options.signIn) {
     const account = await options.signIn.account(req);
     if (!account) throw new GatewayError(401, ['Sign in to continue.']);
@@ -122,7 +122,7 @@ async function principalFrom(gateway: Gateway, req: IncomingMessage, options: Ht
     return { person: own.person, account: account.email };
   }
   if (!options.developmentMode) throw new GatewayError(401, ['Authentication is required. No sign-in is configured.']);
-  if (typeof person !== 'string') throw new GatewayError(401, ['Send the X-LSH-Person header (development mode)']);
+  if (typeof person !== 'string') throw new GatewayError(401, ['Send the X-Tapestry-Person header (development mode)']);
   return { person: expand(person, NS.d) };
 }
 
@@ -276,7 +276,7 @@ function servedLook(gateway: Gateway, principal: Principal, id: string): ServedL
   const look = gateway.lookOf(principal, id);
   if (!look) return undefined;
   try {
-    return { productName: look.productName, ...(look.logo ? { logo: look.logo } : {}), stylesheet: stylesheetOf(look) };
+    return servedLookOf(look);
   } catch (error) {
     if (error instanceof LookError) throw new GatewayError(400, error.reasons);
     throw error;
@@ -290,7 +290,7 @@ async function serveWorld(gateway: Gateway, options: HttpOptions, parts: string[
     // Where short names are read (platform spec 3.1, Namespace): public, like the ontology's own addresses.
     if (req.method === 'GET' && parts[1] === 'world' && parts.length === 2) {
       const look = served.world.look;
-      return send(res, 200, { ...gateway.world(), ...(look ? { look: { productName: look.productName, ...(look.logo ? { logo: look.logo } : {}) } } : {}) });
+      return send(res, 200, { ...gateway.world(), ...(look ? { look: { productName: look.productName, ...(look.logo ? { logo: look.logo } : {}), ...(look.darkLogo ? { darkLogo: look.darkLogo } : {}) } } : {}) });
     }
     // Its look's stylesheet, token values only, made when it opened (spec 3.1, Looks): public, like the brand.
     if (req.method === 'GET' && parts[1] === 'look.css' && parts.length === 2) {

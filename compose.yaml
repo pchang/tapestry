@@ -42,6 +42,8 @@ services:
       TAPESTRY_GATEWAY_DEV: "1"
       TAPESTRY_GATEWAY_JOURNAL: /workspace/apps/server/var/journal.jsonl
       TAPESTRY_WORLDS_DIR: /workspace/apps/server/var/worlds
+      # 1 sets aside journals written on a different ontology or seed (scripts/startup --set-aside-journals). Development only.
+      TAPESTRY_SET_ASIDE_JOURNALS: ${TAPESTRY_SET_ASIDE_JOURNALS:-}
       DATABASE_URL: postgres://tapestry:tapestry-dev-only@postgres:5432/tapestry
       # Set in your shell to connect Claude: export TAPESTRY_ANTHROPIC_API_KEY=...
       TAPESTRY_ANTHROPIC_API_KEY: ${TAPESTRY_ANTHROPIC_API_KEY:-}

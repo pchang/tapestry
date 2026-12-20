@@ -31,7 +31,7 @@
 
 /*
  * A long product name wraps onto a second line before it shrinks to an ellipsis, so on a small phone it reads
- * "LS&H / Ecosystem", not "LS…". Either way it never pushes the actions off-screen.
+ * "Northwind / Portal", not "North…". Either way it never pushes the actions off-screen.
  */
 .app-masthead__name {
   min-width: 0;

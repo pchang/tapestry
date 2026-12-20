@@ -12,8 +12,8 @@ import { AgentTokens } from './agentTokens';
 import { createMcpServer } from './mcp';
 import { compiledWorld } from './node';
 import { DescriptionError } from '../ontology/describe';
-import { Worlds, type Admits, type ServedLook, type ServedWorld } from './worlds';
-import { LookError, stylesheetOf } from '../design/look';
+import { servedLookOf, Worlds, type Admits, type ServedLook, type ServedWorld } from './worlds';
+import { LookError } from '../design/look';
 
 /**
  * JSON over HTTP for the experience layer (platform spec section 3.4, Transport).
@@ -276,7 +276,7 @@ function servedLook(gateway: Gateway, principal: Principal, id: string): ServedL
   const look = gateway.lookOf(principal, id);
   if (!look) return undefined;
   try {
-    return { productName: look.productName, ...(look.logo ? { logo: look.logo } : {}), stylesheet: stylesheetOf(look) };
+    return servedLookOf(look);
   } catch (error) {
     if (error instanceof LookError) throw new GatewayError(400, error.reasons);
     throw error;
@@ -290,7 +290,7 @@ async function serveWorld(gateway: Gateway, options: HttpOptions, parts: string[
     // Where short names are read (platform spec 3.1, Namespace): public, like the ontology's own addresses.
     if (req.method === 'GET' && parts[1] === 'world' && parts.length === 2) {
       const look = served.world.look;
-      return send(res, 200, { ...gateway.world(), ...(look ? { look: { productName: look.productName, ...(look.logo ? { logo: look.logo } : {}) } } : {}) });
+      return send(res, 200, { ...gateway.world(), ...(look ? { look: { productName: look.productName, ...(look.logo ? { logo: look.logo } : {}), ...(look.darkLogo ? { darkLogo: look.darkLogo } : {}) } } : {}) });
     }
     // Its look's stylesheet, token values only, made when it opened (spec 3.1, Looks): public, like the brand.
     if (req.method === 'GET' && parts[1] === 'look.css' && parts.length === 2) {

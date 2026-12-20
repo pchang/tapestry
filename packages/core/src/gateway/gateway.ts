@@ -73,7 +73,7 @@ export interface Principal {
 /** Text kept to at most this many characters by its shape is asked for on one line. */
 const SHORT_TEXT = 100;
 
-const LOOK_PROPERTIES = ['productName', 'logo', 'brandColor', 'typeface', 'cornerRadius', 'density', 'surfaces'].map((p) => `${NS.p}${p}`);
+const LOOK_PROPERTIES = ['productName', 'logo', 'darkLogo', 'brandColor', 'typeface', 'cornerRadius', 'density', 'surfaces'].map((p) => `${NS.p}${p}`);
 
 /** A logo as it reads among an object's details and in a change: what it is, and its size. */
 function logoLabel(svg: string): string {
@@ -224,13 +224,17 @@ export interface World {
   namespace: string;
   /** Where its coded values, such as states, are named; short state values are read here. */
   stateNamespace: string;
-  /** The key of the design system's brand it is shown in, where its ontology names one (platform spec 3.1, Namespace). */
-  brand?: string;
   /**
-   * The look it is shown in, when it was opened in one (spec 3.1, Looks): its product name and logo, which the page shows in
-   * place of the brand's, with its stylesheet at api/look.css. Added by the transport that serves the world.
+   * The look it is shown in, its own or the one it was opened in (spec 3.1, Namespace and Looks): its product name and logos,
+   * which the page shows in place of the platform's, with its stylesheet at api/look.css. Added by the transport that serves the world.
    */
-  look?: { productName: string; logo?: string };
+  look?: {
+    productName: string;
+    logo?: string;
+    darkLogo?: string;
+    /** Where the page loads its stylesheet, when the gateway is in the page and serves no api/look.css: a data: address. */
+    stylesheet?: string;
+  };
 }
 
 export interface HomeView {
@@ -954,11 +958,20 @@ export class Gateway {
    */
   world(): World {
     const declared = this.q(
-      `SELECT ?namespace ?states ?brand WHERE { ?o a owl:Ontology ; p:namespace ?namespace OPTIONAL { ?o p:stateNamespace ?states } OPTIONAL { ?o p:brand ?brand } }`,
+      `SELECT ?namespace ?states WHERE { ?o a owl:Ontology ; p:namespace ?namespace OPTIONAL { ?o p:stateNamespace ?states } }`,
     );
-    if (declared.length !== 1) throw new Error(`The world's ontology must declare exactly one namespace (p:namespace), and at most one brand; it declares ${declared.length}`);
-    const { namespace, states, brand } = declared[0];
-    return { namespace, stateNamespace: states ?? namespace, ...(brand ? { brand } : {}) };
+    if (declared.length !== 1) throw new Error(`The world's ontology must declare exactly one namespace (p:namespace); it declares ${declared.length}`);
+    const { namespace, states } = declared[0];
+    return { namespace, stateNamespace: states ?? namespace };
+  }
+
+  /**
+   * The look the world's own ontology carries (spec 3.1, Namespace): the look properties on the ontology that declares its
+   * namespace, as given, unchecked. Undefined when it carries none, and the world is shown in the platform's own brand.
+   */
+  ownLook(): Look | undefined {
+    const ontology = this.q(`SELECT ?o WHERE { ?o a owl:Ontology ; p:namespace ?n }`)[0]?.o;
+    return ontology ? this.lookAt(ontology) : undefined;
   }
 
   /** A type, property, method or metric by its short name in the world's namespace, or by its full address as given. */
@@ -1643,13 +1656,20 @@ export class Gateway {
     const holder = holders.find((h) => ask(this.graph.store, `ASK { <${h}> p:brandColor ?c }`));
     if (!holder) return undefined;
     if (holder !== view.iri) this.read(principal, holder);
-    const v = this.q(`SELECT ?name ?logo ?color ?typeface ?radius ?density ?surfaces WHERE { <${holder}> p:productName ?name ; p:brandColor ?color ;
-        p:typeface ?typeface ; p:cornerRadius ?radius ; p:density ?density ; p:surfaces ?surfaces OPTIONAL { <${holder}> p:logo ?logo } } LIMIT 1`)[0];
+    return this.lookAt(holder);
+  }
+
+  /** The look properties a node holds, read as they are; undefined unless it holds every one a look needs. */
+  private lookAt(holder: string): Look | undefined {
+    const v = this.q(`SELECT ?name ?logo ?dark ?color ?typeface ?radius ?density ?surfaces WHERE { <${holder}> p:productName ?name ; p:brandColor ?color ;
+        p:typeface ?typeface ; p:cornerRadius ?radius ; p:density ?density ; p:surfaces ?surfaces
+        OPTIONAL { <${holder}> p:logo ?logo } OPTIONAL { <${holder}> p:darkLogo ?dark } } LIMIT 1`)[0];
     if (!v) return undefined;
     const key = <T extends string>(iri: string) => iri.slice(iri.lastIndexOf('-') + 1) as T;
     return {
       productName: v.name,
       ...(v.logo ? { logo: v.logo } : {}),
+      ...(v.dark ? { darkLogo: v.dark } : {}),
       brandColor: v.color,
       typeface: key<Look['typeface']>(v.typeface),
       cornerRadius: key<Look['cornerRadius']>(v.radius),

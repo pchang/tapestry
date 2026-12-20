@@ -116,7 +116,7 @@ describe('the palette from one color', () => {
 });
 
 describe('checking a brand color', () => {
-  it('passes Tapestry and Medidata on every pair, with the figures the spec gives', () => {
+  it('passes Tapestry and a deep green on every pair, with the figures they were fitted to', () => {
     for (const [color, figures] of [
       ['#d6006f', [5.14, 4.59, 5.14, 7.91, 7.14]],
       ['#007b5f', [5.25, 4.69, 5.25, 8.93, 8.06]],

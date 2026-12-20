@@ -1,10 +1,10 @@
 /*
- * The brands (design system spec 1, Brands): each brand's color in place of PatternFly's blue, set on PatternFly's own
+ * The platform's brand (design system spec 1, Brands): its color in place of PatternFly's blue, set on PatternFly's own
  * palette tokens, so the primary button, the secondary outline, links, selected controls, the focus ring, the brand border
  * and charts that run a ramp all follow, in light and dark. Status colors stay PatternFly's; visited links stay purple.
- * Tapestry, the platform's own, is the default; another brand applies where the page's world names it, as
- * <html data-brand="…">. Every value here is the catalog's (packs/patternfly/catalog/tokens.json, brands), and this is
- * the only CSS with raw colors.
+ * Tapestry, the platform's own, is the only one held here: a world with a brand of its own carries it as a look, whose
+ * stylesheet the gateway makes (platform spec 3.1, Namespace). Every value here is the catalog's
+ * (packs/patternfly/catalog/tokens.json, brands), and this is the only CSS with raw colors.
  */
 
 /* Tapestry, the platform's own brand: magenta. Its chart ramp in light mode, lightest first. */
@@ -46,45 +46,4 @@ html.pf-v6-theme-dark {
   --pf-t--chart--color--green--300: #ff83ac;
   --pf-t--chart--color--green--400: #ffabc4;
   --pf-t--chart--color--green--500: #ffd0dd;
-}
-
-/* Medidata, for the life sciences world: green. Its chart ramp in light mode, lightest first. */
-html:root[data-brand="medidata"] {
-  --pf-t--global--color--brand--100: #3d9b7e;
-  --pf-t--global--color--brand--200: #007b5f;
-  --pf-t--global--color--brand--300: #00674f;
-  --pf-t--global--color--brand--400: #00533f;
-  --pf-t--global--color--brand--500: #003e2f;
-  --pf-t--global--color--brand--subtle--100: #e0f4ec;
-  --pf-t--global--color--brand--subtle--200: #bae5d5;
-  --pf-t--global--color--brand--subtle--300: #3d9b7e;
-  --pf-t--global--color--brand--subtle--400: #007b5f;
-  --pf-t--global--text--color--link--100: #007b5f;
-  --pf-t--global--text--color--link--200: #00674f;
-  --pf-t--global--text--color--link--250: #00533f;
-  --pf-t--global--focus-ring--color--100: #007b5f;
-  --pf-t--global--focus-ring--color--200: #00674f;
-  --pf-t--global--dark--color--brand--100: #5cc8a6;
-  --pf-t--global--dark--color--brand--200: #8fd9bf;
-  --pf-t--global--dark--color--brand--300: #beead9;
-  --pf-t--global--dark--color--brand--subtle--100: #033527;
-  --pf-t--global--dark--color--brand--subtle--200: #014b39;
-  --pf-t--global--dark--color--brand--subtle--300: #5cc8a6;
-  --pf-t--global--dark--text--color--link--100: #8fd9bf;
-  --pf-t--global--dark--text--color--link--200: #beead9;
-  --pf-t--global--dark--focus-ring--color--100: #5cc8a6;
-  --pf-t--chart--color--green--100: #8fd9bf;
-  --pf-t--chart--color--green--200: #5cc8a6;
-  --pf-t--chart--color--green--300: #3d9b7e;
-  --pf-t--chart--color--green--400: #007b5f;
-  --pf-t--chart--color--green--500: #00533f;
-}
-
-/* Medidata's chart ramp in dark mode. Outranks its light ramp by order, with the same specificity. */
-html.pf-v6-theme-dark[data-brand="medidata"] {
-  --pf-t--chart--color--green--100: #007b5f;
-  --pf-t--chart--color--green--200: #3d9b7e;
-  --pf-t--chart--color--green--300: #5cc8a6;
-  --pf-t--chart--color--green--400: #8fd9bf;
-  --pf-t--chart--color--green--500: #beead9;
 }

@@ -1,6 +1,6 @@
 # Domain Spec: Life Sciences Thread
 
-Version 0.55. December 20, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.73.
+Version 0.56. December 20, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.74.
 
 This spec applies the abstract platform pattern to three related life sciences domains. It defines the domains, their object types, the links between them, the personas, the journeys the platform must support and the regulatory obligations it must meet. It is the first domain applied under section 6 of the platform spec.
 
@@ -23,7 +23,7 @@ Patient centricity rule: the platform never calls a person in a study a "subject
 
 ### Reference grounding
 
-Each domain is modeled on the scope of an existing Dassault Systèmes brand. The brands ground the model in real practice. The spec uses discipline names, not product names. The world is shown in Medidata's brand (`p:brand "medidata"`, design system spec section 1, Brands). Development and automated testing use the fictional seed graph in section 11. Real systems of record connect through adapters at the gateway (platform spec section 7).
+Each domain is modeled on the scope of an existing Dassault Systèmes brand. The brands ground the model in real practice. The spec uses discipline names, not product names. The world carries its own look (platform spec section 3.1, Namespace): the product name Medidata LS&H Ecosystem, Medidata's approved wordmark with its white copy for dark mode, Medidata green, #007B5F, Inter, PatternFly's corner radius, the default density and translucent surfaces. Development and automated testing use the fictional seed graph in section 11. Real systems of record connect through adapters at the gateway (platform spec section 7).
 
 | Domain | Modeled on | Core disciplines |
 |---|---|---|
@@ -1180,3 +1180,4 @@ Patients, visits, data records, data queries, adverse events, safety cases and m
 | 0.53 | 2026-12-18 | The world names Medidata's brand (platform spec 0.66), so it keeps Medidata's green and logo while the platform's own brand is Tapestry's. |
 | 0.54 | 2026-12-18 | Design and Plan is part of Clinical Development, as it was always meant to be, not a work domain of its own. Its types move into Clinical Development, the roles that worked in both now work in Clinical Development, and every Clinical Development role sees its entry types, opportunities and programs. The Portfolio Strategist works in Clinical Development and Scientific Innovation. |
 | 0.55 | 2026-12-20 | Namespace `https://w3id.org/tapestry-platform/life-sciences#` and seed data under `https://example.org/tapestry-data/` (platform spec 0.73); the ontology files are titled "Life sciences …"; the example compounds are numbered CMP-, not LSH-. |
+| 0.56 | 2026-12-20 | The world carries its own look in place of naming a brand (platform spec 0.74): Medidata LS&H Ecosystem, Medidata's wordmark and its white copy, Medidata green, Inter, PatternFly's corners, the default density and translucent surfaces. |

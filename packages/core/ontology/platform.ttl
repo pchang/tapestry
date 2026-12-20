@@ -757,12 +757,6 @@ p:stateNamespace a owl:DatatypeProperty ;
   rdfs:domain owl:Ontology ;
   rdfs:range xsd:anyURI .
 
-p:brand a owl:DatatypeProperty ;
-  rdfs:label "brand" ;
-  rdfs:comment "Declared on a world's ontology: the key of the design system's brand it is shown in, such as \"medidata\". Without one, or with one the design system does not have, it is shown in the platform's own brand. How the world looks, never what it means (platform spec 3.1, Namespace)." ;
-  rdfs:domain owl:Ontology ;
-  rdfs:range xsd:string .
-
 p:identifier a owl:DatatypeProperty ;
   rdfs:label "identifier" ;
   rdfs:comment "Every object's stable reference for people and agents, such as SC-003, the same property in every domain (platform spec 3.1, Identifier)." ;
@@ -1284,6 +1278,7 @@ p:SvgImage a rdfs:Datatype ;
 
 p:productName a owl:DatatypeProperty ; rdfs:label "product name" ; rdfs:comment "The look's product name: the masthead's text where there is no logo, the sign-in page's title and the chat's name." ; p:order 11 .
 p:logo a owl:DatatypeProperty ; rdfs:label "logo" ; rdfs:comment "The look's logo, an SVG, shown as an image in place of the product name." ; p:order 12 .
+p:darkLogo a owl:DatatypeProperty ; rdfs:label "dark logo" ; rdfs:comment "A copy of the look's logo for dark mode, an SVG checked as the logo is; without one the logo shows in both modes." ; p:order 18 .
 p:brandColor a owl:DatatypeProperty ; rdfs:label "brand color" ; rdfs:comment "The look's one color, from which its palette is derived." ; p:order 13 .
 p:typeface a owl:ObjectProperty ; rdfs:label "typeface" ; rdfs:comment "One of the choices the design system offers, in its scheme; a look's shape names them with sh:in." ; p:order 14 .
 p:cornerRadius a owl:ObjectProperty ; rdfs:label "corner radius" ; rdfs:comment "One of the choices the design system offers, in its scheme; a look's shape names them with sh:in." ; p:order 15 .

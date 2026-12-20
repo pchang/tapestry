@@ -15,6 +15,8 @@ export interface Look {
   productName: string;
   /** The logo, as the SVG's text; without one the masthead shows the product name. */
   logo?: string;
+  /** A copy of the logo for dark mode, checked as the logo is; without one the logo shows in both modes. */
+  darkLogo?: string;
   brandColor: string;
   typeface: (typeof TYPEFACES)[number];
   cornerRadius: (typeof CORNER_RADII)[number];
@@ -73,6 +75,7 @@ export function lookProblems(look: Partial<Look>): string[] {
   if (!DENSITIES.includes(look.density as Look['density'])) problems.push('Density is not one of the choices');
   if (!SURFACES_CHOICES.includes(look.surfaces as Look['surfaces'])) problems.push('Surfaces is not one of the choices');
   if (look.logo !== undefined) problems.push(...logoProblems(look.logo));
+  if (look.darkLogo !== undefined) problems.push(...logoProblems(look.darkLogo).map((p) => p.replace(/^Logo/, 'Dark logo')));
   return problems;
 }
 

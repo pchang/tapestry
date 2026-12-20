@@ -53,9 +53,10 @@ export function PrincipalProvider({ children, fallback }: { children: ReactNode;
         // sign-in page among it, is shown in its brand (platform spec 3.1, Namespace).
         const world = await client.world();
         setWorld(world);
-        // A world opened in a look takes its stylesheet in place of a brand (platform spec 3.1, Looks).
-        if (world.look) setLook(world.look, `${apiBase(window.location.pathname)}/look.css`);
-        else setBrand(world.brand);
+        // A world in a look, its own or one it was opened in, takes its stylesheet in place of the platform's brand (platform
+        // spec 3.1, Namespace and Looks); any other is shown in the platform's own.
+        if (world.look) setLook(world.look, world.look.stylesheet ?? `${apiBase(window.location.pathname)}/look.css`);
+        else setBrand();
         let me: Me;
         try {
           me = await client.me();

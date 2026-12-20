@@ -1,6 +1,7 @@
 import * as oxigraph from 'oxigraph';
 import wasmUrl from 'oxigraph/web_bg.wasm?url';
 import { Gateway, GatewayError } from '@tapestry/core/gateway/gateway';
+import { ownServedLook } from '@tapestry/core/gateway/worlds';
 import { loadGraph } from '@tapestry/core/ontology/ontology';
 import { RefusedError, type GatewayClient } from './client';
 
@@ -57,7 +58,13 @@ export async function inPageClient(): Promise<GatewayClient> {
     navigation: async (p) => gateway.navigation(p),
     todo: (p) => gateway.todo(p),
     me: async () => ({ mode: 'preview' as const }),
-    world: async () => gateway.world(),
+    // The world in its own look (platform spec 3.1, Namespace), made and checked by this gateway, in the page.
+    world: async () => {
+      const look = ownServedLook('life-sciences', gateway);
+      if (!look) return gateway.world();
+      const { stylesheet, ...shown } = look;
+      return { ...gateway.world(), look: { ...shown, stylesheet: `data:text/css;charset=utf-8,${encodeURIComponent(stylesheet)}` } };
+    },
     search: (p, query, options) => gateway.search(p, query, options),
     // The page holds no credential, so no model is connected here: questions are searched (platform spec 5.2).
     ask: (p, question, earlier, about) => gateway.ask(p, question, earlier, about),

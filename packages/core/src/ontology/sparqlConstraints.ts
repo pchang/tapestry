@@ -23,6 +23,25 @@ import { validations as engineValidations } from 'shacl-engine/sparql.js';
 
 const stores = new WeakMap<DatasetCore, oxigraph.Store>();
 
+/**
+ * Lets the event loop turn once. Answered by the store, a validation runs to the end without ever giving the event
+ * loop a turn, and the finalizers of the store's terms, which free them once collected, run only on a turn: a run of
+ * validations that never gives one piles them up until every collection is slowed by them. Each validation gives one
+ * turn when it ends: setImmediate on the server, a message to itself in the browser, which, unlike a timer, is not
+ * delayed.
+ */
+export function turn(): Promise<void> {
+  if (typeof setImmediate === 'function') return new Promise((resolve) => setImmediate(resolve));
+  return new Promise((resolve) => {
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = () => {
+      port1.close();
+      resolve();
+    };
+    port2.postMessage(null);
+  });
+}
+
 /** Says which store holds a dataset, as its default graph, while it is validated. */
 export function answeredBy(dataset: DatasetCore, store: oxigraph.Store) {
   stores.set(dataset, store);

@@ -68,6 +68,31 @@ function constrained(graph: Graph) {
   return byShape;
 }
 
+describe('giving the event loop a turn', () => {
+  // A validation answered by the store never waits on anything; without a turn, the store's terms are never freed.
+  const graph = loadOntology([readFileSync(LIFE_SCIENCES.seedFile, 'utf8')], LIFE_SCIENCES);
+  const turned = () => {
+    const seen = { turned: false };
+    setImmediate(() => (seen.turned = true));
+    return seen;
+  };
+
+  it('after validating the whole graph', async () => {
+    const seen = turned();
+    await validateData(graph);
+    expect(seen.turned).toBe(true);
+  });
+
+  it('after checking an object against its shapes', async () => {
+    const [shape, objects] = [...constrained(graph)][0];
+    const validator = validatorFor(graph);
+    await validateData(graph, validator);
+    const seen = turned();
+    await conformanceProblems(graph, objects[0], [shape], validator);
+    expect(seen.turned).toBe(true);
+  });
+});
+
 describe.each([LIFE_SCIENCES, STUDIO])('the same answers as the validator’s own engine, in $world', (template) => {
   const graph = loadOntology([readFileSync(template.seedFile, 'utf8')], template);
   const reference = new Validator(graph.dataset, { factory: rdf, validations: engineValidations });

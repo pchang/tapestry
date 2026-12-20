@@ -46,7 +46,7 @@ export interface WorldResult extends Omit<TalkedThrough, 'values'> {
   proposal?: unknown;
 }
 
-const S = 'https://w3id.org/lsh-platform/studio#';
+const S = 'https://w3id.org/tapestry-platform/studio#';
 /** The Studio's Modeler in its seed (spec/domain-studio.md, 6. Seed Graph). */
 const MODELER = { person: `${NS.d}person-ava-lindqvist` };
 

@@ -95,12 +95,12 @@ export class AnthropicNextStepModel implements NextStepModel {
 
 /**
  * The next step model a server deployment connects, from its environment:
- *   LSH_ANTHROPIC_API_KEY    the deployment's Claude API key. Without it, next steps come in To do order.
- *   LSH_NEXT_STEP_MODEL      the model to choose next steps with (default claude-opus-5-5)
- *   LSH_ANTHROPIC_BASE_URL   the API's address (default https://api.anthropic.com)
+ *   TAPESTRY_ANTHROPIC_API_KEY    the deployment's Claude API key. Without it, next steps come in To do order.
+ *   TAPESTRY_NEXT_STEP_MODEL      the model to choose next steps with (default claude-opus-5-5)
+ *   TAPESTRY_ANTHROPIC_BASE_URL   the API's address (default https://api.anthropic.com)
  */
 export function nextStepModelFromEnvironment(env: Record<string, string | undefined> = process.env): AnthropicNextStepModel | undefined {
-  const apiKey = env.LSH_ANTHROPIC_API_KEY?.trim();
+  const apiKey = env.TAPESTRY_ANTHROPIC_API_KEY?.trim();
   if (!apiKey) return undefined;
-  return new AnthropicNextStepModel({ apiKey, model: env.LSH_NEXT_STEP_MODEL?.trim() || undefined, baseURL: env.LSH_ANTHROPIC_BASE_URL?.trim() || undefined });
+  return new AnthropicNextStepModel({ apiKey, model: env.TAPESTRY_NEXT_STEP_MODEL?.trim() || undefined, baseURL: env.TAPESTRY_ANTHROPIC_BASE_URL?.trim() || undefined });
 }

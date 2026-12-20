@@ -46,7 +46,7 @@ describe('Home view', () => {
     const ben = as('person-ben');
     const json = JSON.stringify(buildTodoView(await g.todo(ben), { name: 'Ben Okafor', roles: 'Clinical Data Manager' }, undefined, [], { home: g.home(ben), today: now() }));
     // The whole tile shows its objects; there is no View link.
-    expect(json).toContain('"component":"Card","props":{"isFullHeight":true,"isCompact":true},"shows":"https://w3id.org/lsh-platform/life-sciences#Metric-OpenDataQueries"');
+    expect(json).toContain('"component":"Card","props":{"isFullHeight":true,"isCompact":true},"shows":"https://w3id.org/tapestry-platform/life-sciences#Metric-OpenDataQueries"');
     expect(json).not.toContain('"label":"View 3"');
     // A metric that counts nothing has nothing to open.
     const marcus = as('person-marcus');

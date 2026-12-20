@@ -12,8 +12,8 @@ describe('the Claude search model', () => {
     expect(searchModelFromEnvironment({})).toBeUndefined();
   });
 
-  const key = process.env.LSH_ANTHROPIC_API_KEY;
-  it.skipIf(!key)('understands "list all of my queries" with Claude (live, when LSH_ANTHROPIC_API_KEY is set)', async () => {
+  const key = process.env.TAPESTRY_ANTHROPIC_API_KEY;
+  it.skipIf(!key)('understands "list all of my queries" with Claude (live, when TAPESTRY_ANTHROPIC_API_KEY is set)', async () => {
     const r = await withSeed([], { searchModel: searchModelFromEnvironment() }).search(cdm, 'list all of my queries');
     expect(r.understoodBy).toMatchObject({ model: expect.stringMatching(/^claude-/) });
     expect(r.results.map((x) => x.object.identifier)).toEqual(['Q-04', 'Q-05', 'Q-06']);

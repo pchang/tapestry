@@ -6,16 +6,16 @@
 @prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix prov:    <http://www.w3.org/ns/prov#> .
-@prefix p:       <https://w3id.org/lsh-platform/platform#> .
-@prefix ls:      <https://w3id.org/lsh-platform/life-sciences#> .
-@prefix lst:     <https://w3id.org/lsh-platform/life-sciences/term#> .
-@prefix lsh:     <https://w3id.org/lsh-platform/life-sciences/shape#> .
+@prefix p:       <https://w3id.org/tapestry-platform/platform#> .
+@prefix ls:      <https://w3id.org/tapestry-platform/life-sciences#> .
+@prefix lst:     <https://w3id.org/tapestry-platform/life-sciences/term#> .
+@prefix lss:     <https://w3id.org/tapestry-platform/life-sciences/shape#> .
 @prefix ncit:    <http://purl.obolibrary.org/obo/NCIT_> .
-<https://w3id.org/lsh-platform/life-sciences/term> a owl:Ontology ;
-  dcterms:title "LS&H life sciences terms" ;
+<https://w3id.org/tapestry-platform/life-sciences/term> a owl:Ontology ;
+  dcterms:title "Life sciences terms" ;
   rdfs:comment "The values of every state dimension, as SKOS concepts. NCIt mappings were checked against the NCI Thesaurus service on 2026-11-08; the Design and Plan mappings on 2026-11-20." ;
   owl:versionInfo "0.3.0" ;
-  owl:versionIRI <https://w3id.org/lsh-platform/life-sciences/term/0.3.0> ;
+  owl:versionIRI <https://w3id.org/tapestry-platform/life-sciences/term/0.3.0> ;
   dcterms:created "2026-11-08"^^xsd:date .
 
 lst:CompoundStage a skos:ConceptScheme ;

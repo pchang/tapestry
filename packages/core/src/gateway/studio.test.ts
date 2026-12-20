@@ -19,8 +19,8 @@ import { fraudDescription } from '../test/fraudDescription';
 // adapters/anthropic.
 vi.setConfig({ testTimeout: 30_000 });
 
-const S = 'https://w3id.org/lsh-platform/studio#';
-const ST = 'https://w3id.org/lsh-platform/studio/term#';
+const S = 'https://w3id.org/tapestry-platform/studio#';
+const ST = 'https://w3id.org/tapestry-platform/studio/term#';
 const ava = { person: `${NS.d}person-ava-lindqvist` };
 const SHAPE = `${S}ShapeDomainModel`;
 const ACCEPT = `${S}AcceptDomainModel`;
@@ -125,7 +125,7 @@ async function joinedWorld(g: Gateway) {
 describe('the Studio’s ontology', () => {
   const g = open();
   const q = (query: string) => one(g, query);
-  const studio = `FILTER(STRSTARTS(STR(?t), "https://w3id.org/lsh-platform/studio"))`;
+  const studio = `FILTER(STRSTARTS(STR(?t), "https://w3id.org/tapestry-platform/studio"))`;
 
   it('uses no blank nodes, except RDF lists, and versions every ontology', () => {
     expect(q(`SELECT DISTINCT ?s WHERE { ?s ?p ?o FILTER(isBlank(?s)) FILTER NOT EXISTS { ?s rdf:first ?f } }`)).toEqual([]);
@@ -498,7 +498,7 @@ describe('Preview', () => {
     const raw = (path: string) => fetch(`${origin}${path}`).then(async (r) => ({ status: r.status, type: r.headers.get('content-type'), text: await r.text() }));
     return { api, worlds, raw };
   }
-  const asAva = { 'x-lsh-person': 'person-ava-lindqvist' };
+  const asAva = { 'x-tapestry-person': 'person-ava-lindqvist' };
   const post = { method: 'POST', body: '{}' };
 
   /** A domain model with a version, DMV-1, holding the claims world's description. */
@@ -535,7 +535,7 @@ describe('Preview', () => {
     const opened = await api('/api/objects/WMV-1/preview-world', asAva, post);
     expect(opened.status).toBe(200);
     const at = `/worlds/${opened.body.world}/api`;
-    expect((await api(`${at}/objects/REF-1`, { 'x-lsh-person': 'person-ines-okoro' })).body.identifier).toBe('REF-1');
+    expect((await api(`${at}/objects/REF-1`, { 'x-tapestry-person': 'person-ines-okoro' })).body.identifier).toBe('REF-1');
   });
 
   it('is offered on an object holding a world description, which is not among its details', async () => {
@@ -561,8 +561,8 @@ describe('Preview', () => {
 
     // The preview world is the claims world, with its example objects, acted in as any of its people.
     const at = `/worlds/${opened.body.world}/api`;
-    const tomas = { 'x-lsh-person': 'person-tomas-reyes' };
-    expect((await api(`${at}/world`)).body.namespace).toBe('https://w3id.org/lsh-platform/worlds/claims#');
+    const tomas = { 'x-tapestry-person': 'person-tomas-reyes' };
+    expect((await api(`${at}/world`)).body.namespace).toBe('https://w3id.org/tapestry-platform/worlds/claims#');
     expect((await api(`${at}/dev/people`)).body.map((p: { name: string }) => p.name)).toContain('Tomás Reyes');
     expect((await api(`${at}/objects/CLM-1`, tomas)).body.identifier).toBe('CLM-1');
     expect((await api(`${at}/objects/CLM-1/methods/AssessClaim`, tomas, { method: 'POST', body: JSON.stringify({ inputs: { finding: 'Covered.' } }) })).status).toBe(201);
@@ -584,7 +584,7 @@ describe('Preview', () => {
     const opened = await api('/api/objects/PRJ-1/preview-world', asAva, post);
     expect(opened.status).toBe(200);
     const at = `/worlds/${opened.body.world}/api`;
-    expect((await api(`${at}/world`)).body).toMatchObject({ namespace: 'https://w3id.org/lsh-platform/worlds/claims-operation#', look: { productName: 'Acme Claims', logo: LOGO } });
+    expect((await api(`${at}/world`)).body).toMatchObject({ namespace: 'https://w3id.org/tapestry-platform/worlds/claims-operation#', look: { productName: 'Acme Claims', logo: LOGO } });
     // The stylesheet: token values only, the look's palette and choices.
     const sheet = worlds.find(opened.body.world)!.look!.stylesheet;
     expect(sheet).toContain('--pf-t--global--color--brand--200: #0f766e;');
@@ -643,11 +643,11 @@ describe('Preview', () => {
     expect(opened.status).toBe(200);
     const at = `/worlds/${opened.body.world}/api`;
     // Ava may read the version, so she reaches the preview, acting as any of its people.
-    expect((await api(`${at}/objects/CLM-1`, { 'x-test-session': 'ava', 'x-lsh-person': 'person-tomas-reyes' })).status).toBe(200);
+    expect((await api(`${at}/objects/CLM-1`, { 'x-test-session': 'ava', 'x-tapestry-person': 'person-tomas-reyes' })).status).toBe(200);
     // Noor holds no role in the Studio, and a stranger is no one there: to them the preview is not found.
-    expect((await api(`${at}/objects/CLM-1`, { 'x-test-session': 'noor', 'x-lsh-person': 'person-tomas-reyes' })).status).toBe(404);
-    expect((await api(`${at}/objects/CLM-1`, { 'x-test-session': 'stranger', 'x-lsh-person': 'person-tomas-reyes' })).status).toBe(404);
-    expect((await api(`${at}/objects/CLM-1`, { 'x-lsh-person': 'person-tomas-reyes' })).status).toBe(404);
+    expect((await api(`${at}/objects/CLM-1`, { 'x-test-session': 'noor', 'x-tapestry-person': 'person-tomas-reyes' })).status).toBe(404);
+    expect((await api(`${at}/objects/CLM-1`, { 'x-test-session': 'stranger', 'x-tapestry-person': 'person-tomas-reyes' })).status).toBe(404);
+    expect((await api(`${at}/objects/CLM-1`, { 'x-tapestry-person': 'person-tomas-reyes' })).status).toBe(404);
   });
 
   it('serves at most the limit at once, stopping the one opened longest ago', async () => {

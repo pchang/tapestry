@@ -76,12 +76,12 @@ export class AnthropicSearchModel implements SearchModel {
 
 /**
  * The search model a server deployment connects, from its environment:
- *   LSH_ANTHROPIC_API_KEY    the deployment's Claude API key. Without it, queries are read against the ontology.
- *   LSH_SEARCH_MODEL         the model to understand searches with (default claude-opus-5-5)
- *   LSH_ANTHROPIC_BASE_URL   the API's address (default https://api.anthropic.com)
+ *   TAPESTRY_ANTHROPIC_API_KEY    the deployment's Claude API key. Without it, queries are read against the ontology.
+ *   TAPESTRY_SEARCH_MODEL         the model to understand searches with (default claude-opus-5-5)
+ *   TAPESTRY_ANTHROPIC_BASE_URL   the API's address (default https://api.anthropic.com)
  */
 export function searchModelFromEnvironment(env: Record<string, string | undefined> = process.env): AnthropicSearchModel | undefined {
-  const apiKey = env.LSH_ANTHROPIC_API_KEY?.trim();
+  const apiKey = env.TAPESTRY_ANTHROPIC_API_KEY?.trim();
   if (!apiKey) return undefined;
-  return new AnthropicSearchModel({ apiKey, model: env.LSH_SEARCH_MODEL?.trim() || undefined, baseURL: env.LSH_ANTHROPIC_BASE_URL?.trim() || undefined });
+  return new AnthropicSearchModel({ apiKey, model: env.TAPESTRY_SEARCH_MODEL?.trim() || undefined, baseURL: env.TAPESTRY_ANTHROPIC_BASE_URL?.trim() || undefined });
 }

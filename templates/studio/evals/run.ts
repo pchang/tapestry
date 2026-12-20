@@ -10,13 +10,13 @@ import { evaluateJoinedWorld, evaluateWorld, loadEvalWorlds, loadJoinedWorlds, t
 /**
  * Runs the evaluation set and records its scores (spec/domain-studio.md, 5. The Evaluation Set):
  *   npx tsx templates/studio/evals/run.ts [world ...]
- * Needs LSH_ANTHROPIC_API_KEY; LSH_ASKING_MODEL and LSH_PERSON_MODEL choose the guide's and the stand-in person's models.
+ * Needs TAPESTRY_ANTHROPIC_API_KEY; TAPESTRY_ASKING_MODEL and TAPESTRY_PERSON_MODEL choose the guide's and the stand-in person's models.
  * Writes templates/studio/evals/results/<date>-<commit>.json, to commit with the change it measures.
  */
 const guide = askingModelFromEnvironment();
 const person = personModelFromEnvironment();
 if (!guide || !person) {
-  console.error('A run needs a model connection: set LSH_ANTHROPIC_API_KEY.');
+  console.error('A run needs a model connection: set TAPESTRY_ANTHROPIC_API_KEY.');
   process.exit(1);
 }
 

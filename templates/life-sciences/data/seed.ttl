@@ -1,13 +1,13 @@
-# LS&H seed graph for the life sciences thread (domain spec section 11).
+# Seed graph for the life sciences thread (domain spec section 11).
 # Small and fictional: every name, compound, site, person and record is invented.
 # Used for development and automated testing only. Never mix with real records.
 
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
-@prefix p:    <https://w3id.org/lsh-platform/platform#> .
-@prefix ls:   <https://w3id.org/lsh-platform/life-sciences#> .
-@prefix lst:  <https://w3id.org/lsh-platform/life-sciences/term#> .
-@prefix d:    <https://example.org/lsh-data/> .
+@prefix p:    <https://w3id.org/tapestry-platform/platform#> .
+@prefix ls:   <https://w3id.org/tapestry-platform/life-sciences#> .
+@prefix lst:  <https://w3id.org/tapestry-platform/life-sciences/term#> .
+@prefix d:    <https://example.org/tapestry-data/> .
 
 # People: one per persona, a second Drug Safety Physician for separation of duties (rule 5), and a contract research
 # organization's data manager with its agent.
@@ -102,33 +102,33 @@ d:C-101 a ls:Compound ;
   p:identifier "C-101" ;
   ls:compoundStage lst:CompoundStage-candidate ;
   ls:compoundRegistration lst:CompoundRegistration-registered ;
-  ls:compoundName "LSH-4471, JAK1 inhibitor" .
+  ls:compoundName "CMP-4471, JAK1 inhibitor" .
 
 d:C-102 a ls:Compound ;
   p:identifier "C-102" ;
   ls:compoundStage lst:CompoundStage-tested ;
   ls:compoundRegistration lst:CompoundRegistration-registered ;
-  ls:compoundName "LSH-4388, JAK1 inhibitor" .
+  ls:compoundName "CMP-4388, JAK1 inhibitor" .
 
 d:C-103 a ls:Compound ;
   p:identifier "C-103" ;
   ls:compoundStage lst:CompoundStage-synthesized ;
   ls:compoundRegistration lst:CompoundRegistration-unregistered ;
-  ls:compoundName "LSH-4502, JAK1 inhibitor" .
+  ls:compoundName "CMP-4502, JAK1 inhibitor" .
 
 d:C-104 a ls:Compound ;
   p:identifier "C-104" ;
   ls:compoundStage lst:CompoundStage-designed ;
   ls:compoundRegistration lst:CompoundRegistration-unregistered ;
   ls:derivedFrom d:C-101 ;
-  ls:compoundName "LSH-4471-F2, fluorinated analog" .
+  ls:compoundName "CMP-4471-F2, fluorinated analog" .
 
 d:C-105 a ls:Compound ;
   p:identifier "C-105" ;
   ls:compoundStage lst:CompoundStage-designed ;
   ls:compoundRegistration lst:CompoundRegistration-unregistered ;
   ls:derivedFrom d:C-101 ;
-  ls:compoundName "LSH-4471-M1, methyl analog" .
+  ls:compoundName "CMP-4471-M1, methyl analog" .
 
 d:SIM-1 a ls:Simulation ;
   p:identifier "SIM-1" ;
@@ -1337,7 +1337,7 @@ d:QE-1 a ls:QualityEvent ;
 # Design and Plan (domain spec section 3.4)
 # Portfolio: an opportunity for a follow-on asset from discovery's analogs, with two development options;
 # a parked indication opportunity; and a scientific question outside any program.
-# Program: one for LSH-4471. Under it, the VELOCITY-3 study concept is explored in three study scenarios.
+# Program: one for CMP-4471. Under it, the VELOCITY-3 study concept is explored in three study scenarios.
 # VELOCITY-2 belongs to the program and runs one study scenario of its own, testing its draft amendment.
 # ---------------------------------------------------------------------------
 
@@ -2423,7 +2423,7 @@ d:OPP-1 a ls:Opportunity ;
   ls:opportunityStatus lst:OpportunityStatus-exploring ;
   ls:opportunityKind lst:OpportunityKind-newAsset ;
   ls:opportunityName "A follow-on JAK1 inhibitor with lower liver risk" ;
-  ls:rationale "SIG-1 suggests a liver risk with Velcorin. Two analogs designed from LSH-4471 aim to keep its potency with less liver exposure. Is a follow-on asset worth funding?" ;
+  ls:rationale "SIG-1 suggests a liver risk with Velcorin. Two analogs designed from CMP-4471 aim to keep its potency with less liver exposure. Is a follow-on asset worth funding?" ;
   ls:evaluates d:C-104, d:C-105 ;
   ls:aimsAt d:TPP-2 .
 

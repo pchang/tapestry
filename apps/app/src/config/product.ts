@@ -70,6 +70,8 @@ export function setBrand(key: string | undefined, root: HTMLElement | undefined 
   product.logo = brand.logo;
   product.brand = brand.key;
   if (root) {
+    // The browser tab names the product the page is shown as (design system spec 4.1).
+    root.ownerDocument.title = brand.name;
     if (brand.key === PLATFORM_BRAND) root.removeAttribute('data-brand');
     else root.setAttribute('data-brand', brand.key);
     // A named brand replaces any look the page was shown in.
@@ -98,6 +100,7 @@ export function setLook(
   product.logo = look.logo ? { light: logoAddress(look.logo), name: look.productName } : undefined;
   product.brand = PLATFORM_BRAND;
   if (!root) return;
+  root.ownerDocument.title = look.productName;
   root.removeAttribute('data-brand');
   const doc = root.ownerDocument;
   let link = doc.querySelector<HTMLLinkElement>('link[data-look]');

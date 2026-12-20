@@ -6,16 +6,16 @@
 @prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix prov:    <http://www.w3.org/ns/prov#> .
-@prefix p:       <https://w3id.org/lsh-platform/platform#> .
-@prefix ls:      <https://w3id.org/lsh-platform/life-sciences#> .
-@prefix lst:     <https://w3id.org/lsh-platform/life-sciences/term#> .
-@prefix lsh:     <https://w3id.org/lsh-platform/life-sciences/shape#> .
+@prefix p:       <https://w3id.org/tapestry-platform/platform#> .
+@prefix ls:      <https://w3id.org/tapestry-platform/life-sciences#> .
+@prefix lst:     <https://w3id.org/tapestry-platform/life-sciences/term#> .
+@prefix lss:     <https://w3id.org/tapestry-platform/life-sciences/shape#> .
 @prefix ncit:    <http://purl.obolibrary.org/obo/NCIT_> .
-<https://w3id.org/lsh-platform/life-sciences/methods> a owl:Ontology ;
-  dcterms:title "LS&H life sciences methods" ;
+<https://w3id.org/tapestry-platform/life-sciences/methods> a owl:Ontology ;
+  dcterms:title "Life sciences methods" ;
   rdfs:comment "Methods with their inputs, preconditions and effects (domain spec sections 2.3, 3.3 and 4.3). Preconditions are SHACL shapes; their messages explain blocks." ;
   owl:versionInfo "0.1.0" ;
-  owl:versionIRI <https://w3id.org/lsh-platform/life-sciences/methods/0.1.0> ;
+  owl:versionIRI <https://w3id.org/tapestry-platform/life-sciences/methods/0.1.0> ;
   dcterms:created "2026-11-08"^^xsd:date .
 
 ls:RunSimulation-modelType a p:Input ;
@@ -39,7 +39,7 @@ ls:RunSimulation a p:Method ;
   rdfs:comment "Runs an in silico prediction of a compound's properties." ;
   p:appliesTo ls:Compound ;
   p:input ls:RunSimulation-modelType ;
-  p:precondition lsh:RunSimulation-pre ;
+  p:precondition lss:RunSimulation-pre ;
   p:effect ls:RunSimulation-effect1 ;
   p:effect ls:RunSimulation-effect2 ;
   p:onDemand true ;
@@ -65,7 +65,7 @@ ls:GenerateAnalogs a p:Method ;
   rdfs:comment "Proposes new compounds derived from this one, aiming at a target property." ;
   p:appliesTo ls:Compound ;
   p:input ls:GenerateAnalogs-targetProperty ;
-  p:precondition lsh:GenerateAnalogs-pre-acceptedSimulation ;
+  p:precondition lss:GenerateAnalogs-pre-acceptedSimulation ;
   p:effect ls:GenerateAnalogs-effect1 ;
   p:effect ls:GenerateAnalogs-effect2 ;
   p:onDemand true ;
@@ -81,7 +81,7 @@ ls:Register a p:Method ;
   rdfs:label "Register" ;
   rdfs:comment "Registers a synthesized compound." ;
   p:appliesTo ls:Compound ;
-  p:precondition lsh:Register-pre ;
+  p:precondition lss:Register-pre ;
   p:effect ls:Register-effect1 .
 
 ls:PromoteToCandidate-rationale a p:Input ;
@@ -100,7 +100,7 @@ ls:PromoteToCandidate a p:Method ;
   rdfs:comment "Promotes a tested compound to development candidate." ;
   p:appliesTo ls:Compound ;
   p:input ls:PromoteToCandidate-rationale ;
-  p:precondition lsh:PromoteToCandidate-pre, lsh:PromoteToCandidate-pre-validResult ;
+  p:precondition lss:PromoteToCandidate-pre, lss:PromoteToCandidate-pre-validResult ;
   p:effect ls:PromoteToCandidate-effect1 .
 
 ls:SignExperiment-signer a p:Input ;
@@ -118,7 +118,7 @@ ls:SignExperiment a p:Method ;
   rdfs:comment "Signs a completed notebook experiment." ;
   p:appliesTo ls:Experiment ;
   p:input ls:SignExperiment-signer ;
-  p:precondition lsh:SignExperiment-pre ;
+  p:precondition lss:SignExperiment-pre ;
   p:effect ls:SignExperiment-effect1 ;
   p:requiresSignature true ;
   p:signatureMeaning "Authorship: I performed this experiment, and its record is complete and accurate." ;
@@ -143,7 +143,7 @@ ls:InvalidateResult a p:Method ;
   rdfs:comment "Marks an assay result invalid." ;
   p:appliesTo ls:AssayResult ;
   p:input ls:InvalidateResult-reason ;
-  p:precondition lsh:InvalidateResult-pre ;
+  p:precondition lss:InvalidateResult-pre ;
   p:effect ls:InvalidateResult-effect1 ;
   p:effect ls:InvalidateResult-effect2 ;
   p:onDemand true ;
@@ -164,7 +164,7 @@ ls:ReleaseBatch a p:Method ;
   rdfs:comment "Releases a completed batch for use." ;
   p:appliesTo ls:Batch ;
   p:input ls:ReleaseBatch-reviewer ;
-  p:precondition lsh:ReleaseBatch-pre, lsh:ReleaseBatch-pre-noOpenQualityEvent ;
+  p:precondition lss:ReleaseBatch-pre, lss:ReleaseBatch-pre-noOpenQualityEvent ;
   p:effect ls:ReleaseBatch-effect1 ;
   p:governedBy ls:BatchRelease .
 
@@ -184,7 +184,7 @@ ls:QuarantineBatch a p:Method ;
   rdfs:comment "Holds a batch from use." ;
   p:appliesTo ls:Batch ;
   p:input ls:QuarantineBatch-reason ;
-  p:precondition lsh:QuarantineBatch-pre ;
+  p:precondition lss:QuarantineBatch-pre ;
   p:effect ls:QuarantineBatch-effect1 ;
   p:onDemand true .
 
@@ -204,7 +204,7 @@ ls:Consent a p:Method ;
   rdfs:comment "Records a screened patient's informed consent." ;
   p:appliesTo ls:Patient ;
   p:input ls:Consent-eConsentRecord ;
-  p:precondition lsh:Consent-pre ;
+  p:precondition lss:Consent-pre ;
   p:effect ls:Consent-effect1 .
 
 ls:Randomize-effect1 a p:StateChange ;
@@ -222,7 +222,7 @@ ls:Randomize a p:Method ;
   rdfs:label "Randomize" ;
   rdfs:comment "Randomizes a consented patient to a study arm." ;
   p:appliesTo ls:Patient ;
-  p:precondition lsh:Randomize-pre, lsh:Randomize-pre-studyEnrolling ;
+  p:precondition lss:Randomize-pre, lss:Randomize-pre-studyEnrolling ;
   p:effect ls:Randomize-effect1 ;
   p:effect ls:Randomize-effect2 ;
   p:effect ls:Randomize-effect3 ;
@@ -236,7 +236,7 @@ ls:CompleteVisit a p:Method ;
   rdfs:label "Complete visit" ;
   rdfs:comment "Records that a scheduled visit took place." ;
   p:appliesTo ls:Visit ;
-  p:precondition lsh:CompleteVisit-pre ;
+  p:precondition lss:CompleteVisit-pre ;
   p:effect ls:CompleteVisit-effect1 .
 
 ls:RecordMissedVisit-reason a p:Input ;
@@ -256,7 +256,7 @@ ls:RecordMissedVisit a p:Method ;
   rdfs:comment "Records that a scheduled visit did not take place, and why." ;
   p:appliesTo ls:Visit ;
   p:input ls:RecordMissedVisit-reason ;
-  p:precondition lsh:RecordMissedVisit-pre ;
+  p:precondition lss:RecordMissedVisit-pre ;
   p:effect ls:RecordMissedVisit-effect1 .
 
 ls:RecordData-value a p:Input ;
@@ -285,7 +285,7 @@ ls:RecordData a p:Method ;
   p:appliesTo ls:Visit ;
   p:input ls:RecordData-value ;
   p:input ls:RecordData-source ;
-  p:precondition lsh:RecordData-pre ;
+  p:precondition lss:RecordData-pre ;
   p:effect ls:RecordData-effect1 ;
   p:onDemand true .
 
@@ -317,7 +317,7 @@ ls:RecordAdverseEvent a p:Method ;
   p:appliesTo ls:Patient ;
   p:input ls:RecordAdverseEvent-verbatimTerm ;
   p:input ls:RecordAdverseEvent-seriousness ;
-  p:precondition lsh:RecordAdverseEvent-pre ;
+  p:precondition lss:RecordAdverseEvent-pre ;
   p:effect ls:RecordAdverseEvent-effect1 ;
   p:onDemand true .
 
@@ -329,7 +329,7 @@ ls:VerifyDataRecord a p:Method ;
   rdfs:label "Verify data record" ;
   rdfs:comment "Confirms a data record against its source document (source data verification)." ;
   p:appliesTo ls:DataRecord ;
-  p:precondition lsh:VerifyDataRecord-pre, lsh:VerifyDataRecord-pre-noOpenQuery ;
+  p:precondition lss:VerifyDataRecord-pre, lss:VerifyDataRecord-pre-noOpenQuery ;
   p:effect ls:VerifyDataRecord-effect1 ;
   p:governedBy ls:DataIntegrity .
 
@@ -341,7 +341,7 @@ ls:VerifyAdverseEvent a p:Method ;
   rdfs:label "Verify adverse event" ;
   rdfs:comment "Confirms an adverse event against its source documents (source data verification)." ;
   p:appliesTo ls:AdverseEvent ;
-  p:precondition lsh:VerifyAdverseEvent-pre ;
+  p:precondition lss:VerifyAdverseEvent-pre ;
   p:effect ls:VerifyAdverseEvent-effect1 ;
   p:governedBy ls:DataIntegrity .
 
@@ -353,7 +353,7 @@ ls:SendProtocolForReview a p:Method ;
   rdfs:label "Send protocol for review" ;
   rdfs:comment "Sends a draft protocol version for review." ;
   p:appliesTo ls:Protocol ;
-  p:precondition lsh:SendProtocolForReview-pre, lsh:SendProtocolForReview-pre-notExploration ;
+  p:precondition lss:SendProtocolForReview-pre, lss:SendProtocolForReview-pre-notExploration ;
   p:effect ls:SendProtocolForReview-effect1 .
 
 ls:ApproveProtocol-effect1 a p:StateChange ;
@@ -372,7 +372,7 @@ ls:ApproveProtocol a p:Method ;
   rdfs:label "Approve protocol" ;
   rdfs:comment "Approves a reviewed protocol version, which supersedes the version it amends." ;
   p:appliesTo ls:Protocol ;
-  p:precondition lsh:ApproveProtocol-pre ;
+  p:precondition lss:ApproveProtocol-pre ;
   p:effect ls:ApproveProtocol-effect1 ;
   p:effect ls:ApproveProtocol-effect2 ;
   p:effect ls:ApproveProtocol-effect3 ;
@@ -397,7 +397,7 @@ ls:AmendProtocol a p:Method ;
   rdfs:comment "Starts an amendment: a new draft version that amends this one." ;
   p:appliesTo ls:Protocol ;
   p:input ls:AmendProtocol-summary ;
-  p:precondition lsh:AmendProtocol-pre, lsh:AmendProtocol-pre-noAmendment ;
+  p:precondition lss:AmendProtocol-pre, lss:AmendProtocol-pre-noAmendment ;
   p:effect ls:AmendProtocol-effect1 ;
   p:onDemand true .
 
@@ -419,7 +419,7 @@ ls:RaiseQuery a p:Method ;
   rdfs:comment "Asks a question about a data record." ;
   p:appliesTo ls:DataRecord ;
   p:input ls:RaiseQuery-question ;
-  p:precondition lsh:RaiseQuery-pre ;
+  p:precondition lss:RaiseQuery-pre ;
   p:effect ls:RaiseQuery-effect1 ;
   p:onDemand true .
 
@@ -440,7 +440,7 @@ ls:AnswerQuery a p:Method ;
   rdfs:comment "Answers an open query." ;
   p:appliesTo ls:DataQuery ;
   p:input ls:AnswerQuery-answer ;
-  p:precondition lsh:AnswerQuery-pre ;
+  p:precondition lss:AnswerQuery-pre ;
   p:effect ls:AnswerQuery-effect1 .
 
 ls:CloseQuery-effect1 a p:StateChange ;
@@ -451,7 +451,7 @@ ls:CloseQuery a p:Method ;
   rdfs:label "Close query" ;
   rdfs:comment "Closes an answered query." ;
   p:appliesTo ls:DataQuery ;
-  p:precondition lsh:CloseQuery-pre ;
+  p:precondition lss:CloseQuery-pre ;
   p:effect ls:CloseQuery-effect1 .
 
 ls:Requery-reason a p:Input ;
@@ -470,7 +470,7 @@ ls:Requery a p:Method ;
   rdfs:comment "Reopens an answered query whose answer does not resolve it, saying why." ;
   p:appliesTo ls:DataQuery ;
   p:input ls:Requery-reason ;
-  p:precondition lsh:Requery-pre ;
+  p:precondition lss:Requery-pre ;
   p:effect ls:Requery-effect1 .
 
 ls:ReconcileAdverseEvent-effect1 a p:StateChange ;
@@ -481,7 +481,7 @@ ls:ReconcileAdverseEvent a p:Method ;
   rdfs:label "Reconcile adverse event" ;
   rdfs:comment "Confirms that a reported event and its safety case agree: seriousness, dates and outcome (SAE reconciliation)." ;
   p:appliesTo ls:AdverseEvent ;
-  p:precondition lsh:ReconcileAdverseEvent-pre, lsh:ReconcileAdverseEvent-pre-hasCase ;
+  p:precondition lss:ReconcileAdverseEvent-pre, lss:ReconcileAdverseEvent-pre-hasCase ;
   p:effect ls:ReconcileAdverseEvent-effect1 .
 
 ls:ReportToSafety-note a p:Input ;
@@ -508,7 +508,7 @@ ls:ReportToSafety a p:Method ;
   rdfs:comment "Sends an adverse event to safety as a new safety case, with a note for the safety team." ;
   p:appliesTo ls:AdverseEvent ;
   p:input ls:ReportToSafety-note ;
-  p:precondition lsh:ReportToSafety-pre ;
+  p:precondition lss:ReportToSafety-pre ;
   p:effect ls:ReportToSafety-effect1 ;
   p:effect ls:ReportToSafety-effect2 .
 
@@ -528,7 +528,7 @@ ls:UnblindPatient a p:Method ;
   rdfs:comment "Reveals one patient's arm, for safety assessment only." ;
   p:appliesTo ls:Patient ;
   p:input ls:UnblindPatient-justification ;
-  p:precondition lsh:UnblindPatient-pre, lsh:UnblindPatient-pre-studyBlinded, lsh:UnblindPatient-pre-rule2 ;
+  p:precondition lss:UnblindPatient-pre, lss:UnblindPatient-pre-studyBlinded, lss:UnblindPatient-pre-rule2 ;
   p:effect ls:UnblindPatient-effect1 ;
   p:onDemand true ;
   p:governedBy ls:Blinding .
@@ -541,7 +541,7 @@ ls:LockStudy a p:Method ;
   rdfs:label "Lock study" ;
   rdfs:comment "Locks a closed study's data." ;
   p:appliesTo ls:Study ;
-  p:precondition lsh:LockStudy-pre, lsh:LockStudy-pre-noOpenQueries ;
+  p:precondition lss:LockStudy-pre, lss:LockStudy-pre-noOpenQueries ;
   p:effect ls:LockStudy-effect1 .
 
 ls:Triage-seriousness a p:Input ;
@@ -574,7 +574,7 @@ ls:Triage a p:Method ;
   p:appliesTo ls:SafetyCase ;
   p:input ls:Triage-seriousness ;
   p:input ls:Triage-expectedness ;
-  p:precondition lsh:Triage-pre ;
+  p:precondition lss:Triage-pre ;
   p:effect ls:Triage-effect1 ;
   p:effect ls:Triage-effect2 ;
   p:effect ls:Triage-effect3 .
@@ -584,7 +584,7 @@ ls:FlagDuplicate-candidateCase a p:Input ;
   rdfs:label "Candidate case" ;
   p:order 1 ;
   p:objectOf ls:SafetyCase ;
-  p:inputShape lsh:OpenSafetyCase .
+  p:inputShape lss:OpenSafetyCase .
 
 ls:FlagDuplicate-effect1 a p:Link ;
   p:linkedBy ls:duplicateOf ;
@@ -595,7 +595,7 @@ ls:FlagDuplicate a p:Method ;
   rdfs:comment "Flags another case as a likely duplicate of this one." ;
   p:appliesTo ls:SafetyCase ;
   p:input ls:FlagDuplicate-candidateCase ;
-  p:precondition lsh:FlagDuplicate-pre ;
+  p:precondition lss:FlagDuplicate-pre ;
   p:effect ls:FlagDuplicate-effect1 ;
   p:onDemand true ;
   p:producesDraft true ;
@@ -606,7 +606,7 @@ ls:Assess-causality a p:Input ;
   rdfs:label "Causality" ;
   p:order 1 ;
   p:valuesFrom lst:SafetyCaseCausality ;
-  p:inputShape lsh:AssessedCausality .
+  p:inputShape lss:AssessedCausality .
 
 ls:Assess-effect1 a p:StateChange ;
   p:dimension ls:safetyCaseWorkflow ;
@@ -621,7 +621,7 @@ ls:Assess a p:Method ;
   rdfs:comment "Assesses causality for a triaged case." ;
   p:appliesTo ls:SafetyCase ;
   p:input ls:Assess-causality ;
-  p:precondition lsh:Assess-pre ;
+  p:precondition lss:Assess-pre ;
   p:effect ls:Assess-effect1 ;
   p:effect ls:Assess-effect2 .
 
@@ -636,7 +636,7 @@ ls:GenerateNarrative a p:Method ;
   rdfs:label "Generate narrative" ;
   rdfs:comment "Drafts the case narrative for human review." ;
   p:appliesTo ls:SafetyCase ;
-  p:precondition lsh:GenerateNarrative-pre ;
+  p:precondition lss:GenerateNarrative-pre ;
   p:effect ls:GenerateNarrative-effect1 ;
   p:onDemand true ;
   p:producesDraft true ;
@@ -661,7 +661,7 @@ ls:MergeDuplicate a p:Method ;
   rdfs:comment "Merges this case into a case it duplicates." ;
   p:appliesTo ls:SafetyCase ;
   p:input ls:MergeDuplicate-targetCase ;
-  p:precondition lsh:MergeDuplicate-pre-linkedDuplicate ;
+  p:precondition lss:MergeDuplicate-pre-linkedDuplicate ;
   p:effect ls:MergeDuplicate-effect1 ;
   p:effect ls:MergeDuplicate-effect2 .
 
@@ -679,7 +679,7 @@ ls:PrepareExpeditedReport a p:Method ;
   rdfs:label "Prepare expedited report" ;
   rdfs:comment "Prepares the expedited report a serious, unexpected, related case needs." ;
   p:appliesTo ls:SafetyCase ;
-  p:precondition lsh:PrepareExpeditedReport-pre, lsh:PrepareExpeditedReport-pre-noSubmission ;
+  p:precondition lss:PrepareExpeditedReport-pre, lss:PrepareExpeditedReport-pre-noSubmission ;
   p:effect ls:PrepareExpeditedReport-effect1 ;
   p:governedBy ls:ExpeditedReporting .
 
@@ -691,7 +691,7 @@ ls:CloseCase a p:Method ;
   rdfs:label "Close case" ;
   rdfs:comment "Closes a reported case, or an assessed case that needs no expedited report." ;
   p:appliesTo ls:SafetyCase ;
-  p:precondition lsh:CloseCase-pre-reportedOrNotRequired ;
+  p:precondition lss:CloseCase-pre-reportedOrNotRequired ;
   p:effect ls:CloseCase-effect1 ;
   p:governedBy ls:ExpeditedReporting .
 
@@ -710,7 +710,7 @@ ls:SendForReview a p:Method ;
   rdfs:comment "Sends a draft submission for review." ;
   p:appliesTo ls:Submission ;
   p:input ls:SendForReview-reviewer ;
-  p:precondition lsh:SendForReview-pre ;
+  p:precondition lss:SendForReview-pre ;
   p:effect ls:SendForReview-effect1 .
 
 ls:Submit-approver a p:Input ;
@@ -734,7 +734,7 @@ ls:Submit a p:Method ;
   rdfs:comment "Approves and submits a reviewed submission." ;
   p:appliesTo ls:Submission ;
   p:input ls:Submit-approver ;
-  p:precondition lsh:Submit-pre ;
+  p:precondition lss:Submit-pre ;
   p:effect ls:Submit-effect1 ;
   p:effect ls:Submit-effect2 ;
   p:requiresSignature true ;
@@ -760,7 +760,7 @@ ls:RunSignalDetection a p:Method ;
   rdfs:label "Run signal detection" ;
   rdfs:comment "Looks for new risks across a product's safety cases." ;
   p:appliesTo ls:Product ;
-  p:precondition lsh:RunSignalDetection-pre-hasCases ;
+  p:precondition lss:RunSignalDetection-pre-hasCases ;
   p:effect ls:RunSignalDetection-effect1 ;
   p:onDemand true ;
   p:runsInBackground true ;
@@ -774,7 +774,7 @@ ls:EvaluateSignal a p:Method ;
   rdfs:label "Evaluate signal" ;
   rdfs:comment "Starts evaluating a detected signal." ;
   p:appliesTo ls:Signal ;
-  p:precondition lsh:EvaluateSignal-pre ;
+  p:precondition lss:EvaluateSignal-pre ;
   p:effect ls:EvaluateSignal-effect1 .
 
 ls:ConfirmSignal-rationale a p:Input ;
@@ -796,7 +796,7 @@ ls:ConfirmSignal a p:Method ;
   rdfs:comment "Confirms a signal as a real risk." ;
   p:appliesTo ls:Signal ;
   p:input ls:ConfirmSignal-rationale ;
-  p:precondition lsh:ConfirmSignal-pre ;
+  p:precondition lss:ConfirmSignal-pre ;
   p:effect ls:ConfirmSignal-effect1 ;
   p:effect ls:ConfirmSignal-effect2 .
 
@@ -816,7 +816,7 @@ ls:RefuteSignal a p:Method ;
   rdfs:comment "Refutes a signal." ;
   p:appliesTo ls:Signal ;
   p:input ls:RefuteSignal-rationale ;
-  p:precondition lsh:RefuteSignal-pre ;
+  p:precondition lss:RefuteSignal-pre ;
   p:effect ls:RefuteSignal-effect1 .
 
 ls:OpenQualityEvent-description a p:Input ;
@@ -863,7 +863,7 @@ ls:StartInvestigation a p:Method ;
   rdfs:comment "Starts investigating an open quality event." ;
   p:appliesTo ls:QualityEvent ;
   p:input ls:StartInvestigation-investigator ;
-  p:precondition lsh:StartInvestigation-pre ;
+  p:precondition lss:StartInvestigation-pre ;
   p:effect ls:StartInvestigation-effect1 .
 
 ls:AssignCAPA-owner a p:Input ;
@@ -895,7 +895,7 @@ ls:AssignCAPA a p:Method ;
   p:appliesTo ls:QualityEvent ;
   p:input ls:AssignCAPA-owner ;
   p:input ls:AssignCAPA-action ;
-  p:precondition lsh:AssignCAPA-pre ;
+  p:precondition lss:AssignCAPA-pre ;
   p:effect ls:AssignCAPA-effect1 ;
   p:effect ls:AssignCAPA-effect2 .
 
@@ -907,7 +907,7 @@ ls:StartCAPA a p:Method ;
   rdfs:label "Start CAPA" ;
   rdfs:comment "Starts work on a planned CAPA." ;
   p:appliesTo ls:CAPA ;
-  p:precondition lsh:StartCAPA-pre ;
+  p:precondition lss:StartCAPA-pre ;
   p:effect ls:StartCAPA-effect1 .
 
 ls:RecordCAPAOutcome-outcome a p:Input ;
@@ -915,7 +915,7 @@ ls:RecordCAPAOutcome-outcome a p:Input ;
   rdfs:label "Outcome" ;
   p:order 1 ;
   p:valuesFrom lst:CAPAStatus ;
-  p:inputShape lsh:CAPAOutcome .
+  p:inputShape lss:CAPAOutcome .
 
 ls:RecordCAPAOutcome-evidence a p:Input ;
   p:inputName "evidence" ;
@@ -941,7 +941,7 @@ ls:RecordCAPAOutcome a p:Method ;
   p:appliesTo ls:CAPA ;
   p:input ls:RecordCAPAOutcome-outcome ;
   p:input ls:RecordCAPAOutcome-evidence ;
-  p:precondition lsh:RecordCAPAOutcome-pre ;
+  p:precondition lss:RecordCAPAOutcome-pre ;
   p:effect ls:RecordCAPAOutcome-effect1 ;
   p:effect ls:RecordCAPAOutcome-effect2 .
 
@@ -953,657 +953,657 @@ ls:CloseQualityEvent a p:Method ;
   rdfs:label "Close quality event" ;
   rdfs:comment "Closes a quality event whose CAPA worked." ;
   p:appliesTo ls:QualityEvent ;
-  p:precondition lsh:CloseQualityEvent-pre, lsh:CloseQualityEvent-pre-effectiveCapa ;
+  p:precondition lss:CloseQualityEvent-pre, lss:CloseQualityEvent-pre-effectiveCapa ;
   p:effect ls:CloseQualityEvent-effect1 .
 
 # Preconditions and input shapes
 
-lsh:prefixes a owl:Ontology ;
-  sh:declare lsh:prefix-ls, lsh:prefix-lst .
-lsh:prefix-ls a sh:PrefixDeclaration ;
+lss:prefixes a owl:Ontology ;
+  sh:declare lss:prefix-ls, lss:prefix-lst .
+lss:prefix-ls a sh:PrefixDeclaration ;
   sh:prefix "ls" ;
-  sh:namespace "https://w3id.org/lsh-platform/life-sciences#"^^xsd:anyURI .
-lsh:prefix-lst a sh:PrefixDeclaration ;
+  sh:namespace "https://w3id.org/tapestry-platform/life-sciences#"^^xsd:anyURI .
+lss:prefix-lst a sh:PrefixDeclaration ;
   sh:prefix "lst" ;
-  sh:namespace "https://w3id.org/lsh-platform/life-sciences/term#"^^xsd:anyURI .
+  sh:namespace "https://w3id.org/tapestry-platform/life-sciences/term#"^^xsd:anyURI .
 
-lsh:RunSimulation-pre-stage a sh:PropertyShape ;
+lss:RunSimulation-pre-stage a sh:PropertyShape ;
   sh:path ls:compoundStage ;
   sh:in ( lst:CompoundStage-designed lst:CompoundStage-synthesized lst:CompoundStage-tested lst:CompoundStage-candidate ) ;
   sh:minCount 1 ;
   sh:message "The compound is retired" .
 
-lsh:RunSimulation-pre a sh:NodeShape ;
+lss:RunSimulation-pre a sh:NodeShape ;
   rdfs:label "Precondition of Run simulation" ;
-  sh:property lsh:RunSimulation-pre-stage .
+  sh:property lss:RunSimulation-pre-stage .
 
-lsh:GenerateAnalogs-pre-acceptedSimulation a sh:NodeShape ;
+lss:GenerateAnalogs-pre-acceptedSimulation a sh:NodeShape ;
   rdfs:label "The compound has no accepted simulation" ;
-  sh:sparql lsh:GenerateAnalogs-pre-acceptedSimulation-query .
-lsh:GenerateAnalogs-pre-acceptedSimulation-query a sh:SPARQLConstraint ;
+  sh:sparql lss:GenerateAnalogs-pre-acceptedSimulation-query .
+lss:GenerateAnalogs-pre-acceptedSimulation-query a sh:SPARQLConstraint ;
   sh:message "The compound has no accepted simulation" ;
-  sh:prefixes lsh:prefixes ;
+  sh:prefixes lss:prefixes ;
   sh:select """
     SELECT $this WHERE {
       FILTER NOT EXISTS { ?sim ls:predicts $this ; ls:simulationReview lst:SimulationReview-accepted }
     }""" .
 
-lsh:Register-pre-stage a sh:PropertyShape ;
+lss:Register-pre-stage a sh:PropertyShape ;
   sh:path ls:compoundStage ;
   sh:hasValue lst:CompoundStage-synthesized ;
   sh:minCount 1 ;
   sh:message "The compound is not synthesized" .
 
-lsh:Register-pre-registration a sh:PropertyShape ;
+lss:Register-pre-registration a sh:PropertyShape ;
   sh:path ls:compoundRegistration ;
   sh:hasValue lst:CompoundRegistration-unregistered ;
   sh:minCount 1 ;
   sh:message "The compound is already registered" .
 
-lsh:Register-pre a sh:NodeShape ;
+lss:Register-pre a sh:NodeShape ;
   rdfs:label "Precondition of Register" ;
-  sh:property lsh:Register-pre-stage, lsh:Register-pre-registration .
+  sh:property lss:Register-pre-stage, lss:Register-pre-registration .
 
-lsh:PromoteToCandidate-pre-stage a sh:PropertyShape ;
+lss:PromoteToCandidate-pre-stage a sh:PropertyShape ;
   sh:path ls:compoundStage ;
   sh:hasValue lst:CompoundStage-tested ;
   sh:minCount 1 ;
   sh:message "The compound is not at the tested stage" .
 
-lsh:PromoteToCandidate-pre-validResult a sh:NodeShape ;
+lss:PromoteToCandidate-pre-validResult a sh:NodeShape ;
   rdfs:label "The compound has no valid assay result" ;
-  sh:sparql lsh:PromoteToCandidate-pre-validResult-query .
-lsh:PromoteToCandidate-pre-validResult-query a sh:SPARQLConstraint ;
+  sh:sparql lss:PromoteToCandidate-pre-validResult-query .
+lss:PromoteToCandidate-pre-validResult-query a sh:SPARQLConstraint ;
   sh:message "The compound has no valid assay result" ;
-  sh:prefixes lsh:prefixes ;
+  sh:prefixes lss:prefixes ;
   sh:select """
     SELECT $this WHERE {
       FILTER NOT EXISTS { ?exp ls:tests $this ; ls:produces ?r . ?r ls:assayResultValidity lst:AssayResultValidity-valid }
     }""" .
 
-lsh:PromoteToCandidate-pre a sh:NodeShape ;
+lss:PromoteToCandidate-pre a sh:NodeShape ;
   rdfs:label "Precondition of Promote to candidate" ;
-  sh:property lsh:PromoteToCandidate-pre-stage .
+  sh:property lss:PromoteToCandidate-pre-stage .
 
-lsh:SignExperiment-pre-record a sh:PropertyShape ;
+lss:SignExperiment-pre-record a sh:PropertyShape ;
   sh:path ls:experimentRecord ;
   sh:hasValue lst:ExperimentRecord-complete ;
   sh:minCount 1 ;
   sh:message "The experiment record is not complete" .
 
-lsh:SignExperiment-pre-signOff a sh:PropertyShape ;
+lss:SignExperiment-pre-signOff a sh:PropertyShape ;
   sh:path ls:experimentSignOff ;
   sh:hasValue lst:ExperimentSignOff-unsigned ;
   sh:minCount 1 ;
   sh:message "The experiment is already signed" .
 
-lsh:SignExperiment-pre a sh:NodeShape ;
+lss:SignExperiment-pre a sh:NodeShape ;
   rdfs:label "Precondition of Sign experiment" ;
-  sh:property lsh:SignExperiment-pre-record, lsh:SignExperiment-pre-signOff .
+  sh:property lss:SignExperiment-pre-record, lss:SignExperiment-pre-signOff .
 
-lsh:InvalidateResult-pre-validity a sh:PropertyShape ;
+lss:InvalidateResult-pre-validity a sh:PropertyShape ;
   sh:path ls:assayResultValidity ;
   sh:hasValue lst:AssayResultValidity-valid ;
   sh:minCount 1 ;
   sh:message "The result is already invalidated" .
 
-lsh:InvalidateResult-pre a sh:NodeShape ;
+lss:InvalidateResult-pre a sh:NodeShape ;
   rdfs:label "Precondition of Invalidate result" ;
-  sh:property lsh:InvalidateResult-pre-validity .
+  sh:property lss:InvalidateResult-pre-validity .
 
-lsh:ReleaseBatch-pre-production a sh:PropertyShape ;
+lss:ReleaseBatch-pre-production a sh:PropertyShape ;
   sh:path ls:batchProduction ;
   sh:hasValue lst:BatchProduction-complete ;
   sh:minCount 1 ;
   sh:message "Production is not complete" .
 
-lsh:ReleaseBatch-pre-quality a sh:PropertyShape ;
+lss:ReleaseBatch-pre-quality a sh:PropertyShape ;
   sh:path ls:batchQuality ;
   sh:hasValue lst:BatchQuality-pending ;
   sh:minCount 1 ;
   sh:message "Quality is not pending" .
 
-lsh:ReleaseBatch-pre-noOpenQualityEvent a sh:NodeShape ;
+lss:ReleaseBatch-pre-noOpenQualityEvent a sh:NodeShape ;
   rdfs:label "An open quality event is raised on this batch" ;
-  sh:sparql lsh:ReleaseBatch-pre-noOpenQualityEvent-query .
-lsh:ReleaseBatch-pre-noOpenQualityEvent-query a sh:SPARQLConstraint ;
+  sh:sparql lss:ReleaseBatch-pre-noOpenQualityEvent-query .
+lss:ReleaseBatch-pre-noOpenQualityEvent-query a sh:SPARQLConstraint ;
   sh:message "An open quality event is raised on this batch" ;
-  sh:prefixes lsh:prefixes ;
+  sh:prefixes lss:prefixes ;
   sh:select """
     SELECT $this WHERE {
       ?qe ls:raisedOn $this ; ls:qualityEventStatus ?s . FILTER(?s != lst:QualityEventStatus-closed)
     }""" .
 
-lsh:ReleaseBatch-pre a sh:NodeShape ;
+lss:ReleaseBatch-pre a sh:NodeShape ;
   rdfs:label "Precondition of Release batch" ;
-  sh:property lsh:ReleaseBatch-pre-production, lsh:ReleaseBatch-pre-quality .
+  sh:property lss:ReleaseBatch-pre-production, lss:ReleaseBatch-pre-quality .
 
-lsh:QuarantineBatch-pre-quality a sh:PropertyShape ;
+lss:QuarantineBatch-pre-quality a sh:PropertyShape ;
   sh:path ls:batchQuality ;
   sh:in ( lst:BatchQuality-pending lst:BatchQuality-released ) ;
   sh:minCount 1 ;
   sh:message "Quality is not pending or released" .
 
-lsh:QuarantineBatch-pre a sh:NodeShape ;
+lss:QuarantineBatch-pre a sh:NodeShape ;
   rdfs:label "Precondition of Quarantine batch" ;
-  sh:property lsh:QuarantineBatch-pre-quality .
+  sh:property lss:QuarantineBatch-pre-quality .
 
-lsh:Consent-pre-enrollment a sh:PropertyShape ;
+lss:Consent-pre-enrollment a sh:PropertyShape ;
   sh:path ls:patientEnrollment ;
   sh:hasValue lst:PatientEnrollment-screened ;
   sh:minCount 1 ;
   sh:message "The patient is not at screening" .
 
-lsh:Consent-pre a sh:NodeShape ;
+lss:Consent-pre a sh:NodeShape ;
   rdfs:label "Precondition of Consent" ;
-  sh:property lsh:Consent-pre-enrollment .
+  sh:property lss:Consent-pre-enrollment .
 
-lsh:Randomize-pre-enrollment a sh:PropertyShape ;
+lss:Randomize-pre-enrollment a sh:PropertyShape ;
   sh:path ls:patientEnrollment ;
   sh:hasValue lst:PatientEnrollment-consented ;
   sh:minCount 1 ;
   sh:message "The patient has not consented" .
 
-lsh:Randomize-pre-studyEnrolling a sh:NodeShape ;
+lss:Randomize-pre-studyEnrolling a sh:NodeShape ;
   rdfs:label "The patient's study is not enrolling" ;
-  sh:sparql lsh:Randomize-pre-studyEnrolling-query .
-lsh:Randomize-pre-studyEnrolling-query a sh:SPARQLConstraint ;
+  sh:sparql lss:Randomize-pre-studyEnrolling-query .
+lss:Randomize-pre-studyEnrolling-query a sh:SPARQLConstraint ;
   sh:message "The patient's study is not enrolling" ;
-  sh:prefixes lsh:prefixes ;
+  sh:prefixes lss:prefixes ;
   sh:select """
     SELECT $this WHERE {
       FILTER NOT EXISTS { $this ls:enrolledIn ?study . ?study ls:studyStatus lst:StudyStatus-enrolling }
     }""" .
 
-lsh:Randomize-pre a sh:NodeShape ;
+lss:Randomize-pre a sh:NodeShape ;
   rdfs:label "Precondition of Randomize" ;
-  sh:property lsh:Randomize-pre-enrollment .
+  sh:property lss:Randomize-pre-enrollment .
 
-lsh:CompleteVisit-pre-status a sh:PropertyShape ;
+lss:CompleteVisit-pre-status a sh:PropertyShape ;
   sh:path ls:visitStatus ;
   sh:hasValue lst:VisitStatus-scheduled ;
   sh:minCount 1 ;
   sh:message "The visit is not scheduled" .
 
-lsh:CompleteVisit-pre a sh:NodeShape ;
+lss:CompleteVisit-pre a sh:NodeShape ;
   rdfs:label "Precondition of Complete visit" ;
-  sh:property lsh:CompleteVisit-pre-status .
+  sh:property lss:CompleteVisit-pre-status .
 
-lsh:RecordMissedVisit-pre-status a sh:PropertyShape ;
+lss:RecordMissedVisit-pre-status a sh:PropertyShape ;
   sh:path ls:visitStatus ;
   sh:hasValue lst:VisitStatus-scheduled ;
   sh:minCount 1 ;
   sh:message "The visit is not scheduled" .
 
-lsh:RecordMissedVisit-pre a sh:NodeShape ;
+lss:RecordMissedVisit-pre a sh:NodeShape ;
   rdfs:label "Precondition of Record missed visit" ;
-  sh:property lsh:RecordMissedVisit-pre-status .
+  sh:property lss:RecordMissedVisit-pre-status .
 
-lsh:RecordData-pre-status a sh:PropertyShape ;
+lss:RecordData-pre-status a sh:PropertyShape ;
   sh:path ls:visitStatus ;
   sh:hasValue lst:VisitStatus-completed ;
   sh:minCount 1 ;
   sh:message "The visit has not taken place" .
 
-lsh:RecordData-pre a sh:NodeShape ;
+lss:RecordData-pre a sh:NodeShape ;
   rdfs:label "Precondition of Record data" ;
-  sh:property lsh:RecordData-pre-status .
+  sh:property lss:RecordData-pre-status .
 
-lsh:RecordAdverseEvent-pre-enrollment a sh:PropertyShape ;
+lss:RecordAdverseEvent-pre-enrollment a sh:PropertyShape ;
   sh:path ls:patientEnrollment ;
   sh:in ( lst:PatientEnrollment-randomized lst:PatientEnrollment-completed lst:PatientEnrollment-withdrawn ) ;
   sh:minCount 1 ;
   sh:message "The patient has not been randomized" .
 
-lsh:RecordAdverseEvent-pre a sh:NodeShape ;
+lss:RecordAdverseEvent-pre a sh:NodeShape ;
   rdfs:label "Precondition of Record adverse event" ;
-  sh:property lsh:RecordAdverseEvent-pre-enrollment .
+  sh:property lss:RecordAdverseEvent-pre-enrollment .
 
-lsh:VerifyDataRecord-pre-entry a sh:PropertyShape ;
+lss:VerifyDataRecord-pre-entry a sh:PropertyShape ;
   sh:path ls:dataRecordEntry ;
   sh:hasValue lst:DataRecordEntry-entered ;
   sh:minCount 1 ;
   sh:message "The record is already verified" .
 
-lsh:VerifyDataRecord-pre-noOpenQuery a sh:NodeShape ;
+lss:VerifyDataRecord-pre-noOpenQuery a sh:NodeShape ;
   rdfs:label "The record has a query that is not closed" ;
-  sh:sparql lsh:VerifyDataRecord-pre-noOpenQuery-query .
-lsh:VerifyDataRecord-pre-noOpenQuery-query a sh:SPARQLConstraint ;
+  sh:sparql lss:VerifyDataRecord-pre-noOpenQuery-query .
+lss:VerifyDataRecord-pre-noOpenQuery-query a sh:SPARQLConstraint ;
   sh:message "The record has a query that is not closed" ;
-  sh:prefixes lsh:prefixes ;
+  sh:prefixes lss:prefixes ;
   sh:select """
     SELECT $this WHERE {
       ?q ls:raisedOn $this ; ls:dataQueryStatus ?s . FILTER(?s != lst:DataQueryStatus-closed)
     }""" .
 
-lsh:VerifyDataRecord-pre a sh:NodeShape ;
+lss:VerifyDataRecord-pre a sh:NodeShape ;
   rdfs:label "Precondition of Verify data record" ;
-  sh:property lsh:VerifyDataRecord-pre-entry .
+  sh:property lss:VerifyDataRecord-pre-entry .
 
-lsh:VerifyAdverseEvent-pre-entry a sh:PropertyShape ;
+lss:VerifyAdverseEvent-pre-entry a sh:PropertyShape ;
   sh:path ls:adverseEventEntry ;
   sh:hasValue lst:AdverseEventEntry-entered ;
   sh:minCount 1 ;
   sh:message "The event is already verified" .
 
-lsh:VerifyAdverseEvent-pre a sh:NodeShape ;
+lss:VerifyAdverseEvent-pre a sh:NodeShape ;
   rdfs:label "Precondition of Verify adverse event" ;
-  sh:property lsh:VerifyAdverseEvent-pre-entry .
+  sh:property lss:VerifyAdverseEvent-pre-entry .
 
-lsh:SendProtocolForReview-pre-status a sh:PropertyShape ;
+lss:SendProtocolForReview-pre-status a sh:PropertyShape ;
   sh:path ls:protocolStatus ;
   sh:hasValue lst:ProtocolStatus-draft ;
   sh:minCount 1 ;
   sh:message "The protocol is not a draft" .
 
-lsh:SendProtocolForReview-pre a sh:NodeShape ;
+lss:SendProtocolForReview-pre a sh:NodeShape ;
   rdfs:label "Precondition of Send protocol for review" ;
-  sh:property lsh:SendProtocolForReview-pre-status .
+  sh:property lss:SendProtocolForReview-pre-status .
 
-lsh:SendProtocolForReview-pre-notExploration a sh:NodeShape ;
+lss:SendProtocolForReview-pre-notExploration a sh:NodeShape ;
   rdfs:label "The protocol belongs to a study concept's scenario, which is still exploration" ;
-  sh:sparql lsh:SendProtocolForReview-pre-notExploration-query .
-lsh:SendProtocolForReview-pre-notExploration-query a sh:SPARQLConstraint ;
+  sh:sparql lss:SendProtocolForReview-pre-notExploration-query .
+lss:SendProtocolForReview-pre-notExploration-query a sh:SPARQLConstraint ;
   sh:message "The protocol belongs to a study concept's scenario, which is still exploration: approve the study concept first" ;
-  sh:prefixes lsh:prefixes ;
+  sh:prefixes lss:prefixes ;
   sh:select """
     SELECT $this WHERE {
       ?scenario ls:usesProtocol $this ; ls:explores ?concept . ?concept a ls:StudyConcept .
     }""" .
 
-lsh:ApproveProtocol-pre-status a sh:PropertyShape ;
+lss:ApproveProtocol-pre-status a sh:PropertyShape ;
   sh:path ls:protocolStatus ;
   sh:hasValue lst:ProtocolStatus-inReview ;
   sh:minCount 1 ;
   sh:message "The protocol is not in review" .
 
-lsh:ApproveProtocol-pre a sh:NodeShape ;
+lss:ApproveProtocol-pre a sh:NodeShape ;
   rdfs:label "Precondition of Approve protocol" ;
-  sh:property lsh:ApproveProtocol-pre-status .
+  sh:property lss:ApproveProtocol-pre-status .
 
-lsh:AmendProtocol-pre-status a sh:PropertyShape ;
+lss:AmendProtocol-pre-status a sh:PropertyShape ;
   sh:path ls:protocolStatus ;
   sh:hasValue lst:ProtocolStatus-approved ;
   sh:minCount 1 ;
   sh:message "Only an approved protocol can be amended" .
 
-lsh:AmendProtocol-pre-noAmendment a sh:NodeShape ;
+lss:AmendProtocol-pre-noAmendment a sh:NodeShape ;
   rdfs:label "This version already has an amendment in progress" ;
-  sh:sparql lsh:AmendProtocol-pre-noAmendment-query .
-lsh:AmendProtocol-pre-noAmendment-query a sh:SPARQLConstraint ;
+  sh:sparql lss:AmendProtocol-pre-noAmendment-query .
+lss:AmendProtocol-pre-noAmendment-query a sh:SPARQLConstraint ;
   sh:message "This version already has an amendment in progress" ;
-  sh:prefixes lsh:prefixes ;
+  sh:prefixes lss:prefixes ;
   sh:select """
     SELECT $this WHERE {
       ?next ls:amends $this .
     }""" .
 
-lsh:AmendProtocol-pre a sh:NodeShape ;
+lss:AmendProtocol-pre a sh:NodeShape ;
   rdfs:label "Precondition of Amend protocol" ;
-  sh:property lsh:AmendProtocol-pre-status .
+  sh:property lss:AmendProtocol-pre-status .
 
-lsh:RaiseQuery-pre-entry a sh:PropertyShape ;
+lss:RaiseQuery-pre-entry a sh:PropertyShape ;
   sh:path ls:dataRecordEntry ;
   sh:hasValue lst:DataRecordEntry-entered ;
   sh:minCount 1 ;
   sh:message "The record is verified and cannot be queried" .
 
-lsh:RaiseQuery-pre a sh:NodeShape ;
+lss:RaiseQuery-pre a sh:NodeShape ;
   rdfs:label "Precondition of Raise query" ;
-  sh:property lsh:RaiseQuery-pre-entry .
+  sh:property lss:RaiseQuery-pre-entry .
 
-lsh:AnswerQuery-pre-status a sh:PropertyShape ;
+lss:AnswerQuery-pre-status a sh:PropertyShape ;
   sh:path ls:dataQueryStatus ;
   sh:hasValue lst:DataQueryStatus-open ;
   sh:minCount 1 ;
   sh:message "The query is not open" .
 
-lsh:AnswerQuery-pre a sh:NodeShape ;
+lss:AnswerQuery-pre a sh:NodeShape ;
   rdfs:label "Precondition of Answer query" ;
-  sh:property lsh:AnswerQuery-pre-status .
+  sh:property lss:AnswerQuery-pre-status .
 
-lsh:CloseQuery-pre-status a sh:PropertyShape ;
+lss:CloseQuery-pre-status a sh:PropertyShape ;
   sh:path ls:dataQueryStatus ;
   sh:hasValue lst:DataQueryStatus-answered ;
   sh:minCount 1 ;
   sh:message "The query has not been answered" .
 
-lsh:CloseQuery-pre a sh:NodeShape ;
+lss:CloseQuery-pre a sh:NodeShape ;
   rdfs:label "Precondition of Close query" ;
-  sh:property lsh:CloseQuery-pre-status .
+  sh:property lss:CloseQuery-pre-status .
 
-lsh:Requery-pre-status a sh:PropertyShape ;
+lss:Requery-pre-status a sh:PropertyShape ;
   sh:path ls:dataQueryStatus ;
   sh:hasValue lst:DataQueryStatus-answered ;
   sh:minCount 1 ;
   sh:message "The query has not been answered" .
 
-lsh:Requery-pre a sh:NodeShape ;
+lss:Requery-pre a sh:NodeShape ;
   rdfs:label "Precondition of Re-query" ;
-  sh:property lsh:Requery-pre-status .
+  sh:property lss:Requery-pre-status .
 
-lsh:ReconcileAdverseEvent-pre-reporting a sh:PropertyShape ;
+lss:ReconcileAdverseEvent-pre-reporting a sh:PropertyShape ;
   sh:path ls:adverseEventReporting ;
   sh:hasValue lst:AdverseEventReporting-reportedToSafety ;
   sh:minCount 1 ;
   sh:message "The event has not been reported to safety, or is already reconciled" .
 
-lsh:ReconcileAdverseEvent-pre-hasCase a sh:NodeShape ;
+lss:ReconcileAdverseEvent-pre-hasCase a sh:NodeShape ;
   rdfs:label "No safety case originates from this event" ;
-  sh:sparql lsh:ReconcileAdverseEvent-pre-hasCase-query .
-lsh:ReconcileAdverseEvent-pre-hasCase-query a sh:SPARQLConstraint ;
+  sh:sparql lss:ReconcileAdverseEvent-pre-hasCase-query .
+lss:ReconcileAdverseEvent-pre-hasCase-query a sh:SPARQLConstraint ;
   sh:message "No safety case originates from this event" ;
-  sh:prefixes lsh:prefixes ;
+  sh:prefixes lss:prefixes ;
   sh:select """
     SELECT $this WHERE {
       FILTER NOT EXISTS { ?case ls:originatesFrom $this ; a ls:SafetyCase }
     }""" .
 
-lsh:ReconcileAdverseEvent-pre a sh:NodeShape ;
+lss:ReconcileAdverseEvent-pre a sh:NodeShape ;
   rdfs:label "Precondition of Reconcile adverse event" ;
-  sh:property lsh:ReconcileAdverseEvent-pre-reporting .
+  sh:property lss:ReconcileAdverseEvent-pre-reporting .
 
-lsh:ReportToSafety-pre-reporting a sh:PropertyShape ;
+lss:ReportToSafety-pre-reporting a sh:PropertyShape ;
   sh:path ls:adverseEventReporting ;
   sh:hasValue lst:AdverseEventReporting-notReported ;
   sh:minCount 1 ;
   sh:message "The event was already reported to safety" .
 
-lsh:ReportToSafety-pre a sh:NodeShape ;
+lss:ReportToSafety-pre a sh:NodeShape ;
   rdfs:label "Precondition of Report to safety" ;
-  sh:property lsh:ReportToSafety-pre-reporting .
+  sh:property lss:ReportToSafety-pre-reporting .
 
-lsh:UnblindPatient-pre-armVisibility a sh:PropertyShape ;
+lss:UnblindPatient-pre-armVisibility a sh:PropertyShape ;
   sh:path ls:patientArmVisibility ;
   sh:hasValue lst:PatientArmVisibility-hidden ;
   sh:minCount 1 ;
   sh:message "The arm is already revealed" .
 
-lsh:UnblindPatient-pre-studyBlinded a sh:NodeShape ;
+lss:UnblindPatient-pre-studyBlinded a sh:NodeShape ;
   rdfs:label "The patient's study is not blinded" ;
-  sh:sparql lsh:UnblindPatient-pre-studyBlinded-query .
-lsh:UnblindPatient-pre-studyBlinded-query a sh:SPARQLConstraint ;
+  sh:sparql lss:UnblindPatient-pre-studyBlinded-query .
+lss:UnblindPatient-pre-studyBlinded-query a sh:SPARQLConstraint ;
   sh:message "The patient's study is not blinded" ;
-  sh:prefixes lsh:prefixes ;
+  sh:prefixes lss:prefixes ;
   sh:select """
     SELECT $this WHERE {
       FILTER NOT EXISTS { $this ls:enrolledIn ?study . ?study ls:studyBlinding lst:StudyBlinding-blinded }
     }""" .
 
-lsh:UnblindPatient-pre-rule2 a sh:NodeShape ;
+lss:UnblindPatient-pre-rule2 a sh:NodeShape ;
   rdfs:label "Rule 2: unblinding needs a triaged safety case for this patient that is serious and unexpected" ;
-  sh:sparql lsh:UnblindPatient-pre-rule2-query .
-lsh:UnblindPatient-pre-rule2-query a sh:SPARQLConstraint ;
+  sh:sparql lss:UnblindPatient-pre-rule2-query .
+lss:UnblindPatient-pre-rule2-query a sh:SPARQLConstraint ;
   sh:message "Rule 2: unblinding needs a triaged safety case for this patient that is serious and unexpected" ;
-  sh:prefixes lsh:prefixes ;
+  sh:prefixes lss:prefixes ;
   sh:select """
     SELECT $this WHERE {
       FILTER NOT EXISTS { ?ae ls:experiencedBy $this . ?case ls:originatesFrom ?ae ; ls:safetyCaseWorkflow ?w ; ls:safetyCaseSeriousness lst:SafetyCaseSeriousness-serious ; ls:safetyCaseExpectedness lst:SafetyCaseExpectedness-unexpected . FILTER(?w != lst:SafetyCaseWorkflow-received) }
     }""" .
 
-lsh:UnblindPatient-pre a sh:NodeShape ;
+lss:UnblindPatient-pre a sh:NodeShape ;
   rdfs:label "Precondition of Unblind patient" ;
-  sh:property lsh:UnblindPatient-pre-armVisibility .
+  sh:property lss:UnblindPatient-pre-armVisibility .
 
-lsh:LockStudy-pre-status a sh:PropertyShape ;
+lss:LockStudy-pre-status a sh:PropertyShape ;
   sh:path ls:studyStatus ;
   sh:hasValue lst:StudyStatus-closed ;
   sh:minCount 1 ;
   sh:message "The study is not closed" .
 
-lsh:LockStudy-pre-noOpenQueries a sh:NodeShape ;
+lss:LockStudy-pre-noOpenQueries a sh:NodeShape ;
   rdfs:label "The study has open data queries" ;
-  sh:sparql lsh:LockStudy-pre-noOpenQueries-query .
-lsh:LockStudy-pre-noOpenQueries-query a sh:SPARQLConstraint ;
+  sh:sparql lss:LockStudy-pre-noOpenQueries-query .
+lss:LockStudy-pre-noOpenQueries-query a sh:SPARQLConstraint ;
   sh:message "The study has open data queries" ;
-  sh:prefixes lsh:prefixes ;
+  sh:prefixes lss:prefixes ;
   sh:select """
     SELECT $this WHERE {
       ?q ls:raisedOn ?record ; ls:dataQueryStatus lst:DataQueryStatus-open . ?record ls:capturedAt ?visit . ?visit ls:visitFor ?patient . ?patient ls:enrolledIn $this .
     }""" .
 
-lsh:LockStudy-pre a sh:NodeShape ;
+lss:LockStudy-pre a sh:NodeShape ;
   rdfs:label "Precondition of Lock study" ;
-  sh:property lsh:LockStudy-pre-status .
+  sh:property lss:LockStudy-pre-status .
 
-lsh:Triage-pre-workflow a sh:PropertyShape ;
+lss:Triage-pre-workflow a sh:PropertyShape ;
   sh:path ls:safetyCaseWorkflow ;
   sh:hasValue lst:SafetyCaseWorkflow-received ;
   sh:minCount 1 ;
   sh:message "The case is not newly received" .
 
-lsh:Triage-pre a sh:NodeShape ;
+lss:Triage-pre a sh:NodeShape ;
   rdfs:label "Precondition of Triage" ;
-  sh:property lsh:Triage-pre-workflow .
+  sh:property lss:Triage-pre-workflow .
 
-lsh:FlagDuplicate-pre-workflow a sh:PropertyShape ;
+lss:FlagDuplicate-pre-workflow a sh:PropertyShape ;
   sh:path ls:safetyCaseWorkflow ;
   sh:in ( lst:SafetyCaseWorkflow-received lst:SafetyCaseWorkflow-triaged lst:SafetyCaseWorkflow-assessed lst:SafetyCaseWorkflow-reported ) ;
   sh:minCount 1 ;
   sh:message "The case is closed" .
 
-lsh:FlagDuplicate-pre a sh:NodeShape ;
+lss:FlagDuplicate-pre a sh:NodeShape ;
   rdfs:label "Precondition of Flag duplicate" ;
-  sh:property lsh:FlagDuplicate-pre-workflow .
+  sh:property lss:FlagDuplicate-pre-workflow .
 
-lsh:Assess-pre-workflow a sh:PropertyShape ;
+lss:Assess-pre-workflow a sh:PropertyShape ;
   sh:path ls:safetyCaseWorkflow ;
   sh:hasValue lst:SafetyCaseWorkflow-triaged ;
   sh:minCount 1 ;
   sh:message "The case is not triaged" .
 
-lsh:Assess-pre a sh:NodeShape ;
+lss:Assess-pre a sh:NodeShape ;
   rdfs:label "Precondition of Assess" ;
-  sh:property lsh:Assess-pre-workflow .
+  sh:property lss:Assess-pre-workflow .
 
-lsh:GenerateNarrative-pre-workflow a sh:PropertyShape ;
+lss:GenerateNarrative-pre-workflow a sh:PropertyShape ;
   sh:path ls:safetyCaseWorkflow ;
   sh:in ( lst:SafetyCaseWorkflow-triaged lst:SafetyCaseWorkflow-assessed lst:SafetyCaseWorkflow-reported lst:SafetyCaseWorkflow-closed ) ;
   sh:minCount 1 ;
   sh:message "The case has not been triaged" .
 
-lsh:GenerateNarrative-pre a sh:NodeShape ;
+lss:GenerateNarrative-pre a sh:NodeShape ;
   rdfs:label "Precondition of Generate narrative" ;
-  sh:property lsh:GenerateNarrative-pre-workflow .
+  sh:property lss:GenerateNarrative-pre-workflow .
 
-lsh:MergeDuplicate-pre-linkedDuplicate a sh:NodeShape ;
+lss:MergeDuplicate-pre-linkedDuplicate a sh:NodeShape ;
   rdfs:label "The case is not linked to a duplicate" ;
-  sh:sparql lsh:MergeDuplicate-pre-linkedDuplicate-query .
-lsh:MergeDuplicate-pre-linkedDuplicate-query a sh:SPARQLConstraint ;
+  sh:sparql lss:MergeDuplicate-pre-linkedDuplicate-query .
+lss:MergeDuplicate-pre-linkedDuplicate-query a sh:SPARQLConstraint ;
   sh:message "The case is not linked to a duplicate" ;
-  sh:prefixes lsh:prefixes ;
+  sh:prefixes lss:prefixes ;
   sh:select """
     SELECT $this WHERE {
       FILTER NOT EXISTS { $this ls:duplicateOf ?other }
     }""" .
 
-lsh:PrepareExpeditedReport-pre-workflow a sh:PropertyShape ;
+lss:PrepareExpeditedReport-pre-workflow a sh:PropertyShape ;
   sh:path ls:safetyCaseWorkflow ;
   sh:hasValue lst:SafetyCaseWorkflow-assessed ;
   sh:minCount 1 ;
   sh:message "The case is not assessed" .
 
-lsh:PrepareExpeditedReport-pre-seriousness a sh:PropertyShape ;
+lss:PrepareExpeditedReport-pre-seriousness a sh:PropertyShape ;
   sh:path ls:safetyCaseSeriousness ;
   sh:hasValue lst:SafetyCaseSeriousness-serious ;
   sh:minCount 1 ;
   sh:message "The case is not serious" .
 
-lsh:PrepareExpeditedReport-pre-expectedness a sh:PropertyShape ;
+lss:PrepareExpeditedReport-pre-expectedness a sh:PropertyShape ;
   sh:path ls:safetyCaseExpectedness ;
   sh:hasValue lst:SafetyCaseExpectedness-unexpected ;
   sh:minCount 1 ;
   sh:message "The case is not unexpected" .
 
-lsh:PrepareExpeditedReport-pre-causality a sh:PropertyShape ;
+lss:PrepareExpeditedReport-pre-causality a sh:PropertyShape ;
   sh:path ls:safetyCaseCausality ;
   sh:in ( lst:SafetyCaseCausality-possible lst:SafetyCaseCausality-probable ) ;
   sh:minCount 1 ;
   sh:message "Causality is not possible or probable" .
 
-lsh:PrepareExpeditedReport-pre-noSubmission a sh:NodeShape ;
+lss:PrepareExpeditedReport-pre-noSubmission a sh:NodeShape ;
   rdfs:label "A submission already reports this case" ;
-  sh:sparql lsh:PrepareExpeditedReport-pre-noSubmission-query .
-lsh:PrepareExpeditedReport-pre-noSubmission-query a sh:SPARQLConstraint ;
+  sh:sparql lss:PrepareExpeditedReport-pre-noSubmission-query .
+lss:PrepareExpeditedReport-pre-noSubmission-query a sh:SPARQLConstraint ;
   sh:message "A submission already reports this case" ;
-  sh:prefixes lsh:prefixes ;
+  sh:prefixes lss:prefixes ;
   sh:select """
     SELECT $this WHERE {
       ?submission ls:reports $this .
     }""" .
 
-lsh:PrepareExpeditedReport-pre a sh:NodeShape ;
+lss:PrepareExpeditedReport-pre a sh:NodeShape ;
   rdfs:label "Precondition of Prepare expedited report" ;
-  sh:property lsh:PrepareExpeditedReport-pre-workflow, lsh:PrepareExpeditedReport-pre-seriousness, lsh:PrepareExpeditedReport-pre-expectedness, lsh:PrepareExpeditedReport-pre-causality .
+  sh:property lss:PrepareExpeditedReport-pre-workflow, lss:PrepareExpeditedReport-pre-seriousness, lss:PrepareExpeditedReport-pre-expectedness, lss:PrepareExpeditedReport-pre-causality .
 
-lsh:CloseCase-pre-reportedOrNotRequired a sh:NodeShape ;
+lss:CloseCase-pre-reportedOrNotRequired a sh:NodeShape ;
   rdfs:label "The case is not reported, and it is not an assessed case without an expedited report requirement" ;
-  sh:sparql lsh:CloseCase-pre-reportedOrNotRequired-query .
-lsh:CloseCase-pre-reportedOrNotRequired-query a sh:SPARQLConstraint ;
+  sh:sparql lss:CloseCase-pre-reportedOrNotRequired-query .
+lss:CloseCase-pre-reportedOrNotRequired-query a sh:SPARQLConstraint ;
   sh:message "The case is not reported, and it is not an assessed case without an expedited report requirement" ;
-  sh:prefixes lsh:prefixes ;
+  sh:prefixes lss:prefixes ;
   sh:select """
     SELECT $this WHERE {
       FILTER NOT EXISTS { $this ls:safetyCaseWorkflow lst:SafetyCaseWorkflow-reported } FILTER NOT EXISTS { $this ls:safetyCaseWorkflow lst:SafetyCaseWorkflow-assessed . FILTER NOT EXISTS { $this ls:safetyCaseSeriousness lst:SafetyCaseSeriousness-serious ; ls:safetyCaseExpectedness lst:SafetyCaseExpectedness-unexpected ; ls:safetyCaseCausality ?cause . FILTER(?cause IN (lst:SafetyCaseCausality-possible, lst:SafetyCaseCausality-probable)) } }
     }""" .
 
-lsh:SendForReview-pre-status a sh:PropertyShape ;
+lss:SendForReview-pre-status a sh:PropertyShape ;
   sh:path ls:submissionStatus ;
   sh:hasValue lst:SubmissionStatus-draft ;
   sh:minCount 1 ;
   sh:message "The submission is not a draft" .
 
-lsh:SendForReview-pre a sh:NodeShape ;
+lss:SendForReview-pre a sh:NodeShape ;
   rdfs:label "Precondition of Send for review" ;
-  sh:property lsh:SendForReview-pre-status .
+  sh:property lss:SendForReview-pre-status .
 
-lsh:Submit-pre-status a sh:PropertyShape ;
+lss:Submit-pre-status a sh:PropertyShape ;
   sh:path ls:submissionStatus ;
   sh:hasValue lst:SubmissionStatus-inReview ;
   sh:minCount 1 ;
   sh:message "The submission is not in review" .
 
-lsh:Submit-pre a sh:NodeShape ;
+lss:Submit-pre a sh:NodeShape ;
   rdfs:label "Precondition of Submit" ;
-  sh:property lsh:Submit-pre-status .
+  sh:property lss:Submit-pre-status .
 
-lsh:RunSignalDetection-pre-hasCases a sh:NodeShape ;
+lss:RunSignalDetection-pre-hasCases a sh:NodeShape ;
   rdfs:label "The product has no safety cases" ;
-  sh:sparql lsh:RunSignalDetection-pre-hasCases-query .
-lsh:RunSignalDetection-pre-hasCases-query a sh:SPARQLConstraint ;
+  sh:sparql lss:RunSignalDetection-pre-hasCases-query .
+lss:RunSignalDetection-pre-hasCases-query a sh:SPARQLConstraint ;
   sh:message "The product has no safety cases" ;
-  sh:prefixes lsh:prefixes ;
+  sh:prefixes lss:prefixes ;
   sh:select """
     SELECT $this WHERE {
       FILTER NOT EXISTS { ?case ls:concerns $this ; a ls:SafetyCase }
     }""" .
 
-lsh:EvaluateSignal-pre-status a sh:PropertyShape ;
+lss:EvaluateSignal-pre-status a sh:PropertyShape ;
   sh:path ls:signalStatus ;
   sh:hasValue lst:SignalStatus-detected ;
   sh:minCount 1 ;
   sh:message "The signal is not newly detected" .
 
-lsh:EvaluateSignal-pre a sh:NodeShape ;
+lss:EvaluateSignal-pre a sh:NodeShape ;
   rdfs:label "Precondition of Evaluate signal" ;
-  sh:property lsh:EvaluateSignal-pre-status .
+  sh:property lss:EvaluateSignal-pre-status .
 
-lsh:ConfirmSignal-pre-status a sh:PropertyShape ;
+lss:ConfirmSignal-pre-status a sh:PropertyShape ;
   sh:path ls:signalStatus ;
   sh:hasValue lst:SignalStatus-underEvaluation ;
   sh:minCount 1 ;
   sh:message "The signal is not under evaluation" .
 
-lsh:ConfirmSignal-pre a sh:NodeShape ;
+lss:ConfirmSignal-pre a sh:NodeShape ;
   rdfs:label "Precondition of Confirm signal" ;
-  sh:property lsh:ConfirmSignal-pre-status .
+  sh:property lss:ConfirmSignal-pre-status .
 
-lsh:RefuteSignal-pre-status a sh:PropertyShape ;
+lss:RefuteSignal-pre-status a sh:PropertyShape ;
   sh:path ls:signalStatus ;
   sh:hasValue lst:SignalStatus-underEvaluation ;
   sh:minCount 1 ;
   sh:message "The signal is not under evaluation" .
 
-lsh:RefuteSignal-pre a sh:NodeShape ;
+lss:RefuteSignal-pre a sh:NodeShape ;
   rdfs:label "Precondition of Refute signal" ;
-  sh:property lsh:RefuteSignal-pre-status .
+  sh:property lss:RefuteSignal-pre-status .
 
-lsh:StartInvestigation-pre-status a sh:PropertyShape ;
+lss:StartInvestigation-pre-status a sh:PropertyShape ;
   sh:path ls:qualityEventStatus ;
   sh:hasValue lst:QualityEventStatus-open ;
   sh:minCount 1 ;
   sh:message "The quality event is not open" .
 
-lsh:StartInvestigation-pre a sh:NodeShape ;
+lss:StartInvestigation-pre a sh:NodeShape ;
   rdfs:label "Precondition of Start investigation" ;
-  sh:property lsh:StartInvestigation-pre-status .
+  sh:property lss:StartInvestigation-pre-status .
 
-lsh:AssignCAPA-pre-status a sh:PropertyShape ;
+lss:AssignCAPA-pre-status a sh:PropertyShape ;
   sh:path ls:qualityEventStatus ;
   sh:hasValue lst:QualityEventStatus-investigating ;
   sh:minCount 1 ;
   sh:message "The quality event is not under investigation" .
 
-lsh:AssignCAPA-pre a sh:NodeShape ;
+lss:AssignCAPA-pre a sh:NodeShape ;
   rdfs:label "Precondition of Assign CAPA" ;
-  sh:property lsh:AssignCAPA-pre-status .
+  sh:property lss:AssignCAPA-pre-status .
 
-lsh:StartCAPA-pre-status a sh:PropertyShape ;
+lss:StartCAPA-pre-status a sh:PropertyShape ;
   sh:path ls:capaStatus ;
   sh:hasValue lst:CAPAStatus-planned ;
   sh:minCount 1 ;
   sh:message "The CAPA is not planned" .
 
-lsh:StartCAPA-pre a sh:NodeShape ;
+lss:StartCAPA-pre a sh:NodeShape ;
   rdfs:label "Precondition of Start CAPA" ;
-  sh:property lsh:StartCAPA-pre-status .
+  sh:property lss:StartCAPA-pre-status .
 
-lsh:RecordCAPAOutcome-pre-status a sh:PropertyShape ;
+lss:RecordCAPAOutcome-pre-status a sh:PropertyShape ;
   sh:path ls:capaStatus ;
   sh:hasValue lst:CAPAStatus-inProgress ;
   sh:minCount 1 ;
   sh:message "The CAPA is not in progress" .
 
-lsh:RecordCAPAOutcome-pre a sh:NodeShape ;
+lss:RecordCAPAOutcome-pre a sh:NodeShape ;
   rdfs:label "Precondition of Record CAPA outcome" ;
-  sh:property lsh:RecordCAPAOutcome-pre-status .
+  sh:property lss:RecordCAPAOutcome-pre-status .
 
-lsh:CloseQualityEvent-pre-status a sh:PropertyShape ;
+lss:CloseQualityEvent-pre-status a sh:PropertyShape ;
   sh:path ls:qualityEventStatus ;
   sh:hasValue lst:QualityEventStatus-capaAssigned ;
   sh:minCount 1 ;
   sh:message "No CAPA is assigned" .
 
-lsh:CloseQualityEvent-pre-effectiveCapa a sh:NodeShape ;
+lss:CloseQualityEvent-pre-effectiveCapa a sh:NodeShape ;
   rdfs:label "No effective CAPA resolves this quality event" ;
-  sh:sparql lsh:CloseQualityEvent-pre-effectiveCapa-query .
-lsh:CloseQualityEvent-pre-effectiveCapa-query a sh:SPARQLConstraint ;
+  sh:sparql lss:CloseQualityEvent-pre-effectiveCapa-query .
+lss:CloseQualityEvent-pre-effectiveCapa-query a sh:SPARQLConstraint ;
   sh:message "No effective CAPA resolves this quality event" ;
-  sh:prefixes lsh:prefixes ;
+  sh:prefixes lss:prefixes ;
   sh:select """
     SELECT $this WHERE {
       FILTER NOT EXISTS { ?capa ls:resolves $this ; ls:capaStatus lst:CAPAStatus-effective }
     }""" .
 
-lsh:CloseQualityEvent-pre a sh:NodeShape ;
+lss:CloseQualityEvent-pre a sh:NodeShape ;
   rdfs:label "Precondition of Close quality event" ;
-  sh:property lsh:CloseQualityEvent-pre-status .
+  sh:property lss:CloseQualityEvent-pre-status .
 
-lsh:OpenSafetyCase a sh:NodeShape ;
+lss:OpenSafetyCase a sh:NodeShape ;
   rdfs:label "Open safety case" ;
   sh:class ls:SafetyCase ;
-  sh:property lsh:OpenSafetyCase-workflow .
-lsh:OpenSafetyCase-workflow a sh:PropertyShape ;
+  sh:property lss:OpenSafetyCase-workflow .
+lss:OpenSafetyCase-workflow a sh:PropertyShape ;
   sh:path ls:safetyCaseWorkflow ;
   sh:in ( lst:SafetyCaseWorkflow-received lst:SafetyCaseWorkflow-triaged lst:SafetyCaseWorkflow-assessed lst:SafetyCaseWorkflow-reported ) ;
   sh:message "The candidate case is closed" .
 
-lsh:AssessedCausality a sh:NodeShape ;
+lss:AssessedCausality a sh:NodeShape ;
   rdfs:label "Assessed causality" ;
   sh:in ( lst:SafetyCaseCausality-unrelated lst:SafetyCaseCausality-possible lst:SafetyCaseCausality-probable ) ;
   sh:message "Causality must be assessed as unrelated, possible or probable" .
 
-lsh:CAPAOutcome a sh:NodeShape ;
+lss:CAPAOutcome a sh:NodeShape ;
   rdfs:label "CAPA outcome" ;
   sh:in ( lst:CAPAStatus-effective lst:CAPAStatus-ineffective ) ;
   sh:message "The outcome must be effective or ineffective" .
@@ -1618,7 +1618,7 @@ ls:RunTrialSimulation-measures a p:Input ;
   p:order 1 ;
   p:valuesFrom lst:OutcomeMeasure ;
   p:manyValues true ;
-  p:inputShape lsh:StudyMeasure .
+  p:inputShape lss:StudyMeasure .
 
 ls:RunTrialSimulation-screenFailureRate a p:Input ;
   p:inputName "screenFailureRate" ;
@@ -1660,34 +1660,34 @@ ls:RunTrialSimulation a p:Method ;
   p:appliesTo ls:StudyScenario ;
   p:input ls:RunTrialSimulation-measures, ls:RunTrialSimulation-screenFailureRate, ls:RunTrialSimulation-dropoutRate,
     ls:RunTrialSimulation-controlResponse, ls:RunTrialSimulation-treatmentResponse, ls:RunTrialSimulation-saeRate ;
-  p:precondition lsh:RunTrialSimulation-pre-schedule, lsh:RunTrialSimulation-pre-sites ;
+  p:precondition lss:RunTrialSimulation-pre-schedule, lss:RunTrialSimulation-pre-sites ;
   p:effect ls:RunTrialSimulation-effect1 ;
   p:onDemand true ;
   p:runsInBackground true .
 
-lsh:StudyMeasure a sh:NodeShape ;
+lss:StudyMeasure a sh:NodeShape ;
   rdfs:label "A measure of one study" ;
   sh:in ( lst:OutcomeMeasure-lastPatientIn lst:OutcomeMeasure-probabilityOfSuccess lst:OutcomeMeasure-totalCost lst:OutcomeMeasure-seriousAdverseEvents
     lst:OutcomeMeasure-patientBurden lst:OutcomeMeasure-siteBurden ) ;
   sh:message "The reference trial model forecasts measures of one study, not of a development option" .
 
-lsh:RunTrialSimulation-pre-schedule a sh:NodeShape ;
+lss:RunTrialSimulation-pre-schedule a sh:NodeShape ;
   rdfs:label "The scenario's protocol has no planned enrollment and planned visits" ;
-  sh:sparql lsh:RunTrialSimulation-pre-schedule-query .
-lsh:RunTrialSimulation-pre-schedule-query a sh:SPARQLConstraint ;
+  sh:sparql lss:RunTrialSimulation-pre-schedule-query .
+lss:RunTrialSimulation-pre-schedule-query a sh:SPARQLConstraint ;
   sh:message "The scenario's protocol has no planned enrollment and planned visits" ;
-  sh:prefixes lsh:prefixes ;
+  sh:prefixes lss:prefixes ;
   sh:select """
     SELECT $this WHERE {
       FILTER NOT EXISTS { $this ls:usesProtocol ?p . ?p ls:plannedEnrollment ?n . ?v ls:specifiedIn ?p ; a ls:PlannedVisit }
     }""" .
 
-lsh:RunTrialSimulation-pre-sites a sh:NodeShape ;
+lss:RunTrialSimulation-pre-sites a sh:NodeShape ;
   rdfs:label "The scenario's site selection proposes no sites" ;
-  sh:sparql lsh:RunTrialSimulation-pre-sites-query .
-lsh:RunTrialSimulation-pre-sites-query a sh:SPARQLConstraint ;
+  sh:sparql lss:RunTrialSimulation-pre-sites-query .
+lss:RunTrialSimulation-pre-sites-query a sh:SPARQLConstraint ;
   sh:message "The scenario's site selection proposes no sites that are not rejected" ;
-  sh:prefixes lsh:prefixes ;
+  sh:prefixes lss:prefixes ;
   sh:select """
     SELECT $this WHERE {
       FILTER NOT EXISTS { $this ls:usesSiteSelection ?s . ?ps ls:proposedIn ?s FILTER NOT EXISTS { ?ps ls:proposedSiteStatus lst:ProposedSiteStatus-rejected } }
@@ -1743,19 +1743,19 @@ ls:CompareStudyScenarios a p:Method ;
   p:sameAlong ls:explores ;
   p:comparison ls:CompareStudyScenarios-comparison ;
   p:input ls:CompareStudyScenarios-chosen, ls:CompareStudyScenarios-rationale ;
-  p:precondition lsh:CompareStudyScenarios-pre ;
+  p:precondition lss:CompareStudyScenarios-pre ;
   p:effect ls:CompareStudyScenarios-effect1, ls:CompareStudyScenarios-effect2, ls:CompareStudyScenarios-effect3 ;
   p:onDemand true .
 
-lsh:CompareStudyScenarios-pre-status a sh:PropertyShape ;
+lss:CompareStudyScenarios-pre-status a sh:PropertyShape ;
   sh:path ls:studyScenarioStatus ;
   sh:in ( lst:StudyScenarioStatus-draft lst:StudyScenarioStatus-selected ) ;
   sh:minCount 1 ;
   sh:message "The study scenario has been set aside" .
 
-lsh:CompareStudyScenarios-pre a sh:NodeShape ;
+lss:CompareStudyScenarios-pre a sh:NodeShape ;
   rdfs:label "Precondition of Compare study scenarios" ;
-  sh:property lsh:CompareStudyScenarios-pre-status .
+  sh:property lss:CompareStudyScenarios-pre-status .
 
 # What an outside agent may do alone (domain spec section 6; platform spec 3.4, Outside agents, Autonomy), by
 # reversibility: a wrong answer can be challenged with Re-query; a closed query is final.

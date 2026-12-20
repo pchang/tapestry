@@ -139,7 +139,7 @@ test('a method runs from the panel header, and the panel then shows the object a
 for (const mode of ['light', 'dark'] as const) {
   for (const width of [320, 1280]) {
     test(`the object panel has no accessibility violations and fits at ${width}px in ${mode} mode`, async ({ page }) => {
-      await page.addInitScript((m) => localStorage.setItem('lsh.appearance', m), mode);
+      await page.addInitScript((m) => localStorage.setItem('tapestry.appearance', m), mode);
       await page.setViewportSize({ width, height: 800 });
       await openStudies(page);
       await listCard(page, 'ST-01').getByRole('button', { name: /VELOCITY-2/ }).click();

@@ -80,12 +80,12 @@ function explain(error: unknown): string {
 
 /**
  * The drafter a server deployment connects, from its environment:
- *   LSH_ANTHROPIC_API_KEY    the deployment's Claude API key. Without it, no model is connected.
- *   LSH_DRAFTING_MODEL       the model to draft with (default claude-opus-5-5)
- *   LSH_ANTHROPIC_BASE_URL   the API's address (default https://api.anthropic.com)
+ *   TAPESTRY_ANTHROPIC_API_KEY    the deployment's Claude API key. Without it, no model is connected.
+ *   TAPESTRY_DRAFTING_MODEL       the model to draft with (default claude-opus-5-5)
+ *   TAPESTRY_ANTHROPIC_BASE_URL   the API's address (default https://api.anthropic.com)
  */
 export function drafterFromEnvironment(env: Record<string, string | undefined> = process.env): AnthropicDrafter | undefined {
-  const apiKey = env.LSH_ANTHROPIC_API_KEY?.trim();
+  const apiKey = env.TAPESTRY_ANTHROPIC_API_KEY?.trim();
   if (!apiKey) return undefined;
-  return new AnthropicDrafter({ apiKey, model: env.LSH_DRAFTING_MODEL?.trim() || undefined, baseURL: env.LSH_ANTHROPIC_BASE_URL?.trim() || undefined });
+  return new AnthropicDrafter({ apiKey, model: env.TAPESTRY_DRAFTING_MODEL?.trim() || undefined, baseURL: env.TAPESTRY_ANTHROPIC_BASE_URL?.trim() || undefined });
 }

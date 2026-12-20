@@ -76,8 +76,8 @@ import { LookError, stylesheetOf } from '../design/look';
  *   GET  /healthz                            the gateway is up
  *
  * Identity (platform spec 3.4): with sign-in, every request needs a session. The account acts as its own person, with every
- * role they hold (platform spec 3.3, Many hats); in a demo deployment, as any person named by X-LSH-Person. Without sign-in,
- * development mode reads the person from the X-LSH-Person header, and otherwise every request is refused. No request names
+ * role they hold (platform spec 3.3, Many hats); in a demo deployment, as any person named by X-Tapestry-Person. Without sign-in,
+ * development mode reads the person from the X-Tapestry-Person header, and otherwise every request is refused. No request names
  * a role.
  * Requests that change anything must be JSON, so another site cannot forge one with the session cookie.
  */
@@ -108,7 +108,7 @@ async function principalFrom(gateway: Gateway, req: IncomingMessage, options: Ht
     // Checked on every request, before anything else: a suspended agent is stopped at its next request.
     return gateway.admit(agent);
   }
-  const person = req.headers['x-lsh-person'];
+  const person = req.headers['x-tapestry-person'];
   if (options.signIn) {
     const account = await options.signIn.account(req);
     if (!account) throw new GatewayError(401, ['Sign in to continue.']);
@@ -122,7 +122,7 @@ async function principalFrom(gateway: Gateway, req: IncomingMessage, options: Ht
     return { person: own.person, account: account.email };
   }
   if (!options.developmentMode) throw new GatewayError(401, ['Authentication is required. No sign-in is configured.']);
-  if (typeof person !== 'string') throw new GatewayError(401, ['Send the X-LSH-Person header (development mode)']);
+  if (typeof person !== 'string') throw new GatewayError(401, ['Send the X-Tapestry-Person header (development mode)']);
   return { person: expand(person, NS.d) };
 }
 

@@ -1,6 +1,6 @@
 # Deployment
 
-Version 0.4. December 17, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.63, sections 3.4 and 7.
+Version 0.5. December 20, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.73, sections 3.4 and 7.
 
 How the platform runs for people to use: one service, with the gateway and the page it serves, a connected Claude model, and sign-in. It is domain-free: a domain brings its ontology and seed graph, not its own deployment.
 
@@ -28,19 +28,19 @@ The first hosting target is Google Cloud Run, in a project the organization owns
 
 | Setting | What it is | Where it lives |
 |---|---|---|
-| `LSH_ANTHROPIC_API_KEY` | The deployment's Claude API key, for asking, search and drafting | Secret Manager |
-| `LSH_OIDC_CLIENT_SECRET` | The sign-in client's secret | Secret Manager |
-| `LSH_SESSION_SECRET` | The key that signs session cookies, at least 32 random bytes | Secret Manager |
-| `LSH_OIDC_CLIENT_ID` | The sign-in client's id, from Google Cloud's OAuth client | Environment variable |
-| `LSH_PUBLIC_URL` | The service's own address, such as `https://lsh-platform-….run.app`, for the sign-in redirect | Environment variable |
-| `LSH_ACCESS_EMAILS`, `LSH_ACCESS_DOMAINS` | Who may sign in, comma-separated; at least one must be set | Environment variable |
-| `LSH_DEMO_PERSONAS` | `1` for a demo deployment with synthetic data: accounts act as any person, and development signatures are taken | Environment variable |
-| `LSH_ASK_MODEL`, `LSH_SEARCH_MODEL` | The Claude models to use, if not the default | Environment variable |
-| `LSH_GATEWAY_JOURNAL` | Where the main world's journal is written | Environment variable |
-| `LSH_WORLDS_DIR` | The folder of the other journaled worlds' journals, each at `<name>/journal.jsonl` (default `var/worlds`) | Environment variable |
-| `LSH_AGENT_TOKEN_ISSUER`, `LSH_AGENT_TOKEN_JWKS` | The identity provider that issues outside agents' access tokens, and the address of its published keys. Tokens must be for `LSH_PUBLIC_URL/mcp`. Without them, the deployment accepts no outside agents | Environment variable |
+| `TAPESTRY_ANTHROPIC_API_KEY` | The deployment's Claude API key, for asking, search and drafting | Secret Manager |
+| `TAPESTRY_OIDC_CLIENT_SECRET` | The sign-in client's secret | Secret Manager |
+| `TAPESTRY_SESSION_SECRET` | The key that signs session cookies, at least 32 random bytes | Secret Manager |
+| `TAPESTRY_OIDC_CLIENT_ID` | The sign-in client's id, from Google Cloud's OAuth client | Environment variable |
+| `TAPESTRY_PUBLIC_URL` | The service's own address, such as `https://tapestry-….run.app`, for the sign-in redirect | Environment variable |
+| `TAPESTRY_ACCESS_EMAILS`, `TAPESTRY_ACCESS_DOMAINS` | Who may sign in, comma-separated; at least one must be set | Environment variable |
+| `TAPESTRY_DEMO_PERSONAS` | `1` for a demo deployment with synthetic data: accounts act as any person, and development signatures are taken | Environment variable |
+| `TAPESTRY_ASK_MODEL`, `TAPESTRY_SEARCH_MODEL` | The Claude models to use, if not the default | Environment variable |
+| `TAPESTRY_GATEWAY_JOURNAL` | Where the main world's journal is written | Environment variable |
+| `TAPESTRY_WORLDS_DIR` | The folder of the other journaled worlds' journals, each at `<name>/journal.jsonl` (default `var/worlds`) | Environment variable |
+| `TAPESTRY_AGENT_TOKEN_ISSUER`, `TAPESTRY_AGENT_TOKEN_JWKS` | The identity provider that issues outside agents' access tokens, and the address of its published keys. Tokens must be for `TAPESTRY_PUBLIC_URL/mcp`. Without them, the deployment accepts no outside agents | Environment variable |
 
-Without `LSH_OIDC_CLIENT_ID`, the gateway refuses to start outside development mode, so a deployment never runs without sign-in.
+Without `TAPESTRY_OIDC_CLIENT_ID`, the gateway refuses to start outside development mode, so a deployment never runs without sign-in.
 
 **Outside agents** (platform spec 3.4, Outside agents) are registered twice: as a client of the identity provider, by the deployment's administrators, with the public key the agent's organization gives them; and as an agent in the graph, whose client identifier names that client. The identity provider must issue tokens by the client credentials grant, authenticated with the client's private key (private key JWT), lasting at most fifteen minutes. The gateway publishes where to get one at `/.well-known/oauth-protected-resource`.
 
@@ -56,3 +56,4 @@ The journal is the record of every commit and audited read (platform spec 3.4, P
 | 0.2 | 2026-11-26 | Outside agents: the token issuer and its keys, how an agent is registered at the identity provider and in the graph, and the protected resource metadata. |
 | 0.3 | 2026-12-15 | Worlds: each world at its own address, `/worlds/<name>/` with its `api` and `mcp`, the main world also at the root; an unknown world is not found; preview worlds in memory, reached only by someone signed in whom the world admits, or in development; a journal per journaled world. Applies to platform spec 0.60. |
 | 0.4 | 2026-12-17 | Journaled worlds besides the main one: a deployment serves the templates it is built with, each from its own journal under `LSH_WORLDS_DIR`. Applies to platform spec 0.63. |
+| 0.5 | 2026-12-20 | Settings are named `TAPESTRY_*`, the development header `X-Tapestry-Person`, the sign-in cookies `tapestry_session` and `tapestry_signin`, and the Cloud Run service and its secrets `tapestry` and `tapestry-…`: nothing is named for the platform's first deployment. A deployment made before keeps its secrets under the old names until they are created again under the new. |

@@ -173,7 +173,7 @@ test('Review and sign: the preparer is not offered Submit (rule 5); a second phy
 for (const mode of ['light', 'dark'] as const) {
   for (const width of [320, 1280]) {
     test(`the Sign step has no accessibility violations at ${width}px in ${mode} mode`, async ({ page }) => {
-      await page.addInitScript((m) => localStorage.setItem('lsh.appearance', m), mode);
+      await page.addInitScript((m) => localStorage.setItem('tapestry.appearance', m), mode);
       await page.setViewportSize({ width, height: 900 });
       await sendToDev(page);
       await actAs(page, 'Dev Raman');
@@ -197,7 +197,7 @@ for (const mode of ['light', 'dark'] as const) {
 for (const mode of ['light', 'dark'] as const) {
   for (const width of [320, 1280]) {
     test(`the open dialog has no accessibility violations at ${width}px in ${mode} mode, and fits the screen`, async ({ page }) => {
-      await page.addInitScript((m) => localStorage.setItem('lsh.appearance', m), mode);
+      await page.addInitScript((m) => localStorage.setItem('tapestry.appearance', m), mode);
       await page.setViewportSize({ width, height: 800 });
       await openTodo(page);
       await card(page, 'SC-004').getByRole('button', { name: 'Triage' }).click();

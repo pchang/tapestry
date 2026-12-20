@@ -21,7 +21,7 @@ function result(run: () => unknown | Promise<unknown>) {
 }
 
 export function createMcpServer(gateway: Gateway, connected: Principal): McpServer {
-  const server = new McpServer({ name: 'lsh-gateway', version: '0.1.0' });
+  const server = new McpServer({ name: 'tapestry-gateway', version: '0.1.0' });
   // The principal of each request, with the name and version the client declared when it connected: an outside agent's
   // commits record them (spec 3.4, Outside agents, Audit).
   const as = (reason?: string): Principal => {

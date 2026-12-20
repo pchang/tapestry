@@ -36,7 +36,7 @@ async function start(worlds: Worlds, options: HttpOptions = { developmentMode: t
     fetch(`${origin}${path}`, { ...init, headers: { 'content-type': 'application/json', ...headers } }).then(async (r) => ({ status: r.status, body: await r.json() }));
 }
 
-const elena = { 'x-lsh-person': 'person-elena' };
+const elena = { 'x-tapestry-person': 'person-elena' };
 const quarantine = { method: 'POST', body: JSON.stringify({ inputs: { reason: 'Deviation' } }) };
 
 describe('the worlds a server serves', () => {

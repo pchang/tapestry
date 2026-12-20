@@ -19,9 +19,9 @@ RUN npm run build:web -w @tapestry/app
 # Run the gateway with production dependencies only.
 FROM node:22-slim
 ENV NODE_ENV=production \
-    LSH_STATIC_DIR=/app/apps/app/dist \
-    LSH_GATEWAY_JOURNAL=/tmp/lsh/journal.jsonl \
-    LSH_WORLDS_DIR=/tmp/lsh/worlds
+    TAPESTRY_STATIC_DIR=/app/apps/app/dist \
+    TAPESTRY_GATEWAY_JOURNAL=/tmp/tapestry/journal.jsonl \
+    TAPESTRY_WORLDS_DIR=/tmp/tapestry/worlds
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY packages/core/package.json packages/core/
@@ -43,7 +43,7 @@ COPY templates/studio/ontology templates/studio/ontology
 COPY templates/studio/data templates/studio/data
 COPY apps/server/main.ts apps/server/
 COPY --from=build /app/apps/app/dist apps/app/dist
-RUN mkdir -p /tmp/lsh && chown -R node:node /tmp/lsh
+RUN mkdir -p /tmp/tapestry && chown -R node:node /tmp/tapestry
 USER node
 WORKDIR /app/apps/server
 EXPOSE 8080

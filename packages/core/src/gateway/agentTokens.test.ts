@@ -62,7 +62,7 @@ describe('an outside agent’s token', () => {
   it('tells an agent with no token where to get one', async () => {
     const { base } = await start();
     const metadata = await (await fetch(`${base}/.well-known/oauth-protected-resource`)).json();
-    expect(metadata).toEqual({ resource: `${base}/mcp`, authorization_servers: [ISSUER], bearer_methods_supported: ['header'], resource_name: 'LS&H intelligence gateway' });
+    expect(metadata).toEqual({ resource: `${base}/mcp`, authorization_servers: [ISSUER], bearer_methods_supported: ['header'], resource_name: 'Tapestry intelligence gateway' });
     const refused = await call(base);
     expect(refused.status).toBe(401);
     expect(refused.authenticate).toBe(`Bearer resource_metadata="${base}/.well-known/oauth-protected-resource"`);

@@ -23,7 +23,7 @@ A joined reference world (spec/domain-studio.md, 5, Joins) holds instead:
 A run talks each world through in a fresh Studio. A model stands in for the person and answers from the notes. For a world of one area, the modeling skill shapes a domain model, and its proposal is scored against the reference: the types, relationships, state values and methods it found, missed and invented. For a joined world, its domain descriptions are made accepted domain models, the joining skill shapes the joins, and they are scored against the reference joins: the things declared the same, and the relationships, methods and roles' reach across areas.
 
 ```
-LSH_ANTHROPIC_API_KEY=... npx tsx templates/studio/evals/run.ts [world ...]
+TAPESTRY_ANTHROPIC_API_KEY=... npx tsx templates/studio/evals/run.ts [world ...]
 ```
 
 The scores go to `results/<date>-<commit>.json`. Commit them with the change they measure. The tests check that the set is well formed and that a run works, with scripted models. They never call a model.

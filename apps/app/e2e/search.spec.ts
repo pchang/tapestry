@@ -62,7 +62,7 @@ test('says so when nothing matches', async ({ page }) => {
 for (const mode of ['light', 'dark'] as const) {
   for (const width of [320, 1280]) {
     test(`search has no accessibility violations and fits at ${width}px in ${mode} mode`, async ({ page }) => {
-      await page.addInitScript((m) => localStorage.setItem('lsh.appearance', m), mode);
+      await page.addInitScript((m) => localStorage.setItem('tapestry.appearance', m), mode);
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/#/search/' + encodeURIComponent('serious cases'));
       await expect(results(page).first()).toBeVisible({ timeout: 30_000 });

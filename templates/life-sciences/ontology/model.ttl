@@ -6,19 +6,19 @@
 @prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix prov:    <http://www.w3.org/ns/prov#> .
-@prefix p:       <https://w3id.org/lsh-platform/platform#> .
-@prefix ls:      <https://w3id.org/lsh-platform/life-sciences#> .
-@prefix lst:     <https://w3id.org/lsh-platform/life-sciences/term#> .
-@prefix lsh:     <https://w3id.org/lsh-platform/life-sciences/shape#> .
+@prefix p:       <https://w3id.org/tapestry-platform/platform#> .
+@prefix ls:      <https://w3id.org/tapestry-platform/life-sciences#> .
+@prefix lst:     <https://w3id.org/tapestry-platform/life-sciences/term#> .
+@prefix lss:     <https://w3id.org/tapestry-platform/life-sciences/shape#> .
 @prefix ncit:    <http://purl.obolibrary.org/obo/NCIT_> .
-<https://w3id.org/lsh-platform/life-sciences> a owl:Ontology ;
-  dcterms:title "LS&H life sciences model" ;
-  p:namespace "https://w3id.org/lsh-platform/life-sciences#"^^xsd:anyURI ;
-  p:stateNamespace "https://w3id.org/lsh-platform/life-sciences/term#"^^xsd:anyURI ;
+<https://w3id.org/tapestry-platform/life-sciences> a owl:Ontology ;
+  dcterms:title "Life sciences model" ;
+  p:namespace "https://w3id.org/tapestry-platform/life-sciences#"^^xsd:anyURI ;
+  p:stateNamespace "https://w3id.org/tapestry-platform/life-sciences/term#"^^xsd:anyURI ;
   p:brand "medidata" ;
   rdfs:comment "Object types, state dimensions, relationships and their SHACL shapes for the life sciences thread (domain spec sections 2 to 5, and Design and Plan in section 3.4)." ;
   owl:versionInfo "0.4.0" ;
-  owl:versionIRI <https://w3id.org/lsh-platform/life-sciences/0.4.0> ;
+  owl:versionIRI <https://w3id.org/tapestry-platform/life-sciences/0.4.0> ;
   dcterms:created "2026-11-08"^^xsd:date .
 
 ls:ScientificInnovation a p:Domain ;
@@ -786,815 +786,815 @@ ls:assignedArm a owl:DatatypeProperty ;
 
 # Shapes
 
-lsh:Compound-identifier a sh:PropertyShape ;
+lss:Compound-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:Compound-stage a sh:PropertyShape ;
+lss:Compound-stage a sh:PropertyShape ;
   sh:path ls:compoundStage ;
   sh:in ( lst:CompoundStage-designed lst:CompoundStage-synthesized lst:CompoundStage-tested lst:CompoundStage-candidate lst:CompoundStage-retired ) ;
   sh:maxCount 1 ;
   sh:name "Stage" .
 
-lsh:Compound-registration a sh:PropertyShape ;
+lss:Compound-registration a sh:PropertyShape ;
   sh:path ls:compoundRegistration ;
   sh:in ( lst:CompoundRegistration-unregistered lst:CompoundRegistration-registered ) ;
   sh:maxCount 1 ;
   sh:name "Registration" .
 
-lsh:Compound-derivedFrom a sh:PropertyShape ;
+lss:Compound-derivedFrom a sh:PropertyShape ;
   sh:path ls:derivedFrom ;
   sh:class ls:Compound ;
   sh:maxCount 1 ;
   sh:name "derived from" .
 
-lsh:Compound-compoundName a sh:PropertyShape ;
+lss:Compound-compoundName a sh:PropertyShape ;
   sh:path ls:compoundName ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "name" .
 
-lsh:Compound a sh:NodeShape ;
+lss:Compound a sh:NodeShape ;
   sh:targetClass ls:Compound ;
-  sh:property lsh:Compound-identifier, lsh:Compound-stage, lsh:Compound-registration, lsh:Compound-derivedFrom, lsh:Compound-compoundName .
+  sh:property lss:Compound-identifier, lss:Compound-stage, lss:Compound-registration, lss:Compound-derivedFrom, lss:Compound-compoundName .
 
-lsh:Simulation-identifier a sh:PropertyShape ;
+lss:Simulation-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:Simulation-run a sh:PropertyShape ;
+lss:Simulation-run a sh:PropertyShape ;
   sh:path ls:simulationRun ;
   sh:in ( lst:SimulationRun-queued lst:SimulationRun-running lst:SimulationRun-complete lst:SimulationRun-failed ) ;
   sh:maxCount 1 ;
   sh:name "Run" .
 
-lsh:Simulation-review a sh:PropertyShape ;
+lss:Simulation-review a sh:PropertyShape ;
   sh:path ls:simulationReview ;
   sh:in ( lst:SimulationReview-unreviewed lst:SimulationReview-accepted lst:SimulationReview-rejected ) ;
   sh:maxCount 1 ;
   sh:name "Review" .
 
-lsh:Simulation-predicts a sh:PropertyShape ;
+lss:Simulation-predicts a sh:PropertyShape ;
   sh:path ls:predicts ;
   sh:class ls:Compound ;
   sh:maxCount 1 ;
   sh:name "predicts" .
 
-lsh:Simulation-modelType a sh:PropertyShape ;
+lss:Simulation-modelType a sh:PropertyShape ;
   sh:path ls:modelType ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "model type" .
 
-lsh:Simulation a sh:NodeShape ;
+lss:Simulation a sh:NodeShape ;
   sh:targetClass ls:Simulation ;
-  sh:property lsh:Simulation-identifier, lsh:Simulation-run, lsh:Simulation-review, lsh:Simulation-predicts, lsh:Simulation-modelType .
+  sh:property lss:Simulation-identifier, lss:Simulation-run, lss:Simulation-review, lss:Simulation-predicts, lss:Simulation-modelType .
 
-lsh:Experiment-identifier a sh:PropertyShape ;
+lss:Experiment-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:Experiment-record a sh:PropertyShape ;
+lss:Experiment-record a sh:PropertyShape ;
   sh:path ls:experimentRecord ;
   sh:in ( lst:ExperimentRecord-planned lst:ExperimentRecord-inProgress lst:ExperimentRecord-complete ) ;
   sh:maxCount 1 ;
   sh:name "Record" .
 
-lsh:Experiment-signOff a sh:PropertyShape ;
+lss:Experiment-signOff a sh:PropertyShape ;
   sh:path ls:experimentSignOff ;
   sh:in ( lst:ExperimentSignOff-unsigned lst:ExperimentSignOff-signed lst:ExperimentSignOff-witnessed ) ;
   sh:maxCount 1 ;
   sh:name "Sign-off" .
 
-lsh:Experiment-tests a sh:PropertyShape ;
+lss:Experiment-tests a sh:PropertyShape ;
   sh:path ls:tests ;
   sh:class ls:Compound ;
   sh:name "tests" .
 
-lsh:Experiment-produces a sh:PropertyShape ;
+lss:Experiment-produces a sh:PropertyShape ;
   sh:path ls:produces ;
   sh:class ls:AssayResult ;
   sh:name "produces" .
 
-lsh:Experiment-aim a sh:PropertyShape ;
+lss:Experiment-aim a sh:PropertyShape ;
   sh:path ls:aim ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "aim" .
 
-lsh:Experiment a sh:NodeShape ;
+lss:Experiment a sh:NodeShape ;
   sh:targetClass ls:Experiment ;
-  sh:property lsh:Experiment-identifier, lsh:Experiment-record, lsh:Experiment-signOff, lsh:Experiment-tests, lsh:Experiment-produces, lsh:Experiment-aim .
+  sh:property lss:Experiment-identifier, lss:Experiment-record, lss:Experiment-signOff, lss:Experiment-tests, lss:Experiment-produces, lss:Experiment-aim .
 
-lsh:AssayResult-identifier a sh:PropertyShape ;
+lss:AssayResult-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:AssayResult-validity a sh:PropertyShape ;
+lss:AssayResult-validity a sh:PropertyShape ;
   sh:path ls:assayResultValidity ;
   sh:in ( lst:AssayResultValidity-valid lst:AssayResultValidity-invalidated ) ;
   sh:maxCount 1 ;
   sh:name "Validity" .
 
-lsh:AssayResult-resultValue a sh:PropertyShape ;
+lss:AssayResult-resultValue a sh:PropertyShape ;
   sh:path ls:resultValue ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "result" .
 
-lsh:AssayResult a sh:NodeShape ;
+lss:AssayResult a sh:NodeShape ;
   sh:targetClass ls:AssayResult ;
-  sh:property lsh:AssayResult-identifier, lsh:AssayResult-validity, lsh:AssayResult-resultValue .
+  sh:property lss:AssayResult-identifier, lss:AssayResult-validity, lss:AssayResult-resultValue .
 
-lsh:Formulation-identifier a sh:PropertyShape ;
+lss:Formulation-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:Formulation-stage a sh:PropertyShape ;
+lss:Formulation-stage a sh:PropertyShape ;
   sh:path ls:formulationStage ;
   sh:in ( lst:FormulationStage-draft lst:FormulationStage-underTest lst:FormulationStage-approved lst:FormulationStage-obsolete ) ;
   sh:maxCount 1 ;
   sh:name "Stage" .
 
-lsh:Formulation-contains a sh:PropertyShape ;
+lss:Formulation-contains a sh:PropertyShape ;
   sh:path ls:contains ;
   sh:class ls:Compound ;
   sh:name "contains" .
 
-lsh:Formulation-formulationName a sh:PropertyShape ;
+lss:Formulation-formulationName a sh:PropertyShape ;
   sh:path ls:formulationName ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "name" .
 
-lsh:Formulation a sh:NodeShape ;
+lss:Formulation a sh:NodeShape ;
   sh:targetClass ls:Formulation ;
-  sh:property lsh:Formulation-identifier, lsh:Formulation-stage, lsh:Formulation-contains, lsh:Formulation-formulationName .
+  sh:property lss:Formulation-identifier, lss:Formulation-stage, lss:Formulation-contains, lss:Formulation-formulationName .
 
-lsh:Process-identifier a sh:PropertyShape ;
+lss:Process-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:Process-status a sh:PropertyShape ;
+lss:Process-status a sh:PropertyShape ;
   sh:path ls:processStatus ;
   sh:in ( lst:ProcessStatus-draft lst:ProcessStatus-validated lst:ProcessStatus-superseded ) ;
   sh:maxCount 1 ;
   sh:name "Status" .
 
-lsh:Process-manufactures a sh:PropertyShape ;
+lss:Process-manufactures a sh:PropertyShape ;
   sh:path ls:manufactures ;
   sh:class ls:Formulation ;
   sh:maxCount 1 ;
   sh:name "manufactures" .
 
-lsh:Process a sh:NodeShape ;
+lss:Process a sh:NodeShape ;
   sh:targetClass ls:Process ;
-  sh:property lsh:Process-identifier, lsh:Process-status, lsh:Process-manufactures .
+  sh:property lss:Process-identifier, lss:Process-status, lss:Process-manufactures .
 
-lsh:Batch-identifier a sh:PropertyShape ;
+lss:Batch-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:Batch-production a sh:PropertyShape ;
+lss:Batch-production a sh:PropertyShape ;
   sh:path ls:batchProduction ;
   sh:in ( lst:BatchProduction-planned lst:BatchProduction-inProduction lst:BatchProduction-complete ) ;
   sh:maxCount 1 ;
   sh:name "Production" .
 
-lsh:Batch-quality a sh:PropertyShape ;
+lss:Batch-quality a sh:PropertyShape ;
   sh:path ls:batchQuality ;
   sh:in ( lst:BatchQuality-pending lst:BatchQuality-released lst:BatchQuality-quarantined lst:BatchQuality-rejected ) ;
   sh:maxCount 1 ;
   sh:name "Quality" .
 
-lsh:Batch-deviationRisk a sh:PropertyShape ;
+lss:Batch-deviationRisk a sh:PropertyShape ;
   sh:path ls:batchDeviationRisk ;
   sh:in ( lst:BatchDeviationRisk-low lst:BatchDeviationRisk-elevated lst:BatchDeviationRisk-high ) ;
   sh:maxCount 1 ;
   sh:name "Deviation risk" .
 
-lsh:Batch-follows a sh:PropertyShape ;
+lss:Batch-follows a sh:PropertyShape ;
   sh:path ls:follows ;
   sh:class ls:Process ;
   sh:maxCount 1 ;
   sh:name "follows" .
 
-lsh:Batch-lotNumber a sh:PropertyShape ;
+lss:Batch-lotNumber a sh:PropertyShape ;
   sh:path ls:lotNumber ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "lot number" .
 
-lsh:Batch a sh:NodeShape ;
+lss:Batch a sh:NodeShape ;
   sh:targetClass ls:Batch ;
-  sh:property lsh:Batch-identifier, lsh:Batch-production, lsh:Batch-quality, lsh:Batch-deviationRisk, lsh:Batch-follows, lsh:Batch-lotNumber .
+  sh:property lss:Batch-identifier, lss:Batch-production, lss:Batch-quality, lss:Batch-deviationRisk, lss:Batch-follows, lss:Batch-lotNumber .
 
-lsh:Study-identifier a sh:PropertyShape ;
+lss:Study-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:Study-phase a sh:PropertyShape ;
+lss:Study-phase a sh:PropertyShape ;
   sh:path ls:studyPhase ;
   sh:in ( lst:StudyPhase-i lst:StudyPhase-ii lst:StudyPhase-iii ) ;
   sh:maxCount 1 ;
   sh:name "Phase" .
 
-lsh:Study-status a sh:PropertyShape ;
+lss:Study-status a sh:PropertyShape ;
   sh:path ls:studyStatus ;
   sh:in ( lst:StudyStatus-planned lst:StudyStatus-enrolling lst:StudyStatus-active lst:StudyStatus-closed lst:StudyStatus-locked ) ;
   sh:maxCount 1 ;
   sh:name "Status" .
 
-lsh:Study-blinding a sh:PropertyShape ;
+lss:Study-blinding a sh:PropertyShape ;
   sh:path ls:studyBlinding ;
   sh:in ( lst:StudyBlinding-blinded lst:StudyBlinding-unblinded ) ;
   sh:maxCount 1 ;
   sh:name "Blinding" .
 
-lsh:Study-tests a sh:PropertyShape ;
+lss:Study-tests a sh:PropertyShape ;
   sh:path ls:tests ;
   sh:class ls:Formulation ;
   sh:name "tests" .
 
-lsh:Study-runsAt a sh:PropertyShape ;
+lss:Study-runsAt a sh:PropertyShape ;
   sh:path ls:runsAt ;
   sh:class ls:Site ;
   sh:name "runs at" .
 
-lsh:Study-conductedUnder a sh:PropertyShape ;
+lss:Study-conductedUnder a sh:PropertyShape ;
   sh:path ls:conductedUnder ;
   sh:class ls:Protocol ;
   sh:maxCount 1 ;
   sh:name "conducted under" .
 
-lsh:Study-studyTitle a sh:PropertyShape ;
+lss:Study-studyTitle a sh:PropertyShape ;
   sh:path ls:studyTitle ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "title" .
 
-lsh:Study a sh:NodeShape ;
+lss:Study a sh:NodeShape ;
   sh:targetClass ls:Study ;
-  sh:property lsh:Study-identifier, lsh:Study-phase, lsh:Study-status, lsh:Study-blinding, lsh:Study-tests, lsh:Study-runsAt, lsh:Study-conductedUnder, lsh:Study-studyTitle, lsh:Study-belongsTo, lsh:Study-baselineFrom .
+  sh:property lss:Study-identifier, lss:Study-phase, lss:Study-status, lss:Study-blinding, lss:Study-tests, lss:Study-runsAt, lss:Study-conductedUnder, lss:Study-studyTitle, lss:Study-belongsTo, lss:Study-baselineFrom .
 
-lsh:Protocol-identifier a sh:PropertyShape ;
+lss:Protocol-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:Protocol-status a sh:PropertyShape ;
+lss:Protocol-status a sh:PropertyShape ;
   sh:path ls:protocolStatus ;
   sh:in ( lst:ProtocolStatus-draft lst:ProtocolStatus-inReview lst:ProtocolStatus-approved lst:ProtocolStatus-superseded ) ;
   sh:maxCount 1 ;
   sh:name "Status" .
 
-lsh:Protocol-amends a sh:PropertyShape ;
+lss:Protocol-amends a sh:PropertyShape ;
   sh:path ls:amends ;
   sh:class ls:Protocol ;
   sh:maxCount 1 ;
   sh:name "amends" .
 
-lsh:Protocol-protocolName a sh:PropertyShape ;
+lss:Protocol-protocolName a sh:PropertyShape ;
   sh:path ls:protocolName ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "name" .
 
-lsh:Protocol-protocolVersion a sh:PropertyShape ;
+lss:Protocol-protocolVersion a sh:PropertyShape ;
   sh:path ls:protocolVersion ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "version" .
 
-lsh:Protocol-primaryObjective a sh:PropertyShape ;
+lss:Protocol-primaryObjective a sh:PropertyShape ;
   sh:path ls:primaryObjective ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "primary objective" .
 
-lsh:Protocol-plannedEnrollment a sh:PropertyShape ;
+lss:Protocol-plannedEnrollment a sh:PropertyShape ;
   sh:path ls:plannedEnrollment ;
   sh:datatype xsd:integer ;
   sh:maxCount 1 ;
   sh:name "planned enrollment" .
 
-lsh:Protocol-effectiveOn a sh:PropertyShape ;
+lss:Protocol-effectiveOn a sh:PropertyShape ;
   sh:path ls:effectiveOn ;
   sh:datatype xsd:date ;
   sh:maxCount 1 ;
   sh:name "effective on" .
 
-lsh:Protocol-amendmentSummary a sh:PropertyShape ;
+lss:Protocol-amendmentSummary a sh:PropertyShape ;
   sh:path ls:amendmentSummary ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "amendment summary" .
 
-lsh:Protocol a sh:NodeShape ;
+lss:Protocol a sh:NodeShape ;
   sh:targetClass ls:Protocol ;
-  sh:property lsh:Protocol-identifier, lsh:Protocol-status, lsh:Protocol-amends, lsh:Protocol-protocolName, lsh:Protocol-protocolVersion, lsh:Protocol-primaryObjective, lsh:Protocol-plannedEnrollment, lsh:Protocol-effectiveOn, lsh:Protocol-amendmentSummary .
+  sh:property lss:Protocol-identifier, lss:Protocol-status, lss:Protocol-amends, lss:Protocol-protocolName, lss:Protocol-protocolVersion, lss:Protocol-primaryObjective, lss:Protocol-plannedEnrollment, lss:Protocol-effectiveOn, lss:Protocol-amendmentSummary .
 
-lsh:Site-identifier a sh:PropertyShape ;
+lss:Site-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:Site-status a sh:PropertyShape ;
+lss:Site-status a sh:PropertyShape ;
   sh:path ls:siteStatus ;
   sh:in ( lst:SiteStatus-selected lst:SiteStatus-activated lst:SiteStatus-closed ) ;
   sh:maxCount 1 ;
   sh:name "Status" .
 
-lsh:Site-payment a sh:PropertyShape ;
+lss:Site-payment a sh:PropertyShape ;
   sh:path ls:sitePayment ;
   sh:in ( lst:SitePayment-current lst:SitePayment-overdue ) ;
   sh:maxCount 1 ;
   sh:name "Payment" .
 
-lsh:Site-siteName a sh:PropertyShape ;
+lss:Site-siteName a sh:PropertyShape ;
   sh:path ls:siteName ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "name" .
 
-lsh:Site a sh:NodeShape ;
+lss:Site a sh:NodeShape ;
   sh:targetClass ls:Site ;
-  sh:property lsh:Site-identifier, lsh:Site-status, lsh:Site-payment, lsh:Site-siteName .
+  sh:property lss:Site-identifier, lss:Site-status, lss:Site-payment, lss:Site-siteName .
 
-lsh:Patient-identifier a sh:PropertyShape ;
+lss:Patient-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:Patient-enrollment a sh:PropertyShape ;
+lss:Patient-enrollment a sh:PropertyShape ;
   sh:path ls:patientEnrollment ;
   sh:in ( lst:PatientEnrollment-screened lst:PatientEnrollment-consented lst:PatientEnrollment-randomized lst:PatientEnrollment-completed lst:PatientEnrollment-withdrawn ) ;
   sh:maxCount 1 ;
   sh:name "Enrollment" .
 
-lsh:Patient-arm a sh:PropertyShape ;
+lss:Patient-arm a sh:PropertyShape ;
   sh:path ls:patientArm ;
   sh:in ( lst:PatientArm-unassigned lst:PatientArm-assigned ) ;
   sh:maxCount 1 ;
   sh:name "Arm" .
 
-lsh:Patient-armVisibility a sh:PropertyShape ;
+lss:Patient-armVisibility a sh:PropertyShape ;
   sh:path ls:patientArmVisibility ;
   sh:in ( lst:PatientArmVisibility-hidden lst:PatientArmVisibility-revealed ) ;
   sh:maxCount 1 ;
   sh:name "Arm visibility" .
 
-lsh:Patient-enrolledIn a sh:PropertyShape ;
+lss:Patient-enrolledIn a sh:PropertyShape ;
   sh:path ls:enrolledIn ;
   sh:class ls:Study ;
   sh:maxCount 1 ;
   sh:name "enrolled in" .
 
-lsh:Patient-enrolledAt a sh:PropertyShape ;
+lss:Patient-enrolledAt a sh:PropertyShape ;
   sh:path ls:enrolledAt ;
   sh:class ls:Site ;
   sh:maxCount 1 ;
   sh:name "enrolled at" .
 
-lsh:Patient-receives a sh:PropertyShape ;
+lss:Patient-receives a sh:PropertyShape ;
   sh:path ls:receives ;
   sh:class ls:Batch ;
   sh:name "receives" .
 
-lsh:Patient-assignedArm a sh:PropertyShape ;
+lss:Patient-assignedArm a sh:PropertyShape ;
   sh:path ls:assignedArm ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "assigned arm" .
 
-lsh:Patient a sh:NodeShape ;
+lss:Patient a sh:NodeShape ;
   sh:targetClass ls:Patient ;
-  sh:property lsh:Patient-identifier, lsh:Patient-enrollment, lsh:Patient-arm, lsh:Patient-armVisibility, lsh:Patient-enrolledIn, lsh:Patient-enrolledAt, lsh:Patient-receives, lsh:Patient-assignedArm .
+  sh:property lss:Patient-identifier, lss:Patient-enrollment, lss:Patient-arm, lss:Patient-armVisibility, lss:Patient-enrolledIn, lss:Patient-enrolledAt, lss:Patient-receives, lss:Patient-assignedArm .
 
-lsh:Visit-identifier a sh:PropertyShape ;
+lss:Visit-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:Visit-status a sh:PropertyShape ;
+lss:Visit-status a sh:PropertyShape ;
   sh:path ls:visitStatus ;
   sh:in ( lst:VisitStatus-scheduled lst:VisitStatus-completed lst:VisitStatus-missed ) ;
   sh:maxCount 1 ;
   sh:name "Status" .
 
-lsh:Visit-visitFor a sh:PropertyShape ;
+lss:Visit-visitFor a sh:PropertyShape ;
   sh:path ls:visitFor ;
   sh:class ls:Patient ;
   sh:maxCount 1 ;
   sh:name "for" .
 
-lsh:Visit-visitName a sh:PropertyShape ;
+lss:Visit-visitName a sh:PropertyShape ;
   sh:path ls:visitName ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "visit" .
 
-lsh:Visit-scheduledOn a sh:PropertyShape ;
+lss:Visit-scheduledOn a sh:PropertyShape ;
   sh:path ls:scheduledOn ;
   sh:datatype xsd:date ;
   sh:maxCount 1 ;
   sh:name "scheduled on" .
 
-lsh:Visit-missedReason a sh:PropertyShape ;
+lss:Visit-missedReason a sh:PropertyShape ;
   sh:path ls:missedReason ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "reason missed" .
 
-lsh:Visit a sh:NodeShape ;
+lss:Visit a sh:NodeShape ;
   sh:targetClass ls:Visit ;
-  sh:property lsh:Visit-identifier, lsh:Visit-status, lsh:Visit-visitFor, lsh:Visit-visitName, lsh:Visit-scheduledOn, lsh:Visit-missedReason, lsh:Visit-scheduledFrom .
+  sh:property lss:Visit-identifier, lss:Visit-status, lss:Visit-visitFor, lss:Visit-visitName, lss:Visit-scheduledOn, lss:Visit-missedReason, lss:Visit-scheduledFrom .
 
-lsh:DataRecord-identifier a sh:PropertyShape ;
+lss:DataRecord-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:DataRecord-entry a sh:PropertyShape ;
+lss:DataRecord-entry a sh:PropertyShape ;
   sh:path ls:dataRecordEntry ;
   sh:in ( lst:DataRecordEntry-entered lst:DataRecordEntry-verified ) ;
   sh:maxCount 1 ;
   sh:name "Entry" .
 
-lsh:DataRecord-source a sh:PropertyShape ;
+lss:DataRecord-source a sh:PropertyShape ;
   sh:path ls:dataRecordSource ;
   sh:in ( lst:DataRecordSource-site lst:DataRecordSource-patient lst:DataRecordSource-device lst:DataRecordSource-healthRecord ) ;
   sh:maxCount 1 ;
   sh:name "Source" .
 
-lsh:DataRecord-capturedAt a sh:PropertyShape ;
+lss:DataRecord-capturedAt a sh:PropertyShape ;
   sh:path ls:capturedAt ;
   sh:class ls:Visit ;
   sh:maxCount 1 ;
   sh:name "captured at" .
 
-lsh:DataRecord-recordedValue a sh:PropertyShape ;
+lss:DataRecord-recordedValue a sh:PropertyShape ;
   sh:path ls:recordedValue ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "value" .
 
-lsh:DataRecord a sh:NodeShape ;
+lss:DataRecord a sh:NodeShape ;
   sh:targetClass ls:DataRecord ;
-  sh:property lsh:DataRecord-identifier, lsh:DataRecord-entry, lsh:DataRecord-source, lsh:DataRecord-capturedAt, lsh:DataRecord-recordedValue .
+  sh:property lss:DataRecord-identifier, lss:DataRecord-entry, lss:DataRecord-source, lss:DataRecord-capturedAt, lss:DataRecord-recordedValue .
 
-lsh:DataQuery-identifier a sh:PropertyShape ;
+lss:DataQuery-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:DataQuery-status a sh:PropertyShape ;
+lss:DataQuery-status a sh:PropertyShape ;
   sh:path ls:dataQueryStatus ;
   sh:in ( lst:DataQueryStatus-open lst:DataQueryStatus-answered lst:DataQueryStatus-closed ) ;
   sh:maxCount 1 ;
   sh:name "Status" .
 
-lsh:DataQuery-raisedOn a sh:PropertyShape ;
+lss:DataQuery-raisedOn a sh:PropertyShape ;
   sh:path ls:raisedOn ;
   sh:class ls:DataRecord ;
   sh:maxCount 1 ;
   sh:name "raised on" .
 
-lsh:DataQuery-answer a sh:PropertyShape ;
+lss:DataQuery-answer a sh:PropertyShape ;
   sh:path ls:queryAnswer ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "answer" .
 
-lsh:DataQuery-queryText a sh:PropertyShape ;
+lss:DataQuery-queryText a sh:PropertyShape ;
   sh:path ls:queryText ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "question" .
 
-lsh:DataQuery a sh:NodeShape ;
+lss:DataQuery a sh:NodeShape ;
   sh:targetClass ls:DataQuery ;
-  sh:property lsh:DataQuery-identifier, lsh:DataQuery-status, lsh:DataQuery-raisedOn, lsh:DataQuery-queryText, lsh:DataQuery-answer .
+  sh:property lss:DataQuery-identifier, lss:DataQuery-status, lss:DataQuery-raisedOn, lss:DataQuery-queryText, lss:DataQuery-answer .
 
-lsh:AdverseEvent-identifier a sh:PropertyShape ;
+lss:AdverseEvent-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:AdverseEvent-entry a sh:PropertyShape ;
+lss:AdverseEvent-entry a sh:PropertyShape ;
   sh:path ls:adverseEventEntry ;
   sh:in ( lst:AdverseEventEntry-entered lst:AdverseEventEntry-verified ) ;
   sh:maxCount 1 ;
   sh:name "Entry" .
 
-lsh:AdverseEvent-seriousness a sh:PropertyShape ;
+lss:AdverseEvent-seriousness a sh:PropertyShape ;
   sh:path ls:adverseEventSeriousness ;
   sh:in ( lst:AdverseEventSeriousness-nonSerious lst:AdverseEventSeriousness-serious ) ;
   sh:maxCount 1 ;
   sh:name "Seriousness" .
 
-lsh:AdverseEvent-outcome a sh:PropertyShape ;
+lss:AdverseEvent-outcome a sh:PropertyShape ;
   sh:path ls:adverseEventOutcome ;
   sh:in ( lst:AdverseEventOutcome-ongoing lst:AdverseEventOutcome-resolved ) ;
   sh:maxCount 1 ;
   sh:name "Outcome" .
 
-lsh:AdverseEvent-reporting a sh:PropertyShape ;
+lss:AdverseEvent-reporting a sh:PropertyShape ;
   sh:path ls:adverseEventReporting ;
   sh:in ( lst:AdverseEventReporting-notReported lst:AdverseEventReporting-reportedToSafety lst:AdverseEventReporting-reconciled ) ;
   sh:maxCount 1 ;
   sh:name "Reporting" .
 
-lsh:AdverseEvent-experiencedBy a sh:PropertyShape ;
+lss:AdverseEvent-experiencedBy a sh:PropertyShape ;
   sh:path ls:experiencedBy ;
   sh:class ls:Patient ;
   sh:maxCount 1 ;
   sh:name "experienced by" .
 
-lsh:AdverseEvent-verbatimTerm a sh:PropertyShape ;
+lss:AdverseEvent-verbatimTerm a sh:PropertyShape ;
   sh:path ls:verbatimTerm ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "verbatim term" .
 
-lsh:AdverseEvent a sh:NodeShape ;
+lss:AdverseEvent a sh:NodeShape ;
   sh:targetClass ls:AdverseEvent ;
-  sh:property lsh:AdverseEvent-identifier, lsh:AdverseEvent-entry, lsh:AdverseEvent-seriousness, lsh:AdverseEvent-outcome, lsh:AdverseEvent-reporting, lsh:AdverseEvent-experiencedBy, lsh:AdverseEvent-verbatimTerm .
+  sh:property lss:AdverseEvent-identifier, lss:AdverseEvent-entry, lss:AdverseEvent-seriousness, lss:AdverseEvent-outcome, lss:AdverseEvent-reporting, lss:AdverseEvent-experiencedBy, lss:AdverseEvent-verbatimTerm .
 
-lsh:SafetyCase-identifier a sh:PropertyShape ;
+lss:SafetyCase-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:SafetyCase-workflow a sh:PropertyShape ;
+lss:SafetyCase-workflow a sh:PropertyShape ;
   sh:path ls:safetyCaseWorkflow ;
   sh:in ( lst:SafetyCaseWorkflow-received lst:SafetyCaseWorkflow-triaged lst:SafetyCaseWorkflow-assessed lst:SafetyCaseWorkflow-reported lst:SafetyCaseWorkflow-closed ) ;
   sh:maxCount 1 ;
   sh:name "Workflow" .
 
-lsh:SafetyCase-seriousness a sh:PropertyShape ;
+lss:SafetyCase-seriousness a sh:PropertyShape ;
   sh:path ls:safetyCaseSeriousness ;
   sh:in ( lst:SafetyCaseSeriousness-nonSerious lst:SafetyCaseSeriousness-serious ) ;
   sh:maxCount 1 ;
   sh:name "Seriousness" .
 
-lsh:SafetyCase-expectedness a sh:PropertyShape ;
+lss:SafetyCase-expectedness a sh:PropertyShape ;
   sh:path ls:safetyCaseExpectedness ;
   sh:in ( lst:SafetyCaseExpectedness-expected lst:SafetyCaseExpectedness-unexpected ) ;
   sh:maxCount 1 ;
   sh:name "Expectedness" .
 
-lsh:SafetyCase-causality a sh:PropertyShape ;
+lss:SafetyCase-causality a sh:PropertyShape ;
   sh:path ls:safetyCaseCausality ;
   sh:in ( lst:SafetyCaseCausality-unassessed lst:SafetyCaseCausality-unrelated lst:SafetyCaseCausality-possible lst:SafetyCaseCausality-probable ) ;
   sh:maxCount 1 ;
   sh:name "Causality" .
 
-lsh:SafetyCase-originatesFrom a sh:PropertyShape ;
+lss:SafetyCase-originatesFrom a sh:PropertyShape ;
   sh:path ls:originatesFrom ;
-  sh:or ( lsh:IsAdverseEvent lsh:IsMedicalInquiry ) ;
+  sh:or ( lss:IsAdverseEvent lss:IsMedicalInquiry ) ;
   sh:maxCount 1 ;
   sh:name "originates from" .
 
-lsh:SafetyCase-concerns a sh:PropertyShape ;
+lss:SafetyCase-concerns a sh:PropertyShape ;
   sh:path ls:concerns ;
   sh:class ls:Product ;
   sh:name "concerns" .
 
-lsh:SafetyCase-mayInvolve a sh:PropertyShape ;
+lss:SafetyCase-mayInvolve a sh:PropertyShape ;
   sh:path ls:mayInvolve ;
   sh:class ls:Batch ;
   sh:name "may involve" .
 
-lsh:SafetyCase-duplicateOf a sh:PropertyShape ;
+lss:SafetyCase-duplicateOf a sh:PropertyShape ;
   sh:path ls:duplicateOf ;
   sh:class ls:SafetyCase ;
   sh:maxCount 1 ;
   sh:name "duplicate of" .
 
-lsh:SafetyCase-reaction a sh:PropertyShape ;
+lss:SafetyCase-reaction a sh:PropertyShape ;
   sh:path ls:reaction ;
   sh:in ( lst:Reaction-drugInducedLiverInjury lst:Reaction-skinRash lst:Reaction-nausea lst:Reaction-headache lst:Reaction-fatigue lst:Reaction-dizziness lst:Reaction-diarrhea ) ;
   sh:name "reaction" .
 
-lsh:SafetyCase-reporterNote a sh:PropertyShape ;
+lss:SafetyCase-reporterNote a sh:PropertyShape ;
   sh:path ls:reporterNote ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "note from the reporter" .
 
-lsh:SafetyCase-receivedOn a sh:PropertyShape ;
+lss:SafetyCase-receivedOn a sh:PropertyShape ;
   sh:path ls:receivedOn ;
   sh:datatype xsd:date ;
   sh:maxCount 1 ;
   sh:name "received on" .
 
-lsh:SafetyCase-narrative a sh:PropertyShape ;
+lss:SafetyCase-narrative a sh:PropertyShape ;
   sh:path ls:narrative ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "narrative" .
 
-lsh:SafetyCase a sh:NodeShape ;
+lss:SafetyCase a sh:NodeShape ;
   sh:targetClass ls:SafetyCase ;
-  sh:property lsh:SafetyCase-identifier, lsh:SafetyCase-workflow, lsh:SafetyCase-seriousness, lsh:SafetyCase-expectedness, lsh:SafetyCase-causality, lsh:SafetyCase-originatesFrom, lsh:SafetyCase-concerns, lsh:SafetyCase-mayInvolve, lsh:SafetyCase-duplicateOf, lsh:SafetyCase-reaction, lsh:SafetyCase-reporterNote, lsh:SafetyCase-receivedOn, lsh:SafetyCase-narrative .
+  sh:property lss:SafetyCase-identifier, lss:SafetyCase-workflow, lss:SafetyCase-seriousness, lss:SafetyCase-expectedness, lss:SafetyCase-causality, lss:SafetyCase-originatesFrom, lss:SafetyCase-concerns, lss:SafetyCase-mayInvolve, lss:SafetyCase-duplicateOf, lss:SafetyCase-reaction, lss:SafetyCase-reporterNote, lss:SafetyCase-receivedOn, lss:SafetyCase-narrative .
 
-lsh:Product-identifier a sh:PropertyShape ;
+lss:Product-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:Product-status a sh:PropertyShape ;
+lss:Product-status a sh:PropertyShape ;
   sh:path ls:productStatus ;
   sh:in ( lst:ProductStatus-investigational lst:ProductStatus-approved lst:ProductStatus-withdrawn ) ;
   sh:maxCount 1 ;
   sh:name "Status" .
 
-lsh:Product-isFormulation a sh:PropertyShape ;
+lss:Product-isFormulation a sh:PropertyShape ;
   sh:path ls:isFormulation ;
   sh:class ls:Formulation ;
   sh:maxCount 1 ;
   sh:name "is" .
 
-lsh:Product-productName a sh:PropertyShape ;
+lss:Product-productName a sh:PropertyShape ;
   sh:path ls:productName ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "name" .
 
-lsh:Product a sh:NodeShape ;
+lss:Product a sh:NodeShape ;
   sh:targetClass ls:Product ;
-  sh:property lsh:Product-identifier, lsh:Product-status, lsh:Product-isFormulation, lsh:Product-productName .
+  sh:property lss:Product-identifier, lss:Product-status, lss:Product-isFormulation, lss:Product-productName .
 
-lsh:Signal-identifier a sh:PropertyShape ;
+lss:Signal-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:Signal-status a sh:PropertyShape ;
+lss:Signal-status a sh:PropertyShape ;
   sh:path ls:signalStatus ;
   sh:in ( lst:SignalStatus-detected lst:SignalStatus-underEvaluation lst:SignalStatus-confirmed lst:SignalStatus-refuted ) ;
   sh:maxCount 1 ;
   sh:name "Status" .
 
-lsh:Signal-concerns a sh:PropertyShape ;
+lss:Signal-concerns a sh:PropertyShape ;
   sh:path ls:concerns ;
   sh:class ls:Product ;
   sh:maxCount 1 ;
   sh:name "concerns" .
 
-lsh:Signal-aggregates a sh:PropertyShape ;
+lss:Signal-aggregates a sh:PropertyShape ;
   sh:path ls:aggregates ;
   sh:class ls:SafetyCase ;
   sh:name "aggregates" .
 
-lsh:Signal-reaction a sh:PropertyShape ;
+lss:Signal-reaction a sh:PropertyShape ;
   sh:path ls:reaction ;
   sh:in ( lst:Reaction-drugInducedLiverInjury lst:Reaction-skinRash lst:Reaction-nausea lst:Reaction-headache lst:Reaction-fatigue lst:Reaction-dizziness lst:Reaction-diarrhea ) ;
   sh:maxCount 1 ;
   sh:name "reaction" .
 
-lsh:Signal a sh:NodeShape ;
+lss:Signal a sh:NodeShape ;
   sh:targetClass ls:Signal ;
-  sh:property lsh:Signal-identifier, lsh:Signal-status, lsh:Signal-concerns, lsh:Signal-aggregates, lsh:Signal-reaction .
+  sh:property lss:Signal-identifier, lss:Signal-status, lss:Signal-concerns, lss:Signal-aggregates, lss:Signal-reaction .
 
-lsh:Submission-identifier a sh:PropertyShape ;
+lss:Submission-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:Submission-status a sh:PropertyShape ;
+lss:Submission-status a sh:PropertyShape ;
   sh:path ls:submissionStatus ;
   sh:in ( lst:SubmissionStatus-draft lst:SubmissionStatus-inReview lst:SubmissionStatus-submitted lst:SubmissionStatus-acknowledged ) ;
   sh:maxCount 1 ;
   sh:name "Status" .
 
-lsh:Submission-deadline a sh:PropertyShape ;
+lss:Submission-deadline a sh:PropertyShape ;
   sh:path ls:submissionDeadline ;
   sh:in ( lst:SubmissionDeadline-onTrack lst:SubmissionDeadline-dueSoon lst:SubmissionDeadline-overdue ) ;
   sh:maxCount 1 ;
   sh:name "Deadline" .
 
-lsh:Submission-reports a sh:PropertyShape ;
+lss:Submission-reports a sh:PropertyShape ;
   sh:path ls:reports ;
-  sh:or ( lsh:IsSafetyCase lsh:IsSignal ) ;
+  sh:or ( lss:IsSafetyCase lss:IsSignal ) ;
   sh:name "reports" .
 
-lsh:Submission-dueOn a sh:PropertyShape ;
+lss:Submission-dueOn a sh:PropertyShape ;
   sh:path ls:dueOn ;
   sh:datatype xsd:date ;
   sh:maxCount 1 ;
   sh:name "due on" .
 
-lsh:Submission-preparedBy a sh:PropertyShape ;
+lss:Submission-preparedBy a sh:PropertyShape ;
   sh:path ls:preparedBy ;
   sh:nodeKind sh:IRI ;
   sh:maxCount 1 ;
   sh:name "prepared by" .
 
-lsh:Submission a sh:NodeShape ;
+lss:Submission a sh:NodeShape ;
   sh:targetClass ls:Submission ;
-  sh:property lsh:Submission-identifier, lsh:Submission-status, lsh:Submission-deadline, lsh:Submission-reports, lsh:Submission-dueOn, lsh:Submission-preparedBy .
+  sh:property lss:Submission-identifier, lss:Submission-status, lss:Submission-deadline, lss:Submission-reports, lss:Submission-dueOn, lss:Submission-preparedBy .
 
-lsh:QualityEvent-identifier a sh:PropertyShape ;
+lss:QualityEvent-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:QualityEvent-status a sh:PropertyShape ;
+lss:QualityEvent-status a sh:PropertyShape ;
   sh:path ls:qualityEventStatus ;
   sh:in ( lst:QualityEventStatus-open lst:QualityEventStatus-investigating lst:QualityEventStatus-capaAssigned lst:QualityEventStatus-closed ) ;
   sh:maxCount 1 ;
   sh:name "Status" .
 
-lsh:QualityEvent-severity a sh:PropertyShape ;
+lss:QualityEvent-severity a sh:PropertyShape ;
   sh:path ls:qualityEventSeverity ;
   sh:in ( lst:QualityEventSeverity-minor lst:QualityEventSeverity-major lst:QualityEventSeverity-critical ) ;
   sh:maxCount 1 ;
   sh:name "Severity" .
 
-lsh:QualityEvent-raisedOn a sh:PropertyShape ;
+lss:QualityEvent-raisedOn a sh:PropertyShape ;
   sh:path ls:raisedOn ;
   sh:class ls:Batch ;
   sh:maxCount 1 ;
   sh:name "raised on" .
 
-lsh:QualityEvent-eventDescription a sh:PropertyShape ;
+lss:QualityEvent-eventDescription a sh:PropertyShape ;
   sh:path ls:eventDescription ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "description" .
 
-lsh:QualityEvent a sh:NodeShape ;
+lss:QualityEvent a sh:NodeShape ;
   sh:targetClass ls:QualityEvent ;
-  sh:property lsh:QualityEvent-identifier, lsh:QualityEvent-status, lsh:QualityEvent-severity, lsh:QualityEvent-raisedOn, lsh:QualityEvent-eventDescription .
+  sh:property lss:QualityEvent-identifier, lss:QualityEvent-status, lss:QualityEvent-severity, lss:QualityEvent-raisedOn, lss:QualityEvent-eventDescription .
 
-lsh:CAPA-identifier a sh:PropertyShape ;
+lss:CAPA-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:CAPA-status a sh:PropertyShape ;
+lss:CAPA-status a sh:PropertyShape ;
   sh:path ls:capaStatus ;
   sh:in ( lst:CAPAStatus-planned lst:CAPAStatus-inProgress lst:CAPAStatus-effective lst:CAPAStatus-ineffective ) ;
   sh:maxCount 1 ;
   sh:name "Status" .
 
-lsh:CAPA-resolves a sh:PropertyShape ;
+lss:CAPA-resolves a sh:PropertyShape ;
   sh:path ls:resolves ;
   sh:class ls:QualityEvent ;
   sh:maxCount 1 ;
   sh:name "resolves" .
 
-lsh:CAPA-capaAction a sh:PropertyShape ;
+lss:CAPA-capaAction a sh:PropertyShape ;
   sh:path ls:capaAction ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "action" .
 
-lsh:CAPA a sh:NodeShape ;
+lss:CAPA a sh:NodeShape ;
   sh:targetClass ls:CAPA ;
-  sh:property lsh:CAPA-identifier, lsh:CAPA-status, lsh:CAPA-resolves, lsh:CAPA-capaAction .
+  sh:property lss:CAPA-identifier, lss:CAPA-status, lss:CAPA-resolves, lss:CAPA-capaAction .
 
-lsh:MedicalInquiry-identifier a sh:PropertyShape ;
+lss:MedicalInquiry-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:MedicalInquiry-status a sh:PropertyShape ;
+lss:MedicalInquiry-status a sh:PropertyShape ;
   sh:path ls:medicalInquiryStatus ;
   sh:in ( lst:MedicalInquiryStatus-received lst:MedicalInquiryStatus-answered lst:MedicalInquiryStatus-closed ) ;
   sh:maxCount 1 ;
   sh:name "Status" .
 
-lsh:MedicalInquiry-inquiryText a sh:PropertyShape ;
+lss:MedicalInquiry-inquiryText a sh:PropertyShape ;
   sh:path ls:inquiryText ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "question" .
 
-lsh:MedicalInquiry a sh:NodeShape ;
+lss:MedicalInquiry a sh:NodeShape ;
   sh:targetClass ls:MedicalInquiry ;
-  sh:property lsh:MedicalInquiry-identifier, lsh:MedicalInquiry-status, lsh:MedicalInquiry-inquiryText .
+  sh:property lss:MedicalInquiry-identifier, lss:MedicalInquiry-status, lss:MedicalInquiry-inquiryText .
 
-lsh:IsAdverseEvent a sh:NodeShape ;
+lss:IsAdverseEvent a sh:NodeShape ;
   sh:class ls:AdverseEvent .
 
-lsh:IsMedicalInquiry a sh:NodeShape ;
+lss:IsMedicalInquiry a sh:NodeShape ;
   sh:class ls:MedicalInquiry .
 
-lsh:IsSafetyCase a sh:NodeShape ;
+lss:IsSafetyCase a sh:NodeShape ;
   sh:class ls:SafetyCase .
 
-lsh:IsSignal a sh:NodeShape ;
+lss:IsSignal a sh:NodeShape ;
   sh:class ls:Signal .
 
 
@@ -2488,1054 +2488,1054 @@ ls:justifiedBy a p:Relationship, owl:ObjectProperty ;
   p:order 58 ;
   rdfs:comment "An eligibility criterion is justified by a nonclinical result or a known risk." .
 
-lsh:Program-identifier a sh:PropertyShape ;
+lss:Program-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:Program-programStatus a sh:PropertyShape ;
+lss:Program-programStatus a sh:PropertyShape ;
   sh:path ls:programStatus ;
   sh:in ( lst:ProgramStatus-active lst:ProgramStatus-onHold lst:ProgramStatus-discontinued ) ;
   sh:maxCount 1 ;
   sh:name "Status" .
 
-lsh:Program-programName a sh:PropertyShape ;
+lss:Program-programName a sh:PropertyShape ;
   sh:path ls:programName ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "name" .
 
-lsh:TargetProductProfile-identifier a sh:PropertyShape ;
+lss:TargetProductProfile-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:TargetProductProfile-targetProductProfileStatus a sh:PropertyShape ;
+lss:TargetProductProfile-targetProductProfileStatus a sh:PropertyShape ;
   sh:path ls:targetProductProfileStatus ;
   sh:in ( lst:TargetProductProfileStatus-draft lst:TargetProductProfileStatus-endorsed lst:TargetProductProfileStatus-superseded ) ;
   sh:maxCount 1 ;
   sh:name "Status" .
 
-lsh:TargetProductProfile-tppIndication a sh:PropertyShape ;
+lss:TargetProductProfile-tppIndication a sh:PropertyShape ;
   sh:path ls:tppIndication ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "indication" .
 
-lsh:TargetProductProfile-targetClaim a sh:PropertyShape ;
+lss:TargetProductProfile-targetClaim a sh:PropertyShape ;
   sh:path ls:targetClaim ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "target claim" .
 
-lsh:TargetProductProfile-minimumClaim a sh:PropertyShape ;
+lss:TargetProductProfile-minimumClaim a sh:PropertyShape ;
   sh:path ls:minimumClaim ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "minimum claim" .
 
-lsh:Opportunity-identifier a sh:PropertyShape ;
+lss:Opportunity-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:Opportunity-opportunityStatus a sh:PropertyShape ;
+lss:Opportunity-opportunityStatus a sh:PropertyShape ;
   sh:path ls:opportunityStatus ;
   sh:in ( lst:OpportunityStatus-exploring lst:OpportunityStatus-recommended lst:OpportunityStatus-pursued lst:OpportunityStatus-parked lst:OpportunityStatus-notPursued ) ;
   sh:maxCount 1 ;
   sh:name "Status" .
 
-lsh:Opportunity-opportunityKind a sh:PropertyShape ;
+lss:Opportunity-opportunityKind a sh:PropertyShape ;
   sh:path ls:opportunityKind ;
   sh:in ( lst:OpportunityKind-newAsset lst:OpportunityKind-newIndication lst:OpportunityKind-scientificQuestion ) ;
   sh:maxCount 1 ;
   sh:name "Kind" .
 
-lsh:Opportunity-opportunityName a sh:PropertyShape ;
+lss:Opportunity-opportunityName a sh:PropertyShape ;
   sh:path ls:opportunityName ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "name" .
 
-lsh:Opportunity-rationale a sh:PropertyShape ;
+lss:Opportunity-rationale a sh:PropertyShape ;
   sh:path ls:rationale ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "rationale" .
 
-lsh:DevelopmentOption-identifier a sh:PropertyShape ;
+lss:DevelopmentOption-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:DevelopmentOption-developmentOptionStatus a sh:PropertyShape ;
+lss:DevelopmentOption-developmentOptionStatus a sh:PropertyShape ;
   sh:path ls:developmentOptionStatus ;
   sh:in ( lst:DevelopmentOptionStatus-draft lst:DevelopmentOptionStatus-selected lst:DevelopmentOptionStatus-setAside ) ;
   sh:maxCount 1 ;
   sh:name "Status" .
 
-lsh:DevelopmentOption-optionName a sh:PropertyShape ;
+lss:DevelopmentOption-optionName a sh:PropertyShape ;
   sh:path ls:optionName ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "name" .
 
-lsh:DevelopmentOption-optionSummary a sh:PropertyShape ;
+lss:DevelopmentOption-optionSummary a sh:PropertyShape ;
   sh:path ls:optionSummary ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "summary" .
 
-lsh:StudyConcept-identifier a sh:PropertyShape ;
+lss:StudyConcept-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:StudyConcept-studyConceptStatus a sh:PropertyShape ;
+lss:StudyConcept-studyConceptStatus a sh:PropertyShape ;
   sh:path ls:studyConceptStatus ;
   sh:in ( lst:StudyConceptStatus-draft lst:StudyConceptStatus-inReview lst:StudyConceptStatus-approved lst:StudyConceptStatus-parked lst:StudyConceptStatus-rejected ) ;
   sh:maxCount 1 ;
   sh:name "Status" .
 
-lsh:StudyConcept-studyConceptName a sh:PropertyShape ;
+lss:StudyConcept-studyConceptName a sh:PropertyShape ;
   sh:path ls:studyConceptName ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "name" .
 
-lsh:StudyConcept-conceptRationale a sh:PropertyShape ;
+lss:StudyConcept-conceptRationale a sh:PropertyShape ;
   sh:path ls:conceptRationale ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "rationale" .
 
-lsh:StudyScenario-identifier a sh:PropertyShape ;
+lss:StudyScenario-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:StudyScenario-studyScenarioStatus a sh:PropertyShape ;
+lss:StudyScenario-studyScenarioStatus a sh:PropertyShape ;
   sh:path ls:studyScenarioStatus ;
   sh:in ( lst:StudyScenarioStatus-draft lst:StudyScenarioStatus-selected lst:StudyScenarioStatus-setAside ) ;
   sh:maxCount 1 ;
   sh:name "Status" .
 
-lsh:StudyScenario-scenarioName a sh:PropertyShape ;
+lss:StudyScenario-scenarioName a sh:PropertyShape ;
   sh:path ls:scenarioName ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "name" .
 
-lsh:StudyScenario-scenarioChange a sh:PropertyShape ;
+lss:StudyScenario-scenarioChange a sh:PropertyShape ;
   sh:path ls:scenarioChange ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "what it changes" .
 
-lsh:Population-identifier a sh:PropertyShape ;
+lss:Population-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:Population-populationText a sh:PropertyShape ;
+lss:Population-populationText a sh:PropertyShape ;
   sh:path ls:populationText ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "description" .
 
-lsh:Objective-identifier a sh:PropertyShape ;
+lss:Objective-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:Objective-objectiveLevel a sh:PropertyShape ;
+lss:Objective-objectiveLevel a sh:PropertyShape ;
   sh:path ls:objectiveLevel ;
   sh:in ( lst:ObjectiveLevel-primary lst:ObjectiveLevel-secondary lst:ObjectiveLevel-exploratory ) ;
   sh:maxCount 1 ;
   sh:name "Level" .
 
-lsh:Objective-objectiveText a sh:PropertyShape ;
+lss:Objective-objectiveText a sh:PropertyShape ;
   sh:path ls:objectiveText ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "statement" .
 
-lsh:Estimand-identifier a sh:PropertyShape ;
+lss:Estimand-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:Estimand-estimandCompleteness a sh:PropertyShape ;
+lss:Estimand-estimandCompleteness a sh:PropertyShape ;
   sh:path ls:estimandCompleteness ;
   sh:in ( lst:EstimandCompleteness-incomplete lst:EstimandCompleteness-complete ) ;
   sh:maxCount 1 ;
   sh:name "Completeness" .
 
-lsh:Estimand-estimandTreatment a sh:PropertyShape ;
+lss:Estimand-estimandTreatment a sh:PropertyShape ;
   sh:path ls:estimandTreatment ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "treatment" .
 
-lsh:Estimand-estimandPopulation a sh:PropertyShape ;
+lss:Estimand-estimandPopulation a sh:PropertyShape ;
   sh:path ls:estimandPopulation ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "population" .
 
-lsh:Estimand-estimandVariable a sh:PropertyShape ;
+lss:Estimand-estimandVariable a sh:PropertyShape ;
   sh:path ls:estimandVariable ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "variable" .
 
-lsh:Estimand-intercurrentEvents a sh:PropertyShape ;
+lss:Estimand-intercurrentEvents a sh:PropertyShape ;
   sh:path ls:intercurrentEvents ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "intercurrent events" .
 
-lsh:Estimand-populationSummary a sh:PropertyShape ;
+lss:Estimand-populationSummary a sh:PropertyShape ;
   sh:path ls:populationSummary ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "population-level summary" .
 
-lsh:Endpoint-identifier a sh:PropertyShape ;
+lss:Endpoint-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:Endpoint-endpointType a sh:PropertyShape ;
+lss:Endpoint-endpointType a sh:PropertyShape ;
   sh:path ls:endpointType ;
   sh:in ( lst:EndpointType-efficacy lst:EndpointType-safety lst:EndpointType-pharmacokinetic lst:EndpointType-patientReported ) ;
   sh:maxCount 1 ;
   sh:name "Type" .
 
-lsh:Endpoint-endpointText a sh:PropertyShape ;
+lss:Endpoint-endpointText a sh:PropertyShape ;
   sh:path ls:endpointText ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "statement" .
 
-lsh:EligibilityCriterion-identifier a sh:PropertyShape ;
+lss:EligibilityCriterion-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:EligibilityCriterion-eligibilityCriterionKind a sh:PropertyShape ;
+lss:EligibilityCriterion-eligibilityCriterionKind a sh:PropertyShape ;
   sh:path ls:eligibilityCriterionKind ;
   sh:in ( lst:EligibilityCriterionKind-inclusion lst:EligibilityCriterionKind-exclusion ) ;
   sh:maxCount 1 ;
   sh:name "Kind" .
 
-lsh:EligibilityCriterion-eligibilityCriterionTestability a sh:PropertyShape ;
+lss:EligibilityCriterion-eligibilityCriterionTestability a sh:PropertyShape ;
   sh:path ls:eligibilityCriterionTestability ;
   sh:in ( lst:EligibilityCriterionTestability-testable lst:EligibilityCriterionTestability-needsData ) ;
   sh:maxCount 1 ;
   sh:name "Testability" .
 
-lsh:EligibilityCriterion-criterionText a sh:PropertyShape ;
+lss:EligibilityCriterion-criterionText a sh:PropertyShape ;
   sh:path ls:criterionText ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "criterion" .
 
-lsh:EligibilityCriterion-testedBy a sh:PropertyShape ;
+lss:EligibilityCriterion-testedBy a sh:PropertyShape ;
   sh:path ls:testedBy ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "tested by" .
 
-lsh:Arm-identifier a sh:PropertyShape ;
+lss:Arm-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:Arm-armRole a sh:PropertyShape ;
+lss:Arm-armRole a sh:PropertyShape ;
   sh:path ls:armRole ;
   sh:in ( lst:ArmRole-experimental lst:ArmRole-activeControl lst:ArmRole-placeboControl ) ;
   sh:maxCount 1 ;
   sh:name "Role" .
 
-lsh:Arm-armName a sh:PropertyShape ;
+lss:Arm-armName a sh:PropertyShape ;
   sh:path ls:armName ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "name" .
 
-lsh:Arm-allocationRatio a sh:PropertyShape ;
+lss:Arm-allocationRatio a sh:PropertyShape ;
   sh:path ls:allocationRatio ;
   sh:datatype xsd:integer ;
   sh:maxCount 1 ;
   sh:name "allocation" .
 
-lsh:Intervention-identifier a sh:PropertyShape ;
+lss:Intervention-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:Intervention-interventionName a sh:PropertyShape ;
+lss:Intervention-interventionName a sh:PropertyShape ;
   sh:path ls:interventionName ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "name" .
 
-lsh:Intervention-regimen a sh:PropertyShape ;
+lss:Intervention-regimen a sh:PropertyShape ;
   sh:path ls:regimen ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "dose and regimen" .
 
-lsh:PlannedVisit-identifier a sh:PropertyShape ;
+lss:PlannedVisit-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:PlannedVisit-plannedVisitName a sh:PropertyShape ;
+lss:PlannedVisit-plannedVisitName a sh:PropertyShape ;
   sh:path ls:plannedVisitName ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "name" .
 
-lsh:PlannedVisit-studyDay a sh:PropertyShape ;
+lss:PlannedVisit-studyDay a sh:PropertyShape ;
   sh:path ls:studyDay ;
   sh:datatype xsd:integer ;
   sh:maxCount 1 ;
   sh:name "study day" .
 
-lsh:PlannedVisit-windowDays a sh:PropertyShape ;
+lss:PlannedVisit-windowDays a sh:PropertyShape ;
   sh:path ls:windowDays ;
   sh:datatype xsd:integer ;
   sh:maxCount 1 ;
   sh:name "window" .
 
-lsh:Assessment-identifier a sh:PropertyShape ;
+lss:Assessment-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:Assessment-assessmentPurpose a sh:PropertyShape ;
+lss:Assessment-assessmentPurpose a sh:PropertyShape ;
   sh:path ls:assessmentPurpose ;
   sh:in ( lst:AssessmentPurpose-endpoint lst:AssessmentPurpose-eligibility lst:AssessmentPurpose-safety lst:AssessmentPurpose-regulatory lst:AssessmentPurpose-noneRecorded ) ;
   sh:maxCount 1 ;
   sh:name "Purpose" .
 
-lsh:Assessment-assessmentBurden a sh:PropertyShape ;
+lss:Assessment-assessmentBurden a sh:PropertyShape ;
   sh:path ls:assessmentBurden ;
   sh:in ( lst:AssessmentBurden-low lst:AssessmentBurden-moderate lst:AssessmentBurden-high ) ;
   sh:maxCount 1 ;
   sh:name "Burden" .
 
-lsh:Assessment-assessmentName a sh:PropertyShape ;
+lss:Assessment-assessmentName a sh:PropertyShape ;
   sh:path ls:assessmentName ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "name" .
 
-lsh:Assessment-costPerVisit a sh:PropertyShape ;
+lss:Assessment-costPerVisit a sh:PropertyShape ;
   sh:path ls:costPerVisit ;
   sh:datatype xsd:decimal ;
   sh:maxCount 1 ;
   sh:name "cost per visit" .
 
-lsh:Assessment-minutesOnSite a sh:PropertyShape ;
+lss:Assessment-minutesOnSite a sh:PropertyShape ;
   sh:path ls:minutesOnSite ;
   sh:datatype xsd:integer ;
   sh:maxCount 1 ;
   sh:name "time on site" .
 
-lsh:Assessment-needsEquipment a sh:PropertyShape ;
+lss:Assessment-needsEquipment a sh:PropertyShape ;
   sh:path ls:needsEquipment ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "needs equipment" .
 
-lsh:StudyBudget-identifier a sh:PropertyShape ;
+lss:StudyBudget-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:StudyBudget-studyBudgetStatus a sh:PropertyShape ;
+lss:StudyBudget-studyBudgetStatus a sh:PropertyShape ;
   sh:path ls:studyBudgetStatus ;
   sh:in ( lst:StudyBudgetStatus-draft lst:StudyBudgetStatus-approved ) ;
   sh:maxCount 1 ;
   sh:name "Status" .
 
-lsh:StudyBudget-studyBudgetFit a sh:PropertyShape ;
+lss:StudyBudget-studyBudgetFit a sh:PropertyShape ;
   sh:path ls:studyBudgetFit ;
   sh:in ( lst:StudyBudgetFit-withinCeiling lst:StudyBudgetFit-overCeiling ) ;
   sh:maxCount 1 ;
   sh:name "Fit" .
 
-lsh:StudyBudget-budgetName a sh:PropertyShape ;
+lss:StudyBudget-budgetName a sh:PropertyShape ;
   sh:path ls:budgetName ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "name" .
 
-lsh:StudyBudget-budgetTotal a sh:PropertyShape ;
+lss:StudyBudget-budgetTotal a sh:PropertyShape ;
   sh:path ls:budgetTotal ;
   sh:datatype xsd:decimal ;
   sh:maxCount 1 ;
   sh:name "total" .
 
-lsh:StudyBudget-budgetCeiling a sh:PropertyShape ;
+lss:StudyBudget-budgetCeiling a sh:PropertyShape ;
   sh:path ls:budgetCeiling ;
   sh:datatype xsd:decimal ;
   sh:maxCount 1 ;
   sh:name "ceiling" .
 
-lsh:SiteSelection-identifier a sh:PropertyShape ;
+lss:SiteSelection-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:SiteSelection-siteSelectionStatus a sh:PropertyShape ;
+lss:SiteSelection-siteSelectionStatus a sh:PropertyShape ;
   sh:path ls:siteSelectionStatus ;
   sh:in ( lst:SiteSelectionStatus-draft lst:SiteSelectionStatus-approved ) ;
   sh:maxCount 1 ;
   sh:name "Status" .
 
-lsh:SiteSelection-selectionName a sh:PropertyShape ;
+lss:SiteSelection-selectionName a sh:PropertyShape ;
   sh:path ls:selectionName ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "name" .
 
-lsh:ProposedSite-identifier a sh:PropertyShape ;
+lss:ProposedSite-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:ProposedSite-proposedSiteStatus a sh:PropertyShape ;
+lss:ProposedSite-proposedSiteStatus a sh:PropertyShape ;
   sh:path ls:proposedSiteStatus ;
   sh:in ( lst:ProposedSiteStatus-proposed lst:ProposedSiteStatus-shortlisted lst:ProposedSiteStatus-rejected ) ;
   sh:maxCount 1 ;
   sh:name "Status" .
 
-lsh:ProposedSite-siteCountry a sh:PropertyShape ;
+lss:ProposedSite-siteCountry a sh:PropertyShape ;
   sh:path ls:siteCountry ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "country" .
 
-lsh:ProposedSite-siteCount a sh:PropertyShape ;
+lss:ProposedSite-siteCount a sh:PropertyShape ;
   sh:path ls:siteCount ;
   sh:datatype xsd:integer ;
   sh:maxCount 1 ;
   sh:name "site count" .
 
-lsh:ProposedSite-patientsPerMonth a sh:PropertyShape ;
+lss:ProposedSite-patientsPerMonth a sh:PropertyShape ;
   sh:path ls:patientsPerMonth ;
   sh:datatype xsd:decimal ;
   sh:maxCount 1 ;
   sh:name "patients per month" .
 
-lsh:ProposedSite-activationDays a sh:PropertyShape ;
+lss:ProposedSite-activationDays a sh:PropertyShape ;
   sh:path ls:activationDays ;
   sh:datatype xsd:integer ;
   sh:maxCount 1 ;
   sh:name "activation" .
 
-lsh:ProposedSite-equipment a sh:PropertyShape ;
+lss:ProposedSite-equipment a sh:PropertyShape ;
   sh:path ls:equipment ;
   sh:datatype xsd:string ;
   sh:name "equipment" .
 
-lsh:ProposedSite-startupCost a sh:PropertyShape ;
+lss:ProposedSite-startupCost a sh:PropertyShape ;
   sh:path ls:startupCost ;
   sh:datatype xsd:decimal ;
   sh:maxCount 1 ;
   sh:name "start-up cost" .
 
-lsh:ProposedSite-monthlyCost a sh:PropertyShape ;
+lss:ProposedSite-monthlyCost a sh:PropertyShape ;
   sh:path ls:monthlyCost ;
   sh:datatype xsd:decimal ;
   sh:maxCount 1 ;
   sh:name "monthly cost" .
 
-lsh:TrialSimulation-identifier a sh:PropertyShape ;
+lss:TrialSimulation-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:TrialSimulation-trialSimulationRun a sh:PropertyShape ;
+lss:TrialSimulation-trialSimulationRun a sh:PropertyShape ;
   sh:path ls:trialSimulationRun ;
   sh:in ( lst:TrialSimulationRun-queued lst:TrialSimulationRun-running lst:TrialSimulationRun-complete lst:TrialSimulationRun-failed ) ;
   sh:maxCount 1 ;
   sh:name "Run" .
 
-lsh:TrialSimulation-scenarioAsOf a sh:PropertyShape ;
+lss:TrialSimulation-scenarioAsOf a sh:PropertyShape ;
   sh:path ls:scenarioAsOf ;
   sh:datatype xsd:date ;
   sh:maxCount 1 ;
   sh:name "scenario as of" .
 
-lsh:TrialSimulation-simulatedTrials a sh:PropertyShape ;
+lss:TrialSimulation-simulatedTrials a sh:PropertyShape ;
   sh:path ls:simulatedTrials ;
   sh:datatype xsd:integer ;
   sh:maxCount 1 ;
   sh:name "simulated trials" .
 
-lsh:TrialSimulation-recruitmentRate a sh:PropertyShape ;
+lss:TrialSimulation-recruitmentRate a sh:PropertyShape ;
   sh:path ls:recruitmentRate ;
   sh:datatype xsd:decimal ;
   sh:maxCount 1 ;
   sh:name "recruitment rate" .
 
-lsh:TrialSimulation-screenFailureRate a sh:PropertyShape ;
+lss:TrialSimulation-screenFailureRate a sh:PropertyShape ;
   sh:path ls:screenFailureRate ;
   sh:datatype xsd:decimal ;
   sh:maxCount 1 ;
   sh:name "screen failure rate" .
 
-lsh:TrialSimulation-dropoutRate a sh:PropertyShape ;
+lss:TrialSimulation-dropoutRate a sh:PropertyShape ;
   sh:path ls:dropoutRate ;
   sh:datatype xsd:decimal ;
   sh:maxCount 1 ;
   sh:name "dropout rate" .
 
-lsh:TrialSimulation-controlResponse a sh:PropertyShape ;
+lss:TrialSimulation-controlResponse a sh:PropertyShape ;
   sh:path ls:controlResponse ;
   sh:datatype xsd:decimal ;
   sh:maxCount 1 ;
   sh:name "response on control" .
 
-lsh:TrialSimulation-treatmentResponse a sh:PropertyShape ;
+lss:TrialSimulation-treatmentResponse a sh:PropertyShape ;
   sh:path ls:treatmentResponse ;
   sh:datatype xsd:decimal ;
   sh:maxCount 1 ;
   sh:name "response on treatment" .
 
-lsh:TrialSimulation-saeRate a sh:PropertyShape ;
+lss:TrialSimulation-saeRate a sh:PropertyShape ;
   sh:path ls:saeRate ;
   sh:datatype xsd:decimal ;
   sh:maxCount 1 ;
   sh:name "serious adverse events per 100 patient-years" .
 
-lsh:TrialSimulation-assumedEffect a sh:PropertyShape ;
+lss:TrialSimulation-assumedEffect a sh:PropertyShape ;
   sh:path ls:assumedEffect ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "assumed effect" .
 
-lsh:TrialSimulation-simulationModel a sh:PropertyShape ;
+lss:TrialSimulation-simulationModel a sh:PropertyShape ;
   sh:path ls:simulationModel ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "model" .
 
-lsh:Forecast-identifier a sh:PropertyShape ;
+lss:Forecast-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:Forecast-forecastCurrency a sh:PropertyShape ;
+lss:Forecast-forecastCurrency a sh:PropertyShape ;
   sh:path ls:forecastCurrency ;
   sh:in ( lst:ForecastCurrency-current lst:ForecastCurrency-outOfDate ) ;
   sh:maxCount 1 ;
   sh:name "Currency" .
 
-lsh:Forecast-forecastMeasure a sh:PropertyShape ;
+lss:Forecast-forecastMeasure a sh:PropertyShape ;
   sh:path ls:forecastMeasure ;
   sh:in ( lst:OutcomeMeasure-lastPatientIn lst:OutcomeMeasure-probabilityOfSuccess lst:OutcomeMeasure-totalCost lst:OutcomeMeasure-seriousAdverseEvents lst:OutcomeMeasure-patientBurden lst:OutcomeMeasure-siteBurden lst:OutcomeMeasure-probabilityOfTechnicalAndRegulatorySuccess lst:OutcomeMeasure-timeToSubmission lst:OutcomeMeasure-developmentCost ) ;
   sh:maxCount 1 ;
   sh:name "Measure" .
 
-lsh:Forecast-forecastAgainstTarget a sh:PropertyShape ;
+lss:Forecast-forecastAgainstTarget a sh:PropertyShape ;
   sh:path ls:forecastAgainstTarget ;
   sh:in ( lst:ForecastAgainstTarget-met lst:ForecastAgainstTarget-missed lst:ForecastAgainstTarget-noTarget ) ;
   sh:maxCount 1 ;
   sh:name "Against target" .
 
-lsh:Forecast-forecastMedian a sh:PropertyShape ;
+lss:Forecast-forecastMedian a sh:PropertyShape ;
   sh:path ls:forecastMedian ;
   sh:datatype xsd:decimal ;
   sh:maxCount 1 ;
   sh:name "median" .
 
-lsh:Forecast-forecastLow a sh:PropertyShape ;
+lss:Forecast-forecastLow a sh:PropertyShape ;
   sh:path ls:forecastLow ;
   sh:datatype xsd:decimal ;
   sh:maxCount 1 ;
   sh:name "low" .
 
-lsh:Forecast-forecastHigh a sh:PropertyShape ;
+lss:Forecast-forecastHigh a sh:PropertyShape ;
   sh:path ls:forecastHigh ;
   sh:datatype xsd:decimal ;
   sh:maxCount 1 ;
   sh:name "high" .
 
-lsh:Forecast-forecastUnit a sh:PropertyShape ;
+lss:Forecast-forecastUnit a sh:PropertyShape ;
   sh:path ls:forecastUnit ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "unit" .
 
-lsh:OutcomeTarget-identifier a sh:PropertyShape ;
+lss:OutcomeTarget-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:OutcomeTarget-outcomeTargetStatus a sh:PropertyShape ;
+lss:OutcomeTarget-outcomeTargetStatus a sh:PropertyShape ;
   sh:path ls:outcomeTargetStatus ;
   sh:in ( lst:OutcomeTargetStatus-proposed lst:OutcomeTargetStatus-agreed ) ;
   sh:maxCount 1 ;
   sh:name "Status" .
 
-lsh:OutcomeTarget-targetMeasure a sh:PropertyShape ;
+lss:OutcomeTarget-targetMeasure a sh:PropertyShape ;
   sh:path ls:targetMeasure ;
   sh:in ( lst:OutcomeMeasure-lastPatientIn lst:OutcomeMeasure-probabilityOfSuccess lst:OutcomeMeasure-totalCost lst:OutcomeMeasure-seriousAdverseEvents lst:OutcomeMeasure-patientBurden lst:OutcomeMeasure-siteBurden lst:OutcomeMeasure-probabilityOfTechnicalAndRegulatorySuccess lst:OutcomeMeasure-timeToSubmission lst:OutcomeMeasure-developmentCost ) ;
   sh:maxCount 1 ;
   sh:name "Measure" .
 
-lsh:OutcomeTarget-targetComparison a sh:PropertyShape ;
+lss:OutcomeTarget-targetComparison a sh:PropertyShape ;
   sh:path ls:targetComparison ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "comparison" .
 
-lsh:OutcomeTarget-targetThreshold a sh:PropertyShape ;
+lss:OutcomeTarget-targetThreshold a sh:PropertyShape ;
   sh:path ls:targetThreshold ;
   sh:datatype xsd:decimal ;
   sh:maxCount 1 ;
   sh:name "threshold" .
 
-lsh:OutcomeTarget-targetUnit a sh:PropertyShape ;
+lss:OutcomeTarget-targetUnit a sh:PropertyShape ;
   sh:path ls:targetUnit ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "unit" .
 
-lsh:Contribution-identifier a sh:PropertyShape ;
+lss:Contribution-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:Contribution-contributionMapping a sh:PropertyShape ;
+lss:Contribution-contributionMapping a sh:PropertyShape ;
   sh:path ls:contributionMapping ;
   sh:in ( lst:ContributionMapping-proposed lst:ContributionMapping-confirmed ) ;
   sh:maxCount 1 ;
   sh:name "Mapping" .
 
-lsh:Contribution-contributionName a sh:PropertyShape ;
+lss:Contribution-contributionName a sh:PropertyShape ;
   sh:path ls:contributionName ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "name" .
 
-lsh:Contribution-sourceFormat a sh:PropertyShape ;
+lss:Contribution-sourceFormat a sh:PropertyShape ;
   sh:path ls:sourceFormat ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "source" .
 
-lsh:DesignSignal-identifier a sh:PropertyShape ;
+lss:DesignSignal-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:DesignSignal-designSignalStatus a sh:PropertyShape ;
+lss:DesignSignal-designSignalStatus a sh:PropertyShape ;
   sh:path ls:designSignalStatus ;
   sh:in ( lst:DesignSignalStatus-raised lst:DesignSignalStatus-acknowledged lst:DesignSignalStatus-dismissed ) ;
   sh:maxCount 1 ;
   sh:name "Status" .
 
-lsh:DesignSignal-designSignalText a sh:PropertyShape ;
+lss:DesignSignal-designSignalText a sh:PropertyShape ;
   sh:path ls:designSignalText ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "signal" .
 
-lsh:Decision-identifier a sh:PropertyShape ;
+lss:Decision-identifier a sh:PropertyShape ;
   sh:path p:identifier ;
   sh:datatype xsd:string ;
   sh:maxCount 1 .
 
-lsh:Decision-decisionKind a sh:PropertyShape ;
+lss:Decision-decisionKind a sh:PropertyShape ;
   sh:path ls:decisionKind ;
   sh:in ( lst:DecisionKind-pursue lst:DecisionKind-park lst:DecisionKind-stop lst:DecisionKind-select lst:DecisionKind-approveBaseline ) ;
   sh:maxCount 1 ;
   sh:name "Kind" .
 
-lsh:Decision-decisionRationale a sh:PropertyShape ;
+lss:Decision-decisionRationale a sh:PropertyShape ;
   sh:path ls:decisionRationale ;
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:name "rationale" .
 
-lsh:Decision-decidedOn a sh:PropertyShape ;
+lss:Decision-decidedOn a sh:PropertyShape ;
   sh:path ls:decidedOn ;
   sh:datatype xsd:date ;
   sh:maxCount 1 ;
   sh:name "decided on" .
 
-lsh:Opportunity-informs a sh:PropertyShape ;
+lss:Opportunity-informs a sh:PropertyShape ;
   sh:path ls:informs ;
   sh:class ls:Program ;
   sh:name "informs" .
 
-lsh:StudyConcept-informs a sh:PropertyShape ;
+lss:StudyConcept-informs a sh:PropertyShape ;
   sh:path ls:informs ;
   sh:class ls:Study ;
   sh:name "informs" .
 
-lsh:Study-belongsTo a sh:PropertyShape ;
+lss:Study-belongsTo a sh:PropertyShape ;
   sh:path ls:belongsTo ;
   sh:class ls:Program ;
   sh:maxCount 1 ;
   sh:name "belongs to" .
 
-lsh:Program-aimsAt a sh:PropertyShape ;
+lss:Program-aimsAt a sh:PropertyShape ;
   sh:path ls:aimsAt ;
   sh:class ls:TargetProductProfile ;
   sh:name "aims at" .
 
-lsh:Opportunity-aimsAt a sh:PropertyShape ;
+lss:Opportunity-aimsAt a sh:PropertyShape ;
   sh:path ls:aimsAt ;
   sh:class ls:TargetProductProfile ;
   sh:name "aims at" .
 
-lsh:Program-develops a sh:PropertyShape ;
+lss:Program-develops a sh:PropertyShape ;
   sh:path ls:develops ;
   sh:class ls:Compound ;
   sh:name "develops" .
 
-lsh:Opportunity-evaluates a sh:PropertyShape ;
+lss:Opportunity-evaluates a sh:PropertyShape ;
   sh:path ls:evaluates ;
   sh:class ls:Compound ;
   sh:name "evaluates" .
 
-lsh:DevelopmentOption-optionFor a sh:PropertyShape ;
+lss:DevelopmentOption-optionFor a sh:PropertyShape ;
   sh:path ls:optionFor ;
-  sh:or ( lsh:IsOpportunity lsh:IsProgram ) ;
+  sh:or ( lss:IsOpportunity lss:IsProgram ) ;
   sh:maxCount 1 ;
   sh:name "is an option for" .
 
-lsh:StudyConcept-proposedFor a sh:PropertyShape ;
+lss:StudyConcept-proposedFor a sh:PropertyShape ;
   sh:path ls:proposedFor ;
-  sh:or ( lsh:IsOpportunity lsh:IsProgram ) ;
+  sh:or ( lss:IsOpportunity lss:IsProgram ) ;
   sh:maxCount 1 ;
   sh:name "is proposed for" .
 
-lsh:DevelopmentOption-plans a sh:PropertyShape ;
+lss:DevelopmentOption-plans a sh:PropertyShape ;
   sh:path ls:plans ;
   sh:class ls:StudyConcept ;
   sh:name "plans" .
 
-lsh:StudyScenario-explores a sh:PropertyShape ;
+lss:StudyScenario-explores a sh:PropertyShape ;
   sh:path ls:explores ;
-  sh:or ( lsh:IsStudyConcept lsh:IsStudy ) ;
+  sh:or ( lss:IsStudyConcept lss:IsStudy ) ;
   sh:maxCount 1 ;
   sh:name "explores" .
 
-lsh:StudyScenario-usesProtocol a sh:PropertyShape ;
+lss:StudyScenario-usesProtocol a sh:PropertyShape ;
   sh:path ls:usesProtocol ;
   sh:class ls:Protocol ;
   sh:maxCount 1 ;
   sh:name "uses" .
 
-lsh:StudyScenario-usesBudget a sh:PropertyShape ;
+lss:StudyScenario-usesBudget a sh:PropertyShape ;
   sh:path ls:usesBudget ;
   sh:class ls:StudyBudget ;
   sh:maxCount 1 ;
   sh:name "uses" .
 
-lsh:StudyScenario-usesSiteSelection a sh:PropertyShape ;
+lss:StudyScenario-usesSiteSelection a sh:PropertyShape ;
   sh:path ls:usesSiteSelection ;
   sh:class ls:SiteSelection ;
   sh:maxCount 1 ;
   sh:name "uses" .
 
-lsh:Study-baselineFrom a sh:PropertyShape ;
+lss:Study-baselineFrom a sh:PropertyShape ;
   sh:path ls:baselineFrom ;
   sh:class ls:StudyScenario ;
   sh:maxCount 1 ;
   sh:name "began from" .
 
-lsh:TrialSimulation-simulates a sh:PropertyShape ;
+lss:TrialSimulation-simulates a sh:PropertyShape ;
   sh:path ls:simulates ;
-  sh:or ( lsh:IsStudyScenario lsh:IsDevelopmentOption ) ;
+  sh:or ( lss:IsStudyScenario lss:IsDevelopmentOption ) ;
   sh:maxCount 1 ;
   sh:name "simulates" .
 
-lsh:Forecast-forecastFrom a sh:PropertyShape ;
+lss:Forecast-forecastFrom a sh:PropertyShape ;
   sh:path ls:forecastFrom ;
   sh:class ls:TrialSimulation ;
   sh:maxCount 1 ;
   sh:name "comes from" .
 
-lsh:Forecast-measuredAgainst a sh:PropertyShape ;
+lss:Forecast-measuredAgainst a sh:PropertyShape ;
   sh:path ls:measuredAgainst ;
   sh:class ls:OutcomeTarget ;
   sh:maxCount 1 ;
   sh:name "is measured against" .
 
-lsh:OutcomeTarget-targetFor a sh:PropertyShape ;
+lss:OutcomeTarget-targetFor a sh:PropertyShape ;
   sh:path ls:targetFor ;
-  sh:or ( lsh:IsOpportunity lsh:IsStudyConcept lsh:IsStudy ) ;
+  sh:or ( lss:IsOpportunity lss:IsStudyConcept lss:IsStudy ) ;
   sh:maxCount 1 ;
   sh:name "sets success for" .
 
-lsh:Population-specifiedIn a sh:PropertyShape ;
+lss:Population-specifiedIn a sh:PropertyShape ;
   sh:path ls:specifiedIn ;
   sh:class ls:Protocol ;
   sh:maxCount 1 ;
   sh:name "specified in" .
 
-lsh:Objective-specifiedIn a sh:PropertyShape ;
+lss:Objective-specifiedIn a sh:PropertyShape ;
   sh:path ls:specifiedIn ;
   sh:class ls:Protocol ;
   sh:maxCount 1 ;
   sh:name "specified in" .
 
-lsh:Arm-specifiedIn a sh:PropertyShape ;
+lss:Arm-specifiedIn a sh:PropertyShape ;
   sh:path ls:specifiedIn ;
   sh:class ls:Protocol ;
   sh:maxCount 1 ;
   sh:name "specified in" .
 
-lsh:Intervention-specifiedIn a sh:PropertyShape ;
+lss:Intervention-specifiedIn a sh:PropertyShape ;
   sh:path ls:specifiedIn ;
   sh:class ls:Protocol ;
   sh:maxCount 1 ;
   sh:name "specified in" .
 
-lsh:PlannedVisit-specifiedIn a sh:PropertyShape ;
+lss:PlannedVisit-specifiedIn a sh:PropertyShape ;
   sh:path ls:specifiedIn ;
   sh:class ls:Protocol ;
   sh:maxCount 1 ;
   sh:name "specified in" .
 
-lsh:Assessment-specifiedIn a sh:PropertyShape ;
+lss:Assessment-specifiedIn a sh:PropertyShape ;
   sh:path ls:specifiedIn ;
   sh:class ls:Protocol ;
   sh:maxCount 1 ;
   sh:name "specified in" .
 
-lsh:EligibilityCriterion-defines a sh:PropertyShape ;
+lss:EligibilityCriterion-defines a sh:PropertyShape ;
   sh:path ls:defines ;
   sh:class ls:Population ;
   sh:maxCount 1 ;
   sh:name "defines" .
 
-lsh:Endpoint-measures a sh:PropertyShape ;
+lss:Endpoint-measures a sh:PropertyShape ;
   sh:path ls:measures ;
   sh:class ls:Objective ;
   sh:maxCount 1 ;
   sh:name "measures" .
 
-lsh:Estimand-estimandOf a sh:PropertyShape ;
+lss:Estimand-estimandOf a sh:PropertyShape ;
   sh:path ls:estimandOf ;
   sh:class ls:Objective ;
   sh:maxCount 1 ;
   sh:name "is the estimand of" .
 
-lsh:Endpoint-requires a sh:PropertyShape ;
+lss:Endpoint-requires a sh:PropertyShape ;
   sh:path ls:requires ;
   sh:class ls:Assessment ;
   sh:name "requires" .
 
-lsh:Intervention-givenIn a sh:PropertyShape ;
+lss:Intervention-givenIn a sh:PropertyShape ;
   sh:path ls:givenIn ;
   sh:class ls:Arm ;
   sh:name "given in" .
 
-lsh:Intervention-administers a sh:PropertyShape ;
+lss:Intervention-administers a sh:PropertyShape ;
   sh:path ls:administers ;
   sh:class ls:Formulation ;
   sh:maxCount 1 ;
   sh:name "administers" .
 
-lsh:Assessment-performedAt a sh:PropertyShape ;
+lss:Assessment-performedAt a sh:PropertyShape ;
   sh:path ls:performedAt ;
   sh:class ls:PlannedVisit ;
   sh:name "performed at" .
 
-lsh:Visit-scheduledFrom a sh:PropertyShape ;
+lss:Visit-scheduledFrom a sh:PropertyShape ;
   sh:path ls:scheduledFrom ;
   sh:class ls:PlannedVisit ;
   sh:maxCount 1 ;
   sh:name "scheduled from" .
 
-lsh:ProposedSite-proposedIn a sh:PropertyShape ;
+lss:ProposedSite-proposedIn a sh:PropertyShape ;
   sh:path ls:proposedIn ;
   sh:class ls:SiteSelection ;
   sh:maxCount 1 ;
   sh:name "proposed in" .
 
-lsh:ProposedSite-candidateSite a sh:PropertyShape ;
+lss:ProposedSite-candidateSite a sh:PropertyShape ;
   sh:path ls:candidateSite ;
   sh:class ls:Site ;
   sh:maxCount 1 ;
   sh:name "proposes" .
 
-lsh:Contribution-contributesTo a sh:PropertyShape ;
+lss:Contribution-contributesTo a sh:PropertyShape ;
   sh:path ls:contributesTo ;
   sh:class ls:Protocol ;
   sh:maxCount 1 ;
   sh:name "contributes to" .
 
-lsh:DesignSignal-isAbout a sh:PropertyShape ;
+lss:DesignSignal-isAbout a sh:PropertyShape ;
   sh:path ls:isAbout ;
-  sh:or ( lsh:IsEligibilityCriterion lsh:IsAssessment lsh:IsPlannedVisit lsh:IsObjective lsh:IsEndpoint lsh:IsProposedSite lsh:IsStudyBudget ) ;
+  sh:or ( lss:IsEligibilityCriterion lss:IsAssessment lss:IsPlannedVisit lss:IsObjective lss:IsEndpoint lss:IsProposedSite lss:IsStudyBudget ) ;
   sh:maxCount 1 ;
   sh:name "is about" .
 
-lsh:Decision-decidesOn a sh:PropertyShape ;
+lss:Decision-decidesOn a sh:PropertyShape ;
   sh:path ls:decidesOn ;
-  sh:or ( lsh:IsOpportunity lsh:IsStudyConcept lsh:IsStudy ) ;
+  sh:or ( lss:IsOpportunity lss:IsStudyConcept lss:IsStudy ) ;
   sh:maxCount 1 ;
   sh:name "decides on" .
 
-lsh:Decision-chooses a sh:PropertyShape ;
+lss:Decision-chooses a sh:PropertyShape ;
   sh:path ls:chooses ;
-  sh:or ( lsh:IsDevelopmentOption lsh:IsStudyScenario ) ;
+  sh:or ( lss:IsDevelopmentOption lss:IsStudyScenario ) ;
   sh:maxCount 1 ;
   sh:name "chooses" .
 
-lsh:EligibilityCriterion-justifiedBy a sh:PropertyShape ;
+lss:EligibilityCriterion-justifiedBy a sh:PropertyShape ;
   sh:path ls:justifiedBy ;
-  sh:or ( lsh:IsAssayResult lsh:IsSafetyCase ) ;
+  sh:or ( lss:IsAssayResult lss:IsSafetyCase ) ;
   sh:name "justified by" .
 
-lsh:Program a sh:NodeShape ;
+lss:Program a sh:NodeShape ;
   sh:targetClass ls:Program ;
-  sh:property lsh:Program-identifier, lsh:Program-programStatus, lsh:Program-programName, lsh:Program-aimsAt, lsh:Program-develops .
+  sh:property lss:Program-identifier, lss:Program-programStatus, lss:Program-programName, lss:Program-aimsAt, lss:Program-develops .
 
-lsh:TargetProductProfile a sh:NodeShape ;
+lss:TargetProductProfile a sh:NodeShape ;
   sh:targetClass ls:TargetProductProfile ;
-  sh:property lsh:TargetProductProfile-identifier, lsh:TargetProductProfile-targetProductProfileStatus, lsh:TargetProductProfile-tppIndication, lsh:TargetProductProfile-targetClaim, lsh:TargetProductProfile-minimumClaim .
+  sh:property lss:TargetProductProfile-identifier, lss:TargetProductProfile-targetProductProfileStatus, lss:TargetProductProfile-tppIndication, lss:TargetProductProfile-targetClaim, lss:TargetProductProfile-minimumClaim .
 
-lsh:Opportunity a sh:NodeShape ;
+lss:Opportunity a sh:NodeShape ;
   sh:targetClass ls:Opportunity ;
-  sh:property lsh:Opportunity-identifier, lsh:Opportunity-opportunityStatus, lsh:Opportunity-opportunityKind, lsh:Opportunity-opportunityName, lsh:Opportunity-rationale, lsh:Opportunity-informs, lsh:Opportunity-aimsAt, lsh:Opportunity-evaluates .
+  sh:property lss:Opportunity-identifier, lss:Opportunity-opportunityStatus, lss:Opportunity-opportunityKind, lss:Opportunity-opportunityName, lss:Opportunity-rationale, lss:Opportunity-informs, lss:Opportunity-aimsAt, lss:Opportunity-evaluates .
 
-lsh:DevelopmentOption a sh:NodeShape ;
+lss:DevelopmentOption a sh:NodeShape ;
   sh:targetClass ls:DevelopmentOption ;
-  sh:property lsh:DevelopmentOption-identifier, lsh:DevelopmentOption-developmentOptionStatus, lsh:DevelopmentOption-optionName, lsh:DevelopmentOption-optionSummary, lsh:DevelopmentOption-optionFor, lsh:DevelopmentOption-plans .
+  sh:property lss:DevelopmentOption-identifier, lss:DevelopmentOption-developmentOptionStatus, lss:DevelopmentOption-optionName, lss:DevelopmentOption-optionSummary, lss:DevelopmentOption-optionFor, lss:DevelopmentOption-plans .
 
-lsh:StudyConcept a sh:NodeShape ;
+lss:StudyConcept a sh:NodeShape ;
   sh:targetClass ls:StudyConcept ;
-  sh:property lsh:StudyConcept-identifier, lsh:StudyConcept-studyConceptStatus, lsh:StudyConcept-studyConceptName, lsh:StudyConcept-conceptRationale, lsh:StudyConcept-informs, lsh:StudyConcept-proposedFor .
+  sh:property lss:StudyConcept-identifier, lss:StudyConcept-studyConceptStatus, lss:StudyConcept-studyConceptName, lss:StudyConcept-conceptRationale, lss:StudyConcept-informs, lss:StudyConcept-proposedFor .
 
-lsh:StudyScenario a sh:NodeShape ;
+lss:StudyScenario a sh:NodeShape ;
   sh:targetClass ls:StudyScenario ;
-  sh:property lsh:StudyScenario-identifier, lsh:StudyScenario-studyScenarioStatus, lsh:StudyScenario-scenarioName, lsh:StudyScenario-scenarioChange, lsh:StudyScenario-explores, lsh:StudyScenario-usesProtocol, lsh:StudyScenario-usesBudget, lsh:StudyScenario-usesSiteSelection .
+  sh:property lss:StudyScenario-identifier, lss:StudyScenario-studyScenarioStatus, lss:StudyScenario-scenarioName, lss:StudyScenario-scenarioChange, lss:StudyScenario-explores, lss:StudyScenario-usesProtocol, lss:StudyScenario-usesBudget, lss:StudyScenario-usesSiteSelection .
 
-lsh:Population a sh:NodeShape ;
+lss:Population a sh:NodeShape ;
   sh:targetClass ls:Population ;
-  sh:property lsh:Population-identifier, lsh:Population-populationText, lsh:Population-specifiedIn .
+  sh:property lss:Population-identifier, lss:Population-populationText, lss:Population-specifiedIn .
 
-lsh:Objective a sh:NodeShape ;
+lss:Objective a sh:NodeShape ;
   sh:targetClass ls:Objective ;
-  sh:property lsh:Objective-identifier, lsh:Objective-objectiveLevel, lsh:Objective-objectiveText, lsh:Objective-specifiedIn .
+  sh:property lss:Objective-identifier, lss:Objective-objectiveLevel, lss:Objective-objectiveText, lss:Objective-specifiedIn .
 
-lsh:Estimand a sh:NodeShape ;
+lss:Estimand a sh:NodeShape ;
   sh:targetClass ls:Estimand ;
-  sh:property lsh:Estimand-identifier, lsh:Estimand-estimandCompleteness, lsh:Estimand-estimandTreatment, lsh:Estimand-estimandPopulation, lsh:Estimand-estimandVariable, lsh:Estimand-intercurrentEvents, lsh:Estimand-populationSummary, lsh:Estimand-estimandOf .
+  sh:property lss:Estimand-identifier, lss:Estimand-estimandCompleteness, lss:Estimand-estimandTreatment, lss:Estimand-estimandPopulation, lss:Estimand-estimandVariable, lss:Estimand-intercurrentEvents, lss:Estimand-populationSummary, lss:Estimand-estimandOf .
 
-lsh:Endpoint a sh:NodeShape ;
+lss:Endpoint a sh:NodeShape ;
   sh:targetClass ls:Endpoint ;
-  sh:property lsh:Endpoint-identifier, lsh:Endpoint-endpointType, lsh:Endpoint-endpointText, lsh:Endpoint-measures, lsh:Endpoint-requires .
+  sh:property lss:Endpoint-identifier, lss:Endpoint-endpointType, lss:Endpoint-endpointText, lss:Endpoint-measures, lss:Endpoint-requires .
 
-lsh:EligibilityCriterion a sh:NodeShape ;
+lss:EligibilityCriterion a sh:NodeShape ;
   sh:targetClass ls:EligibilityCriterion ;
-  sh:property lsh:EligibilityCriterion-identifier, lsh:EligibilityCriterion-eligibilityCriterionKind, lsh:EligibilityCriterion-eligibilityCriterionTestability, lsh:EligibilityCriterion-criterionText, lsh:EligibilityCriterion-testedBy, lsh:EligibilityCriterion-defines, lsh:EligibilityCriterion-justifiedBy .
+  sh:property lss:EligibilityCriterion-identifier, lss:EligibilityCriterion-eligibilityCriterionKind, lss:EligibilityCriterion-eligibilityCriterionTestability, lss:EligibilityCriterion-criterionText, lss:EligibilityCriterion-testedBy, lss:EligibilityCriterion-defines, lss:EligibilityCriterion-justifiedBy .
 
-lsh:Arm a sh:NodeShape ;
+lss:Arm a sh:NodeShape ;
   sh:targetClass ls:Arm ;
-  sh:property lsh:Arm-identifier, lsh:Arm-armRole, lsh:Arm-armName, lsh:Arm-allocationRatio, lsh:Arm-specifiedIn .
+  sh:property lss:Arm-identifier, lss:Arm-armRole, lss:Arm-armName, lss:Arm-allocationRatio, lss:Arm-specifiedIn .
 
-lsh:Intervention a sh:NodeShape ;
+lss:Intervention a sh:NodeShape ;
   sh:targetClass ls:Intervention ;
-  sh:property lsh:Intervention-identifier, lsh:Intervention-interventionName, lsh:Intervention-regimen, lsh:Intervention-specifiedIn, lsh:Intervention-givenIn, lsh:Intervention-administers .
+  sh:property lss:Intervention-identifier, lss:Intervention-interventionName, lss:Intervention-regimen, lss:Intervention-specifiedIn, lss:Intervention-givenIn, lss:Intervention-administers .
 
-lsh:PlannedVisit a sh:NodeShape ;
+lss:PlannedVisit a sh:NodeShape ;
   sh:targetClass ls:PlannedVisit ;
-  sh:property lsh:PlannedVisit-identifier, lsh:PlannedVisit-plannedVisitName, lsh:PlannedVisit-studyDay, lsh:PlannedVisit-windowDays, lsh:PlannedVisit-specifiedIn .
+  sh:property lss:PlannedVisit-identifier, lss:PlannedVisit-plannedVisitName, lss:PlannedVisit-studyDay, lss:PlannedVisit-windowDays, lss:PlannedVisit-specifiedIn .
 
-lsh:Assessment a sh:NodeShape ;
+lss:Assessment a sh:NodeShape ;
   sh:targetClass ls:Assessment ;
-  sh:property lsh:Assessment-identifier, lsh:Assessment-assessmentPurpose, lsh:Assessment-assessmentBurden, lsh:Assessment-assessmentName, lsh:Assessment-costPerVisit, lsh:Assessment-minutesOnSite, lsh:Assessment-needsEquipment, lsh:Assessment-specifiedIn, lsh:Assessment-performedAt .
+  sh:property lss:Assessment-identifier, lss:Assessment-assessmentPurpose, lss:Assessment-assessmentBurden, lss:Assessment-assessmentName, lss:Assessment-costPerVisit, lss:Assessment-minutesOnSite, lss:Assessment-needsEquipment, lss:Assessment-specifiedIn, lss:Assessment-performedAt .
 
-lsh:StudyBudget a sh:NodeShape ;
+lss:StudyBudget a sh:NodeShape ;
   sh:targetClass ls:StudyBudget ;
-  sh:property lsh:StudyBudget-identifier, lsh:StudyBudget-studyBudgetStatus, lsh:StudyBudget-studyBudgetFit, lsh:StudyBudget-budgetName, lsh:StudyBudget-budgetTotal, lsh:StudyBudget-budgetCeiling .
+  sh:property lss:StudyBudget-identifier, lss:StudyBudget-studyBudgetStatus, lss:StudyBudget-studyBudgetFit, lss:StudyBudget-budgetName, lss:StudyBudget-budgetTotal, lss:StudyBudget-budgetCeiling .
 
-lsh:SiteSelection a sh:NodeShape ;
+lss:SiteSelection a sh:NodeShape ;
   sh:targetClass ls:SiteSelection ;
-  sh:property lsh:SiteSelection-identifier, lsh:SiteSelection-siteSelectionStatus, lsh:SiteSelection-selectionName .
+  sh:property lss:SiteSelection-identifier, lss:SiteSelection-siteSelectionStatus, lss:SiteSelection-selectionName .
 
-lsh:ProposedSite a sh:NodeShape ;
+lss:ProposedSite a sh:NodeShape ;
   sh:targetClass ls:ProposedSite ;
-  sh:property lsh:ProposedSite-identifier, lsh:ProposedSite-proposedSiteStatus, lsh:ProposedSite-siteCountry, lsh:ProposedSite-siteCount, lsh:ProposedSite-patientsPerMonth, lsh:ProposedSite-activationDays, lsh:ProposedSite-equipment, lsh:ProposedSite-startupCost, lsh:ProposedSite-monthlyCost, lsh:ProposedSite-proposedIn, lsh:ProposedSite-candidateSite .
+  sh:property lss:ProposedSite-identifier, lss:ProposedSite-proposedSiteStatus, lss:ProposedSite-siteCountry, lss:ProposedSite-siteCount, lss:ProposedSite-patientsPerMonth, lss:ProposedSite-activationDays, lss:ProposedSite-equipment, lss:ProposedSite-startupCost, lss:ProposedSite-monthlyCost, lss:ProposedSite-proposedIn, lss:ProposedSite-candidateSite .
 
-lsh:TrialSimulation a sh:NodeShape ;
+lss:TrialSimulation a sh:NodeShape ;
   sh:targetClass ls:TrialSimulation ;
-  sh:property lsh:TrialSimulation-identifier, lsh:TrialSimulation-trialSimulationRun, lsh:TrialSimulation-scenarioAsOf, lsh:TrialSimulation-simulatedTrials, lsh:TrialSimulation-recruitmentRate, lsh:TrialSimulation-screenFailureRate, lsh:TrialSimulation-dropoutRate, lsh:TrialSimulation-controlResponse, lsh:TrialSimulation-treatmentResponse, lsh:TrialSimulation-saeRate, lsh:TrialSimulation-assumedEffect, lsh:TrialSimulation-simulationModel, lsh:TrialSimulation-simulates .
+  sh:property lss:TrialSimulation-identifier, lss:TrialSimulation-trialSimulationRun, lss:TrialSimulation-scenarioAsOf, lss:TrialSimulation-simulatedTrials, lss:TrialSimulation-recruitmentRate, lss:TrialSimulation-screenFailureRate, lss:TrialSimulation-dropoutRate, lss:TrialSimulation-controlResponse, lss:TrialSimulation-treatmentResponse, lss:TrialSimulation-saeRate, lss:TrialSimulation-assumedEffect, lss:TrialSimulation-simulationModel, lss:TrialSimulation-simulates .
 
-lsh:Forecast a sh:NodeShape ;
+lss:Forecast a sh:NodeShape ;
   sh:targetClass ls:Forecast ;
-  sh:property lsh:Forecast-identifier, lsh:Forecast-forecastCurrency, lsh:Forecast-forecastMeasure, lsh:Forecast-forecastAgainstTarget, lsh:Forecast-forecastMedian, lsh:Forecast-forecastLow, lsh:Forecast-forecastHigh, lsh:Forecast-forecastUnit, lsh:Forecast-forecastFrom, lsh:Forecast-measuredAgainst .
+  sh:property lss:Forecast-identifier, lss:Forecast-forecastCurrency, lss:Forecast-forecastMeasure, lss:Forecast-forecastAgainstTarget, lss:Forecast-forecastMedian, lss:Forecast-forecastLow, lss:Forecast-forecastHigh, lss:Forecast-forecastUnit, lss:Forecast-forecastFrom, lss:Forecast-measuredAgainst .
 
-lsh:OutcomeTarget a sh:NodeShape ;
+lss:OutcomeTarget a sh:NodeShape ;
   sh:targetClass ls:OutcomeTarget ;
-  sh:property lsh:OutcomeTarget-identifier, lsh:OutcomeTarget-outcomeTargetStatus, lsh:OutcomeTarget-targetMeasure, lsh:OutcomeTarget-targetComparison, lsh:OutcomeTarget-targetThreshold, lsh:OutcomeTarget-targetUnit, lsh:OutcomeTarget-targetFor .
+  sh:property lss:OutcomeTarget-identifier, lss:OutcomeTarget-outcomeTargetStatus, lss:OutcomeTarget-targetMeasure, lss:OutcomeTarget-targetComparison, lss:OutcomeTarget-targetThreshold, lss:OutcomeTarget-targetUnit, lss:OutcomeTarget-targetFor .
 
-lsh:Contribution a sh:NodeShape ;
+lss:Contribution a sh:NodeShape ;
   sh:targetClass ls:Contribution ;
-  sh:property lsh:Contribution-identifier, lsh:Contribution-contributionMapping, lsh:Contribution-contributionName, lsh:Contribution-sourceFormat, lsh:Contribution-contributesTo .
+  sh:property lss:Contribution-identifier, lss:Contribution-contributionMapping, lss:Contribution-contributionName, lss:Contribution-sourceFormat, lss:Contribution-contributesTo .
 
-lsh:DesignSignal a sh:NodeShape ;
+lss:DesignSignal a sh:NodeShape ;
   sh:targetClass ls:DesignSignal ;
-  sh:property lsh:DesignSignal-identifier, lsh:DesignSignal-designSignalStatus, lsh:DesignSignal-designSignalText, lsh:DesignSignal-isAbout .
+  sh:property lss:DesignSignal-identifier, lss:DesignSignal-designSignalStatus, lss:DesignSignal-designSignalText, lss:DesignSignal-isAbout .
 
-lsh:Decision a sh:NodeShape ;
+lss:Decision a sh:NodeShape ;
   sh:targetClass ls:Decision ;
-  sh:property lsh:Decision-identifier, lsh:Decision-decisionKind, lsh:Decision-decisionRationale, lsh:Decision-decidedOn, lsh:Decision-decidesOn, lsh:Decision-chooses .
+  sh:property lss:Decision-identifier, lss:Decision-decisionKind, lss:Decision-decisionRationale, lss:Decision-decidedOn, lss:Decision-decidesOn, lss:Decision-chooses .
 
-lsh:IsAssayResult a sh:NodeShape ;
+lss:IsAssayResult a sh:NodeShape ;
   sh:class ls:AssayResult .
 
-lsh:IsAssessment a sh:NodeShape ;
+lss:IsAssessment a sh:NodeShape ;
   sh:class ls:Assessment .
 
-lsh:IsDevelopmentOption a sh:NodeShape ;
+lss:IsDevelopmentOption a sh:NodeShape ;
   sh:class ls:DevelopmentOption .
 
-lsh:IsEligibilityCriterion a sh:NodeShape ;
+lss:IsEligibilityCriterion a sh:NodeShape ;
   sh:class ls:EligibilityCriterion .
 
-lsh:IsEndpoint a sh:NodeShape ;
+lss:IsEndpoint a sh:NodeShape ;
   sh:class ls:Endpoint .
 
-lsh:IsObjective a sh:NodeShape ;
+lss:IsObjective a sh:NodeShape ;
   sh:class ls:Objective .
 
-lsh:IsOpportunity a sh:NodeShape ;
+lss:IsOpportunity a sh:NodeShape ;
   sh:class ls:Opportunity .
 
-lsh:IsPlannedVisit a sh:NodeShape ;
+lss:IsPlannedVisit a sh:NodeShape ;
   sh:class ls:PlannedVisit .
 
-lsh:IsProgram a sh:NodeShape ;
+lss:IsProgram a sh:NodeShape ;
   sh:class ls:Program .
 
-lsh:IsProposedSite a sh:NodeShape ;
+lss:IsProposedSite a sh:NodeShape ;
   sh:class ls:ProposedSite .
 
-lsh:IsStudy a sh:NodeShape ;
+lss:IsStudy a sh:NodeShape ;
   sh:class ls:Study .
 
-lsh:IsStudyBudget a sh:NodeShape ;
+lss:IsStudyBudget a sh:NodeShape ;
   sh:class ls:StudyBudget .
 
-lsh:IsStudyConcept a sh:NodeShape ;
+lss:IsStudyConcept a sh:NodeShape ;
   sh:class ls:StudyConcept .
 
-lsh:IsStudyScenario a sh:NodeShape ;
+lss:IsStudyScenario a sh:NodeShape ;
   sh:class ls:StudyScenario .
 
 # Scope (domain spec section 6; platform spec 3.3): studies and sites are scope roots; a patient, and everything about
@@ -3549,11 +3549,11 @@ ls:DataQuery p:scopePath ( ls:raisedOn ls:capturedAt ls:visitFor ls:enrolledAt )
 ls:AdverseEvent p:scopePath ( ls:experiencedBy ls:enrolledAt ) .
 
 # What an assignment covers in this domain (section 6, Assignments): studies and sites, this domain's scope roots.
-lsh:Assignment-covers a sh:PropertyShape ;
+lss:Assignment-covers a sh:PropertyShape ;
   sh:path p:inScope ;
   sh:or ( [ sh:class ls:Study ] [ sh:class ls:Site ] ) ;
   sh:name "covers" .
 
-lsh:Assignment a sh:NodeShape ;
+lss:Assignment a sh:NodeShape ;
   sh:targetClass p:Assignment ;
-  sh:property lsh:Assignment-covers .
+  sh:property lss:Assignment-covers .

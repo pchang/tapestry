@@ -61,7 +61,7 @@ function signIn() {
     {
       clientId: CLIENT_ID,
       clientSecret: 'shh',
-      publicUrl: 'https://lsh.example',
+      publicUrl: 'https://tapestry.example',
       sessionSecret: SECRET,
       allowedEmails: ['paul@example.com', 'ben@example.com'],
       allowedDomains: ['example.org'],
@@ -89,14 +89,14 @@ async function signInAs(url: string, tamper: { state?: string } = {}) {
   expect(login.status).toBe(302);
   const to = new URL(login.headers.get('location')!);
   expect(to.origin + to.pathname).toBe(`${provider.url}/authorize`);
-  expect(Object.fromEntries(to.searchParams)).toMatchObject({ client_id: CLIENT_ID, response_type: 'code', scope: 'openid email profile', code_challenge_method: 'S256', redirect_uri: 'https://lsh.example/auth/callback' });
-  const flow = cookieFrom(login, 'lsh_signin')!;
+  expect(Object.fromEntries(to.searchParams)).toMatchObject({ client_id: CLIENT_ID, response_type: 'code', scope: 'openid email profile', code_challenge_method: 'S256', redirect_uri: 'https://tapestry.example/auth/callback' });
+  const flow = cookieFrom(login, 'tapestry_signin')!;
   expect(login.headers.getSetCookie()[0]).toMatch(/HttpOnly; SameSite=Lax; Max-Age=600; Secure/);
   const code = `code-${Math.random()}`;
   challenges.set(code, { challenge: to.searchParams.get('code_challenge')!, nonce: to.searchParams.get('nonce')! });
   const callback = await fetch(`${url}/auth/callback?code=${code}&state=${tamper.state ?? to.searchParams.get('state')}`, { headers: { cookie: flow }, redirect: 'manual' });
   expect(callback.status).toBe(302);
-  return { session: cookieFrom(callback, 'lsh_session'), location: callback.headers.get('location')! };
+  return { session: cookieFrom(callback, 'tapestry_session'), location: callback.headers.get('location')! };
 }
 
 describe('signing in with the deployment’s provider', () => {
@@ -106,7 +106,7 @@ describe('signing in with the deployment’s provider', () => {
       expect((await fetch(`${g.url}/api/me`)).status).toBe(401);
       const { session, location } = await signInAs(g.url);
       expect(location).toBe('/');
-      expect(session).toMatch(/^lsh_session=/);
+      expect(session).toMatch(/^tapestry_session=/);
       const me = await fetch(`${g.url}/api/me`, { headers: { cookie: session! } });
       expect(await me.json()).toEqual({ mode: 'demo', account: { email: 'paul@example.com', name: 'Paul Example' } });
       expect(me.headers.get('x-frame-options')).toBe('DENY');
@@ -120,7 +120,7 @@ describe('signing in with the deployment’s provider', () => {
     const g = await gatewayAt({ signIn: signIn(), demoPersonas: true });
     try {
       const { session } = await signInAs(g.url);
-      const as = { cookie: session!, 'x-lsh-person': 'person-ben'};
+      const as = { cookie: session!, 'x-tapestry-person': 'person-ben'};
       expect((await fetch(`${g.url}/api/dev/people`, { headers: { cookie: session! } })).status).toBe(200);
       expect((await fetch(`${g.url}/api/todo`, { headers: as })).status).toBe(200);
       expect((await fetch(`${g.url}/api/objects/PT-03`, { headers: as })).status).toBe(200);
@@ -147,7 +147,7 @@ describe('signing in with the deployment’s provider', () => {
       expect(me).toMatchObject({ mode: 'signed-in', account: { email: 'ben@example.com' }, person: { person: `${NS.d}person-ben`, name: 'Ben Okafor' } });
       expect((await fetch(`${g.url}/api/todo`, { headers: { cookie: session! } })).status).toBe(200);
       // Naming another person is ignored: the account is Ben, with every role he holds.
-      const other = await fetch(`${g.url}/api/todo`, { headers: { cookie: session!, 'x-lsh-person': 'person-chloe'} });
+      const other = await fetch(`${g.url}/api/todo`, { headers: { cookie: session!, 'x-tapestry-person': 'person-chloe'} });
       expect(other.status).toBe(200);
       expect(await other.json()).toEqual(await (await fetch(`${g.url}/api/todo`, { headers: { cookie: session! } })).json());
       expect((await fetch(`${g.url}/api/dev/people`, { headers: { cookie: session! } })).status).toBe(404);
@@ -190,12 +190,12 @@ describe('signing in with the deployment’s provider', () => {
       expect((await fetch(`${g.url}/api/me`, { headers: { cookie: tampered } })).status).toBe(401);
       const form = await fetch(`${g.url}/api/objects/AE-003/methods/ReportToSafety`, {
         method: 'POST',
-        headers: { cookie: session!, 'x-lsh-person': 'person-ben', 'content-type': 'application/x-www-form-urlencoded' },
+        headers: { cookie: session!, 'x-tapestry-person': 'person-ben', 'content-type': 'application/x-www-form-urlencoded' },
         body: 'note=forged',
       });
       expect(form.status).toBe(415);
       const out = await fetch(`${g.url}/auth/logout`, { headers: { cookie: session! }, redirect: 'manual' });
-      expect(out.headers.getSetCookie()[0]).toMatch(/^lsh_session=; .*Max-Age=0/);
+      expect(out.headers.getSetCookie()[0]).toMatch(/^tapestry_session=; .*Max-Age=0/);
     } finally {
       g.close();
     }
@@ -204,7 +204,7 @@ describe('signing in with the deployment’s provider', () => {
   it('without sign-in or development mode, refuses everything but its health check', async () => {
     const g = await gatewayAt({});
     try {
-      expect((await fetch(`${g.url}/api/todo`, { headers: { 'x-lsh-person': 'person-ben'} })).status).toBe(401);
+      expect((await fetch(`${g.url}/api/todo`, { headers: { 'x-tapestry-person': 'person-ben'} })).status).toBe(401);
       expect((await fetch(`${g.url}/api/me`)).status).toBe(401);
       expect(await (await fetch(`${g.url}/healthz`)).json()).toEqual({ ok: true });
     } finally {
@@ -214,30 +214,30 @@ describe('signing in with the deployment’s provider', () => {
 
   it('reads its settings from the environment, and will not run half-configured', () => {
     expect(signInFromEnvironment({})).toBeUndefined();
-    expect(() => signInFromEnvironment({ LSH_OIDC_CLIENT_ID: 'x' })).toThrow('LSH_OIDC_CLIENT_SECRET is required');
-    const env = { LSH_OIDC_CLIENT_ID: 'x', LSH_OIDC_CLIENT_SECRET: 'y', LSH_PUBLIC_URL: 'https://a.example', LSH_SESSION_SECRET: SECRET };
+    expect(() => signInFromEnvironment({ TAPESTRY_OIDC_CLIENT_ID: 'x' })).toThrow('TAPESTRY_OIDC_CLIENT_SECRET is required');
+    const env = { TAPESTRY_OIDC_CLIENT_ID: 'x', TAPESTRY_OIDC_CLIENT_SECRET: 'y', TAPESTRY_PUBLIC_URL: 'https://a.example', TAPESTRY_SESSION_SECRET: SECRET };
     expect(() => signInFromEnvironment(env)).toThrow('Allow at least one email address or domain');
-    expect(() => signInFromEnvironment({ ...env, LSH_SESSION_SECRET: 'short', LSH_ACCESS_EMAILS: 'a@b.c' })).toThrow('at least 32 bytes');
-    expect(signInFromEnvironment({ ...env, LSH_ACCESS_DOMAINS: 'example.org' })?.allows('X@Example.org')).toBe(true);
+    expect(() => signInFromEnvironment({ ...env, TAPESTRY_SESSION_SECRET: 'short', TAPESTRY_ACCESS_EMAILS: 'a@b.c' })).toThrow('at least 32 bytes');
+    expect(signInFromEnvironment({ ...env, TAPESTRY_ACCESS_DOMAINS: 'example.org' })?.allows('X@Example.org')).toBe(true);
   });
 });
 
 describe('serving the page', () => {
   it('serves the built page from the same origin, falls back to it for the app’s paths, caches hashed assets, and keeps to its directory', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'lsh-static-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tapestry-static-'));
     mkdirSync(join(dir, 'assets'));
-    writeFileSync(join(dir, 'index.html'), '<!doctype html><title>LS&H</title>');
+    writeFileSync(join(dir, 'index.html'), '<!doctype html><title>Tapestry</title>');
     writeFileSync(join(dir, 'assets', 'app-1a2b.js'), 'console.log(1)');
     const g = await gatewayAt({ developmentMode: true, staticDir: dir });
     try {
       const page = await fetch(`${g.url}/`);
-      expect(await page.text()).toContain('<title>LS&H</title>');
+      expect(await page.text()).toContain('<title>Tapestry</title>');
       expect(page.headers.get('cache-control')).toBe('no-cache');
       expect(page.headers.get('content-security-policy')).toBe("frame-ancestors 'none'");
       const asset = await fetch(`${g.url}/assets/app-1a2b.js`);
       expect(asset.headers.get('content-type')).toBe('text/javascript; charset=utf-8');
       expect(asset.headers.get('cache-control')).toContain('immutable');
-      expect(await (await fetch(`${g.url}/type/Batch`)).text()).toContain('<title>LS&H</title>');
+      expect(await (await fetch(`${g.url}/type/Batch`)).text()).toContain('<title>Tapestry</title>');
       expect((await fetch(`${g.url}/..%2f..%2fetc%2fpasswd`)).status).toBe(404);
     } finally {
       g.close();

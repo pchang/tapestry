@@ -97,12 +97,12 @@ export class AnthropicSkillModel implements SkillModel {
 
 /**
  * The skill model a server deployment connects, from its environment:
- *   LSH_ANTHROPIC_API_KEY    the deployment's Claude API key. Without it, skills run their reference procedures.
- *   LSH_SKILL_MODEL          the model to run skills with (default claude-opus-5-5)
- *   LSH_ANTHROPIC_BASE_URL   the API's address (default https://api.anthropic.com)
+ *   TAPESTRY_ANTHROPIC_API_KEY    the deployment's Claude API key. Without it, skills run their reference procedures.
+ *   TAPESTRY_SKILL_MODEL          the model to run skills with (default claude-opus-5-5)
+ *   TAPESTRY_ANTHROPIC_BASE_URL   the API's address (default https://api.anthropic.com)
  */
 export function skillModelFromEnvironment(env: Record<string, string | undefined> = process.env): AnthropicSkillModel | undefined {
-  const apiKey = env.LSH_ANTHROPIC_API_KEY?.trim();
+  const apiKey = env.TAPESTRY_ANTHROPIC_API_KEY?.trim();
   if (!apiKey) return undefined;
-  return new AnthropicSkillModel({ apiKey, model: env.LSH_SKILL_MODEL?.trim() || undefined, baseURL: env.LSH_ANTHROPIC_BASE_URL?.trim() || undefined });
+  return new AnthropicSkillModel({ apiKey, model: env.TAPESTRY_SKILL_MODEL?.trim() || undefined, baseURL: env.TAPESTRY_ANTHROPIC_BASE_URL?.trim() || undefined });
 }

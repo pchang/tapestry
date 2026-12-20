@@ -106,7 +106,7 @@ describe('MCP transport', () => {
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     const url = new URL(`http://127.0.0.1:${(server.address() as AddressInfo).port}/mcp`);
     const client = new Client({ name: 'http-agent', version: '1.0.0' });
-    await client.connect(new StreamableHTTPClientTransport(url, { requestInit: { headers: { 'x-lsh-person': 'agent-northbridge'} } }));
+    await client.connect(new StreamableHTTPClientTransport(url, { requestInit: { headers: { 'x-tapestry-person': 'agent-northbridge'} } }));
     cleanup = async () => {
       await client.close();
       server.close();

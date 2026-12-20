@@ -1624,8 +1624,8 @@
         {
           "states": "Status",
           "values": [
-            "draft",
-            "selected"
+            "selected",
+            "draft"
           ]
         }
       ]

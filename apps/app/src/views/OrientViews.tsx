@@ -18,7 +18,7 @@ import { RefusedError } from '../data/client';
 import { routeHref } from '../routing';
 
 /** Cards or a list: the person's choice, kept on the device for every object list (design system spec 4.3). */
-const LIST_MODE_KEY = 'lsh.listMode';
+const LIST_MODE_KEY = 'tapestry.listMode';
 function loadListMode(): ListMode {
   try {
     return localStorage.getItem(LIST_MODE_KEY) === 'list' ? 'list' : 'cards';

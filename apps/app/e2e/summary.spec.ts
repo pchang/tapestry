@@ -55,7 +55,7 @@ test('the summary is its count tiles only, with no chart of work by type and sta
 for (const mode of ['light', 'dark'] as const) {
   for (const width of [320, 1280]) {
     test(`the summary has no accessibility violations and fits at ${width}px in ${mode} mode`, async ({ page }) => {
-      await page.addInitScript((m) => localStorage.setItem('lsh.appearance', m), mode);
+      await page.addInitScript((m) => localStorage.setItem('tapestry.appearance', m), mode);
       await page.setViewportSize({ width, height: 900 });
       await openTodo(page);
       await expect(page.getByRole('radio', { name: 'Waiting' })).toBeVisible();

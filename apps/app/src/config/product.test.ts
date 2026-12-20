@@ -23,8 +23,11 @@ describe('brands', () => {
     setBrand('medidata');
     expect(product).toMatchObject({ name: 'LS&H Ecosystem', brand: 'medidata', logo: { name: 'Medidata LS&H Ecosystem' } });
     expect(document.documentElement.getAttribute('data-brand')).toBe('medidata');
+    // The browser tab names the product, never a fixed label.
+    expect(document.title).toBe('LS&H Ecosystem');
     setBrand(undefined);
     expect(product.name).toBe('Tapestry');
+    expect(document.title).toBe('Tapestry');
     expect(document.documentElement.hasAttribute('data-brand')).toBe(false);
   });
 
@@ -50,6 +53,7 @@ describe('a look', () => {
     setBrand('medidata');
     setLook({ productName: 'Northwind', logo: svg }, '/worlds/p-1/api/look.css');
     expect(product.name).toBe('Northwind');
+    expect(document.title).toBe('Northwind');
     expect(product.logo).toEqual({ light: logoAddress(svg), name: 'Northwind' });
     expect(document.documentElement).not.toHaveAttribute('data-brand');
     expect(document.documentElement).toHaveAttribute('data-look');

@@ -202,7 +202,7 @@ describe('Ask with a connected model', () => {
     try {
       const res = await fetch(`http://127.0.0.1:${port}/api/ask`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-lsh-person': ben.person},
+        headers: { 'content-type': 'application/json', 'x-tapestry-person': ben.person},
         body: JSON.stringify({ question: 'how is the study going?' }),
       });
       expect(res.status).toBe(200);

@@ -1,6 +1,6 @@
 # Deployment
 
-Version 0.5. December 20, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.73, sections 3.4 and 7.
+Version 0.7. December 20, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.77, sections 3.4 and 7.
 
 How the platform runs for people to use: one service, with the gateway and the page it serves, a connected Claude model, and sign-in. It is domain-free: a domain brings its ontology and seed graph, not its own deployment.
 
@@ -31,6 +31,7 @@ The first hosting target is Google Cloud Run, in a project the organization owns
 | `TAPESTRY_ANTHROPIC_API_KEY` | The deployment's Claude API key, for asking, search and drafting | Secret Manager |
 | `TAPESTRY_OIDC_CLIENT_SECRET` | The sign-in client's secret | Secret Manager |
 | `TAPESTRY_SESSION_SECRET` | The key that signs session cookies, at least 32 random bytes | Secret Manager |
+| `TAPESTRY_PUBLISH_TOKEN` | A GitHub token allowed to write the publishing repository's contents, and nothing else: a fine-grained token for that one repository, with Contents read and write | Secret Manager |
 | `TAPESTRY_OIDC_CLIENT_ID` | The sign-in client's id, from Google Cloud's OAuth client | Environment variable |
 | `TAPESTRY_PUBLIC_URL` | The service's own address, such as `https://tapestry-….run.app`, for the sign-in redirect | Environment variable |
 | `TAPESTRY_ACCESS_EMAILS`, `TAPESTRY_ACCESS_DOMAINS` | Who may sign in, comma-separated; at least one must be set | Environment variable |
@@ -38,17 +39,25 @@ The first hosting target is Google Cloud Run, in a project the organization owns
 | `TAPESTRY_ASK_MODEL`, `TAPESTRY_SEARCH_MODEL` | The Claude models to use, if not the default | Environment variable |
 | `TAPESTRY_GATEWAY_JOURNAL` | Where the main world's journal is written | Environment variable |
 | `TAPESTRY_WORLDS_DIR` | The folder of the other journaled worlds' journals, each at `<name>/journal.jsonl` (default `var/worlds`) | Environment variable |
+| `TAPESTRY_PUBLISH_REPOSITORY`, `TAPESTRY_PUBLISH_BRANCH` | The publishing repository, as `owner/name` on GitHub, and the branch publishes are committed to (default: the repository's default branch). Without the repository and the token, nothing is published | Environment variable |
+| `TAPESTRY_WORLD_PACKAGE` | A published world package's folder: the runtime serves that world alone, in place of the worlds it is built with | Environment variable |
 | `TAPESTRY_AGENT_TOKEN_ISSUER`, `TAPESTRY_AGENT_TOKEN_JWKS` | The identity provider that issues outside agents' access tokens, and the address of its published keys. Tokens must be for `TAPESTRY_PUBLIC_URL/mcp`. Without them, the deployment accepts no outside agents | Environment variable |
 
 Without `TAPESTRY_OIDC_CLIENT_ID`, the gateway refuses to start outside development mode, so a deployment never runs without sign-in.
 
 **Outside agents** (platform spec 3.4, Outside agents) are registered twice: as a client of the identity provider, by the deployment's administrators, with the public key the agent's organization gives them; and as an agent in the graph, whose client identifier names that client. The identity provider must issue tokens by the client credentials grant, authenticated with the client's private key (private key JWT), lasting at most fifteen minutes. The gateway publishes where to get one at `/.well-known/oauth-protected-resource`.
 
-## 4. The journal
+## 4. Publishing and launching
+
+**Publishing** (platform spec 3.4, Publishing a world) commits a project's world package to the publishing repository, through GitHub's REST API, as the token's owner. The repository is the deployment's, one for every author; the token is read once at start and never sent to the page. The gateway checks at start that the token reaches the repository and the branch, and refuses to start, naming which, when it does not, so a publish never fails for a setting.
+
+**Launching a package** is running the same container with `TAPESTRY_WORLD_PACKAGE` set to a checkout of the package's folder, such as `PRJ-1`. That world is the main world, at the root and at `/worlds/<name>/`, its journal where the main world's is; no template is served beside it, the Studio included. The gateway refuses to start, naming the reason, when the package's format or runtime version is not its own, when a file is missing, or when a file's digest does not match the manifest. Its settings are those of any deployment: sign-in, and a model if its methods draft or ask.
+
+## 5. The journal
 
 The journal is the record of every commit and audited read (platform spec 3.4, Persistence). Cloud Run's disk is not kept: a new instance starts from the seed graph and an empty journal. Until the journal has durable storage, a Cloud Run deployment is a demo deployment with synthetic data only, and the page says nothing it does is kept beyond the instance. Durable storage for the journal is an open question (platform spec 9). Each journaled world has a journal of its own; no journal holds two worlds. Besides the main world, a deployment serves the templates it is built with as journaled worlds, each at `/worlds/<name>/` from its template's ontology and seed graph, such as the Studio, where a team describes its world (product spec section 3).
 
-## 5. Version Log
+## 6. Version Log
 
 | Version | Date | Change |
 |---|---|---|
@@ -57,3 +66,4 @@ The journal is the record of every commit and audited read (platform spec 3.4, P
 | 0.3 | 2026-12-15 | Worlds: each world at its own address, `/worlds/<name>/` with its `api` and `mcp`, the main world also at the root; an unknown world is not found; preview worlds in memory, reached only by someone signed in whom the world admits, or in development; a journal per journaled world. Applies to platform spec 0.60. |
 | 0.4 | 2026-12-17 | Journaled worlds besides the main one: a deployment serves the templates it is built with, each from its own journal under `LSH_WORLDS_DIR`. Applies to platform spec 0.63. |
 | 0.5 | 2026-12-20 | Settings are named `TAPESTRY_*`, the development header `X-Tapestry-Person`, the sign-in cookies `tapestry_session` and `tapestry_signin`, and the Cloud Run service and its secrets `tapestry` and `tapestry-…`: nothing is named for the platform's first deployment. A deployment made before keeps its secrets under the old names until they are created again under the new. |
+| 0.7 | 2026-12-20 | Publishing and launching (section 4): the publishing repository's settings, `TAPESTRY_PUBLISH_REPOSITORY`, `TAPESTRY_PUBLISH_BRANCH` and the token in Secret Manager, checked at start; launching a package with `TAPESTRY_WORLD_PACKAGE`, which serves that world alone and refuses one that does not match. Applies to platform spec 0.77. |

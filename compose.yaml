@@ -45,6 +45,13 @@ services:
       DATABASE_URL: postgres://tapestry:tapestry-dev-only@postgres:5432/tapestry
       # Set in your shell to connect Claude: export TAPESTRY_ANTHROPIC_API_KEY=...
       TAPESTRY_ANTHROPIC_API_KEY: ${TAPESTRY_ANTHROPIC_API_KEY:-}
+      # Set in your shell to publish projects (deployment.md, Publishing and launching): the repository as owner/name,
+      # optionally its branch, and a token that may write its contents. Set both or neither.
+      TAPESTRY_PUBLISH_REPOSITORY: ${TAPESTRY_PUBLISH_REPOSITORY:-}
+      TAPESTRY_PUBLISH_BRANCH: ${TAPESTRY_PUBLISH_BRANCH:-}
+      TAPESTRY_PUBLISH_TOKEN: ${TAPESTRY_PUBLISH_TOKEN:-}
+      # Set to a world package's folder, under the repository, to serve that published world alone.
+      TAPESTRY_WORLD_PACKAGE: ${TAPESTRY_WORLD_PACKAGE:-}
     volumes:
       - .:/workspace
       - node-modules:/workspace/node_modules

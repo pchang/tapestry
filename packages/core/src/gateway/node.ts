@@ -8,6 +8,10 @@ import { defaultGraphDataset, NS } from '../ontology/ontology';
 import { loadOntology, ontologyDirs, ontologyFiles, type Template } from '../ontology/files';
 import { exportLocation, Gateway, type ExportStore, type GatewayOptions } from './gateway';
 import { fromNQuads, Journal, seedFingerprint } from './journal';
+import type { PublishedCommit, PublishingRepository } from './github';
+import type { PublishRequest } from './gateway';
+import { buildWorldPackage, readWorldPackage, type PackageManifest } from './worldPackage';
+import type { ServedLook } from './worlds';
 
 /** Starting a gateway on the server: on a template's ontology and seed graph, with or without a journal. */
 
@@ -122,4 +126,61 @@ export async function checkWorldDescription(description: unknown): Promise<strin
     if (e instanceof DescriptionError) return e.reasons;
     throw e;
   }
+}
+
+/**
+ * The deployment's publisher (platform spec 3.4, Publishing a world): compiles the description as any world is, refused
+ * with the reasons when it does not pass; builds its package in the look, the stylesheet made now; and commits it to
+ * the publishing repository in the object's folder.
+ */
+export function worldPublisher(repository: PublishingRepository): (request: PublishRequest) => Promise<PublishedCommit> {
+  return async (request) => {
+    let description: unknown;
+    try {
+      description = JSON.parse(request.description);
+    } catch {
+      throw new DescriptionError(['The world description is not in its fixed form']);
+    }
+    const { world } = await compiledWorld(description);
+    const files = buildWorldPackage({
+      object: request.folder,
+      description,
+      world,
+      ...(request.look ? { look: request.look } : {}),
+      builtFrom: request.builtFrom,
+      publishedAt: request.publishedAt,
+      settings: packageSettings(world),
+    });
+    return repository.commit(request.folder, files, request.message);
+  };
+}
+
+/** The settings a compiled world expects of a deployment, by name: sign-in always, and a model where its methods draft or ask. */
+export function packageSettings(world: CompiledWorld): string[] {
+  const graph = loadOntology([world.ontology, world.seed]);
+  const model = graph.store.query(`ASK { { ?m <${NS.p}needsModel> true } UNION { ?s a <${NS.p}Skill> } }`) as boolean;
+  return ['sign-in', ...(model ? ['a connected model'] : [])];
+}
+
+/**
+ * A published world package's folder, served as a world (platform spec 3.4, Publishing a world, Launching): read and
+ * refused with every reason when it does not match its manifest, then opened with its journal as a template's is. Its
+ * look is the one it was published in, its stylesheet as it was made then.
+ */
+export function openPackage(folder: string, journalPath: string, options: Omit<GatewayOptions, 'journal'> = {}): { gateway: Gateway; manifest: PackageManifest; look?: ServedLook } {
+  const pkg = readWorldPackage((name) => {
+    const path = join(folder, name);
+    return existsSync(path) ? readFileSync(path, 'utf8') : undefined;
+  });
+  const graph = loadOntology([pkg.ontology, pkg.seed]);
+  const { journal, entries } = Journal.open(journalPath, seedFingerprint([pkg.ontology, pkg.seed]), options.now?.() ?? new Date());
+  for (const entry of entries) {
+    for (const q of fromNQuads(entry.removed)) graph.store.delete(q);
+    for (const q of fromNQuads(entry.added)) graph.store.add(q);
+  }
+  graph.dataset = defaultGraphDataset(graph.store);
+  const gateway = new Gateway(graph, { exports: diskExports(dirname(journalPath)), ...options, journal });
+  const own = gateway.ownLook();
+  const look = own && pkg.stylesheet ? { productName: own.productName, ...(own.logo ? { logo: own.logo } : {}), ...(own.darkLogo ? { darkLogo: own.darkLogo } : {}), stylesheet: pkg.stylesheet } : undefined;
+  return { gateway, manifest: pkg.manifest, ...(look ? { look } : {}) };
 }

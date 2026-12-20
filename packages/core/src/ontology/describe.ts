@@ -106,6 +106,8 @@ export interface ExampleDescription {
 export interface CompiledWorld {
   name: string;
   label: string;
+  /** The ontology's own address, which carries the world's namespaces and, once published, its look. */
+  iri: string;
   namespace: string;
   stateNamespace: string;
   ontology: string;
@@ -429,7 +431,7 @@ class Compiler {
     this.read();
     const ontology = this.reasons.length ? '' : this.ontology();
     const seed = this.reasons.length ? '' : this.seed();
-    return { name: this.d.world.name, label: this.d.world.label, namespace: this.ns, stateNamespace: this.terms, ontology, seed };
+    return { name: this.d.world.name, label: this.d.world.label, iri: `${BASE}${this.d.world.name}`, namespace: this.ns, stateNamespace: this.terms, ontology, seed };
   }
 
   /** The domain a part names, refused when the description gives no such domain. */

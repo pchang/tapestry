@@ -59,20 +59,32 @@ export function withTemplate(template: Template, extraTurtle: string[] = [], opt
 /**
  * A template's ontology with its seed graph and everything in the journal at journalPath (platform spec section 3.4,
  * Persistence). Creates the journal if it does not exist. Refuses to start if the journal's chain is broken or it was
- * written on a different ontology or seed. Exports an import reads are kept beside the journal.
+ * written on a different ontology or seed, unless asked to set such a stale journal aside. Exports an import reads are kept beside the journal.
  */
-export function openGateway(journalPath: string, template: Template, options: Omit<GatewayOptions, 'journal'> & { extraTurtle?: string[] } = {}): Gateway {
+export function openGateway(
+  journalPath: string,
+  template: Template,
+  options: Omit<GatewayOptions, 'journal'> & {
+    extraTurtle?: string[];
+    /** Development mode only: set a stale journal aside and start from the seed, telling onSetAside where it went. */
+    setAsideStaleJournal?: boolean;
+    onSetAside?: (setAside: string) => void;
+  } = {},
+): Gateway {
   const sources = [readFileSync(template.seedFile, 'utf8'), ...(options.extraTurtle ?? [])];
   const graph = loadOntology(sources, template);
   // What the journal builds on is the model as well as the seed: under another model, what it recorded may not conform.
   const model = ontologyFiles(ontologyDirs(template)).map((f) => readFileSync(f, 'utf8'));
-  const { journal, entries } = Journal.open(journalPath, seedFingerprint([...model, ...sources]), options.now?.() ?? new Date());
+  const { setAsideStaleJournal, onSetAside, ...gatewayOptions } = options;
+  const opened = Journal.open(journalPath, seedFingerprint([...model, ...sources]), options.now?.() ?? new Date(), { setAsideStale: setAsideStaleJournal });
+  const { journal, entries } = opened;
+  if (opened.setAside) onSetAside?.(opened.setAside);
   for (const entry of entries) {
     for (const q of fromNQuads(entry.removed)) graph.store.delete(q);
     for (const q of fromNQuads(entry.added)) graph.store.add(q);
   }
   graph.dataset = defaultGraphDataset(graph.store);
-  return new Gateway(graph, { datasets: templateDatasets(template), exports: diskExports(dirname(journalPath)), ...options, journal });
+  return new Gateway(graph, { datasets: templateDatasets(template), exports: diskExports(dirname(journalPath)), ...gatewayOptions, journal });
 }
 
 /**

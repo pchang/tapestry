@@ -1,9 +1,11 @@
 import type * as oxigraph from 'oxigraph';
 import type { Joins, JoinedWorldDescription, Widening } from './combine';
 import type {
+  ExampleDescription,
   MethodDescription,
   PersonDescription,
   PropertyKind,
+  PropertyReference,
   RelationshipDescription,
   RoleDescription,
   TypeDescription,
@@ -81,6 +83,8 @@ export function restateWorld(store: oxigraph.Store, options: RestateOptions): Re
   }
 
   const described: Map<string, TypeDescription> = new Map();
+  // Each restated property by its type and path, for what roles see and what methods record.
+  const propertyLabel = new Map<string, string>();
   const dimLabel = new Map<string, { type: string; label: string; values: Map<string, string> }>();
   for (const t of types) {
     const td: TypeDescription = { label: t.label, plural: t.plural, purpose: t.comment ?? t.label, prefix: prefixes.get(t.t)! };
@@ -103,9 +107,13 @@ export function restateWorld(store: oxigraph.Store, options: RestateOptions): Re
       dimLabel.set(dim.dim, { type: t.t, label: dim.label, values: new Map(values.map((v) => [v.v, v.label])) });
     }
     // Its properties, from its shape: those with a kind the form holds.
-    const props = q(`SELECT DISTINCT ?path ?dt ?name ?label ?deadline ?sensitive WHERE {
+    const personalData = ask(store, `ASK { <${t.t}> p:holdsPersonalData true }`);
+    if (personalData) td.personalData = true;
+    if (ask(store, `ASK { <${t.t}> p:scopeRoot true }`)) td.scopeRoot = true;
+    const props = q(`SELECT DISTINCT ?path ?dt ?name ?label ?deadline ?sensitive ?identifies WHERE {
         ?shape (sh:targetClass|p:describes) <${t.t}> ; sh:property ?ps . ?ps sh:path ?path ; sh:datatype ?dt
-        OPTIONAL { ?ps sh:name ?name } OPTIONAL { ?path rdfs:label ?label } OPTIONAL { ?path p:isDeadline ?deadline } OPTIONAL { ?path p:sensitive ?sensitive } }`)
+        OPTIONAL { ?ps sh:name ?name } OPTIONAL { ?path rdfs:label ?label } OPTIONAL { ?path p:isDeadline ?deadline } OPTIONAL { ?path p:sensitive ?sensitive }
+        OPTIONAL { ?path p:identifiesPerson ?identifies } }`)
       .filter((p) => p.path !== `${NS.p}identifier`)
       .sort((a, b) => a.path.localeCompare(b.path));
     const seenProps = new Set<string>();
@@ -119,11 +127,17 @@ export function restateWorld(store: oxigraph.Store, options: RestateOptions): Re
         continue;
       }
       if (p.dt === `${NS.xsd}dateTime`) gap(`${t.label}: property ${label} is a date and time; the form holds the date only`);
-      if (p.sensitive === 'true') gap(`${t.label}: property ${label} is sensitive, which the form cannot mark`);
-      (td.properties ??= []).push({ label, kind, ...(p.deadline === 'true' && kind === 'date' ? { deadline: true } : {}) });
+      const identifies = p.identifies === 'true';
+      if (identifies && !personalData) gap(`${t.label}: property ${label} identifies a person, but ${t.label} does not hold personal data; restated unmarked`);
+      (td.properties ??= []).push({
+        label,
+        kind,
+        ...(p.deadline === 'true' && kind === 'date' ? { deadline: true } : {}),
+        ...(p.sensitive === 'true' ? { sensitive: true } : {}),
+        ...(identifies && personalData ? { identifiesPerson: true } : {}),
+      });
+      propertyLabel.set(`${t.t}\u0000${p.path}`, label);
     }
-    if (ask(store, `ASK { <${t.t}> p:holdsPersonalData true }`))
-      gap(`${t.label}: holds personal data, which the form cannot mark`);
     described.set(t.t, td);
   }
 
@@ -132,7 +146,7 @@ export function restateWorld(store: oxigraph.Store, options: RestateOptions): Re
       ?shape (sh:targetClass|p:describes) ?from ; sh:property ?ps . ?ps sh:path ?rel ; sh:class ?to . ?rel a p:Relationship ; rdfs:label ?label
       OPTIONAL { ?rel p:inverseLabel ?inverse } OPTIONAL { ?rel p:order ?order } OPTIONAL { ?rel p:partOf ?partOf } OPTIONAL { ?rel p:hasPart ?hasPart } OPTIONAL { ?ps sh:maxCount ?max } }`)
     .sort((a, b) => byOrder(a, b) || a.label.localeCompare(b.label) || a.from.localeCompare(b.from));
-  const relationships: { r: RelationshipDescription; domains: string[] }[] = [];
+  const relationships: { r: RelationshipDescription; domains: string[]; iri: string; turned: boolean }[] = [];
   const relLabels = new Set<string>();
   for (const r of relRows) {
     if (!typeOf.has(r.from) && !typeOf.has(r.to)) continue;
@@ -152,7 +166,30 @@ export function restateWorld(store: oxigraph.Store, options: RestateOptions): Re
       continue;
     }
     relLabels.add(desc.label);
-    relationships.push({ r: desc, domains: uniq([typeDomain(r.from)!, typeDomain(r.to)!]) });
+    relationships.push({ r: desc, domains: uniq([typeDomain(r.from)!, typeDomain(r.to)!]), iri: r.rel, turned: r.hasPart === 'true' });
+  }
+
+  // Scope: each scoped type's path to its root, as the labels of the relationships it follows, within its own domain.
+  for (const t of types) {
+    const td = described.get(t.t)!;
+    const steps = q(`SELECT ?step (COUNT(?mid) AS ?n) WHERE { <${t.t}> p:scopePath ?l . ?l rdf:rest* ?mid . ?mid rdf:rest* ?node . ?node rdf:first ?step } GROUP BY ?step`)
+      .sort((a, b) => Number(a.n) - Number(b.n))
+      .map((x) => x.step);
+    if (!steps.length) steps.push(...q(`SELECT ?step WHERE { <${t.t}> p:scopePath ?step FILTER(isIRI(?step)) }`).map((x) => x.step));
+    if (!steps.length) continue;
+    const labels: string[] = [];
+    let at = t.label;
+    for (const step of steps) {
+      const r = relationships.find((x) => x.iri === step && x.r.from === at);
+      if (!r || r.turned || r.domains.length > 1) {
+        labels.length = 0;
+        break;
+      }
+      labels.push(r.r.label);
+      at = r.r.to;
+    }
+    if (labels.length && !td.scopeRoot) td.scopedBy = labels;
+    else gap(`${t.label}: belongs to its scope root along ${steps.map(local).join(', ')}, which the form cannot follow within its domain; restated unscoped`);
   }
 
   // Methods: on one of the world's types, moving its states, with inputs of kinds the form holds.
@@ -160,6 +197,9 @@ export function restateWorld(store: oxigraph.Store, options: RestateOptions): Re
     .filter((m) => typeOf.has(m.on))
     .sort((a, b) => a.label.localeCompare(b.label));
   const methods: { m: MethodDescription; iri: string; domain: string; crosses: boolean }[] = [];
+  // What a method records the person who ran it as, by the type it runs on and the property, and that property's words.
+  const recordedBy = new Map<string, string>();
+  const recordedLabel = (property: string) => (q(`SELECT ?label WHERE { <${property}> rdfs:label ?label }`)[0]?.label ?? local(property).replace(/([a-z])([A-Z])/g, '$1 $2')).toLowerCase();
   const methodLabels = new Set<string>();
   for (const row of methodRows) {
     const where = `Method ${row.label}`;
@@ -170,12 +210,21 @@ export function restateWorld(store: oxigraph.Store, options: RestateOptions): Re
     }
     const md: MethodDescription = { label: row.label, purpose: row.comment ?? row.label, on: on.label, moves: [] };
     let crosses = false;
-    for (const x of q(`SELECT ?x ?kind ?dim ?value ?fromInput ?created WHERE { <${row.m}> p:effect ?x . ?x a ?kind OPTIONAL { ?x p:dimension ?dim } OPTIONAL { ?x p:value ?value } OPTIONAL { ?x p:valueFromInput ?fromInput } OPTIONAL { ?x p:createsType ?created } }`)
+    let recordedIri: string | undefined;
+    for (const x of q(`SELECT ?x ?kind ?dim ?value ?fromInput ?created ?records WHERE { <${row.m}> p:effect ?x . ?x a ?kind OPTIONAL { ?x p:dimension ?dim } OPTIONAL { ?x p:value ?value } OPTIONAL { ?x p:valueFromInput ?fromInput } OPTIONAL { ?x p:createsType ?created } OPTIONAL { ?x p:recordsActorAs ?records } }`)
       .filter((x) => x.kind.startsWith(NS.p))
       .sort((a, b) => a.x.localeCompare(b.x))) {
       const dim = x.dim ? dimLabel.get(x.dim) : undefined;
       if (local(x.kind) === 'StateChange' && dim && dim.type === row.on && x.value && dim.values.has(x.value)) {
         if (!md.moves.some((mv) => mv.states === dim.label)) md.moves.push({ states: dim.label, to: dim.values.get(x.value)! });
+        if (x.records) {
+          const label = recordedLabel(x.records);
+          if (md.records && md.records !== label) gap(`${where}: also records the person who ran it as ${label}; the form records one`);
+          else if (!md.records) {
+            md.records = label;
+            recordedIri = x.records;
+          }
+        }
       } else if (local(x.kind) === 'Creation') {
         const made = x.created ? typeOf.get(x.created) : undefined;
         if (made && made.d !== on.d) crosses = true;
@@ -221,11 +270,26 @@ export function restateWorld(store: oxigraph.Store, options: RestateOptions): Re
       return still;
     });
     if (!md.moves.length) continue;
-    for (const [flag, what] of [['requiresSignature', 'is signed'], ['runsInBackground', 'runs in the background'], ['producesDraft', 'drafts']] as const) {
+    if (ask(store, `ASK { <${row.m}> p:requiresSignature true }`)) {
+      const meaning = q(`SELECT ?meaning WHERE { <${row.m}> p:signatureMeaning ?meaning }`)[0]?.meaning;
+      if (meaning) md.signature = meaning;
+      else gap(`${where}: is signed with no meaning given, which the form needs; restated unsigned`);
+    }
+    for (const [flag, what] of [['runsInBackground', 'runs in the background'], ['producesDraft', 'drafts']] as const) {
       if (q(`SELECT ?x WHERE { <${row.m}> p:${flag} ?x }`).length) gap(`${where}: ${what}, which the form cannot hold; restated as a plain method`);
     }
     methodLabels.add(md.label);
     methods.push({ m: md, iri: row.m, domain: on.d, crosses });
+    if (md.records && recordedIri) recordedBy.set(`${row.on}\u0000${recordedIri}`, md.records);
+  }
+  // Separation of duties: a method kept from the person its type records, where a restated method records them.
+  for (const { m, iri } of methods) {
+    const on = types.find((t) => t.label === m.on)!.t;
+    for (const x of q(`SELECT ?by WHERE { <${iri}> p:notBy ?by }`)) {
+      const label = recordedBy.get(`${on}\u0000${x.by}`);
+      if (label) (m.notBy ??= []).push(label);
+      else gap(`Method ${m.label}: is kept from the person recorded as ${recordedLabel(x.by)}, whom no restated method on ${m.on} records`);
+    }
   }
   const methodByIri = new Map(methods.map((m) => [m.iri, m]));
 
@@ -256,6 +320,23 @@ export function restateWorld(store: oxigraph.Store, options: RestateOptions): Re
       ...(listed('mayCreate').filter(inHome).length ? { creates: listed('mayCreate').filter(inHome).map((t) => typeOf.get(t)!.label) } : {}),
       ...(listed('mayEdit').filter(inHome).length ? { edits: listed('mayEdit').filter(inHome).map((t) => typeOf.get(t)!.label) } : {}),
     };
+    // What it may and may not see: each property named, on each reached type that has it restated.
+    const marked = (p: string) => {
+      const refs: { ref: PropertyReference; t: string }[] = [];
+      for (const x of q(`SELECT ?prop WHERE { <${row.r}> p:${p} ?prop }`)) {
+        const on = reachIris.filter((t) => propertyLabel.has(`${t}\u0000${x.prop}`));
+        if (!on.length) gap(`Role ${row.label}: ${p === 'maySee' ? 'sees' : 'has withheld'} ${local(x.prop)}, on no type it reaches that the form describes`);
+        for (const t of on) refs.push({ ref: { type: typeOf.get(t)!.label, property: propertyLabel.get(`${t}\u0000${x.prop}`)! }, t });
+      }
+      return refs;
+    };
+    const sees = marked('maySee');
+    const withheld = marked('mayNotSee');
+    if (sees.some((x) => inHome(x.t))) role.sees = sees.filter((x) => inHome(x.t)).map((x) => x.ref);
+    if (withheld.some((x) => inHome(x.t))) role.doesNotSee = withheld.filter((x) => inHome(x.t)).map((x) => x.ref);
+    for (const x of withheld.filter((y) => !inHome(y.t))) gap(`Role ${row.label}: has ${x.ref.type}'s ${x.ref.property} withheld, outside ${domainLabel.get(home)}; the joins cannot withhold`);
+    if (ask(store, `ASK { <${row.r}> p:readsNoPersonalData true }`)) role.readsNoPersonalData = true;
+    if (ask(store, `ASK { <${row.r}> p:scoped true }`)) role.scoped = true;
     if (!role.reaches.length) {
       gap(`Role ${row.label}: reaches none of ${domainLabel.get(home)}'s types the form describes; not restated`);
       continue;
@@ -268,35 +349,86 @@ export function restateWorld(store: oxigraph.Store, options: RestateOptions): Re
       runs: runs.filter((m) => m.domain !== home).map((m) => m.m.label),
       creates: listed('mayCreate').filter(away).map((t) => typeOf.get(t)!.label),
       edits: listed('mayEdit').filter(away).map((t) => typeOf.get(t)!.label),
+      sees: sees.filter((x) => !inHome(x.t)).map((x) => x.ref),
     };
     const widens = Object.entries(widening).some(([k, v]) => k !== 'role' && (v as string[]).length);
     roles.push({ role, home, iri: row.r, ...(widens ? { widening: Object.fromEntries(Object.entries(widening).filter(([k, v]) => k === 'role' || (v as string[]).length)) as unknown as Widening } : {}) });
   }
   if (q(`SELECT ?v WHERE { ?v a p:Role ; p:variantOf ?r }`).length) gap('Variants of roles: the form describes roles only');
-  for (const p of ['maySee', 'scoped', 'scopePath']) if (q(`SELECT ?r WHERE { ?r a p:Role ; p:${p} ?x } LIMIT 1`).length) gap(`Roles' ${p}: access finer than a role's types, which the form cannot hold`);
 
   // People: those holding the restated roles, by their holdings or directly.
-  const people = new Map<string, { name: string; roles: Set<string> }>();
-  for (const h of q(`SELECT ?name ?role WHERE { { ?h a p:Holding ; p:holder ?person ; p:holds ?role } UNION { ?person p:hasRole ?role } ?person rdfs:label ?name }`)) {
+  const people = new Map<string, { name: string; roles: Set<string>; iris: Set<string> }>();
+  for (const h of q(`SELECT ?person ?name ?role WHERE { { ?h a p:Holding ; p:holder ?person ; p:holds ?role } UNION { ?person p:hasRole ?role } ?person rdfs:label ?name }`)) {
     const r = roles.find((x) => x.iri === h.role);
     if (!r) continue;
-    const p = people.get(h.name) ?? { name: h.name, roles: new Set<string>() };
+    const p = people.get(h.name) ?? { name: h.name, roles: new Set<string>(), iris: new Set<string>() };
     p.roles.add(r.role.label);
+    p.iris.add(h.person);
     people.set(h.name, p);
   }
+  // Where each is assigned: the roots of scope their assignments name, theirs or their organization's.
+  const assigned = q(`SELECT DISTINCT ?person ?root ?type ?id WHERE { ?a a p:Assignment ; p:inScope ?root . { ?a p:assignee ?person } UNION { ?a p:assignee ?org . ?person p:memberOf ?org }
+      ?root a ?type ; p:identifier ?id . ?type p:scopeRoot true }`).map((x) => ({ person: x.person, root: x.root, type: x.type, id: x.id })).sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
+  // A root of scope said again as an example: its identifier in the form's pattern, and the states that classify it.
+  const exampleOf = (root: { root: string; type: string; id: string }): ExampleDescription | undefined => {
+    const td = described.get(root.type);
+    const n = /-0*([1-9][0-9]{0,5})$/.exec(root.id)?.[1];
+    if (!td || !n) return undefined;
+    const states: Record<string, string> = {};
+    for (const s of td.states ?? []) {
+      if (!s.classifies) continue;
+      const dim = [...dimLabel.entries()].find(([, d]) => d.type === root.type && d.label === s.label);
+      const v = dim && q(`SELECT ?v WHERE { <${root.root}> <${dim[0]}> ?v }`)[0]?.v;
+      if (!v || !dim[1].values.has(v)) return undefined;
+      states[s.label] = dim[1].values.get(v)!;
+    }
+    return { type: td.label, identifier: `${td.prefix}-${n}`, ...(Object.keys(states).length ? { states } : {}) };
+  };
 
   // One domain description for each domain, and joins for what crosses them.
   const uses: WorldDescription[] = domains.map((d) => {
     const inD = (t: string) => typeDomain(t) === d.d;
     const roleHere = roles.filter((r) => r.home === d.d);
     const labels = new Set(roleHere.map((r) => r.role.label));
-    const here: PersonDescription[] = [...people.values()]
-      .map((p) => ({ name: p.name, roles: [...p.roles].filter((r) => labels.has(r)).sort() }))
-      .filter((p) => p.roles.length)
-      .sort((a, b) => a.name.localeCompare(b.name));
+    // A scoped role is restated scoped where its domain has a root of scope; its holders are assigned there, or not restated in it.
+    const roots = types.filter((t) => inD(t.t) && described.get(t.t)!.scopeRoot);
+    for (const r of roleHere) if (r.role.scoped && !roots.length) {
+      gap(`Role ${r.role.label}: is scoped, but ${d.label} has no root of scope the form describes; restated unscoped`);
+      delete r.role.scoped;
+    }
+    const scoped = new Set(roleHere.filter((r) => r.role.scoped).map((r) => r.role.label));
+    const examples = new Map<string, ExampleDescription>();
+    const assignedHere = (iris: Set<string>) => {
+      const at: string[] = [];
+      for (const a of assigned.filter((x) => iris.has(x.person) && inD(x.type))) {
+        const e = examples.get(a.root) ?? exampleOf(a);
+        if (!e) {
+          gap(`Assignment to ${a.id}: the form cannot say it again as an example`);
+          continue;
+        }
+        examples.set(a.root, e);
+        if (!at.includes(e.identifier)) at.push(e.identifier);
+      }
+      return at;
+    };
+    const here: PersonDescription[] = [];
+    for (const p of [...people.values()].sort((a, b) => a.name.localeCompare(b.name))) {
+      let held = [...p.roles].filter((r) => labels.has(r)).sort();
+      const at = held.some((r) => scoped.has(r)) ? assignedHere(p.iris) : [];
+      if (!at.length && held.some((r) => scoped.has(r))) {
+        gap(`Person ${p.name}: holds ${held.filter((r) => scoped.has(r)).join(', ')}, scoped, but is assigned nowhere in ${d.label}; not restated as holding it`);
+        held = held.filter((r) => !scoped.has(r));
+      }
+      if (held.length) here.push({ name: p.name, roles: held, ...(at.length ? { assignedTo: at } : {}) });
+    }
     for (const r of roleHere) if (!here.some((p) => p.roles.includes(r.role.label))) {
       gap(`Role ${r.role.label}: nobody in the seed holds it; a stand-in person is named for it`);
-      here.push({ name: `${r.role.label} stand-in`, roles: [r.role.label] });
+      const at = scoped.has(r.role.label) ? [...examples.values()].filter((e) => roots.some((t) => t.label === e.type)).slice(0, 1).map((e) => e.identifier) : [];
+      if (scoped.has(r.role.label) && !at.length) {
+        gap(`Role ${r.role.label}: its stand-in is assigned nowhere, so it is restated unscoped`);
+        delete r.role.scoped;
+      }
+      here.push({ name: `${r.role.label} stand-in`, roles: [r.role.label], ...(at.length ? { assignedTo: at } : {}) });
     }
     const name = d.label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     return {
@@ -306,6 +438,7 @@ export function restateWorld(store: oxigraph.Store, options: RestateOptions): Re
       ...(methods.some((m) => m.domain === d.d && !m.crosses) ? { methods: methods.filter((m) => m.domain === d.d && !m.crosses).map((m) => m.m) } : {}),
       roles: roleHere.map((r) => r.role),
       people: here,
+      ...(examples.size ? { examples: [...examples.values()] } : {}),
     };
   });
   // A role in its own domain may not run a method that the joins hold: the joins' widening runs it.
@@ -322,7 +455,7 @@ export function restateWorld(store: oxigraph.Store, options: RestateOptions): Re
     ...(methods.some((m) => m.crosses) ? { methods: methods.filter((m) => m.crosses).map((m) => m.m) } : {}),
     ...(roles.some((r) => r.widening) ? { widens: roles.filter((r) => r.widening).map((r) => r.widening!) } : {}),
   };
-  gap('Examples: the seed\'s objects are not restated; the proof compares structure');
+  gap('Examples: of the seed\'s objects, only the roots of scope people are assigned to are restated; the proof compares structure');
   for (const [kind, what] of [
     ['Metric', 'metrics'],
     ['Measure', 'measures'],

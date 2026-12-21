@@ -48,15 +48,6 @@ Each part of the original the description form has no place for, and so left out
 - Type Data Point: the platform's own type, placed in Clinical Development; the form describes only a world's own types
 - Type Dataset Version: the platform's own type, placed in Clinical Development; the form describes only a world's own types
 - Type Dataset: the platform's own type, placed in Clinical Development; the form describes only a world's own types
-- Medical Inquiry: holds personal data, which the form cannot mark
-- Safety Case: property note from the reporter is sensitive, which the form cannot mark
-- Safety Case: holds personal data, which the form cannot mark
-- Adverse Event: holds personal data, which the form cannot mark
-- Data Query: holds personal data, which the form cannot mark
-- Data Record: holds personal data, which the form cannot mark
-- Visit: holds personal data, which the form cannot mark
-- Patient: property assigned arm is sensitive, which the form cannot mark
-- Patient: holds personal data, which the form cannot mark
 - Relationship tests: also from Study to Formulation; the form names each relationship once, between two types
 - Relationship raised on: also from Quality Event to Batch; the form names each relationship once, between two types
 - Relationship concerns: also from Signal to Product; the form names each relationship once, between two types
@@ -75,7 +66,6 @@ Each part of the original the description form has no place for, and so left out
 - Method Amend protocol: creates Protocol, which the form's methods cannot do; they only move states
 - Method Amend protocol: moves no state of Protocol, and a method in the form must; not restated
 - Method Approve protocol: has an effect of kind DescribedEffect, which the form cannot hold
-- Method Approve protocol: is signed, which the form cannot hold; restated as a plain method
 - Method Assess: sets Causality to a value its person chooses, which the form cannot hold; a method in the form moves to one value
 - Method Assess: input Causality is not a text, number or date, which the form's inputs are
 - Method Assign CAPA: creates CAPA, which the form's methods cannot do; they only move states
@@ -127,11 +117,9 @@ Each part of the original the description form has no place for, and so left out
 - Method Send for review: input Reviewer is not a text, number or date, which the form's inputs are
 - Method Send protocol for review: needs a rule beyond its states, which the form cannot hold
 - Method Sign experiment: input Signer is not a text, number or date, which the form's inputs are
-- Method Sign experiment: is signed, which the form cannot hold; restated as a plain method
 - Method Start investigation: input Investigator is not a text, number or date, which the form's inputs are
 - Method Submit: moves Workflow of Safety Case, a type it does not run on, which the form cannot hold
 - Method Submit: input Approver is not a text, number or date, which the form's inputs are
-- Method Submit: is signed, which the form cannot hold; restated as a plain method
 - Method Triage: sets Seriousness to a value its person chooses, which the form cannot hold; a method in the form moves to one value
 - Method Triage: sets Expectedness to a value its person chooses, which the form cannot hold; a method in the form moves to one value
 - Method Triage: input Seriousness is not a text, number or date, which the form's inputs are
@@ -140,10 +128,10 @@ Each part of the original the description form has no place for, and so left out
 - Method Verify data record: needs a rule beyond its states, which the form cannot hold
 - Role Clinical Operations Lead: also works in the platform's Partners, which the form does not describe
 - Role CRO Data Manager: also works in the platform's Partners, which the form does not describe
-- Roles' maySee: access finer than a role's types, which the form cannot hold
-- Roles' scoped: access finer than a role's types, which the form cannot hold
+- Person Lena Park: holds CRO Data Manager, scoped, but is assigned nowhere in Clinical Development; not restated as holding it
+- Person Rafael Costa: holds CRO Data Manager, scoped, but is assigned nowhere in Clinical Development; not restated as holding it
 - Role External CRO agent: nobody in the seed holds it; a stand-in person is named for it
-- Examples: the seed's objects are not restated; the proof compares structure
+- Examples: of the seed's objects, only the roots of scope people are assigned to are restated; the proof compares structure
 - 35 metrics: the form cannot hold them
 - 1 measures: the form cannot hold them
 - 7 business rules: the form cannot hold them

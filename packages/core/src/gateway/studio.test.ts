@@ -8,7 +8,9 @@ import type { IncomingMessage } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { SignIn } from './auth';
 import { createGatewayServer, type HttpOptions } from './http';
-import { checkWorldDescription, withTemplate } from './node';
+import { checkWorldDescription, withTemplate, worldPublisher } from './node';
+import { PublishError, type PublishingRepository } from './github';
+import { NO_PUBLISHING_REPOSITORY } from './gateway';
 import { Worlds } from './worlds';
 import { claimsDescription } from '../test/claimsDescription';
 import { fraudDescription } from '../test/fraudDescription';
@@ -134,7 +136,7 @@ describe('the Studio’s ontology', () => {
 
   it('labels and describes every type, relationship, state dimension, method and role', () => {
     const types = q(`SELECT ?l WHERE { ?t a p:ObjectType ; rdfs:label ?l ${studio} } ORDER BY ?l`).map((r) => r.l);
-    expect(types).toEqual(['Design system variation', 'Design system version', 'Domain model', 'Domain model version', 'Project', 'World model', 'World model version']);
+    expect(types).toEqual(['Design system variation', 'Design system version', 'Domain model', 'Domain model version', 'Project', 'Publication', 'World model', 'World model version']);
     expect(q(`SELECT ?t WHERE { VALUES ?kind { p:ObjectType p:Relationship p:StateDimension p:Method p:Role } ?t a ?kind ${studio}
       FILTER NOT EXISTS { ?t rdfs:label ?l ; rdfs:comment ?c } }`)).toEqual([]);
   });
@@ -367,6 +369,108 @@ describe('projects', () => {
     expect((await move()).available).toBe(true);
     await g.commit(ava, 'PRJ-1', MOVE, { version: 'WMV-2' });
     expect(linked(g, 'PRJ-1', 'worldModelVersion')).toEqual(['WMV-2']);
+  });
+});
+
+describe('publishing (platform spec 3.4, Publishing a world)', () => {
+  const PUBLISH = `${S}Publish`;
+  const HOLD = `${S}HoldOnVersion`;
+  const KEEP = `${S}KeepThisVersion`;
+
+  /** A publishing repository in memory: each commit's folder, files and message, or a refusal. */
+  function repository(refuse?: string): PublishingRepository & { commits: { folder: string; files: Record<string, string>; message: string }[] } {
+    const commits: { folder: string; files: Record<string, string>; message: string }[] = [];
+    return {
+      repository: 'acme/published',
+      branch: 'main',
+      commits,
+      async commit(folder, files, message) {
+        if (refuse) throw new PublishError([refuse]);
+        commits.push({ folder, files, message });
+        return { id: `c0ffee${commits.length}`, url: `https://github.com/acme/published/commit/c0ffee${commits.length}` };
+      },
+    };
+  }
+  const publishing = (repo: PublishingRepository) => withTemplate(STUDIO, [], { checkWorld: checkWorldDescription, publish: worldPublisher(repo) });
+  async function project(g: Gateway) {
+    await joinedWorld(g);
+    await g.create(ava, `${S}Project`, { name: 'Claims app', about: 'For adjusters.', worldModelVersion: iriOf(g, 'WMV-1'), variation: await variation(g, { logo: LOGO }) });
+  }
+
+  it('is not offered without a publishing repository, and says why', async () => {
+    const g = open();
+    await project(g);
+    const publish = (await g.methods(ava, 'PRJ-1')).find((m) => m.method === PUBLISH)!;
+    expect(publish).toMatchObject({ available: false });
+    expect(publish.blocks).toContain(NO_PUBLISHING_REPOSITORY);
+    expect((await rejected(g.commit(ava, 'PRJ-1', PUBLISH, { why: 'For the pilot.' }))).reasons).toEqual([NO_PUBLISHING_REPOSITORY]);
+    expect(stateOf(g, 'PRJ-1', 'projectStatus')).toEqual([`${ST}ProjectStatus-notYetPublished`]);
+  });
+
+  it('commits the package in the project\'s folder and records the publish, with what it was built from and the commit', async () => {
+    const repo = repository();
+    const g = publishing(repo);
+    await project(g);
+    expect((await g.methods(ava, 'PRJ-1')).find((m) => m.method === PUBLISH)).toMatchObject({ available: true });
+    const result = await g.commit(ava, 'PRJ-1', PUBLISH, { why: 'For the pilot.' });
+
+    expect(repo.commits).toHaveLength(1);
+    const [{ folder, files, message }] = repo.commits;
+    expect(folder).toBe('PRJ-1');
+    expect(Object.keys(files).sort()).toEqual(['look.css', 'manifest.json', 'ontology.ttl', 'seed.ttl', 'world.json']);
+    expect(message).toBe('Publish PRJ-1: Claims app\n\nWhy: For the pilot.\n\nBy Ava Lindqvist, in Tapestry Studio.');
+    expect(JSON.parse(files['world.json'])).toEqual(JSON.parse(g.worldDescription(ava, 'WMV-1').text));
+    const manifest = JSON.parse(files['manifest.json']);
+    expect(manifest).toMatchObject({ format: 1, world: { name: 'claims-operation', label: 'Claims operation' }, object: 'PRJ-1', builtFrom: ['WMV-1', 'DSV-1'], settings: ['sign-in'] });
+    expect(files['ontology.ttl']).toContain('"Acme Claims"');
+    expect(files['look.css']).toContain('html:root[data-look]');
+
+    const record = g.read(ava, result.created[0]);
+    expect(record.identifier).toBe('PUB-1');
+    expect(linked(g, 'PUB-1', 'publicationOf')).toEqual(['PRJ-1']);
+    expect(one(g, `SELECT ?id WHERE { ?o p:identifier "PUB-1" ; p:builtFrom ?f . ?f p:identifier ?id } ORDER BY ?id`).map((r) => r.id)).toEqual(['DSV-1', 'WMV-1']);
+    expect(one(g, `SELECT ?c ?u ?why WHERE { ?o p:identifier "PUB-1" ; p:commitId ?c ; p:commitUrl ?u ; <${S}reason> ?why }`)).toEqual([
+      { c: 'c0ffee1', u: 'https://github.com/acme/published/commit/c0ffee1', why: 'For the pilot.' },
+    ]);
+    expect(one(g, `SELECT ?by WHERE { ?o p:identifier "PUB-1" ; <${S}publishedBy> ?by }`)).toEqual([{ by: ava.person }]);
+    expect(stateOf(g, 'PRJ-1', 'projectStatus')).toEqual([`${ST}ProjectStatus-published`]);
+
+    // Publishing again makes another record and leaves the project published.
+    await g.commit(ava, 'PRJ-1', PUBLISH, { why: 'With the new widening.' });
+    expect(repo.commits).toHaveLength(2);
+    expect(one(g, `SELECT ?id WHERE { ?o <${S}publicationOf> ?p ; p:identifier ?id } ORDER BY ?id`).map((r) => r.id)).toEqual(['PUB-1', 'PUB-2']);
+    expect(stateOf(g, 'PRJ-1', 'projectStatus')).toEqual([`${ST}ProjectStatus-published`]);
+  });
+
+  it('publishes in the design system version the project is held on, as the look was kept', async () => {
+    const repo = repository();
+    const g = publishing(repo);
+    await project(g);
+    await g.commit(ava, 'DSV-1', KEEP, { name: '2026' });
+    await g.edit(ava, 'DSV-1', { brandColor: '#6A3FA0' });
+    await g.commit(ava, 'PRJ-1', HOLD, { version: 'DSVV-1' });
+    await g.commit(ava, 'PRJ-1', PUBLISH, { why: 'Held on 2026.' });
+    expect(JSON.parse(repo.commits[0].files['manifest.json']).builtFrom).toEqual(['WMV-1', 'DSVV-1']);
+    expect(repo.commits[0].files['ontology.ttl']).toContain('"#0f766e"');
+  });
+
+  it('saves nothing when the repository refuses, and says why', async () => {
+    const g = publishing(repository('GitHub refused the commit (403: Resource not accessible by personal access token)'));
+    await project(g);
+    const error = await rejected(g.commit(ava, 'PRJ-1', PUBLISH, { why: 'For the pilot.' }));
+    expect(error.status).toBe(502);
+    expect(error.reasons).toEqual(['GitHub refused the commit (403: Resource not accessible by personal access token)']);
+    expect(one(g, `SELECT ?p WHERE { ?p a <${S}Publication> }`)).toEqual([]);
+    expect(stateOf(g, 'PRJ-1', 'projectStatus')).toEqual([`${ST}ProjectStatus-notYetPublished`]);
+  });
+
+  it('a publication is never made or edited but by Publish', async () => {
+    const g = publishing(repository());
+    await project(g);
+    await g.commit(ava, 'PRJ-1', PUBLISH, { why: 'For the pilot.' });
+    expect((await rejected(g.create(ava, `${S}Publication`, { reason: 'x' }))).reasons).toEqual(['Objects of this type come only through the methods that create them']);
+    expect((await rejected(g.edit(ava, 'PUB-1', { reason: 'Changed.' }))).reasons.length).toBeGreaterThan(0);
+    expect(one(g, `SELECT ?why WHERE { ?o p:identifier "PUB-1" ; <${S}reason> ?why }`)).toEqual([{ why: 'For the pilot.' }]);
   });
 });
 

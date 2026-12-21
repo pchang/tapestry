@@ -46,6 +46,11 @@ st:VersionStatus a skos:ConceptScheme ; skos:prefLabel "Version status" .
 st:VersionStatus-current a skos:Concept ; skos:inScheme st:VersionStatus ; skos:prefLabel "current" ; p:order 1 .
 st:VersionStatus-superseded a skos:Concept ; skos:inScheme st:VersionStatus ; skos:prefLabel "superseded" ; p:order 2 .
 
+# A project's lifecycle (1.2): not yet published, then published after its first publish.
+st:ProjectStatus a skos:ConceptScheme ; skos:prefLabel "Project status" .
+st:ProjectStatus-notYetPublished a skos:Concept ; skos:inScheme st:ProjectStatus ; skos:prefLabel "not yet published" ; p:order 1 .
+st:ProjectStatus-published a skos:Concept ; skos:inScheme st:ProjectStatus ; skos:prefLabel "published" ; p:order 2 .
+
 s:versionOf a p:Relationship, owl:ObjectProperty ;
   rdfs:label "version of" ;
   rdfs:comment "The domain model or world model a version is one draft of." ;
@@ -276,6 +281,14 @@ s:heldOn a p:Relationship, owl:ObjectProperty ;
   rdfs:comment "The design system version of its variation a project is held on; without one it follows the variation's current look." ;
   p:inverseLabel "holds projects" ;
   p:order 7 .
+s:projectStatus a p:StateDimension, owl:ObjectProperty ;
+  rdfs:label "Status" ;
+  rdfs:comment "Not yet published, then published after its first publish. Publishing again leaves it published." ;
+  p:dimensionOf s:Project ;
+  p:valuesFrom st:ProjectStatus ;
+  p:order 1 .
+ssh:Project-status a sh:PropertyShape ; sh:path s:projectStatus ;
+  sh:in ( st:ProjectStatus-notYetPublished st:ProjectStatus-published ) ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "Status" .
 ssh:Project-identifier a sh:PropertyShape ; sh:path p:identifier ; sh:datatype xsd:string ; sh:maxCount 1 .
 ssh:Project-name a sh:PropertyShape ; sh:path s:name ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "name" ; sh:order 1 .
 ssh:Project-about a sh:PropertyShape ; sh:path s:about ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "about" ; sh:order 2 .
@@ -284,13 +297,44 @@ ssh:Project-worldModelVersion a sh:PropertyShape ; sh:path s:worldModelVersion ;
 ssh:Project-variation a sh:PropertyShape ; sh:path s:variation ; sh:class s:DesignSystemVariation ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "variation" ; sh:order 4 .
 ssh:Project-heldOn a sh:PropertyShape ; sh:path s:heldOn ; sh:class s:DesignSystemVersion ; sh:maxCount 1 ; sh:name "held on" ; sh:order 5 .
 ssh:Project a sh:NodeShape ; sh:targetClass s:Project ;
-  sh:property ssh:Project-identifier, ssh:Project-name, ssh:Project-about, ssh:Project-worldModelVersion, ssh:Project-variation, ssh:Project-heldOn ;
+  sh:property ssh:Project-identifier, ssh:Project-name, ssh:Project-about, ssh:Project-worldModelVersion, ssh:Project-variation, ssh:Project-heldOn, ssh:Project-status ;
   sh:sparql ssh:Project-heldOnItsVariation .
 # A project is held only on a design system version of its own variation.
 ssh:Project-heldOnItsVariation a sh:SPARQLConstraint ;
   sh:message "A project is held only on a design system version of its own variation" ;
   sh:prefixes <https://w3id.org/tapestry-platform/studio> ;
   sh:select """SELECT $this WHERE { $this s:heldOn ?held FILTER NOT EXISTS { $this s:variation ?v . ?held s:designSystemVersionOf ?v } }""" .
+
+# ---------------------------------------------------------------- Publication (1.1, 1.4; platform spec 3.4, Publishing a world)
+# The record of one publish: never edited, made only by Publish. It takes the commit once the repository has it.
+s:Publication a p:ObjectType, rdfs:Class ;
+  rdfs:label "Publication" ;
+  p:pluralLabel "Publications" ;
+  rdfs:comment "One publish of a project: the world package committed to the publishing repository, what it was built from, why, by whom and when." ;
+  p:inDomain s:Studio ;
+  p:identifierPrefix "PUB" ;
+  p:onlyThroughMethods true ;
+  p:titleTemplate "{s:publicationOf}, {s:publishedOn}" .
+s:publicationOf a p:Relationship, owl:ObjectProperty ;
+  rdfs:label "publication of" ;
+  rdfs:comment "The project a publication published." ;
+  p:inverseLabel "publications" ;
+  p:order 8 ;
+  p:partOf true .
+s:publishedOn a owl:DatatypeProperty ; rdfs:label "published on" ; p:setOnlyByMethods true .
+s:publishedBy a owl:ObjectProperty ; rdfs:label "published by" ; p:setOnlyByMethods true .
+s:reason a owl:DatatypeProperty ; rdfs:label "why" ; p:setOnlyByMethods true .
+ssh:Publication-identifier a sh:PropertyShape ; sh:path p:identifier ; sh:datatype xsd:string ; sh:maxCount 1 .
+ssh:Publication-of a sh:PropertyShape ; sh:path s:publicationOf ; sh:class s:Project ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "publication of" .
+ssh:Publication-reason a sh:PropertyShape ; sh:path s:reason ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 2000 ; sh:name "why" ; sh:order 1 .
+ssh:Publication-publishedOn a sh:PropertyShape ; sh:path s:publishedOn ; sh:datatype xsd:date ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "published on" ; sh:order 2 .
+ssh:Publication-publishedBy a sh:PropertyShape ; sh:path s:publishedBy ; sh:class p:Person ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "published by" ; sh:order 3 .
+ssh:Publication-commitId a sh:PropertyShape ; sh:path p:commitId ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:name "commit" ; sh:order 4 .
+ssh:Publication-commitUrl a sh:PropertyShape ; sh:path p:commitUrl ; sh:datatype xsd:anyURI ; sh:maxCount 1 ; sh:name "commit address" ; sh:order 5 .
+ssh:Publication-builtFrom a sh:PropertyShape ; sh:path p:builtFrom ; sh:nodeKind sh:IRI ; sh:minCount 1 ; sh:maxCount 2 ; sh:name "built from" ; sh:order 6 .
+ssh:Publication a sh:NodeShape ; sh:targetClass s:Publication ;
+  sh:property ssh:Publication-identifier, ssh:Publication-of, ssh:Publication-reason, ssh:Publication-publishedOn, ssh:Publication-publishedBy,
+    ssh:Publication-commitId, ssh:Publication-commitUrl, ssh:Publication-builtFrom .
 
 # ---------------------------------------------------------------- Methods (1.4)
 
@@ -492,14 +536,37 @@ s:FollowCurrentLook a p:Method ;
   p:appliesTo s:Project ;
   p:precondition ssh:FollowCurrentLook-pre ;
   p:effect s:FollowCurrentLook-effect1 .
+# Publish: Fill in. Builds the project's world package, in its look, and commits it to the deployment's publishing
+# repository in the project's folder (platform spec 3.4, Publishing a world). Not offered without a publishing repository.
+s:Publish-why a p:Input ;
+  p:inputName "why" ;
+  rdfs:label "Why" ;
+  rdfs:comment "Why it is published now, in a sentence." ;
+  p:order 1 ;
+  p:datatype xsd:string .
+s:Publish-effect1 a p:Publication ;
+  p:createsType s:Publication ;
+  p:linkedBy s:publicationOf ;
+  p:recordsActorAs s:publishedBy ;
+  p:setsDate s:publishedOn ;
+  p:setsFromInput s:Publish-effect1-why .
+s:Publish-effect1-why p:setsProperty s:reason ; p:fromInput s:Publish-why .
+s:Publish-effect2 a p:StateChange ; p:dimension s:projectStatus ; p:value st:ProjectStatus-published .
+s:Publish a p:Method ;
+  rdfs:label "Publish" ;
+  rdfs:comment "Builds the project's world package in its look and commits it to the deployment's publishing repository, in the project's own folder." ;
+  p:appliesTo s:Project ;
+  p:input s:Publish-why ;
+  p:effect s:Publish-effect1, s:Publish-effect2 .
+
 # ---------------------------------------------------------------- Roles (1.5)
 
 s:Modeler a p:Role ;
   rdfs:label "Modeler" ;
-  rdfs:comment "Creates and shapes domain models and world models, makes variations and keeps looks, creates projects, and previews them all." ;
+  rdfs:comment "Creates and shapes domain models and world models, makes variations and keeps looks, creates and publishes projects, and previews them all." ;
   p:worksIn s:Studio ;
-  p:mayAccess s:DomainModel, s:DomainModelVersion, s:WorldModel, s:WorldModelVersion, s:DesignSystemVariation, s:DesignSystemVersion, s:Project ;
+  p:mayAccess s:DomainModel, s:DomainModelVersion, s:WorldModel, s:WorldModelVersion, s:DesignSystemVariation, s:DesignSystemVersion, s:Project, s:Publication ;
   p:mayRun s:ShapeDomainModel, s:AcceptDomainModel, s:ShapeJoins, s:TakeNewerVersion, s:AcceptWorldModel, s:MoveToNewerVersion,
-    s:KeepThisVersion, s:HoldOnVersion, s:FollowCurrentLook ;
+    s:KeepThisVersion, s:HoldOnVersion, s:FollowCurrentLook, s:Publish ;
   p:mayCreate s:DomainModel, s:WorldModel, s:DesignSystemVariation, s:Project ;
   p:mayEdit s:DomainModel, s:WorldModel, s:DesignSystemVariation, s:Project .

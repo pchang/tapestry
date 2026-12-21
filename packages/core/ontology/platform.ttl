@@ -64,6 +64,28 @@ p:Recombination a rdfs:Class ;
   rdfs:comment "An effect that creates a new version from the joins of the version the object holds now (p:joinsFrom) and the descriptions it links to now (p:usesAlong), as a joins input would. When they do not combine, it and the effects after it are not applied, and the commit's result carries the reasons (platform spec 3.1, Effect)." ;
   rdfs:subClassOf p:Creation .
 
+p:Publication a rdfs:Class ;
+  rdfs:label "publication" ;
+  rdfs:comment "An effect that publishes the world the method's object offers Preview of (p:describedAlong), in the look it is shown in (p:lookAlong), as a world package committed to the deployment's publishing repository in the object's own folder. It creates the record of the publish, as a creation does, linked to what it was built from (p:builtFrom); the record takes the commit (p:commitId, p:commitUrl) once the repository has it. Without a publishing repository the method is not offered (platform spec 3.4, Publishing a world)." ;
+  rdfs:subClassOf p:Creation .
+
+p:builtFrom a owl:ObjectProperty ;
+  rdfs:label "built from" ;
+  rdfs:comment "What a publication was built from: the object holding the world description it published, and the one holding the look it was published in." ;
+  p:setOnlyByMethods true .
+
+p:commitId a owl:DatatypeProperty ;
+  rdfs:label "commit" ;
+  rdfs:comment "The identifier of the commit a publication made in the publishing repository." ;
+  rdfs:range xsd:string ;
+  p:setOnlyByMethods true .
+
+p:commitUrl a owl:DatatypeProperty ;
+  rdfs:label "commit address" ;
+  rdfs:comment "Where the commit a publication made can be seen in the publishing repository." ;
+  rdfs:range xsd:anyURI ;
+  p:setOnlyByMethods true .
+
 p:joinsFrom a rdf:Property ;
   rdfs:label "joins from" ;
   rdfs:comment "Where a recombination reads the joins it keeps: the version reached from the object against this relationship, in the state p:inState names." ;

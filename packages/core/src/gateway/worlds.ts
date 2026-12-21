@@ -71,8 +71,8 @@ export class Worlds {
   /** For each preview world, who may reach it from each object it was opened from: whoever any of them admits. */
   private readonly sources = new Map<string, Map<string, Admits>>();
 
-  constructor(main: { name: string; gateway: Gateway }, private readonly previewLimit = PREVIEW_LIMIT) {
-    this.main = this.serve(main.name, main.gateway);
+  constructor(main: { name: string; gateway: Gateway; look?: ServedLook }, private readonly previewLimit = PREVIEW_LIMIT) {
+    this.main = this.serve(main.name, main.gateway, main.look ? { look: main.look } : {});
   }
 
   /**

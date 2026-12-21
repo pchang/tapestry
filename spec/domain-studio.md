@@ -91,8 +91,9 @@ Both shaping methods are served by asking skills (platform spec 3.3, Skills, Ask
 2. **How they relate.** Which belongs to which, which leads to which, and how many of each.
 3. **What happens to them.** For each thing, the stages it passes through, from first to last, and the ways it can end early.
 4. **Who does what.** The people involved, by role, and which changes each one makes.
-5. **The rules.** What must be true before each change.
-6. **Examples.** A few real-looking examples of each thing, so the preview has something in it.
+5. **Who sees what.** Which things hold personal data about people, and which details only some roles may see; whether some people work only within some places, such as their own sites, and how each thing belongs to one; which changes need a signature, and what signing means; and which changes must be made by someone other than the person who made an earlier one. It asks only where the answers so far touch people's data, places or approvals, and otherwise moves on.
+6. **The rules.** What must be true before each change.
+7. **Examples.** A few real-looking examples of each thing, so the preview has something in it.
 
 **One area.** It describes this area only. When the person mentions a thing that belongs to another area, such as safety cases while describing clinical research, it says that belongs in that area's domain model, or in a world model's joins, and leaves it out.
 
@@ -213,4 +214,5 @@ The seed holds Ava and nothing else, so the first thing the Studio offers is to 
 | 0.7 | 2026-12-19 | The proof, built: a joined reference world also holds `world.json`; the restatement reads any world through the platform vocabulary, and its comparison is recorded as `comparison.md` and kept equal to a fresh restatement by a test. |
 | 0.8 | 2026-12-19 | With platform spec 0.69. A world model joins the domain model versions its next version will use, chosen on Create and changed only by Take newer version; Shape the joins and Take newer version combine those. The evaluation set: a reference of one world describes one area, so the clinical study, which spans two, becomes a joined reference world; a joined world's run scores the proposed joins. |
 | 0.9 | 2026-12-19 | With platform spec 0.71, how looks are declared: a variation holds the platform's look properties beside its name, checked wherever given; Keep this version copies the look into a design system version titled by its variation and name; a project previews its world model version's description in its held version's look or its variation's; held only on its own variation's versions; Follow the current look unlinks. |
+| 0.10 | 2026-12-20 | With platform spec 0.76: the domain guide asks who sees what, after who does what: personal data and details only some roles see, working within some places, signatures and their meaning, and changes someone else must make; only where the answers touch them. |
 | 0.11 | 2026-12-20 | With platform spec 0.77, Publish in detail: a publication records the project, why, who and when, the commit's identifier and address, and the world model version and look it was built from; Publish is offered only where the deployment has a publishing repository; a project's folder is named by its identifier. |

@@ -546,8 +546,7 @@ p:initialFromInput a rdf:Property ;
 
 p:recordsActorAs a rdf:Property ;
   rdfs:label "records actor as" ;
-  rdfs:comment "The person running the method is recorded on the new object with this property." ;
-  rdfs:domain p:Creation ;
+  rdfs:comment "The person running the method is recorded with this property: on the new object, for a creation; on each object a state change moves, for a state change, so a later method can be kept from them (p:notBy)." ;
   rdfs:range rdf:Property .
 
 p:setsDate a rdf:Property ;

@@ -62,6 +62,35 @@ describe('a joined world', () => {
     expect(gateway.read(tomas, 'CLM-1').state.Status).toBe('denied');
   });
 
+  it('keeps what protects people from either area: personal data, sensitivity and what each role sees', async () => {
+    const guarded = joined(across, (_claims, fraud) => {
+      const claim = fraud.types.find((t) => t.label === 'Claim')!;
+      claim.personalData = true;
+      claim.properties!.find((p) => p.label === 'risk score')!.sensitive = true;
+      fraud.roles[0].sees = [{ type: 'Claim', property: 'risk score' }];
+    });
+    const claim = combineWorld(guarded).types.find((t) => t.label === 'Claim')!;
+    expect(claim.personalData).toBe(true);
+    expect(claim.properties!.find((p) => p.label === 'risk score')).toMatchObject({ sensitive: true });
+    const { gateway } = await compiledWorld(guarded);
+    // The investigator is granted the risk score; the adjuster, who reaches claims too, is not.
+    expect(gateway.read(ines, 'CLM-7').properties).toMatchObject({ 'risk score': '82' });
+    expect(gateway.read(tomas, 'CLM-7').properties).not.toHaveProperty('risk score');
+  });
+
+  it('refuses a shared thing that belongs to a root of scope along two different paths, naming both', () => {
+    const reasons = refused(
+      joined(across, (claims, fraud) => {
+        claims.types.find((t) => t.label === 'Policy')!.scopeRoot = true;
+        claims.types.find((t) => t.label === 'Claim')!.scopedBy = ['made under'];
+        fraud.types.push({ label: 'Desk', plural: 'Desks', purpose: 'A fraud desk.', prefix: 'DSK', scopeRoot: true });
+        fraud.relationships!.push({ label: 'handled at', inverse: 'handles', from: 'Claim', to: 'Desk', one: true });
+        fraud.types.find((t) => t.label === 'Claim')!.scopedBy = ['handled at'];
+      }),
+    );
+    expect(reasons).toEqual(["Claim: Claims's belongs to its scope root along made under and Fraud's along handled at; it belongs along one"]);
+  });
+
   it('compiles the same every time', () => {
     expect(compileJoinedWorld(joined(across))).toEqual(compileJoinedWorld(joined(across)));
   });

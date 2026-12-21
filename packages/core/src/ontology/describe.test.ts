@@ -232,3 +232,114 @@ describe('domains (platform spec 3.1, From a description, Domains)', () => {
     );
   });
 });
+
+describe('access, as a description writes it (platform spec 3.1, Personal data, Scope, Methods, Roles)', () => {
+  const nadia = { person: `${NS.d}person-nadia-osei` };
+  /** The claims world, with branches as roots of scope, a policyholder's personal data, a signed settlement and separation of duties. */
+  const guarded = () =>
+    withChange((d) => {
+      d.types.unshift({ label: 'Branch', plural: 'Branches', purpose: 'An office that sells policies.', prefix: 'BR', scopeRoot: true, properties: [{ label: 'city', kind: 'text' }] });
+      const policy = d.types.find((t) => t.label === 'Policy')!;
+      policy.personalData = true;
+      policy.scopedBy = ['sold at'];
+      policy.properties!.find((p) => p.label === 'holder')!.identifiesPerson = true;
+      policy.properties!.push({ label: 'date of birth', kind: 'date', sensitive: true, identifiesPerson: true });
+      d.types.find((t) => t.label === 'Claim')!.scopedBy = ['made under', 'sold at'];
+      d.relationships!.push({ label: 'sold at', inverse: 'sells', from: 'Policy', to: 'Branch', one: true });
+      const method = (label: string) => d.methods!.find((m) => m.label === label)!;
+      method('Assess claim').records = 'assessed by';
+      Object.assign(method('Settle claim'), { notBy: ['assessed by'], signature: 'Approval: I approve payment of this claim.' });
+      const adjuster = d.roles.find((r) => r.label === 'Adjuster')!;
+      Object.assign(adjuster, { reaches: ['Claim', 'Policy', 'Branch'], runs: ['Assess claim', 'Settle claim', 'Deny claim'], scoped: true, sees: [{ type: 'Policy', property: 'date of birth' }] });
+      d.roles.find((r) => r.label === 'Claims manager')!.doesNotSee = [{ type: 'Claim', property: 'amount' }];
+      d.roles.push({ label: 'Auditor', purpose: 'Reviews claims for the regulator.', reaches: ['Claim', 'Branch'], readsNoPersonalData: true });
+      d.people.find((p) => p.name === 'Tomás Reyes')!.assignedTo = ['BR-1'];
+      d.people.push({ name: 'Nadia Osei', roles: ['Adjuster', 'Auditor'], assignedTo: ['BR-1'] });
+      d.examples!.unshift({ type: 'Branch', identifier: 'BR-1', properties: { city: 'Leeds' } }, { type: 'Branch', identifier: 'BR-2', properties: { city: 'York' } });
+      const pol = d.examples!.find((e) => e.identifier === 'POL-1')!;
+      pol.links = { 'sold at': 'BR-1' };
+      pol.properties = { ...pol.properties, 'date of birth': '1980-04-02' };
+      d.examples!.push({ type: 'Policy', identifier: 'POL-2', properties: { holder: 'Moor Cycles' }, links: { 'sold at': 'BR-2' } });
+    });
+
+  it('marks personal data, sensitive properties and those that identify a person, and grants what each role sees', async () => {
+    const { world } = await compiledWorld(guarded());
+    const graph = loadOntology([world.ontology]);
+    const has = (query: string) => select(graph.store, query).length > 0;
+    expect(has(`SELECT ?t WHERE { <${CLAIMS}Policy> p:holdsPersonalData true }`)).toBe(true);
+    expect(has(`SELECT ?t WHERE { <${CLAIMS}policyDateOfBirth> p:sensitive true ; p:identifiesPerson true }`)).toBe(true);
+    expect(has(`SELECT ?t WHERE { <${CLAIMS}policyHolder> p:identifiesPerson true FILTER NOT EXISTS { <${CLAIMS}policyHolder> p:sensitive true } }`)).toBe(true);
+    expect(has(`SELECT ?t WHERE { <${CLAIMS}Adjuster> p:maySee <${CLAIMS}policyDateOfBirth> ; p:scoped true }`)).toBe(true);
+    expect(has(`SELECT ?t WHERE { <${CLAIMS}ClaimsManager> p:mayNotSee <${CLAIMS}claimAmount> }`)).toBe(true);
+    expect(has(`SELECT ?t WHERE { <${CLAIMS}Auditor> p:readsNoPersonalData true }`)).toBe(true);
+  });
+
+  it('shows each person what their roles see, within their assignments', async () => {
+    const { gateway } = await compiledWorld(guarded());
+    // The adjuster sees the policyholder's date of birth; the claims manager, who is not granted it, does not.
+    expect(gateway.read(tomas, 'POL-1').properties).toMatchObject({ 'date of birth': '1980-04-02' });
+    expect(gateway.read(ava, 'POL-1').properties).not.toHaveProperty('date of birth');
+    // The claims manager has a claim's amount withheld; the adjuster sees it.
+    expect(gateway.read(ava, 'CLM-1').properties).not.toHaveProperty('amount');
+    expect(gateway.read(tomas, 'CLM-1').properties).toMatchObject({ amount: '4200' });
+    // The adjuster is scoped to the Leeds branch: York's policy does not exist for them, and the manager, unscoped, sees both.
+    expect(() => gateway.read(tomas, 'POL-2')).toThrow(expect.objectContaining({ status: 404 }));
+    expect(gateway.read(ava, 'POL-2').identifier).toBe('POL-2');
+  });
+
+  it('keeps a settlement from the person who assessed the claim, and has it signed', async () => {
+    const { gateway } = await compiledWorld(guarded());
+    await gateway.commit(tomas, 'CLM-1', `${CLAIMS}AssessClaim`, { finding: 'Burst pipe, covered' });
+    const offered = await gateway.methods(tomas, 'CLM-1');
+    expect(offered.find((m) => m.method === `${CLAIMS}SettleClaim`)).toMatchObject({ available: false, blocks: ['Assessed by you, so someone else must settle claim it'] });
+    await expect(gateway.commit(tomas, 'CLM-1', `${CLAIMS}SettleClaim`, {}, { typedName: 'Tomás Reyes' })).rejects.toMatchObject({ status: 403 });
+    // Someone else settles it, and must sign.
+    await expect(gateway.commit(nadia, 'CLM-1', `${CLAIMS}SettleClaim`)).rejects.toMatchObject({ status: 400 });
+    const settled = await gateway.commit(nadia, 'CLM-1', `${CLAIMS}SettleClaim`, {}, { typedName: 'Nadia Osei' });
+    expect(settled.signature).toMatchObject({ meaning: 'Approval: I approve payment of this claim.' });
+  });
+
+  it('is refused where access is not consistent, each reason naming its part', async () => {
+    const reasons = await refused(
+      withChange((d) => {
+        d.types.find((t) => t.label === 'Policy')!.personalData = true;
+        d.types.find((t) => t.label === 'Claim')!.properties!.push({ label: 'name', kind: 'text', identifiesPerson: true });
+        d.types.find((t) => t.label === 'Claim')!.scopedBy = ['made under'];
+        d.methods!.find((m) => m.label === 'Settle claim')!.notBy = ['assessed by'];
+        Object.assign(d.roles.find((r) => r.label === 'Adjuster')!, { readsNoPersonalData: true, scoped: true, sees: [{ type: 'Claim', property: 'amount' }] });
+        d.roles.find((r) => r.label === 'Claims manager')!.doesNotSee = [{ type: 'Policy', property: 'nothing' }];
+      }),
+    );
+    expect(reasons).toEqual(
+      expect.arrayContaining([
+        'Type Claim: property name identifies a person, but Claim does not hold personal data',
+        'Type Claim: belongs to its scope root along made under, which ends at Policy, not a root of scope',
+        'Method Settle claim: is kept from the person assessed by, but no method on Claim records assessed by',
+        'Role Adjuster reads no personal data, but reaches Policy, which holds it',
+        'Role Adjuster is scoped, but no type is a root of scope, so it would reach nothing',
+        'Role Adjuster sees Claim\u2019s amount, which is not sensitive, so every role that reaches Claim sees it'.replace('\u2019', "'"),
+        "Role Claims manager has withheld Policy's nothing, but Policy has no property nothing",
+        'Person Tomás Reyes: holds a scoped role but is assigned nowhere, so the world cannot be acted in as them',
+      ]),
+    );
+  });
+
+  it('refuses a scope path that does not follow its relationships, and an assignment to what is not a root', async () => {
+    const reasons = await refused(
+      withChange((d) => {
+        d.types.find((t) => t.label === 'Policy')!.scopeRoot = true;
+        d.types.find((t) => t.label === 'Claim')!.scopedBy = ['has claims'];
+        Object.assign(d.roles.find((r) => r.label === 'Adjuster')!, { scoped: true });
+        d.people.find((p) => p.name === 'Tomás Reyes')!.assignedTo = ['CLM-1'];
+        d.people.find((p) => p.name === 'Ava Lindqvist')!.assignedTo = ['POL-1'];
+      }),
+    );
+    expect(reasons).toEqual(
+      expect.arrayContaining([
+        'Type Claim: belongs to its scope root along has claims, but there is no relationship has claims',
+        'Person Tomás Reyes: is assigned to CLM-1, a Claim, which is not a root of scope',
+        'Person Ava Lindqvist: is assigned to POL-1, but holds no scoped role, so the assignment changes nothing',
+      ]),
+    );
+  });
+});

@@ -998,11 +998,16 @@
           ]
         }
       ],
+      "personalData": true,
       "properties": [
         {
           "label": "verbatim term",
           "kind": "text"
         }
+      ],
+      "scopedBy": [
+        "experienced by",
+        "enrolled at"
       ]
     },
     {
@@ -1026,6 +1031,7 @@
           ]
         }
       ],
+      "personalData": true,
       "properties": [
         {
           "label": "answer",
@@ -1035,6 +1041,12 @@
           "label": "question",
           "kind": "text"
         }
+      ],
+      "scopedBy": [
+        "raised on",
+        "captured at",
+        "for",
+        "enrolled at"
       ]
     },
     {
@@ -1072,11 +1084,17 @@
           ]
         }
       ],
+      "personalData": true,
       "properties": [
         {
           "label": "value",
           "kind": "text"
         }
+      ],
+      "scopedBy": [
+        "captured at",
+        "for",
+        "enrolled at"
       ]
     },
     {
@@ -1101,6 +1119,7 @@
           ]
         }
       ],
+      "personalData": true,
       "properties": [
         {
           "label": "reason missed",
@@ -1115,6 +1134,10 @@
           "label": "visit",
           "kind": "text"
         }
+      ],
+      "scopedBy": [
+        "for",
+        "enrolled at"
       ]
     },
     {
@@ -1167,11 +1190,16 @@
           ]
         }
       ],
+      "personalData": true,
       "properties": [
         {
           "label": "assigned arm",
-          "kind": "text"
+          "kind": "text",
+          "sensitive": true
         }
+      ],
+      "scopedBy": [
+        "enrolled at"
       ]
     },
     {
@@ -1207,6 +1235,7 @@
           "classifies": true
         }
       ],
+      "scopeRoot": true,
       "properties": [
         {
           "label": "name",
@@ -1319,6 +1348,7 @@
           "classifies": true
         }
       ],
+      "scopeRoot": true,
       "properties": [
         {
           "label": "title",
@@ -1583,7 +1613,8 @@
             "in review"
           ]
         }
-      ]
+      ],
+      "signature": "Approval: I approve this protocol version for use in the study."
     },
     {
       "label": "Close query",
@@ -2060,7 +2091,8 @@
       "runs": [
         "Verify adverse event",
         "Verify data record"
-      ]
+      ],
+      "scoped": true
     },
     {
       "label": "Clinical Research Coordinator",
@@ -2113,7 +2145,8 @@
       "edits": [
         "Visit",
         "Patient"
-      ]
+      ],
+      "scoped": true
     },
     {
       "label": "Clinical Scientist",
@@ -2220,7 +2253,8 @@
       "runs": [
         "Close query",
         "Answer query"
-      ]
+      ],
+      "scoped": true
     },
     {
       "label": "External CRO agent",
@@ -2236,7 +2270,8 @@
       "runs": [
         "Close query",
         "Answer query"
-      ]
+      ],
+      "scoped": true
     },
     {
       "label": "Medical Writer",
@@ -2424,12 +2459,6 @@
       ]
     },
     {
-      "name": "Lena Park",
-      "roles": [
-        "CRO Data Manager"
-      ]
-    },
-    {
       "name": "Marcus Bell",
       "roles": [
         "Clinical Data Manager",
@@ -2440,6 +2469,11 @@
       "name": "Mira Castellanos",
       "roles": [
         "CRO Data Manager"
+      ],
+      "assignedTo": [
+        "SITE-1",
+        "SITE-2",
+        "ST-1"
       ]
     },
     {
@@ -2452,12 +2486,11 @@
       "name": "Priya Natarajan",
       "roles": [
         "Clinical Research Associate"
-      ]
-    },
-    {
-      "name": "Rafael Costa",
-      "roles": [
-        "CRO Data Manager"
+      ],
+      "assignedTo": [
+        "SITE-1",
+        "SITE-2",
+        "ST-1"
       ]
     },
     {
@@ -2471,6 +2504,10 @@
       "name": "Sam Whitfield",
       "roles": [
         "Clinical Research Coordinator"
+      ],
+      "assignedTo": [
+        "SITE-1",
+        "ST-1"
       ]
     },
     {
@@ -2483,7 +2520,34 @@
       "name": "External CRO agent stand-in",
       "roles": [
         "External CRO agent"
+      ],
+      "assignedTo": [
+        "SITE-1"
       ]
+    }
+  ],
+  "examples": [
+    {
+      "type": "Site",
+      "identifier": "SITE-1",
+      "states": {
+        "Payment": "current"
+      }
+    },
+    {
+      "type": "Site",
+      "identifier": "SITE-2",
+      "states": {
+        "Payment": "current"
+      }
+    },
+    {
+      "type": "Study",
+      "identifier": "ST-1",
+      "states": {
+        "Phase": "II",
+        "Blinding": "blinded"
+      }
     }
   ]
 }

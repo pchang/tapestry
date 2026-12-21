@@ -42,7 +42,9 @@ import {
 } from '../ontology/holdings';
 import { ask, defaultGraphDataset, NS, select, type Graph } from '../ontology/ontology';
 import { checkBrandColor, normalHex, refusalOf } from '../design/palette';
-import { logoProblems, type Look } from '../design/look';
+import { LookError, logoProblems, type Look } from '../design/look';
+import { DescriptionError } from '../ontology/describe';
+import { PublishError, type PublishedCommit } from './github';
 
 /**
  * The intelligence gateway (platform spec section 3.4): the only code path that reads or
@@ -680,6 +682,38 @@ export interface GatewayOptions {
    * are kept in memory only, as the graph is without a journal.
    */
   exports?: ExportStore;
+  /**
+   * Publishes a world package (spec 3.4, Publishing a world): compiles the description, builds the package in the look and
+   * commits it to the deployment's publishing repository in the folder. Throws DescriptionError or LookError when the world
+   * or look is refused, and PublishError when the repository refuses. Without one, a method that publishes is not offered.
+   */
+  publish?: (request: PublishRequest) => Promise<PublishedCommit>;
+}
+
+/** What a publish is asked to build and commit (spec 3.4, Publishing a world). */
+export interface PublishRequest {
+  /** The folder in the publishing repository: the identifier of the object published. */
+  folder: string;
+  /** The world description it publishes, as the object holding it has it. */
+  description: string;
+  look?: Look;
+  /** The identifiers of what it was built from: the object holding the description, and the one holding the look. */
+  builtFrom: string[];
+  /** The commit's message: the object, why and who. */
+  message: string;
+  publishedAt: Date;
+}
+
+/** Why a method that publishes cannot run where no publishing repository is set up (spec 3.4, Publishing a world). */
+export const NO_PUBLISHING_REPOSITORY = 'No publishing repository is set up. A deployment sets one; previews never do.';
+
+/** A publish planned in a commit: the record it creates and what it builds. */
+interface Publishing {
+  record: string;
+  folder: string;
+  description: string;
+  look?: Look;
+  builtFrom: string[];
 }
 
 /** Keeps exports of outside systems as given, and reads them again by where they are kept. */
@@ -1628,16 +1662,20 @@ export class Gateway {
 
   /** The world description an object holds, read as the principal may read the object: what its Preview opens (spec 3.4, Many worlds). */
   worldDescription(principal: Principal, idOrIri: string): { object: string; text: string } {
+    const { object, text } = this.describedBy(principal, idOrIri);
+    return { object, text };
+  }
+
+  /** The world description an object offers Preview of, read as the principal, and the object that holds it. */
+  private describedBy(principal: Principal, idOrIri: string): { object: string; holder: string; text: string } {
     const view = this.read(principal, idOrIri);
-    let text = this.q(`SELECT ?d WHERE { <${view.iri}> p:worldDescription ?d } LIMIT 1`)[0]?.d;
+    const text = this.q(`SELECT ?d WHERE { <${view.iri}> p:worldDescription ?d } LIMIT 1`)[0]?.d;
+    if (text !== undefined) return { object: view.iri, holder: view.iri, text };
     // Or the one held by the object it reaches, such as a project's world model version (spec 3.1, Looks), read as the principal.
     const along = this.q(`SELECT ?along WHERE { <${view.type}> p:describedAlong ?along }`)[0]?.along;
-    if (text === undefined && along) {
-      const held = this.q(`SELECT ?held WHERE { <${view.iri}> <${along}> ?held }`)[0]?.held;
-      if (held) text = this.worldDescription(principal, held).text;
-    }
-    if (text === undefined) throw new GatewayError(400, [`${view.identifier} holds no world description to preview`]);
-    return { object: view.iri, text };
+    const held = along ? this.q(`SELECT ?held WHERE { <${view.iri}> <${along}> ?held }`)[0]?.held : undefined;
+    if (held) return { ...this.describedBy(principal, held), object: view.iri };
+    throw new GatewayError(400, [`${view.identifier} holds no world description to preview`]);
   }
 
   /**
@@ -1645,6 +1683,12 @@ export class Gateway {
    * reaches an object holding one, read as the principal. Undefined when it has none.
    */
   lookOf(principal: Principal, idOrIri: string): Look | undefined {
+    const holder = this.lookHolder(principal, idOrIri);
+    return holder ? this.lookAt(holder) : undefined;
+  }
+
+  /** The object holding the look an object is shown in, read as the principal, or undefined when it has none. */
+  private lookHolder(principal: Principal, idOrIri: string): string | undefined {
     const view = this.read(principal, idOrIri);
     const holders = [view.iri];
     const list = this.q(`SELECT ?l WHERE { <${view.type}> p:lookAlong ?l }`)[0]?.l;
@@ -1656,7 +1700,44 @@ export class Gateway {
     const holder = holders.find((h) => ask(this.graph.store, `ASK { <${h}> p:brandColor ?c }`));
     if (!holder) return undefined;
     if (holder !== view.iri) this.read(principal, holder);
-    return this.lookAt(holder);
+    return holder;
+  }
+
+  /**
+   * What a publish builds (spec 3.4, Publishing a world): the world the object offers Preview of, in the look it is shown
+   * in, as each is now, read as the principal; the record is linked to the objects that held them.
+   */
+  private publishing(principal: Principal, object: string, record: string, work: Graph, changes: Change[]): Publishing {
+    const described = this.describedBy(principal, object);
+    const lookHolder = this.lookHolder(principal, object);
+    const look = lookHolder ? this.lookAt(lookHolder) : undefined;
+    const from = [described.holder, ...(lookHolder ? [lookHolder] : [])];
+    for (const h of from) this.set(work, record, `${NS.p}builtFrom`, namedNode(h), changes, false);
+    const id = (iri: string) => this.q(`SELECT ?id WHERE { <${iri}> p:identifier ?id }`)[0]?.id ?? iri;
+    return { record, folder: id(object), description: described.text, ...(look ? { look } : {}), builtFrom: from.map(id) };
+  }
+
+  /** Builds and commits a package, through the deployment's publisher; refused with the reasons a person reads. */
+  private async publishPackage(principal: Principal, method: string, object: string, inputs: Map<string, Term>, p: Publishing, at: Date): Promise<PublishedCommit> {
+    const publish = this.options.publish;
+    if (!publish) throw new GatewayError(400, [NO_PUBLISHING_REPOSITORY]);
+    const label = (iri: string) => this.q(`SELECT ?l WHERE { <${iri}> rdfs:label ?l }`)[0]?.l;
+    // The message names the object, why it was published, from the method's inputs given in words, and who published it.
+    const why = this.q(`SELECT ?input ?label WHERE { <${method}> p:input ?input . ?input rdfs:label ?label OPTIONAL { ?input p:order ?order } } ORDER BY ?order ?label`)
+      .map((i) => ({ label: i.label, value: inputs.get(i.input) }))
+      .filter((i) => i.value?.termType === 'Literal')
+      .map((i) => `${i.label}: ${i.value!.value}`);
+    const who = (principal.person && label(principal.person)) ?? principal.person ?? 'someone';
+    const title = titleOf(this.graph.store, object);
+    const world = this.q(`SELECT ?t WHERE { ?o a owl:Ontology ; p:namespace ?n ; dcterms:title ?t }`)[0]?.t;
+    const message = [`${label(method) ?? 'Publish'} ${p.folder}${title ? `: ${title}` : ''}`, '', ...why, ...(why.length ? [''] : []), `By ${who}${world ? `, in ${world}` : ''}.`].join('\n');
+    try {
+      return await publish({ folder: p.folder, description: p.description, ...(p.look ? { look: p.look } : {}), builtFrom: p.builtFrom, message, publishedAt: at });
+    } catch (error) {
+      if (error instanceof DescriptionError || error instanceof LookError) throw new GatewayError(400, error.reasons);
+      if (error instanceof PublishError) throw new GatewayError(502, error.reasons);
+      throw error;
+    }
   }
 
   /** The look properties a node holds, read as they are; undefined unless it holds every one a look needs. */
@@ -2064,7 +2145,7 @@ export class Gateway {
             continue;
           }
           // A task the principal cannot run that the change opened to someone else: handed on (spec 5.4, Handed on).
-          if (backgroundBlocks(this.graph.store, option.method).length || this.draftBlocks(option.method, true).length) continue;
+          if (backgroundBlocks(this.graph.store, option.method).length || this.draftBlocks(option.method, true).length || this.publishBlocks(option.method).length) continue;
           if ((await conformanceProblems(this.graph, object, preconditions, nowValidator)).length) continue;
           if (!created && !(await wasClosed())) continue;
           const work = this.handedOnTo(principal, object, option.method, named);
@@ -2518,14 +2599,20 @@ export class Gateway {
     if (!this.canRead(principal, this.typeOf(object).type)) throw new GatewayError(403, ['Your role cannot read this object']);
     // Methods the platform cannot run yet, for want of a worker or a connected model, are blocked with that reason.
     return (await methodsFor(this.graph, object, (method) => this.capacities(principal, method, object).length > 0)).map((m) => {
-      const missing = [...this.draftBlocks(m.method, true), ...this.askingBlocks(m.method), ...this.ownerBlocks(principal, object, m.method)].filter((b) => !m.blocks.includes(b));
+      const missing = [...this.draftBlocks(m.method, true), ...this.askingBlocks(m.method), ...this.publishBlocks(m.method), ...this.ownerBlocks(principal, object, m.method)].filter((b) => !m.blocks.includes(b));
       return missing.length ? { ...m, available: false, blocks: [...missing, ...m.blocks] } : m;
     });
   }
 
   /** Why the platform cannot run a method at all yet: no worker for its background work, or no model to draft it. */
   private unavailable(method: string): string[] {
-    return [...backgroundBlocks(this.graph.store, method), ...this.draftBlocks(method, true), ...this.askingBlocks(method)];
+    return [...backgroundBlocks(this.graph.store, method), ...this.draftBlocks(method, true), ...this.askingBlocks(method), ...this.publishBlocks(method)];
+  }
+
+  /** Why a method that publishes cannot run (spec 3.4, Publishing a world): no publishing repository is set up. */
+  private publishBlocks(method: string): string[] {
+    if (!ask(this.graph.store, `ASK { <${method}> p:effect/a p:Publication }`)) return [];
+    return this.options.publish ? [] : [NO_PUBLISHING_REPOSITORY];
   }
 
   /** Why a Talk it through method cannot run (spec 5.4): it needs a connected model, and no questionnaire stands in for one. */
@@ -3689,6 +3776,8 @@ export class Gateway {
     // Accepting a draft needs no model: the text is already written. A method that can never be drafted is refused.
     const noDraft = this.draftBlocks(method, false);
     if (noDraft.length) throw new GatewayError(400, noDraft);
+    const noRepository = this.publishBlocks(method);
+    if (noRepository.length) throw new GatewayError(400, noRepository);
 
     // 1. One of the principal's holdings may run the method on this object, and on each other object of a set, within its
     // own scope (spec 3.3, Many hats).
@@ -3714,19 +3803,25 @@ export class Gateway {
     const created: string[] = [];
     const pending: string[] = [];
     const granting: string[] = [];
+    const publications: Publishing[] = [];
     let refusals: string[] | undefined;
     for (const effect of this.q(`SELECT ?e ?kind WHERE { <${method}> p:effect ?e . ?e a ?kind FILTER(STRSTARTS(STR(?kind), "${NS.p}")) } ORDER BY ?e`)) {
       const kind = effect.kind.slice(NS.p.length);
       // A recombination that is refused stops the effects after it; the commit stands without them (spec 3.1, Effect).
       if (refusals) break;
       if (kind === 'StateChange' && ask(this.graph.store, `ASK { <${effect.e}> p:onOthers true }`)) {
-        for (const other of others) this.applyStateChange(work, other, effect.e, resolvedInputs, changes, created);
-      } else if (kind === 'StateChange') this.applyStateChange(work, object, effect.e, resolvedInputs, changes, created);
+        for (const other of others) this.applyStateChange(work, other, effect.e, resolvedInputs, changes, created, principal);
+      } else if (kind === 'StateChange') this.applyStateChange(work, object, effect.e, resolvedInputs, changes, created, principal);
       else if (kind === 'Recombination') {
         const r = await this.applyRecombination(work, object, effect.e, resolvedInputs, principal, at, changes);
         if (r.created) created.push(r.created);
         else refusals = r.refusals;
       } else if (kind === 'Creation') created.push(this.applyCreation(work, object, effect.e, resolvedInputs, principal, at, changes));
+      else if (kind === 'Publication') {
+        const record = this.applyCreation(work, object, effect.e, resolvedInputs, principal, at, changes);
+        created.push(record);
+        publications.push(this.publishing(principal, object, record, work, changes));
+      }
       else if (kind === 'Link') this.applyLink(work, object, effect.e, resolvedInputs, changes);
       else if (kind === 'Unlink') this.applyUnlink(work, object, effect.e, changes);
       else if (kind === 'DescribedEffect') pending.push(effect.e);
@@ -3778,7 +3873,7 @@ export class Gateway {
       throw new GatewayError(400, problems);
     }
 
-    return { object, method, resolvedInputs, work, at, changes, created, pending, ...(refusals ? { refusals } : {}) };
+    return { object, method, resolvedInputs, work, at, changes, created, pending, publications, ...(refusals ? { refusals } : {}) };
   }
 
   /** Preview a method (spec 3.4): what a commit would change, without saving anything. */
@@ -3846,8 +3941,23 @@ export class Gateway {
     agentProposal?: string,
   ): Promise<CommitResult> {
     const accepted = draftGiven ? this.checkDraft(principal, this.resolveFor(principal, idOrIri), method, draftGiven) : undefined;
-    const { object, resolvedInputs, work, at, changes, created, pending, refusals } = await this.plan(principal, idOrIri, method, inputs, accepted?.text, others, also);
+    const { object, resolvedInputs, work, at, changes, created, pending, refusals, publications } = await this.plan(principal, idOrIri, method, inputs, accepted?.text, others, also);
     const signature = this.checkSignature(principal, method, given);
+    // Publishing (spec 3.4, Publishing a world): the commit is checked; only now is the package written to the repository,
+    // and only once the repository has the commit does the record take it, before the commit is recorded and saved.
+    if (publications.length) {
+      try {
+        for (const p of publications) {
+          const commit = await this.publishPackage(principal, method, object, resolvedInputs, p, at);
+          this.set(work, p.record, `${NS.p}commitId`, literal(commit.id), changes);
+          this.set(work, p.record, `${NS.p}commitUrl`, literal(commit.url, namedNode(`${NS.xsd}anyURI`)), changes);
+        }
+      } catch (error) {
+        freeStore(work.store);
+        throw error;
+      }
+      work.dataset = defaultGraphDataset(work.store);
+    }
     // An export imported is kept as given before the commit that read it is recorded (spec 3.3, Both directions).
     for (const c of changes.filter((x) => x.property === `${NS.p}exportChecksum` && x.newValue)) {
       const file = this.givenFiles.get(c.newValue!.value);
@@ -5786,7 +5896,7 @@ export class Gateway {
     }
   }
 
-  private applyStateChange(work: Graph, object: string, effect: string, inputs: Map<string, Term>, changes: Change[], created: string[] = []) {
+  private applyStateChange(work: Graph, object: string, effect: string, inputs: Map<string, Term>, changes: Change[], created: string[] = [], principal?: Principal) {
     const e = this.q(`SELECT ?dim ?value ?fromInput ?along ?alongInverse ?whenInput ?whenValue WHERE { <${effect}> p:dimension ?dim .
         OPTIONAL { <${effect}> p:value ?value } OPTIONAL { <${effect}> p:valueFromInput ?fromInput } OPTIONAL { <${effect}> p:along ?along }
         OPTIONAL { <${effect}> p:alongInverse ?alongInverse } OPTIONAL { <${effect}> p:whenInput ?whenInput ; p:whenValue ?whenValue } }`)[0];
@@ -5799,7 +5909,13 @@ export class Gateway {
       : e.alongInverse
         ? this.q(`SELECT ?t WHERE { ?t <${e.alongInverse}> <${object}> }`, work).map((r) => r.t)
         : [object];
-    for (const target of targets) if (!except.has(target)) this.set(work, target, e.dim, value, changes);
+    // It may record who ran the method on what it moved, so a later method can be kept from them (spec 3.1, Effect; p:notBy).
+    const actorAs = principal && this.q(`SELECT ?p WHERE { <${effect}> p:recordsActorAs ?p }`)[0]?.p;
+    for (const target of targets) {
+      if (except.has(target)) continue;
+      this.set(work, target, e.dim, value, changes);
+      if (actorAs) this.set(work, target, actorAs, namedNode(principal.person), changes);
+    }
   }
 
   private applyCreation(work: Graph, object: string, effect: string, inputs: Map<string, Term>, principal: Principal, at: Date, changes: Change[]): string {

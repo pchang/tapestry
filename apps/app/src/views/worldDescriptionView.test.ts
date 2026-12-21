@@ -49,6 +49,38 @@ describe('a world description, read part by part', () => {
     expect(all).toEqual(expect.arrayContaining(['Areas of work', 'Underwriting', 'Writing policies.', 'In Claims handling.', 'Works in Claims handling and Underwriting, mainly Claims handling.']));
   });
 
+  it('reads who sees what where it belongs: in the things, changes, roles and people, never as a section of its own', () => {
+    const d = claimsDescription();
+    d.types[0].scopeRoot = true;
+    d.types[1].personalData = true;
+    d.types[1].scopedBy = ['made under'];
+    d.types[1].properties = [{ label: 'claimant', kind: 'text', identifiesPerson: true }, { label: 'medical note', kind: 'text', sensitive: true }];
+    d.methods![0].records = 'assessed by';
+    d.methods![1].signature = 'Approval: I approve paying this claim.';
+    d.methods![1].notBy = ['assessed by'];
+    d.roles[0].scoped = true;
+    d.roles[0].sees = [{ type: 'Claim', property: 'medical note' }];
+    d.roles[1].doesNotSee = [{ type: 'Claim', property: 'claimant' }];
+    d.people[1].assignedTo = ['POL-1'];
+    const sections = worldDescriptionSections(d, []);
+    expect(sections.map((s) => s[0].props?.label)).toEqual(['The world', 'The things', 'How they relate', 'The changes and their rules', 'Who does what', 'The people', 'To try it with']);
+    expect(labels(root(sections))).toEqual(
+      expect.arrayContaining([
+        'People in some roles work only within the policies they are assigned to.',
+        'It holds details about a person.',
+        'Its details: claimant (text, names the person) and medical note (text, seen only by some roles).',
+        'It belongs where its people work as it is made under a policy.',
+        'It records who made it, as assessed by.',
+        'It is signed, meaning: Approval: I approve paying this claim.',
+        'The person recorded as assessed by may not make it.',
+        'Works only within the policies its people are assigned to.',
+        "Also sees a claim's medical note, which only some roles see.",
+        "Does not see a claim's claimant.",
+        'Assigned to POL-1.',
+      ]),
+    );
+  });
+
   it('quotes a part’s source only where the person said it word for word', () => {
     expect(quotes(root(worldDescriptionSections(sourced(), said)))).toEqual([
       '“We settle insurance claims for small businesses.”',
@@ -104,7 +136,7 @@ describe('Review the proposal, for joins (design system spec 5.1, Talk it throug
       same: [{ first: { domain: 'Claims', type: 'Claim' }, second: { domain: 'Fraud', type: 'Claim' }, source: 'it is the same claim' }],
       renames: [{ domain: 'Fraud', kind: 'role' as const, label: 'Analyst', to: 'Fraud analyst' }],
       relationships: [{ label: 'raised from', inverse: 'referrals', from: 'Referral', to: 'Claim', one: true }],
-      widens: [{ role: 'Adjuster', worksIn: ['Fraud'], reaches: ['Referral'] }],
+      widens: [{ role: 'Adjuster', worksIn: ['Fraud'], reaches: ['Referral'], sees: [{ type: 'Referral', property: 'informant' }] }],
     },
   };
 
@@ -125,6 +157,7 @@ describe('Review the proposal, for joins (design system spec 5.1, Talk it throug
       'Each referral is raised from one claim.',
       'Also works in Fraud.',
       'Also sees Referral.',
+      "Also sees a referral's informant, which only some roles see.",
     ])
       expect(all).toContain(phrase);
   });

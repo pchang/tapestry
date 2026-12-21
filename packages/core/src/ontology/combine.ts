@@ -10,6 +10,7 @@ import {
   type RoleDescription,
   type TypeDescription,
   type WorldDescription,
+  type PropertyReference,
 } from './describe';
 
 /**
@@ -56,6 +57,8 @@ export interface Widening {
   runs?: string[];
   creates?: string[];
   edits?: string[];
+  /** Sensitive properties of the types it reaches there that it also sees. */
+  sees?: PropertyReference[];
   source?: string;
 }
 
@@ -180,7 +183,10 @@ class Combiner {
     const people = new Map<string, PersonDescription>();
     for (const p of [...areas.flatMap((a) => a.d.people), ...(joins.people ?? [])]) {
       const had = people.get(p.name);
-      if (had) had.roles = [...had.roles, ...p.roles.filter((r) => !had.roles.includes(r))];
+      if (had) {
+        had.roles = [...had.roles, ...p.roles.filter((r) => !had.roles.includes(r))];
+        if (p.assignedTo) had.assignedTo = [...(had.assignedTo ?? []), ...p.assignedTo.filter((x) => !had.assignedTo?.includes(x))];
+      }
       else people.set(p.name, clone(p));
     }
     combined.people = [...people.values()];
@@ -219,6 +225,7 @@ class Combiner {
         if (!t) return;
         if (!p) return this.refuse(`${where}: type ${t.label} has no such property`);
         p.label = r.to;
+        for (const role of d.roles) for (const x of [...(role.sees ?? []), ...(role.doesNotSee ?? [])]) if (x.type === t.label && x.property === r.label) x.property = r.to;
         for (const e of d.examples ?? []) if (e.type === t.label && e.properties && r.label in e.properties) {
           e.properties[r.to] = e.properties[r.label];
           delete e.properties[r.label];
@@ -245,6 +252,7 @@ class Combiner {
         const rel = d.relationships?.find((x) => x.label === r.label);
         if (!rel) return this.refuse(`${where}: ${r.domain} has no such relationship`);
         rel.label = r.to;
+        for (const t of d.types) t.scopedBy = t.scopedBy?.map((x) => (x === r.label ? r.to : x));
         for (const e of d.examples ?? []) if (e.links && r.label in e.links) {
           e.links[r.to] = e.links[r.label];
           delete e.links[r.label];
@@ -290,7 +298,19 @@ class Combiner {
       if (x.states?.some((z) => z.label === p.label)) this.refuse(`${name}: ${a.label}'s ${p.label} is states and ${b.label}'s is a property`);
       else if (!q) (x.properties ??= []).push(p);
       else if (q.kind !== p.kind) this.refuse(`${name}: ${a.label}'s ${p.label} is ${article(q.kind)} and ${b.label}'s is ${article(p.kind)}`);
-      else if (p.deadline) q.deadline = true;
+      else {
+        // What protects people is kept from either (platform spec 3.1, Combining).
+        if (p.deadline) q.deadline = true;
+        if (p.sensitive) q.sensitive = true;
+        if (p.identifiesPerson) q.identifiesPerson = true;
+      }
+    }
+    if (y.personalData) x.personalData = true;
+    if (y.scopeRoot) x.scopeRoot = true;
+    if (y.scopedBy) {
+      if (x.scopedBy && x.scopedBy.join('|') !== y.scopedBy.join('|')) {
+        this.refuse(`${name}: ${a.label}'s belongs to its scope root along ${x.scopedBy.join(', ')} and ${b.label}'s along ${y.scopedBy.join(', ')}; it belongs along one`);
+      } else x.scopedBy = y.scopedBy;
     }
     for (const st of y.states ?? []) {
       const sx = x.states?.find((z) => z.label === st.label);
@@ -365,6 +385,7 @@ class Combiner {
     role.worksIn = add(role.worksIn, w.worksIn);
     role.reaches = add(role.reaches, w.reaches);
     for (const k of ['runs', 'creates', 'edits'] as const) if (w[k]?.length) role[k] = add(role[k], w[k]);
+    for (const x of w.sees ?? []) if (!role.sees?.some((y) => y.type === x.type && y.property === x.property)) (role.sees ??= []).push(x);
   }
 }
 
@@ -380,6 +401,7 @@ function retype(d: WorldDescription, from: string, to: string) {
   }
   for (const m of d.methods ?? []) if (m.on === from) m.on = to;
   for (const r of d.roles) for (const k of ['reaches', 'creates', 'edits'] as const) r[k] = r[k]?.map((x) => (x === from ? to : x)) as string[];
+  for (const r of d.roles) for (const x of [...(r.sees ?? []), ...(r.doesNotSee ?? [])]) if (x.type === from) x.type = to;
   for (const e of d.examples ?? []) if (e.type === from) e.type = to;
 }
 
@@ -395,4 +417,5 @@ function reprefix(d: WorldDescription, type: string, from: string, to: string) {
   for (const e of d.examples ?? []) for (const [k, v] of Object.entries(e.links ?? {})) {
     e.links![k] = Array.isArray(v) ? v.map((x) => map.get(x) ?? x) : (map.get(v) ?? v);
   }
+  for (const p of d.people) p.assignedTo = p.assignedTo?.map((x) => map.get(x) ?? x);
 }

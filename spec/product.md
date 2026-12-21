@@ -1,6 +1,6 @@
 # Product Spec: Tapestry
 
-Version 0.7. December 15, 2026. Builds on: Ontology-Driven AI Platform Prompt Specification v0.59 (`spec/ai-native-platform-spec.md`).
+Version 0.8. December 21, 2026. Builds on: Ontology-Driven AI Platform Prompt Specification v0.59 (`spec/ai-native-platform-spec.md`).
 
 The platform spec describes how one ontology becomes a working, AI-native application: object types, methods, roles and journeys, all generated from the ontology, never hand-coded. The life sciences thread proved it on real work.
 
@@ -76,7 +76,7 @@ Templates shorten step 1: start from life sciences, then describe what is differ
 
 ## 5. Architecture
 
-- **Control plane.** Organizations, accounts, members, projects, environments, templates, packs, model connections, keys and billing, in **Postgres**. It also holds each project's **journal**, durably, which closes deployment spec section 4's open item.
+- **Control plane.** Organizations, accounts, members, projects, environments, templates, packs, model connections, keys and billing, in **Postgres**. It also holds each project's **journal**, durably, which closes the open item of the deployment spec's section 5, The journal.
 - **Data plane.** Each project environment's ontology and graph in **Oxigraph**, loaded from its journal. A project's people, the roles they hold, variants and assignments are objects in its graph, so they are journaled and audited like any other. RDF and SHACL stay the model's language. The gateway serves one project environment per request, chosen by the signed-in member and the URL.
 - **One gateway, many tenants.** Every request names its organization, project and environment. The gateway checks the member's access, then applies the project's own roles, scope and policy (platform spec 3.3 and 3.4). Tenant isolation is tested on every release.
 - **The Studio is generated too.** The Studio is a world of its own, with an ontology, a seed and roles (`spec/domain-studio.md`), run by the same platform and drawn by the same generated application as every customer's world. It has no hand-built screens: a project, its world model and its versions are objects, and shaping a world is a method. What Tapestry asks of its customers, it does itself.
@@ -148,3 +148,4 @@ The Studio's first stages are framed, tested as a PR/FAQ and shaped in `spec/fra
 | 0.5 | 2026-12-12 | The split into the target layout is done: `packages/core`, `packs/patternfly`, `templates/life-sciences`, `adapters/anthropic`, `apps/server` and `apps/app`. Core's tests borrow the life sciences template until a domain-free test template exists. |
 | 0.6 | 2026-12-12 | Members and access: accounts from the organization's identity provider, membership and invitations, project membership as a person in the graph holding roles or their variants, who manages access, and acting as another person only in demos and development. Learning from role variants within an organization, and across organizations by consent: only variant shapes, custom terms generalized, never fewer than five organizations, suggestions applied only by a person. The one exception to tenants never meeting. Builds on platform spec 0.47. |
 | 0.7 | 2026-12-15 | The Studio is generated too: a world of its own (`spec/domain-studio.md`, `templates/studio`), drawn by the same app, with no hand-built screens; `apps/studio` leaves the layout. Gentle modeling describes through a guide that asks (Talk it through) and drafts a world description compiled into an ontology, previewed as a preview world. The identifier open question narrows: the identifier moves into the platform vocabulary (platform spec 0.59). Points to the frame, PR/FAQ and PRD in `spec/frames/`. Builds on platform spec 0.59. |
+| 0.8 | 2026-12-21 | A reference follows the deployment spec's renumbering: The journal is its section 5, after Publishing and launching. |

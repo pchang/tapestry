@@ -50,6 +50,21 @@ export function worldDescriptionSections(d: WorldDescription, said: string[] | '
     groups.length ? [[{ component: 'Title', props: { label: title, headingLevel: 'h3', size: 'md' } }, { component: 'DescriptionList', props: { isCompact: true, isHorizontal: true, termWidth: '20ch' }, children: groups }]] : [];
   const lower = (s: string) => s.toLowerCase();
   const typeNamed = (label: string) => d.types.find((t) => t.label === label);
+  const plural = (label: string) => lower(typeNamed(label)?.plural ?? label);
+  const roots = d.types.filter((t) => t.scopeRoot).map((t) => t.label);
+  const detail = (p: { label: string; kind: string; deadline?: boolean; sensitive?: boolean; identifiesPerson?: boolean }) =>
+    `${p.label} (${[p.kind, ...(p.deadline ? ['a deadline'] : []), ...(p.identifiesPerson ? ['names the person'] : []), ...(p.sensitive ? ['seen only by some roles'] : [])].join(', ')})`;
+  // How a thing belongs to the one its people work within: each relationship it follows, said in turn.
+  const belongs = (from: string, along: string[]) => {
+    let at = from;
+    const steps = along.map((label) => {
+      const to = (d.relationships ?? []).find((r) => r.label === label && r.from === at)?.to;
+      at = to ?? at;
+      return to ? `${label} a ${lower(to)}` : label;
+    });
+    return `It belongs where its people work as it is ${steps.join(', which is ')}.`;
+  };
+  const refs = (xs: { type: string; property: string }[]) => inWords(xs.map((x) => `a ${lower(x.type)}'s ${x.property}`));
 
   const things = d.types.map((t) => {
     const lifecycles = (t.states ?? []).filter((s) => !s.classifies);
@@ -59,7 +74,10 @@ export function worldDescriptionSections(d: WorldDescription, said: string[] | '
       [
         t.purpose,
         t.domain ? `In ${t.domain}.` : undefined,
-        t.properties?.length ? `Its details: ${inWords(t.properties.map((p) => `${p.label} (${p.kind}${p.deadline ? ', a deadline' : ''})`))}.` : undefined,
+        t.personalData ? 'It holds details about a person.' : undefined,
+        t.properties?.length ? `Its details: ${inWords(t.properties.map(detail))}.` : undefined,
+        t.scopeRoot ? `People in some roles work only within the ${lower(t.plural)} they are assigned to.` : undefined,
+        t.scopedBy?.length ? belongs(t.label, t.scopedBy) : undefined,
         ...lifecycles.map((s) => {
           const onward = s.values.filter((v) => !v.exit).map((v) => v.label);
           const exits = s.values.filter((v) => v.exit).map((v) => v.label);
@@ -84,6 +102,9 @@ export function worldDescriptionSections(d: WorldDescription, said: string[] | '
         m.purpose,
         `On a ${lower(m.on)}${m.needs?.length ? `, when ${inWords(m.needs.map((n) => `${n.states} is ${n.values.join(' or ')}`))}` : ''}: ${inWords(m.moves.map((mv) => `${mv.states} becomes ${mv.to}`))}.`,
         m.inputs?.length ? `It asks for ${inWords(m.inputs.map((i) => lower(i.label)))}.` : undefined,
+        m.signature ? `It is signed, meaning: ${m.signature}` : undefined,
+        m.records ? `It records who made it, as ${m.records}.` : undefined,
+        m.notBy?.length ? `The person recorded as ${inWords(m.notBy)} may not make it.` : undefined,
       ],
       m.source,
     ),
@@ -99,6 +120,10 @@ export function worldDescriptionSections(d: WorldDescription, said: string[] | '
         r.runs?.length ? `Can ${inWords(r.runs.map(lower))}.` : undefined,
         r.creates?.length ? `Makes new ${inWords(r.creates.map((t) => lower(typeNamed(t)?.plural ?? t)))}.` : undefined,
         r.edits?.length ? `Edits ${inWords(r.edits.map((t) => lower(typeNamed(t)?.plural ?? t)))}.` : undefined,
+        r.scoped ? `Works only within the ${roots.length ? inWords(roots.map(plural)) : 'places'} its people are assigned to.` : undefined,
+        r.readsNoPersonalData ? 'Sees no details about a person.' : undefined,
+        r.sees?.length ? `Also sees ${refs(r.sees)}, which only some roles see.` : undefined,
+        r.doesNotSee?.length ? `Does not see ${refs(r.doesNotSee)}.` : undefined,
       ],
       r.source,
     ),
@@ -115,7 +140,7 @@ export function worldDescriptionSections(d: WorldDescription, said: string[] | '
     ...section('How they relate', relationships),
     ...section('The changes and their rules', methods),
     ...section('Who does what', roles),
-    ...section('The people', d.people.map((p) => group(p.name, [inWords(p.roles)]))),
+    ...section('The people', d.people.map((p) => group(p.name, [inWords(p.roles), p.assignedTo?.length ? `Assigned to ${inWords(p.assignedTo)}.` : undefined]))),
     ...section('To try it with', examples),
   ];
 }
@@ -171,6 +196,7 @@ export function joinsSections(p: ProposedJoins, said: string[] | 'kept'): ViewNo
         w.runs?.length ? `Also can ${inWords(w.runs.map((m) => m.toLowerCase()))}.` : undefined,
         w.creates?.length ? `Also makes new ${inWords(w.creates.map((t) => t.toLowerCase()))}.` : undefined,
         w.edits?.length ? `Also edits ${inWords(w.edits.map((t) => t.toLowerCase()))}.` : undefined,
+        w.sees?.length ? `Also sees ${inWords(w.sees.map((x) => `a ${x.type.toLowerCase()}'s ${x.property}`))}, which only some roles see.` : undefined,
       ],
       w.source,
     ),

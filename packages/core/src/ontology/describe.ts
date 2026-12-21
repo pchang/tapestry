@@ -39,9 +39,32 @@ export interface TypeDescription {
   domain?: string;
   /** Other domains it is also listed in, for the roles that work there, as a type two domains share once joined is (platform spec 3.1, Domains described apart, and joined). */
   alsoIn?: string[];
-  properties?: { label: string; kind: PropertyKind; deadline?: boolean; source?: string }[];
+  properties?: PropertyDescription[];
   states?: StatesDescription[];
+  /** True when its objects hold personal data about people (platform spec 3.3): a role reaches them only by naming the type. */
+  personalData?: boolean;
+  /** True when its objects are roots of scope, such as sites, which an assignment names. */
+  scopeRoot?: boolean;
+  /** How its objects belong to a root of scope: relationship labels in order, each from the type reached so far, ending at a root. */
+  scopedBy?: string[];
   source?: string;
+}
+
+export interface PropertyDescription {
+  label: string;
+  kind: PropertyKind;
+  deadline?: boolean;
+  /** True when only the roles that see it (RoleDescription.sees) see its values. */
+  sensitive?: boolean;
+  /** True when its value identifies a person, such as a name: given to a model as withheld. Only on a type that holds personal data. */
+  identifiesPerson?: boolean;
+  source?: string;
+}
+
+/** A property of a type, named by the type's label and its own. */
+export interface PropertyReference {
+  type: string;
+  property: string;
 }
 
 export interface StatesDescription {
@@ -72,6 +95,12 @@ export interface MethodDescription {
   inputs?: { label: string; kind: PropertyKind; source?: string }[];
   needs?: { states: string; values: string[]; source?: string }[];
   moves: { states: string; to: string; source?: string }[];
+  /** The meaning of the signature it needs, such as approval; without it, it needs none. */
+  signature?: string;
+  /** A label, such as "submitted by", under which it records the person who ran it on its object. */
+  records?: string;
+  /** Labels recorded on its type by methods (records): the people they name may not run it (separation of duties). */
+  notBy?: string[];
   source?: string;
 }
 
@@ -84,12 +113,22 @@ export interface RoleDescription {
   edits?: string[];
   /** The domains it works in, the first the one it is mainly in: given exactly when the description names domains. */
   worksIn?: string[];
+  /** True when it reaches no type that holds personal data. */
+  readsNoPersonalData?: boolean;
+  /** True when it acts only within its holders' assignments, on roots of scope and what belongs to them. */
+  scoped?: boolean;
+  /** Sensitive properties of types it reaches that it sees. */
+  sees?: PropertyReference[];
+  /** Properties of types it reaches that are withheld from it. */
+  doesNotSee?: PropertyReference[];
   source?: string;
 }
 
 export interface PersonDescription {
   name: string;
   roles: string[];
+  /** The example roots of scope they are assigned to, by identifier: needed when they hold a scoped role. */
+  assignedTo?: string[];
   source?: string;
 }
 
@@ -106,6 +145,8 @@ export interface ExampleDescription {
 export interface CompiledWorld {
   name: string;
   label: string;
+  /** The ontology's own address, which carries the world's namespaces and, once published, its look. */
+  iri: string;
   namespace: string;
   stateNamespace: string;
   ontology: string;
@@ -214,6 +255,16 @@ function shape(input: unknown, reasons: string[], options: CompileOptions = {}):
   const kind = (where: string, v: unknown) => {
     if (!(typeof v === 'string' && v in KINDS)) reasons.push(`${where} is not one of ${Object.keys(KINDS).join(', ')}`);
   };
+  const flag = (where: string, o: Record<string, unknown>, k: string, what = k) => {
+    if (o[k] !== undefined && typeof o[k] !== 'boolean') reasons.push(`${where}: ${what} is not true or false`);
+  };
+  const references = (where: string, v: unknown) =>
+    list(where, v, false).forEach((x, i) => {
+      if (!isObject(x)) return reasons.push(`${where} ${i + 1} is not an object`);
+      only(`${where} ${i + 1}`, x, ['type', 'property']);
+      words(`${where} ${i + 1}'s type`, x.type);
+      words(`${where} ${i + 1}'s property`, x.property);
+    });
 
   only('The description', input, ['world', 'domains', 'types', 'relationships', 'methods', 'roles', 'people', 'examples']);
   if (!isObject(input.world)) reasons.push('The world is missing');
@@ -237,7 +288,7 @@ function shape(input: unknown, reasons: string[], options: CompileOptions = {}):
   types.forEach((t, i) => {
     const where = `Type ${i + 1}`;
     if (!isObject(t)) return reasons.push(`${where} is not an object`);
-    only(where, t, ['label', 'plural', 'purpose', 'prefix', 'domain', 'alsoIn', 'properties', 'states', 'source']);
+    only(where, t, ['label', 'plural', 'purpose', 'prefix', 'domain', 'alsoIn', 'properties', 'states', 'personalData', 'scopeRoot', 'scopedBy', 'source']);
     const at = typeof t.label === 'string' ? `Type ${t.label}` : where;
     words(`${at}: its label`, t.label);
     words(`${at}: its plural`, t.plural);
@@ -245,10 +296,16 @@ function shape(input: unknown, reasons: string[], options: CompileOptions = {}):
     text(`${at}: its source`, t.source, false);
     if (t.domain !== undefined) words(`${at}: its domain`, t.domain);
     wordsList(`${at}: the other domains it is listed in`, t.alsoIn);
+    flag(at, t, 'personalData', 'personal data');
+    flag(at, t, 'scopeRoot', 'scope root');
+    wordsList(`${at}: the relationships to its scope root`, t.scopedBy);
+    if (Array.isArray(t.scopedBy) && !t.scopedBy.length) reasons.push(`${at}: the relationships to its scope root are empty`);
     if (typeof t.prefix !== 'string' || !PREFIX.test(t.prefix)) reasons.push(`${at}: its identifier prefix is not two to five capital letters`);
     list(`${at}: its properties`, t.properties, false).forEach((p, j) => {
       if (!isObject(p)) return reasons.push(`${at}: property ${j + 1} is not an object`);
-      only(`${at}: property ${j + 1}`, p, ['label', 'kind', 'deadline', 'source']);
+      only(`${at}: property ${j + 1}`, p, ['label', 'kind', 'deadline', 'sensitive', 'identifiesPerson', 'source']);
+      flag(`${at}: property ${String(p.label)}`, p, 'sensitive');
+      flag(`${at}: property ${String(p.label)}`, p, 'identifiesPerson', 'identifies a person');
       words(`${at}: property ${j + 1}'s label`, p.label);
       kind(`${at}: property ${String(p.label ?? j + 1)}'s kind`, p.kind);
       if (p.deadline !== undefined && typeof p.deadline !== 'boolean') reasons.push(`${at}: property ${String(p.label)}: deadline is not true or false`);
@@ -282,12 +339,15 @@ function shape(input: unknown, reasons: string[], options: CompileOptions = {}):
   });
   list('Methods', input.methods, false).forEach((m, i) => {
     if (!isObject(m)) return reasons.push(`Method ${i + 1} is not an object`);
-    only(`Method ${i + 1}`, m, ['label', 'purpose', 'on', 'inputs', 'needs', 'moves', 'source']);
+    only(`Method ${i + 1}`, m, ['label', 'purpose', 'on', 'inputs', 'needs', 'moves', 'signature', 'records', 'notBy', 'source']);
     const at = typeof m.label === 'string' ? `Method ${m.label}` : `Method ${i + 1}`;
     words(`${at}: its label`, m.label);
     text(`${at}: its purpose`, m.purpose);
     words(`${at}: the type it is on`, m.on);
     text(`${at}: its source`, m.source, false);
+    text(`${at}: the meaning of its signature`, m.signature, false);
+    if (m.records !== undefined) words(`${at}: what it records`, m.records);
+    wordsList(`${at}: who may not run it`, m.notBy);
     list(`${at}: its inputs`, m.inputs, false).forEach((x, j) => {
       if (!isObject(x)) return reasons.push(`${at}: input ${j + 1} is not an object`);
       only(`${at}: input ${j + 1}`, x, ['label', 'kind', 'source']);
@@ -318,7 +378,7 @@ function shape(input: unknown, reasons: string[], options: CompileOptions = {}):
   if (Array.isArray(input.roles) && !roles.length) reasons.push('The description has no roles');
   roles.forEach((r, i) => {
     if (!isObject(r)) return reasons.push(`Role ${i + 1} is not an object`);
-    only(`Role ${i + 1}`, r, ['label', 'purpose', 'reaches', 'runs', 'creates', 'edits', 'worksIn', 'source']);
+    only(`Role ${i + 1}`, r, ['label', 'purpose', 'reaches', 'runs', 'creates', 'edits', 'worksIn', 'readsNoPersonalData', 'scoped', 'sees', 'doesNotSee', 'source']);
     const at = typeof r.label === 'string' ? `Role ${r.label}` : `Role ${i + 1}`;
     words(`${at}: its label`, r.label);
     text(`${at}: its purpose`, r.purpose);
@@ -327,15 +387,20 @@ function shape(input: unknown, reasons: string[], options: CompileOptions = {}):
     wordsList(`${at}: the types it creates`, r.creates);
     wordsList(`${at}: the types it edits`, r.edits);
     wordsList(`${at}: the domains it works in`, r.worksIn);
+    flag(at, r, 'readsNoPersonalData', 'reads no personal data');
+    flag(at, r, 'scoped');
+    references(`${at}: what it sees`, r.sees);
+    references(`${at}: what is withheld from it`, r.doesNotSee);
     text(`${at}: its source`, r.source, false);
   });
   list('People', input.people, true, LIMITS.people).forEach((p, i) => {
     if (!isObject(p)) return reasons.push(`Person ${i + 1} is not an object`);
-    only(`Person ${i + 1}`, p, ['name', 'roles', 'source']);
+    only(`Person ${i + 1}`, p, ['name', 'roles', 'assignedTo', 'source']);
     const at = typeof p.name === 'string' ? `Person ${p.name}` : `Person ${i + 1}`;
     words(`${at}: their name`, p.name);
     wordsList(`${at}: their roles`, p.roles, true);
     if (Array.isArray(p.roles) && !p.roles.length) reasons.push(`${at} holds no role`);
+    list(`${at}: where they are assigned`, p.assignedTo, false).forEach((x, j) => text(`${at}: where they are assigned ${j + 1}`, x));
     text(`${at}: their source`, p.source, false);
   });
   list('Examples', input.examples, false, LIMITS.examples).forEach((e, i) => {
@@ -380,8 +445,14 @@ interface Type {
   description: TypeDescription;
   iri: string;
   local: string;
-  properties: Map<string, { iri: string; kind: PropertyKind; deadline: boolean; label: string }>;
+  properties: Map<string, { iri: string; kind: PropertyKind; deadline: boolean; label: string; sensitive: boolean; identifiesPerson: boolean }>;
   dimensions: Map<string, Dimension>;
+  /** Every property-like term of the type, by term, so two parts never make the same one. */
+  terms: Map<string, string>;
+  /** The people its methods record, by label, such as "submitted by". */
+  recorded: Map<string, string>;
+  /** The relationships, in order, from it to a root of scope. */
+  scopePath?: string[];
 }
 
 class Compiler {
@@ -429,7 +500,7 @@ class Compiler {
     this.read();
     const ontology = this.reasons.length ? '' : this.ontology();
     const seed = this.reasons.length ? '' : this.seed();
-    return { name: this.d.world.name, label: this.d.world.label, namespace: this.ns, stateNamespace: this.terms, ontology, seed };
+    return { name: this.d.world.name, label: this.d.world.label, iri: `${BASE}${this.d.world.name}`, namespace: this.ns, stateNamespace: this.terms, ontology, seed };
   }
 
   /** The domain a part names, refused when the description gives no such domain. */
@@ -478,11 +549,14 @@ class Compiler {
       const other = prefixes.get(t.prefix);
       if (other) this.refuse(`Type ${t.label}: its prefix ${t.prefix} is also type ${other}'s`);
       prefixes.set(t.prefix, t.label);
-      const type: Type = { description: t, iri: `${this.ns}${local}`, local, properties: new Map(), dimensions: new Map() };
       const propertyTerms = new Map<string, string>();
+      const type: Type = { description: t, iri: `${this.ns}${local}`, local, properties: new Map(), dimensions: new Map(), terms: propertyTerms, recorded: new Map() };
       for (const p of t.properties ?? []) {
         const iri = `${this.ns}${camel(t.label)}${pascal(p.label)}`;
-        if (this.claim(`Type ${t.label}: property`, p.label, iri, propertyTerms)) type.properties.set(p.label, { iri, kind: p.kind, deadline: Boolean(p.deadline), label: p.label });
+        if (!this.claim(`Type ${t.label}: property`, p.label, iri, propertyTerms)) continue;
+        type.properties.set(p.label, { iri, kind: p.kind, deadline: Boolean(p.deadline), label: p.label, sensitive: Boolean(p.sensitive), identifiesPerson: Boolean(p.identifiesPerson) });
+        // Only a type that holds personal data has a property that identifies a person (platform spec 3.1, Personal data).
+        if (p.identifiesPerson && !t.personalData) this.refuse(`Type ${t.label}: property ${p.label} identifies a person, but ${t.label} does not hold personal data`);
       }
       for (const s of t.states ?? []) {
         const iri = `${this.ns}${camel(t.label)}${pascal(s.label)}`;
@@ -515,6 +589,8 @@ class Compiler {
       }
       if (from && to) this.relationships.set(r.label, { description: r, iri, from, to });
     }
+
+    this.readScope();
 
     const methodTerms = new Map<string, string>();
     for (const m of this.d.methods ?? []) {
@@ -551,7 +627,23 @@ class Compiler {
         const need = m.needs?.find((n) => n.states === x.states);
         if (need && need.values.length === 1 && need.values[0] === x.to) this.refuse(`${where}: needs ${x.states} to be ${x.to} and moves it there, so it changes nothing`);
       }
+      // Who ran it, recorded on its object as a person, which no form edits (platform spec 3.1, Effect).
+      if (m.records !== undefined && !on.recorded.has(m.records)) {
+        const iri = `${this.ns}${camel(on.description.label)}${pascal(m.records)}`;
+        const relationship = [...this.relationships.values()].find((r) => r.iri === iri);
+        if (relationship) this.refuse(`${where}: records ${m.records}, which makes the same term as relationship ${relationship.description.label}; name them apart`);
+        else if (this.claim(`Type ${on.description.label}: property or record`, m.records, iri, on.terms)) on.recorded.set(m.records, iri);
+      }
       this.methods.set(m.label, { description: m, iri: `${this.ns}${local}`, on });
+    }
+    // Separation of duties: a method is kept from a person its type records (platform spec 3.1, Methods).
+    for (const m of this.methods.values()) {
+      const seen = new Set<string>();
+      for (const by of m.description.notBy ?? []) {
+        if (seen.has(by)) this.refuse(`Method ${m.description.label}: is kept from ${by} twice`);
+        seen.add(by);
+        if (!m.on.recorded.has(by)) this.refuse(`Method ${m.description.label}: is kept from the person ${by}, but no method on ${m.on.description.label} records ${by}`);
+      }
     }
 
     const roleTerms = new Map<string, string>();
@@ -571,6 +663,26 @@ class Compiler {
       for (const [verb, list] of [['creates', r.creates], ['edits', r.edits]] as const) {
         for (const t of list ?? []) if (this.type(`${where}: ${verb}`, t) && !reached.has(t)) this.refuse(`${where} ${verb} ${t}, but does not reach it`);
       }
+      // Access as it is written (platform spec 3.3): personal data, scope and what the role sees.
+      if (r.readsNoPersonalData) {
+        for (const t of reached) if (this.types.get(t)?.description.personalData) this.refuse(`${where} reads no personal data, but reaches ${t}, which holds it`);
+      }
+      if (r.scoped && ![...this.types.values()].some((t) => t.description.scopeRoot)) this.refuse(`${where} is scoped, but no type is a root of scope, so it would reach nothing`);
+      const seen = new Set<string>();
+      for (const [verb, refs] of [['sees', r.sees], ['has withheld', r.doesNotSee]] as const) {
+        for (const x of refs ?? []) {
+          const key = `${x.type}\u0000${x.property}`;
+          if (seen.has(key)) this.refuse(`${where}: ${x.type}'s ${x.property} is named twice in what it sees and what is withheld`);
+          seen.add(key);
+          const type = this.type(`${where} ${verb}`, x.type);
+          if (!type) continue;
+          const property = type.properties.get(x.property);
+          if (!property) this.refuse(`${where} ${verb} ${x.type}'s ${x.property}, but ${x.type} has no property ${x.property}`);
+          else if (!reached.has(x.type)) this.refuse(`${where} ${verb} ${x.type}'s ${x.property}, but does not reach ${x.type}`);
+          else if (verb === 'sees' && !property.sensitive) this.refuse(`${where} sees ${x.type}'s ${x.property}, which is not sensitive, so every role that reaches ${x.type} sees it`);
+          else if (verb !== 'sees' && property.sensitive) this.refuse(`${where} has ${x.type}'s ${x.property} withheld, which is sensitive, so it is withheld unless seen`);
+        }
+      }
       this.roles.set(r.label, { description: r, iri: `${this.ns}${local}` });
     }
 
@@ -582,6 +694,36 @@ class Compiler {
     for (const r of this.d.roles) if (!this.d.people.some((p) => p.roles.includes(r.label))) this.refuse(`Role ${r.label}: nobody holds it, so the world cannot be acted in as it`);
 
     this.readExamples();
+  }
+
+  /** Each type's place in scope: a root, or the relationships from it to one (platform spec 3.1, Scope). */
+  private readScope() {
+    types: for (const t of this.types.values()) {
+      const td = t.description;
+      const where = `Type ${td.label}`;
+      if (!td.scopedBy) continue;
+      if (td.scopeRoot) {
+        this.refuse(`${where} is a root of scope and belongs to another along ${td.scopedBy.join(', ')}; it is one or the other`);
+        continue;
+      }
+      let at: Type = t;
+      const path: string[] = [];
+      for (const label of td.scopedBy) {
+        const r = this.relationships.get(label);
+        if (!r) {
+          this.refuse(`${where}: belongs to its scope root along ${label}, but there is no relationship ${label}`);
+          continue types;
+        }
+        if (r.from !== at) {
+          this.refuse(`${where}: belongs to its scope root along ${label}, which goes from ${r.from.description.label}, not ${at.description.label}`);
+          continue types;
+        }
+        path.push(r.iri);
+        at = r.to;
+      }
+      if (!at.description.scopeRoot) this.refuse(`${where}: belongs to its scope root along ${td.scopedBy.join(', ')}, which ends at ${at.description.label}, not a root of scope`);
+      else t.scopePath = path;
+    }
   }
 
   private readExamples() {
@@ -609,6 +751,17 @@ class Compiler {
       }
       for (const [dimLabel, dim] of type.dimensions) {
         if (dim.description.classifies && !(e.states && dimLabel in e.states)) this.refuse(`${where}: ${dimLabel} classifies it, so it must be given`);
+      }
+    }
+    // A person holding a scoped role is assigned to roots of scope, or acts on nothing (platform spec 3.1, People and examples).
+    for (const p of this.d.people) {
+      const scoped = p.roles.some((r) => this.d.roles.find((x) => x.label === r)?.scoped);
+      if (scoped && !p.assignedTo?.length) this.refuse(`Person ${p.name}: holds a scoped role but is assigned nowhere, so the world cannot be acted in as them`);
+      if (!scoped && p.assignedTo?.length) this.refuse(`Person ${p.name}: is assigned to ${p.assignedTo.join(', ')}, but holds no scoped role, so the assignment changes nothing`);
+      for (const x of p.assignedTo ?? []) {
+        const of = ids.get(x);
+        if (!of) this.refuse(`Person ${p.name}: is assigned to ${x}, which is not an example`);
+        else if (!this.types.get(of)?.description.scopeRoot) this.refuse(`Person ${p.name}: is assigned to ${x}, a ${of}, which is not a root of scope`);
       }
     }
     for (const e of this.d.examples ?? []) {
@@ -659,17 +812,28 @@ class Compiler {
     const comment = (text: string) => `${ref(`${NS.rdfs}comment`)} ${lit(text)}`;
     const a = (...classes: string[]) => `a ${classes.join(', ')}`;
 
+    // A title is shown wherever its object is, so it uses only what no role is kept from seeing (platform spec 2, Title).
+    const withheld = new Set(this.d.roles.flatMap((r) => (r.doesNotSee ?? []).map((x) => this.types.get(x.type)?.properties.get(x.property)?.iri)));
     for (const t of this.types.values()) {
       const td = t.description;
-      const firstText = [...t.properties.values()].find((p) => p.kind === 'text');
+      const firstText = [...t.properties.values()].find((p) => p.kind === 'text' && !p.sensitive && !withheld.has(p.iri));
+      const access = [
+        ...(td.personalData ? [`${P('holdsPersonalData')} true`] : []),
+        ...(td.scopeRoot ? [`${P('scopeRoot')} true`] : []),
+        ...(t.scopePath ? [`${P('scopePath')} ${t.scopePath.length === 1 ? ref(t.scopePath[0]) : `( ${t.scopePath.map(ref).join(' ')} )`}`] : []),
+      ];
       out.push(
         '',
         `${ref(t.iri)} ${a(P('ObjectType'), ref(`${NS.rdfs}Class`))} ;`,
         `  ${label(td.label)} ; ${P('pluralLabel')} ${lit(td.plural)} ; ${comment(td.purpose)} ;`,
-        `  ${P('inDomain')} ${ref(domainOf(td.domain))} ; ${P('identifierPrefix')} ${lit(td.prefix)}${firstText ? ` ;\n  ${P('titleTemplate')} ${lit(`{${WORLD_PREFIX}:${firstText.iri.slice(this.ns.length)}}`)}` : ''} .`,
+        `  ${P('inDomain')} ${ref(domainOf(td.domain))} ; ${P('identifierPrefix')} ${lit(td.prefix)}${firstText ? ` ;\n  ${P('titleTemplate')} ${lit(`{${WORLD_PREFIX}:${firstText.iri.slice(this.ns.length)}}`)}` : ''}${access.length ? ` ;\n  ${access.join(' ; ')}` : ''} .`,
       );
       for (const p of t.properties.values()) {
-        out.push(`${ref(p.iri)} a ${ref(`${NS.owl}DatatypeProperty`)} ; ${label(p.label)}${p.deadline ? ` ; ${P('isDeadline')} true` : ''} .`);
+        const marks = [...(p.deadline ? [`${P('isDeadline')} true`] : []), ...(p.sensitive ? [`${P('sensitive')} true`] : []), ...(p.identifiesPerson ? [`${P('identifiesPerson')} true`] : [])];
+        out.push(`${ref(p.iri)} a ${ref(`${NS.owl}DatatypeProperty`)} ; ${label(p.label)}${marks.map((x) => ` ; ${x}`).join('')} .`);
+      }
+      for (const [recordLabel, iri] of t.recorded) {
+        out.push(`${ref(iri)} a ${ref(`${NS.owl}ObjectProperty`)} ; ${label(recordLabel)} ; ${comment(`The person who ${recordLabel.replace(/\s+by$/i, '')} it.`)} .`);
       }
       let order = 0;
       for (const [dimLabel, dim] of t.dimensions) {
@@ -725,6 +889,9 @@ class Compiler {
           `${ref(`${NS.sh}name`)} ${lit(dimLabel)}`,
         ]);
       }
+      for (const [recordLabel, iri] of t.recorded) {
+        property(iri.slice(this.ns.length), [`${ref(`${NS.sh}path`)} ${ref(iri)}`, `${ref(`${NS.sh}nodeKind`)} ${ref(`${NS.sh}IRI`)}`, `${ref(`${NS.sh}maxCount`)} 1`, `${ref(`${NS.sh}name`)} ${lit(recordLabel)}`]);
+      }
       for (const r of this.relationships.values()) {
         if (r.from !== t) continue;
         property(r.iri.slice(this.ns.length), [
@@ -765,6 +932,13 @@ class Compiler {
       if (creates) lines.push(`${P('mayCreate')} ${creates}`);
       const edits = list(rd.edits, typeIri);
       if (edits) lines.push(`${P('mayEdit')} ${edits}`);
+      const propertyIri = (x: PropertyReference) => this.types.get(x.type)?.properties.get(x.property)?.iri;
+      const sees = (rd.sees ?? []).map(propertyIri).filter((x): x is string => Boolean(x));
+      if (sees.length) lines.push(`${P('maySee')} ${sees.map(ref).join(', ')}`);
+      const notSees = (rd.doesNotSee ?? []).map(propertyIri).filter((x): x is string => Boolean(x));
+      if (notSees.length) lines.push(`${P('mayNotSee')} ${notSees.map(ref).join(', ')}`);
+      if (rd.readsNoPersonalData) lines.push(`${P('readsNoPersonalData')} true`);
+      if (rd.scoped) lines.push(`${P('scoped')} true`);
       out.push('', `${ref(r.iri)} a ${P('Role')} ;\n  ${lines.join(' ;\n  ')} .`);
     }
     return `${out.join('\n')}\n`;
@@ -780,10 +954,12 @@ class Compiler {
       out.push(`${ref(iri)} a ${P('Input')} ; ${P('inputName')} ${lit(camel(x.label))} ; ${ref(`${NS.rdfs}label`)} ${lit(x.label)} ; ${P('order')} ${i + 1} ;\n  ${P('datatype')} ${ref(`${NS.xsd}${KINDS[x.kind]}`)} ; ${P('perObject')} true .`);
       return iri;
     });
+    // Who ran it is recorded once, with its first move (platform spec 3.1, Effect).
+    const records = md.records === undefined ? undefined : m.on.recorded.get(md.records);
     const effects = md.moves.map((x, i) => {
       const iri = `${this.ns}${local}-effect${i + 1}`;
       const dim = m.on.dimensions.get(x.states)!;
-      out.push(`${ref(iri)} a ${P('StateChange')} ; ${P('dimension')} ${ref(dim.iri)} ; ${P('value')} ${ref(dim.values.get(x.to)!.iri)} .`);
+      out.push(`${ref(iri)} a ${P('StateChange')} ; ${P('dimension')} ${ref(dim.iri)} ; ${P('value')} ${ref(dim.values.get(x.to)!.iri)}${i === 0 && records ? ` ; ${P('recordsActorAs')} ${ref(records)}` : ''} .`);
       return iri;
     });
     let precondition: string | undefined;
@@ -805,6 +981,9 @@ class Compiler {
     if (inputs.length) lines.push(`${P('input')} ${inputs.map(ref).join(', ')}`);
     if (precondition) lines.push(`${P('precondition')} ${ref(precondition)}`);
     lines.push(`${P('effect')} ${effects.map(ref).join(', ')}`);
+    if (md.signature !== undefined) lines.push(`${P('requiresSignature')} true`, `${P('signatureMeaning')} ${lit(md.signature)}`);
+    const notBy = (md.notBy ?? []).map((x) => m.on.recorded.get(x)).filter((x): x is string => Boolean(x));
+    if (notBy.length) lines.push(`${P('notBy')} ${notBy.map(ref).join(', ')}`);
     if (!this.isTask(m)) lines.push(`${P('onDemand')} true`);
     out.push(`${ref(m.iri)} a ${P('Method')} ;\n  ${lines.join(' ;\n  ')} .`);
     return out;
@@ -828,8 +1007,16 @@ class Compiler {
     const out: string[] = [`# The example people and objects of ${JSON.stringify(this.d.world.label).slice(1, -1).replace(/[\r\n]/g, ' ')}, compiled from its world description. Fictional.`];
     const d = (local: string) => ref(`${NS.d}${local}`);
     let holding = 0;
+    let assignment = 0;
     for (const p of this.d.people) {
       out.push('', `${d(personLocal(p.name))} a ${P('Person')} ; ${ref(`${NS.rdfs}label`)} ${lit(p.name)} .`);
+      if (p.assignedTo?.length) {
+        assignment++;
+        out.push(
+          `${d(`Assignment-${assignment}`)} a ${P('Assignment')} ; ${P('identifier')} ${lit(`Assignment-${assignment}`)} ; ${P('assignee')} ${d(personLocal(p.name))} ;`,
+          `  ${P('inScope')} ${p.assignedTo.map((x) => d(x)).join(', ')} ; ${P('assignedFrom')} ${typed('2000-01-01', 'date')} .`,
+        );
+      }
       for (const r of p.roles) {
         holding++;
         out.push(

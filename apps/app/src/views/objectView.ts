@@ -1,4 +1,4 @@
-import type { ViewNode, ViewSpec } from '@tapestry/pack-patternfly/catalog';
+import type { ViewNode, ViewSpec } from '@pablo/pack-patternfly/catalog';
 import type { AgentActivity, Journey, JourneyStatus, MethodOption, ObjectView, RelationshipEnd, RunView } from '../data/client';
 import { group, sections } from './layout';
 import { createButton, daysUntil, flexOf, formatDate, NO_CONTROLS, objectEntries, objectList, quietId, runLabels, runnable, stack, stateLabels, text, typeLink, type ListControls } from './orientView';

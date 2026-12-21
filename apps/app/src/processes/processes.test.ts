@@ -68,9 +68,9 @@ describe('kept on this device, for each person', () => {
     saveProcesses('urn:chloe', openProcess({ docked: [] }, start('SC-004'), id), storage);
     saveProcesses('urn:chloe', { docked: [] }, storage);
     expect(storage.data.size).toBe(0);
-    storage.setItem('tapestry.processes.urn:chloe', '{not json');
+    storage.setItem('pablo.processes.urn:chloe', '{not json');
     expect(loadProcesses('urn:chloe', storage)).toEqual({ docked: [] });
-    storage.setItem('tapestry.processes.urn:chloe', JSON.stringify({ docked: [{ id: 'x' }] }));
+    storage.setItem('pablo.processes.urn:chloe', JSON.stringify({ docked: [{ id: 'x' }] }));
     expect(loadProcesses('urn:chloe', storage)).toEqual({ docked: [] });
     expect(loadProcesses('urn:chloe', undefined)).toEqual({ docked: [] });
     expect(() => saveProcesses('urn:chloe', { docked: [] }, { setItem: () => { throw new Error('full'); }, removeItem: () => { throw new Error('denied'); } })).not.toThrow();

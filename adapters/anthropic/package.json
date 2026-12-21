@@ -1,5 +1,5 @@
 {
-  "name": "@tapestry/adapter-anthropic",
+  "name": "@pablo/adapter-anthropic",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -13,11 +13,11 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.8.0",
-    "@tapestry/core": "0.1.0",
+    "@pablo/core": "0.1.0",
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@tapestry/template-life-sciences": "0.1.0",
+    "@pablo/template-life-sciences": "0.1.0",
     "@types/node": "26.6.6",
     "typescript": "7.0.2",
     "vitest": "5.1.0"

@@ -11,7 +11,7 @@ import { NS } from './ontology';
 // things; things declared the same merge where they agree and are refused, naming both, where they do not.
 vi.setConfig({ testTimeout: 60_000 });
 
-const OPS = 'https://w3id.org/tapestry-platform/worlds/claims-operation#';
+const OPS = 'https://w3id.org/pablo-platform/worlds/claims-operation#';
 const tomas = { person: `${NS.d}person-tomas-reyes` };
 const ines = { person: `${NS.d}person-ines-okoro` };
 

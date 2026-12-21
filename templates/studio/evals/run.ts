@@ -1,22 +1,22 @@
 import { execSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { askingModelFromEnvironment, personModelFromEnvironment } from '@tapestry/adapter-anthropic';
-import { JOIN_PARTS, PARTS } from '@tapestry/core/ontology/evaluate';
-import { checkWorldDescription, withTemplate } from '@tapestry/core/gateway/node';
+import { askingModelFromEnvironment, personModelFromEnvironment } from '@pablo/adapter-anthropic';
+import { JOIN_PARTS, PARTS } from '@pablo/core/ontology/evaluate';
+import { checkWorldDescription, withTemplate } from '@pablo/core/gateway/node';
 import { STUDIO } from '../index';
 import { evaluateJoinedWorld, evaluateWorld, loadEvalWorlds, loadJoinedWorlds, type JoinedWorldResult, type WorldResult } from './evaluate';
 
 /**
  * Runs the evaluation set and records its scores (spec/domain-studio.md, 5. The Evaluation Set):
  *   npx tsx templates/studio/evals/run.ts [world ...]
- * Needs TAPESTRY_ANTHROPIC_API_KEY; TAPESTRY_ASKING_MODEL and TAPESTRY_PERSON_MODEL choose the guide's and the stand-in person's models.
+ * Needs PABLO_ANTHROPIC_API_KEY; PABLO_ASKING_MODEL and PABLO_PERSON_MODEL choose the guide's and the stand-in person's models.
  * Writes templates/studio/evals/results/<date>-<commit>.json, to commit with the change it measures.
  */
 const guide = askingModelFromEnvironment();
 const person = personModelFromEnvironment();
 if (!guide || !person) {
-  console.error('A run needs a model connection: set TAPESTRY_ANTHROPIC_API_KEY.');
+  console.error('A run needs a model connection: set PABLO_ANTHROPIC_API_KEY.');
   process.exit(1);
 }
 

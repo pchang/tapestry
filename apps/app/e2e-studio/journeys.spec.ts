@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { paletteOf } from '@tapestry/core/design/palette';
+import { paletteOf } from '@pablo/core/design/palette';
 
 // The Studio's journeys (spec/domain-studio.md, 4. Journeys), against a gateway server holding the Studio. The guides'
 // model is a stand-in (e2e-studio/gateway.ts); everything else, the page, the gateway, the compiler, the combiner and the

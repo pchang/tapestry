@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-This repo holds Tapestry: a product that lets companies describe their own world model and run an ontology-driven, AI-native application on it. Read `spec/product.md`, then `spec/ai-native-platform-spec.md`, before doing any work here.
+This repo holds Pablo: a product that lets companies describe their own world model and run an ontology-driven, AI-native application on it. Read `spec/product.md`, then `spec/ai-native-platform-spec.md`, before doing any work here.
 
 ## Working rules
 

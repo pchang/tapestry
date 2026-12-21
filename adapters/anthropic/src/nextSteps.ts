@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { DEFAULT_DRAFTING_MODEL } from './drafter';
-import { NEXT_STEPS_TOOL, parseNextSteps, type ModelNextSteps, type NextStepModel, type NextStepRequest } from '@tapestry/core/gateway/nextSteps';
+import { NEXT_STEPS_TOOL, parseNextSteps, type ModelNextSteps, type NextStepModel, type NextStepRequest } from '@pablo/core/gateway/nextSteps';
 
 /**
  * Next steps chosen by Claude (platform spec 5.4, Next steps). Server only: it holds the deployment's credential. Claude
@@ -95,12 +95,12 @@ export class AnthropicNextStepModel implements NextStepModel {
 
 /**
  * The next step model a server deployment connects, from its environment:
- *   TAPESTRY_ANTHROPIC_API_KEY    the deployment's Claude API key. Without it, next steps come in To do order.
- *   TAPESTRY_NEXT_STEP_MODEL      the model to choose next steps with (default claude-opus-5-5)
- *   TAPESTRY_ANTHROPIC_BASE_URL   the API's address (default https://api.anthropic.com)
+ *   PABLO_ANTHROPIC_API_KEY    the deployment's Claude API key. Without it, next steps come in To do order.
+ *   PABLO_NEXT_STEP_MODEL      the model to choose next steps with (default claude-opus-5-5)
+ *   PABLO_ANTHROPIC_BASE_URL   the API's address (default https://api.anthropic.com)
  */
 export function nextStepModelFromEnvironment(env: Record<string, string | undefined> = process.env): AnthropicNextStepModel | undefined {
-  const apiKey = env.TAPESTRY_ANTHROPIC_API_KEY?.trim();
+  const apiKey = env.PABLO_ANTHROPIC_API_KEY?.trim();
   if (!apiKey) return undefined;
-  return new AnthropicNextStepModel({ apiKey, model: env.TAPESTRY_NEXT_STEP_MODEL?.trim() || undefined, baseURL: env.TAPESTRY_ANTHROPIC_BASE_URL?.trim() || undefined });
+  return new AnthropicNextStepModel({ apiKey, model: env.PABLO_NEXT_STEP_MODEL?.trim() || undefined, baseURL: env.PABLO_ANTHROPIC_BASE_URL?.trim() || undefined });
 }

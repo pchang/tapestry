@@ -10,7 +10,7 @@ import { createMcpServer } from './mcp';
 import { openGateway, withSeed } from '../test/lifeSciences';
 
 // records what it was given; the product never uses one. The Claude drafter's own tests are in adapters/anthropic.
-// records what it was given; the product never uses one. A live test against Claude runs when TAPESTRY_ANTHROPIC_API_KEY is set.
+// records what it was given; the product never uses one. A live test against Claude runs when PABLO_ANTHROPIC_API_KEY is set.
 vi.setConfig({ testTimeout: 30_000 });
 
 const ls = (n: string) => `${NS.ls}${n}`;
@@ -211,7 +211,7 @@ describe('drafts in the journal', () => {
   afterEach(() => dir && rmSync(dir, { recursive: true, force: true }));
 
   it('replays drafts and decisions after a restart; accepting needs no model', async () => {
-    dir = mkdtempSync(join(tmpdir(), 'tapestry-drafts-'));
+    dir = mkdtempSync(join(tmpdir(), 'pablo-drafts-'));
     const path = join(dir, 'journal.jsonl');
     const gateway = openGateway(path, { drafter: new RecordingDrafter() });
     const first = await gateway.draft(chloe, 'SC-003', NARRATIVE);

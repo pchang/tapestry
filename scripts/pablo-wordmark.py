@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-Draws Tapestry's wordmark (design system spec 4.1, Brand logo): the word "Tapestry" from Inter SemiBold's own outlines, set
+Draws Pablo's wordmark (design system spec 4.1, Brand logo): the word "Pablo" from Inter SemiBold's own outlines, set
 tight and spaced pair by pair by eye, written as two SVG files in apps/app/public/brand, magenta for light mode and
 white for dark. The outlines come from the Inter bundled with the app (@fontsource/inter, SIL Open Font License), so
 nothing is downloaded. Run it again only to change the wordmark:
 
     pip install fonttools
-    python3 scripts/tapestry-wordmark.py
+    python3 scripts/pablo-wordmark.py
 """
 from pathlib import Path
 
@@ -19,13 +19,13 @@ ROOT = Path(__file__).resolve().parent.parent
 FONT = ROOT / 'node_modules/@fontsource/inter/files/inter-latin-600-normal.woff'
 OUT = ROOT / 'apps/app/public/brand'
 
-WORD = 'Tapestry'
+WORD = 'Pablo'
 # How much closer every letter sits than in the text face, in font units (2048 to the em): set tight, as a wordmark.
 TRACKING = -70
 # Each pair's own adjustment, on top of the tracking, so the gaps read even (optical spacing, judged by eye at
-# masthead size and at 220px): the a tucks under the T's bar; the t's bar and the r's arm keep a clear gap.
-PAIRS = {'Ta': -290, 'ap': 10, 'es': -10, 'st': 5, 'tr': 5, 'ry': 15}
-COLORS = {'tapestry-wordmark.svg': '#D6006F', 'tapestry-wordmark-dark.svg': '#FFFFFF'}
+# masthead size and at 220px): the a tucks in under the P's bowl; the b's bowl and the l's stem keep a clear gap.
+PAIRS = {'Pa': -60, 'ab': 0, 'bl': 10, 'lo': 0}
+COLORS = {'pablo-wordmark.svg': '#D6006F', 'pablo-wordmark-dark.svg': '#FFFFFF'}
 
 
 def draw() -> tuple[str, tuple[int, int, int, int]]:
@@ -51,7 +51,7 @@ def main() -> None:
     for file, color in COLORS.items():
         svg = (
             '<?xml version="1.0" encoding="UTF-8"?>\n'
-            '<!-- Tapestry wordmark: Inter SemiBold (SIL Open Font License), drawn by scripts/tapestry-wordmark.py. -->\n'
+            '<!-- Pablo wordmark: Inter SemiBold (SIL Open Font License), drawn by scripts/pablo-wordmark.py. -->\n'
             f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x} {y} {w} {h}"><path fill="{color}" d="{path}"/></svg>\n'
         )
         (OUT / file).write_text(svg)

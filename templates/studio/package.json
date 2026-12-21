@@ -1,5 +1,5 @@
 {
-  "name": "@tapestry/template-studio",
+  "name": "@pablo/template-studio",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -13,8 +13,8 @@
     "typecheck": "tsc -p ."
   },
   "devDependencies": {
-    "@tapestry/adapter-anthropic": "0.1.0",
-    "@tapestry/core": "0.1.0",
+    "@pablo/adapter-anthropic": "0.1.0",
+    "@pablo/core": "0.1.0",
     "@types/node": "26.6.6",
     "typescript": "7.0.2"
   }

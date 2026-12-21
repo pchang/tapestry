@@ -1,22 +1,22 @@
-# Tapestry's development stack (product spec section 7): Postgres, the gateway and the web app, from this checkout.
+# Pablo's development stack (product spec section 7): Postgres, the gateway and the web app, from this checkout.
 #   docker compose up        then open http://localhost:5173
 # Development only: the gateway runs in development mode, which takes the principal from request headers and must never
 # face the internet. Postgres is ready for the control plane (product spec section 5); nothing uses it yet.
-name: tapestry
+name: pablo
 
 services:
   postgres:
     image: postgres:17-alpine
     environment:
-      POSTGRES_USER: tapestry
-      POSTGRES_PASSWORD: tapestry-dev-only
-      POSTGRES_DB: tapestry
+      POSTGRES_USER: pablo
+      POSTGRES_PASSWORD: pablo-dev-only
+      POSTGRES_DB: pablo
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U tapestry -d tapestry"]
+      test: ["CMD-SHELL", "pg_isready -U pablo -d pablo"]
       interval: 2s
       timeout: 3s
       retries: 30
@@ -39,21 +39,21 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      TAPESTRY_GATEWAY_DEV: "1"
-      TAPESTRY_GATEWAY_JOURNAL: /workspace/apps/server/var/journal.jsonl
-      TAPESTRY_WORLDS_DIR: /workspace/apps/server/var/worlds
+      PABLO_GATEWAY_DEV: "1"
+      PABLO_GATEWAY_JOURNAL: /workspace/apps/server/var/journal.jsonl
+      PABLO_WORLDS_DIR: /workspace/apps/server/var/worlds
       # 1 sets aside journals written on a different ontology or seed (scripts/startup --set-aside-journals). Development only.
-      TAPESTRY_SET_ASIDE_JOURNALS: ${TAPESTRY_SET_ASIDE_JOURNALS:-}
-      DATABASE_URL: postgres://tapestry:tapestry-dev-only@postgres:5432/tapestry
-      # Set in your shell to connect Claude: export TAPESTRY_ANTHROPIC_API_KEY=...
-      TAPESTRY_ANTHROPIC_API_KEY: ${TAPESTRY_ANTHROPIC_API_KEY:-}
+      PABLO_SET_ASIDE_JOURNALS: ${PABLO_SET_ASIDE_JOURNALS:-}
+      DATABASE_URL: postgres://pablo:pablo-dev-only@postgres:5432/pablo
+      # Set in your shell to connect Claude: export PABLO_ANTHROPIC_API_KEY=...
+      PABLO_ANTHROPIC_API_KEY: ${PABLO_ANTHROPIC_API_KEY:-}
       # Set in your shell to publish projects (deployment.md, Publishing and launching): the repository as owner/name,
       # optionally its branch, and a token that may write its contents. Set both or neither.
-      TAPESTRY_PUBLISH_REPOSITORY: ${TAPESTRY_PUBLISH_REPOSITORY:-}
-      TAPESTRY_PUBLISH_BRANCH: ${TAPESTRY_PUBLISH_BRANCH:-}
-      TAPESTRY_PUBLISH_TOKEN: ${TAPESTRY_PUBLISH_TOKEN:-}
+      PABLO_PUBLISH_REPOSITORY: ${PABLO_PUBLISH_REPOSITORY:-}
+      PABLO_PUBLISH_BRANCH: ${PABLO_PUBLISH_BRANCH:-}
+      PABLO_PUBLISH_TOKEN: ${PABLO_PUBLISH_TOKEN:-}
       # Set to a world package's folder, under the repository, to serve that published world alone.
-      TAPESTRY_WORLD_PACKAGE: ${TAPESTRY_WORLD_PACKAGE:-}
+      PABLO_WORLD_PACKAGE: ${PABLO_WORLD_PACKAGE:-}
     volumes:
       - .:/workspace
       - node-modules:/workspace/node_modules
@@ -78,7 +78,7 @@ services:
     volumes:
       - .:/workspace
       - node-modules:/workspace/node_modules
-    command: ["npm", "run", "dev", "-w", "@tapestry/app", "--", "--host", "0.0.0.0", "--port", "5173", "--strictPort"]
+    command: ["npm", "run", "dev", "-w", "@pablo/app", "--", "--host", "0.0.0.0", "--port", "5173", "--strictPort"]
     ports:
       - "127.0.0.1:5173:5173"
 

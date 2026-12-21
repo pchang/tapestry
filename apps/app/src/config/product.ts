@@ -29,17 +29,18 @@ export interface Brand {
 }
 
 /** The platform's own brand, the only one held here, for a world with no look of its own (design system spec 1, Brands). */
-export const PLATFORM_BRAND = 'tapestry';
+export const PLATFORM_BRAND = 'pablo';
 
 export const brands: Record<string, Brand> = {
   /**
-   * Tapestry's wordmark: "Tapestry" drawn from Inter SemiBold's outlines, set tight and spaced by eye, by
-   * scripts/tapestry-wordmark.py; the dark file is the same outlines in white. It sits at 80% of the logo height.
+   * Pablo's wordmark: "Pablo" drawn from Inter SemiBold's outlines, set tight and spaced by eye, by
+   * scripts/pablo-wordmark.py; the dark file is the same outlines in white. It sits at 63% of the logo height: the word
+   * has no descenders, so its letters are drawn at the size the earlier wordmark's were at 80%.
    */
-  tapestry: {
-    key: 'tapestry',
-    name: 'Tapestry',
-    logo: { light: 'brand/tapestry-wordmark.svg', dark: 'brand/tapestry-wordmark-dark.svg', name: 'Tapestry', scale: 0.8 },
+  pablo: {
+    key: 'pablo',
+    name: 'Pablo',
+    logo: { light: 'brand/pablo-wordmark.svg', dark: 'brand/pablo-wordmark-dark.svg', name: 'Pablo', scale: 0.63 },
   },
 };
 

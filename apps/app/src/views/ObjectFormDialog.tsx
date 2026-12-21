@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { ViewNode } from '@tapestry/pack-patternfly/catalog';
+import type { ViewNode } from '@pablo/pack-patternfly/catalog';
 import { RefusedError, type ObjectForm } from '../data/client';
 import { usePrincipal } from '../principal/PrincipalProvider';
-import { ViewRenderer } from '@tapestry/pack-patternfly/renderer';
+import { ViewRenderer } from '@pablo/pack-patternfly/renderer';
 import { buildRefusedView } from './composeView';
 import { BEGIN_WITH_FORM, buildFormView, lookStylesheetOf, setsLook, buildStartingPointView, chosenStart, STARTING_POINT_FIELD, formNotice, formValues, isFormComplete, type FormPreview } from './formView';
 

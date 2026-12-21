@@ -1,10 +1,10 @@
 import { proposedSection, type ProposalState } from './proposalView';
-import type { ViewNode, ViewSpec } from '@tapestry/pack-patternfly/catalog';
+import type { ViewNode, ViewSpec } from '@pablo/pack-patternfly/catalog';
 import type { CommitResult, ConversationView, DraftView, MethodComposition, ObjectView, RunView } from '../data/client';
-import type { ComposedInput, StructureImpact } from '@tapestry/core/gateway/gateway';
+import type { ComposedInput, StructureImpact } from '@pablo/core/gateway/gateway';
 import type { Progress } from '../processes/processes';
 import { dialogBody } from './layout';
-import { checkBrandColor, normalHex, refusalOf } from '@tapestry/core/design/palette';
+import { checkBrandColor, normalHex, refusalOf } from '@pablo/core/design/palette';
 import { joinsSections, parseJoins, parseWorldDescription, worldDescriptionSections } from './worldDescriptionView';
 
 /**

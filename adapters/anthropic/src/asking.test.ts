@@ -2,7 +2,7 @@
 import { createServer, type IncomingMessage } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { describe, expect, it, vi } from 'vitest';
-import type { AskingRequest } from '@tapestry/core/gateway/asking';
+import type { AskingRequest } from '@pablo/core/gateway/asking';
 import { AnthropicAskingModel, askingMessage, askingModelFromEnvironment, askingTask } from './asking';
 
 // Talk it through (platform spec 3.3, Skills, Asking) with the Claude-backed model, against a stand-in Messages API.
@@ -116,11 +116,11 @@ describe('AnthropicAskingModel', () => {
 
   it('is connected only with a key in the environment', () => {
     expect(askingModelFromEnvironment({})).toBeUndefined();
-    expect(askingModelFromEnvironment({ TAPESTRY_ANTHROPIC_API_KEY: 'k', TAPESTRY_ASKING_MODEL: 'claude-sonnet-5-5' })?.model).toBe('claude-sonnet-5-5');
+    expect(askingModelFromEnvironment({ PABLO_ANTHROPIC_API_KEY: 'k', PABLO_ASKING_MODEL: 'claude-sonnet-5-5' })?.model).toBe('claude-sonnet-5-5');
   });
 
-  const key = process.env.TAPESTRY_ANTHROPIC_API_KEY;
-  it.skipIf(!key)('asks a first question, then proposes from the answers (live, when TAPESTRY_ANTHROPIC_API_KEY is set)', async () => {
+  const key = process.env.PABLO_ANTHROPIC_API_KEY;
+  it.skipIf(!key)('asks a first question, then proposes from the answers (live, when PABLO_ANTHROPIC_API_KEY is set)', async () => {
     const model = askingModelFromEnvironment()!;
     const first = await model.next(request());
     expect(first).toMatchObject({ question: expect.any(String), model: expect.stringMatching(/^claude-/) });

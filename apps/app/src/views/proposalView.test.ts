@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
-import { validateView } from '@tapestry/pack-patternfly/validateView';
-import { NS } from '@tapestry/core/ontology/ontology';
-import { withSeed } from '@tapestry/core/test/lifeSciences';
+import { validateView } from '@pablo/pack-patternfly/validateView';
+import { NS } from '@pablo/core/ontology/ontology';
+import { withSeed } from '@pablo/core/test/lifeSciences';
 import { buildStartView } from './composeView';
 import { fillEmpty, leadingProposal, type ProposalState } from './proposalView';
 import { buildSetView } from './setView';

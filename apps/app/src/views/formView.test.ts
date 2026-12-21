@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { validateView } from '@tapestry/pack-patternfly/validateView';
-import type { ViewNode, ViewSpec } from '@tapestry/pack-patternfly/catalog';
-import { NS } from '@tapestry/core/ontology/ontology';
-import { checkBrandColor } from '@tapestry/core/design/palette';
+import { validateView } from '@pablo/pack-patternfly/validateView';
+import type { ViewNode, ViewSpec } from '@pablo/pack-patternfly/catalog';
+import { NS } from '@pablo/core/ontology/ontology';
+import { checkBrandColor } from '@pablo/core/design/palette';
 import type { ObjectForm } from '../data/client';
 import { buildFormView, lookOfValues, lookStylesheetOf, setsLook } from './formView';
 

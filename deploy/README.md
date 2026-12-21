@@ -32,18 +32,18 @@ Then go back to the OAuth client in the console and add the printed redirect URI
 
 ## Updating
 
-Run the script again: it keeps the existing secrets and deploys the current code. To change a secret, add a new version in Secret Manager (`gcloud secrets versions add tapestry-anthropic-api-key --data-file=-`) and redeploy.
+Run the script again: it keeps the existing secrets and deploys the current code. To change a secret, add a new version in Secret Manager (`gcloud secrets versions add pablo-anthropic-api-key --data-file=-`) and redeploy.
 
 ## Running it on your own machine
 
 Development mode needs no sign-in and must never face the internet:
 
 ```bash
-TAPESTRY_ANTHROPIC_API_KEY=… npm run gateway
+PABLO_ANTHROPIC_API_KEY=… npm run gateway
 ```
 
 ```bash
 VITE_GATEWAY=http npm run dev
 ```
 
-To try the deployment's container locally with sign-in, add `http://localhost:8080/auth/callback` to the OAuth client and run the image with the same variables the script sets, with `TAPESTRY_PUBLIC_URL=http://localhost:8080`.
+To try the deployment's container locally with sign-in, add `http://localhost:8080/auth/callback` to the OAuth client and run the image with the same variables the script sets, with `PABLO_PUBLIC_URL=http://localhost:8080`.

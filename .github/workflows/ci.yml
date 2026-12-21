@@ -55,7 +55,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -t tapestry:ci .
+      - run: docker build -t pablo:ci .
 
   stack:
     name: Development stack
@@ -66,9 +66,9 @@ jobs:
       - run: docker compose up -d --wait gateway postgres
       - name: The gateway answers from the life sciences template
         run: |
-          curl -sf -H 'x-tapestry-person: person-ben' http://127.0.0.1:8787/api/navigation | grep -q 'Clinical Development'
+          curl -sf -H 'x-pablo-person: person-ben' http://127.0.0.1:8787/api/navigation | grep -q 'Clinical Development'
       - name: Postgres answers
-        run: docker compose exec -T postgres psql -U tapestry -d tapestry -c 'select 1'
+        run: docker compose exec -T postgres psql -U pablo -d pablo -c 'select 1'
       - if: failure()
         run: docker compose logs
       - if: always()

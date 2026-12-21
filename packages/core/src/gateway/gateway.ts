@@ -40,7 +40,7 @@ import {
   difference as differenceOf,
   rolePermissions,
 } from '../ontology/holdings';
-import { ask, defaultGraphDataset, NS, select, type Graph } from '../ontology/ontology';
+import { ask, defaultGraphDataset, listMembers, NS, select, type Graph } from '../ontology/ontology';
 import { checkBrandColor, normalHex, refusalOf } from '../design/palette';
 import { LookError, logoProblems, type Look } from '../design/look';
 import { DescriptionError } from '../ontology/describe';
@@ -1693,7 +1693,8 @@ export class Gateway {
     const holders = [view.iri];
     const list = this.q(`SELECT ?l WHERE { <${view.type}> p:lookAlong ?l }`)[0]?.l;
     if (list) {
-      for (const { rel } of this.q(`SELECT ?rel WHERE { <${list}> rdf:rest*/rdf:first ?rel }`)) {
+      // In the list's order: the first that holds a look is the one it is shown in, such as a version held on before the variation.
+      for (const rel of listMembers(this.graph.store, list)) {
         holders.push(...this.q(`SELECT ?t WHERE { <${view.iri}> <${rel}> ?t }`).map((r) => r.t));
       }
     }

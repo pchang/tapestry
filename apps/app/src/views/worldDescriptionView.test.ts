@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { ViewNode } from '@tapestry/pack-patternfly/catalog';
-import { validateView } from '@tapestry/pack-patternfly/validateView';
-import { claimsDescription } from '@tapestry/core/test/claimsDescription';
+import type { ViewNode } from '@pablo/pack-patternfly/catalog';
+import { validateView } from '@pablo/pack-patternfly/validateView';
+import { claimsDescription } from '@pablo/core/test/claimsDescription';
 import type { ConversationView, MethodComposition } from '../data/client';
 import { buildTalkReview } from './composeView';
 import { inWords, parseWorldDescription, worldDescriptionSections, joinsSections, parseJoins } from './worldDescriptionView';

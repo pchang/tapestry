@@ -1,6 +1,6 @@
-import type { ViewNode } from '@tapestry/pack-patternfly/catalog';
-import type { Joins, Rename } from '@tapestry/core/ontology/combine';
-import type { WorldDescription } from '@tapestry/core/ontology/describe';
+import type { ViewNode } from '@pablo/pack-patternfly/catalog';
+import type { Joins, Rename } from '@pablo/core/ontology/combine';
+import type { WorldDescription } from '@pablo/core/ontology/describe';
 
 /**
  * A proposed world description, read in the person's terms (design system spec 5.1, Talk it through): a section for each

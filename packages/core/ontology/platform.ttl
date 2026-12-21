@@ -6,16 +6,16 @@
 @prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix prov:    <http://www.w3.org/ns/prov#> .
-@prefix p:       <https://w3id.org/tapestry-platform/platform#> .
-@prefix ls:      <https://w3id.org/tapestry-platform/life-sciences#> .
-@prefix lst:     <https://w3id.org/tapestry-platform/life-sciences/term#> .
-@prefix lss:     <https://w3id.org/tapestry-platform/life-sciences/shape#> .
+@prefix p:       <https://w3id.org/pablo-platform/platform#> .
+@prefix ls:      <https://w3id.org/pablo-platform/life-sciences#> .
+@prefix lst:     <https://w3id.org/pablo-platform/life-sciences/term#> .
+@prefix lss:     <https://w3id.org/pablo-platform/life-sciences/shape#> .
 @prefix ncit:    <http://purl.obolibrary.org/obo/NCIT_> .
-<https://w3id.org/tapestry-platform/platform> a owl:Ontology ;
-  dcterms:title "Tapestry platform vocabulary" ;
+<https://w3id.org/pablo-platform/platform> a owl:Ontology ;
+  dcterms:title "Pablo platform vocabulary" ;
   rdfs:comment "Domain-free vocabulary for what SHACL does not describe: object types, state dimensions, methods, inputs, effects, business rules and roles (platform spec section 3.1)." ;
   owl:versionInfo "0.5.0" ;
-  owl:versionIRI <https://w3id.org/tapestry-platform/platform/0.5.0> ;
+  owl:versionIRI <https://w3id.org/pablo-platform/platform/0.5.0> ;
   dcterms:created "2026-11-08"^^xsd:date .
 
 p:Domain a rdfs:Class ;
@@ -1971,7 +1971,7 @@ p:Shape-Operation-notStructure a sh:SPARQLConstraint ;
   sh:message "The platform's own value sets, such as a change set's status, change only with a release" ;
   sh:prefixes p:prefixes ;
   sh:select """SELECT $this WHERE { { $this p:onValueSet ?s } UNION { $this p:onValue/skos:inScheme ?s }
-    FILTER(STRSTARTS(STR(?s), "https://w3id.org/tapestry-platform/platform#")) }""" .
+    FILTER(STRSTARTS(STR(?s), "https://w3id.org/pablo-platform/platform#")) }""" .
 
 p:Shape-Operation-defaultsNeed a sh:SPARQLConstraint ;
   sh:message "Changing a role's defaults needs the role and one of its variants" ;
@@ -1987,11 +1987,11 @@ p:Shape-Operation-platformRole a sh:SPARQLConstraint ;
   sh:message "The platform's own roles, such as the Access Steward, change only with a release, and a role an agent acts as only through the agent's approval" ;
   sh:prefixes p:prefixes ;
   sh:select """SELECT $this WHERE { $this p:onRole ?r .
-    FILTER(STRSTARTS(STR(?r), "https://w3id.org/tapestry-platform/platform#") || EXISTS { ?r p:forAgents true }) }""" .
+    FILTER(STRSTARTS(STR(?r), "https://w3id.org/pablo-platform/platform#") || EXISTS { ?r p:forAgents true }) }""" .
 
 p:prefixes a owl:Ontology ;
   sh:declare p:prefixes-p, p:prefixes-skos .
-p:prefixes-p a sh:PrefixDeclaration ; sh:prefix "p" ; sh:namespace "https://w3id.org/tapestry-platform/platform#"^^xsd:anyURI .
+p:prefixes-p a sh:PrefixDeclaration ; sh:prefix "p" ; sh:namespace "https://w3id.org/pablo-platform/platform#"^^xsd:anyURI .
 p:prefixes-skos a sh:PrefixDeclaration ; sh:prefix "skos" ; sh:namespace "http://www.w3.org/2004/02/skos/core#"^^xsd:anyURI .
 
 # The lifecycle of a change set, as methods (platform spec 3.7). Apply and Roll back carry structure effects.
@@ -2158,7 +2158,7 @@ p:Shape-IsCurrentValue-query a sh:SPARQLConstraint ;
   sh:message "The value is deprecated, or belongs to the platform's own value sets" ;
   sh:prefixes p:prefixes ;
   sh:select """SELECT $this WHERE { { $this p:valueStatus p:ValueStatus-deprecated }
-    UNION { $this skos:inScheme ?s FILTER(STRSTARTS(STR(?s), "https://w3id.org/tapestry-platform/platform#")) } }""" .
+    UNION { $this skos:inScheme ?s FILTER(STRSTARTS(STR(?s), "https://w3id.org/pablo-platform/platform#")) } }""" .
 
 p:ChangeRoleDefaults-role a p:Input ; p:inputName "role" ; rdfs:label "Role" ; p:order 1 ; p:objectOf p:Role ; p:recordedAs p:onRole .
 p:ChangeRoleDefaults-variant a p:Input ; p:inputName "variant" ; rdfs:label "Variant whose permissions become the defaults" ; p:order 2 ; p:objectOf p:Variant ; p:recordedAs p:fromVariant .

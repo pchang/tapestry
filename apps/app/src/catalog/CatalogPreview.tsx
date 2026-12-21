@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { ViewRenderer } from '@tapestry/pack-patternfly/renderer';
+import { ViewRenderer } from '@pablo/pack-patternfly/renderer';
 import { buildCatalogView } from './catalogView';
 
 export function CatalogPreview() {

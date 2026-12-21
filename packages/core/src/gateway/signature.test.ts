@@ -70,7 +70,7 @@ describe('electronic signatures', () => {
   });
 
   it('keeps the signature in the journal across a restart', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'tapestry-sign-'));
+    const dir = mkdtempSync(join(tmpdir(), 'pablo-sign-'));
     try {
       const journal = join(dir, 'journal.jsonl');
       const gateway = openGateway(journal, { developmentSignatures: true });

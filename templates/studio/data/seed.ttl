@@ -1,11 +1,11 @@
-# Tapestry Studio seed graph (domain-studio.md, section 3).
+# Pablo Studio seed graph (domain-studio.md, section 3).
 # Fictional: used for development and automated testing only. No projects: a Modeler creates them.
 
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
-@prefix p:    <https://w3id.org/tapestry-platform/platform#> .
-@prefix s:    <https://w3id.org/tapestry-platform/studio#> .
-@prefix d:    <https://example.org/tapestry-data/> .
+@prefix p:    <https://w3id.org/pablo-platform/platform#> .
+@prefix s:    <https://w3id.org/pablo-platform/studio#> .
+@prefix d:    <https://example.org/pablo-data/> .
 
 d:person-ava-lindqvist a p:Person ;
   rdfs:label "Ava Lindqvist" .

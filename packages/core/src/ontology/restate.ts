@@ -12,7 +12,7 @@ import type {
   WorldDescription,
 } from './describe';
 import { accessibleTypes } from './access';
-import { ask, NS, select } from './ontology';
+import { ask, listMembers, NS, select } from './ontology';
 
 /**
  * Restating a world as joined domain descriptions (Studio domain spec 5, The proof). A world written by hand is read
@@ -256,7 +256,7 @@ export function restateWorld(store: oxigraph.Store, options: RestateOptions): Re
           gap(`${where}: needs something of ${local(part.path)}, beyond its own states, which the form cannot hold`);
           continue;
         }
-        const values = part.has ? [part.has] : q(`SELECT ?v WHERE { <${part.pp}> sh:in/rdf:rest*/rdf:first ?v }`).map((v) => v.v);
+        const values = part.has ? [part.has] : listMembers(store, q(`SELECT ?l WHERE { <${part.pp}> sh:in ?l }`)[0]?.l ?? '');
         const labels = values.map((v) => dim.values.get(v)).filter((v): v is string => Boolean(v));
         if (!labels.length) gap(`${where}: needs ${dim.label} in a way the form cannot hold`);
         else if (!md.needs?.some((n) => n.states === dim.label)) (md.needs ??= []).push({ states: dim.label, values: labels });

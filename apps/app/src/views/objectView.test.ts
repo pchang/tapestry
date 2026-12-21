@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { ViewNode } from '@tapestry/pack-patternfly/catalog';
-import { validateView } from '@tapestry/pack-patternfly/validateView';
-import { withSeed } from '@tapestry/core/test/lifeSciences';
-import { NS } from '@tapestry/core/ontology/ontology';
-import { checkWorldDescription, withTemplate } from '@tapestry/core/gateway/node';
-import { claimsDescription } from '@tapestry/core/test/claimsDescription';
-import { STUDIO } from '@tapestry/template-studio';
+import type { ViewNode } from '@pablo/pack-patternfly/catalog';
+import { validateView } from '@pablo/pack-patternfly/validateView';
+import { withSeed } from '@pablo/core/test/lifeSciences';
+import { NS } from '@pablo/core/ontology/ontology';
+import { checkWorldDescription, withTemplate } from '@pablo/core/gateway/node';
+import { claimsDescription } from '@pablo/core/test/claimsDescription';
+import { STUDIO } from '@pablo/template-studio';
 import { buildObjectView, endKey, journeyStepper, OVERVIEW_TAB } from './objectView';
 
 // Some tests here run a commit on a gateway of their own, which takes longer than the default under a full parallel run.
@@ -194,7 +194,7 @@ describe('an outside agent’s page (design system spec 4.4, Activity)', () => {
 });
 
 describe('Preview in the object panel (design system spec 4.4; platform spec 3.4, Many worlds)', () => {
-  const S = 'https://w3id.org/tapestry-platform/studio#';
+  const S = 'https://w3id.org/pablo-platform/studio#';
   const ava = { person: `${NS.d}person-ava-lindqvist` };
   async function version() {
     const gateway = withTemplate(STUDIO, [], { checkWorld: checkWorldDescription });

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { validateView } from '@tapestry/pack-patternfly/validateView';
+import { validateView } from '@pablo/pack-patternfly/validateView';
 import type { MethodComposition } from '../data/client';
 import type { DraftView, RunView } from '../data/client';
 import { buildCompareView, buildComposeView, buildDraftView, buildRefusedView, buildSignView, buildStartView, changeLines, discardedNotice, fieldFor, nameMatches, runNotice, successNotice } from './composeView';
 
-const object = { iri: 'https://example.org/tapestry-data/SC-004', identifier: 'SC-004', type: 'urn:t', typeLabel: 'Safety Case', title: 'A Safety Case title', pluralLabel: 'Safety Cases', state: {} };
+const object = { iri: 'https://example.org/pablo-data/SC-004', identifier: 'SC-004', type: 'urn:t', typeLabel: 'Safety Case', title: 'A Safety Case title', pluralLabel: 'Safety Cases', state: {} };
 const triage: MethodComposition = {
   method: 'urn:Triage',
   label: 'Triage',
@@ -253,7 +253,7 @@ describe('an input that takes a file (design system spec 5.1)', () => {
 
   it('names a new person once, by their name, with what else is recorded', () => {
     const importing: MethodComposition = { ...evaluate, inputs: [{ name: 'file', label: 'Export', kind: 'file' }] };
-    const person = 'https://example.org/tapestry-data/person-sofia';
+    const person = 'https://example.org/pablo-data/person-sofia';
     const added = {
       ...preview,
       changes: [

@@ -1,5 +1,5 @@
 {
-  "name": "@tapestry/app",
+  "name": "@pablo/app",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -20,16 +20,16 @@
     "@patternfly/react-icons": "6.7.0",
     "@patternfly/react-table": "6.7.0",
     "@patternfly/react-tokens": "6.7.0",
-    "@tapestry/core": "0.1.0",
-    "@tapestry/pack-patternfly": "0.1.0",
+    "@pablo/core": "0.1.0",
+    "@pablo/pack-patternfly": "0.1.0",
     "oxigraph": "0.5.13",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",
-    "@tapestry/template-life-sciences": "0.1.0",
-    "@tapestry/template-studio": "0.1.0",
+    "@pablo/template-life-sciences": "0.1.0",
+    "@pablo/template-studio": "0.1.0",
     "@testing-library/jest-dom": "7.0.1",
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.8",

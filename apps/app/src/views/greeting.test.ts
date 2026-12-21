@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateView } from '@tapestry/pack-patternfly/validateView';
+import { validateView } from '@pablo/pack-patternfly/validateView';
 import { dayPart, firstName, greeting } from './greeting';
 import { buildTodoView } from './orientView';
 

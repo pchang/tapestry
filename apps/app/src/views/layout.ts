@@ -1,4 +1,4 @@
-import type { ViewNode } from '@tapestry/pack-patternfly/catalog';
+import type { ViewNode } from '@pablo/pack-patternfly/catalog';
 
 /**
  * The page's vertical rhythm (design system spec 4.5, Spacing and grouping). The parts of one group, such as a heading and

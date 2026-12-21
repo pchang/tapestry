@@ -1,4 +1,4 @@
-import type { ViewNode, ViewSpec } from '@tapestry/pack-patternfly/catalog';
+import type { ViewNode, ViewSpec } from '@pablo/pack-patternfly/catalog';
 import type { CommitResult, MethodComposition } from '../data/client';
 import { changeLines, fieldsFor } from './composeView';
 import { countOf } from './batchView';

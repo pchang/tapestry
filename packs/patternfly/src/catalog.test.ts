@@ -79,8 +79,8 @@ describe('tokens', () => {
     expect(css).toContain(`${name}:`);
   });
 
-  it('holds only Tapestry, the platform\'s own brand: a world\'s own brand is a look it carries (design system spec 1, Brands)', () => {
-    expect(catalog.brands.map((b) => b.key)).toEqual(['tapestry']);
+  it('holds only Pablo, the platform\'s own brand: a world\'s own brand is a look it carries (design system spec 1, Brands)', () => {
+    expect(catalog.brands.map((b) => b.key)).toEqual(['pablo']);
   });
 
   it('brand.css declares exactly each brand\'s palette, with its values, each in its mode', () => {

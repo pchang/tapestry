@@ -265,7 +265,7 @@ describe('over HTTP', () => {
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;
     const call = (path: string, as: string, body?: object) =>
-      fetch(`${base}${path}`, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', 'x-tapestry-person': as }, ...(body ? { body: JSON.stringify(body) } : {}) }).then(async (r) => ({ status: r.status, body: await r.json() }));
+      fetch(`${base}${path}`, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', 'x-pablo-person': as }, ...(body ? { body: JSON.stringify(body) } : {}) }).then(async (r) => ({ status: r.status, body: await r.json() }));
     try {
       const started = await call('/objects/CLM-1/methods/AssessClaim/talk', 'person-tomas-reyes', {});
       expect(started).toMatchObject({ status: 200, body: { status: 'open', turns: [{ speaker: 'skill', text: 'What did you find?' }] } });

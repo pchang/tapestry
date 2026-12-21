@@ -2,12 +2,12 @@
  * The platform's brand (design system spec 1, Brands): its color in place of PatternFly's blue, set on PatternFly's own
  * palette tokens, so the primary button, the secondary outline, links, selected controls, the focus ring, the brand border
  * and charts that run a ramp all follow, in light and dark. Status colors stay PatternFly's; visited links stay purple.
- * Tapestry, the platform's own, is the only one held here: a world with a brand of its own carries it as a look, whose
+ * Pablo, the platform's own, is the only one held here: a world with a brand of its own carries it as a look, whose
  * stylesheet the gateway makes (platform spec 3.1, Namespace). Every value here is the catalog's
  * (packs/patternfly/catalog/tokens.json, brands), and this is the only CSS with raw colors.
  */
 
-/* Tapestry, the platform's own brand: magenta. Its chart ramp in light mode, lightest first. */
+/* Pablo, the platform's own brand: magenta. Its chart ramp in light mode, lightest first. */
 html:root {
   --pf-t--global--color--brand--100: #e93281;
   --pf-t--global--color--brand--200: #d6006f;
@@ -39,7 +39,7 @@ html:root {
   --pf-t--chart--color--green--500: #99004e;
 }
 
-/* Tapestry's chart ramp in dark mode, darkest first against the dark surface. Outranks PatternFly's dark theme by order. */
+/* Pablo's chart ramp in dark mode, darkest first against the dark surface. Outranks PatternFly's dark theme by order. */
 html.pf-v6-theme-dark {
   --pf-t--chart--color--green--100: #d6006f;
   --pf-t--chart--color--green--200: #e93281;

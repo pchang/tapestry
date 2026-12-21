@@ -1,7 +1,7 @@
 import { apiBase } from './worldAddress';
-import type { MethodOption } from '@tapestry/core/ontology/methods';
-import type { AskTurn } from '@tapestry/core/gateway/ask';
-import type { AgentActivity, AskResult, CommitResult, StartingPointView, Journey, JourneyStatus, ProposalView, SkillProposals, ComparisonView, ConversationView, DraftView, FormField, HomeView, ObjectForm, MethodComposition, NavigationDomain, HandedOnView, NextStepsResult, NextStepView, NotificationView, ObjectSummary, ObjectView, Principal, RelationshipEnd, RunView, SearchResult, SetMethodOption, ToDoItem, World, TalkStart } from '@tapestry/core/gateway/gateway';
+import type { MethodOption } from '@pablo/core/ontology/methods';
+import type { AskTurn } from '@pablo/core/gateway/ask';
+import type { AgentActivity, AskResult, CommitResult, StartingPointView, Journey, JourneyStatus, ProposalView, SkillProposals, ComparisonView, ConversationView, DraftView, FormField, HomeView, ObjectForm, MethodComposition, NavigationDomain, HandedOnView, NextStepsResult, NextStepView, NotificationView, ObjectSummary, ObjectView, Principal, RelationshipEnd, RunView, SearchResult, SetMethodOption, ToDoItem, World, TalkStart } from '@pablo/core/gateway/gateway';
 
 /**
  * How the experience layer talks to the gateway. Two implementations share this interface:

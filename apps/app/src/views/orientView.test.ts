@@ -1,6 +1,6 @@
-import type { ViewNode } from '@tapestry/pack-patternfly/catalog';
+import type { ViewNode } from '@pablo/pack-patternfly/catalog';
 import { describe, expect, it } from 'vitest';
-import { validateView } from '@tapestry/pack-patternfly/validateView';
+import { validateView } from '@pablo/pack-patternfly/validateView';
 import type { AskResult, MethodOption, RunView, SearchResult, ToDoItem } from '../data/client';
 import { answeringView, buildAnswerView, buildSearchView, buildSummary, buildTodoView, buildTypeView, loadingView, matchesFilter } from './orientView';
 

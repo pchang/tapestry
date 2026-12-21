@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { DEFAULT_DRAFTING_MODEL } from './drafter';
-import type { PersonModel, PersonRequest } from '@tapestry/core/gateway/evaluation';
+import type { PersonModel, PersonRequest } from '@pablo/core/gateway/evaluation';
 
 /**
  * Claude standing in for a person in the evaluation set (spec/domain-studio.md, 5. The Evaluation Set): it answers the
@@ -60,12 +60,12 @@ export class AnthropicPersonModel implements PersonModel {
 
 /**
  * The stand-in person for an evaluation run, from the environment:
- *   TAPESTRY_ANTHROPIC_API_KEY   the Claude API key
- *   TAPESTRY_PERSON_MODEL        the model to stand in for the person (default claude-opus-5-5)
- *   TAPESTRY_ANTHROPIC_BASE_URL  the API's address (default https://api.anthropic.com)
+ *   PABLO_ANTHROPIC_API_KEY   the Claude API key
+ *   PABLO_PERSON_MODEL        the model to stand in for the person (default claude-opus-5-5)
+ *   PABLO_ANTHROPIC_BASE_URL  the API's address (default https://api.anthropic.com)
  */
 export function personModelFromEnvironment(env: Record<string, string | undefined> = process.env): AnthropicPersonModel | undefined {
-  const apiKey = env.TAPESTRY_ANTHROPIC_API_KEY?.trim();
+  const apiKey = env.PABLO_ANTHROPIC_API_KEY?.trim();
   if (!apiKey) return undefined;
-  return new AnthropicPersonModel({ apiKey, model: env.TAPESTRY_PERSON_MODEL?.trim() || undefined, baseURL: env.TAPESTRY_ANTHROPIC_BASE_URL?.trim() || undefined });
+  return new AnthropicPersonModel({ apiKey, model: env.PABLO_PERSON_MODEL?.trim() || undefined, baseURL: env.PABLO_ANTHROPIC_BASE_URL?.trim() || undefined });
 }

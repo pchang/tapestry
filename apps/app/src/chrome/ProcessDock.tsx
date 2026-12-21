@@ -24,7 +24,7 @@ export function conversationWords(c: Conversation): string {
 }
 
 /** Whether the dock is collapsed, kept on the device like the list's cards or table (design system spec 4.1). */
-const COLLAPSED_KEY = 'tapestry.dockCollapsed';
+const COLLAPSED_KEY = 'pablo.dockCollapsed';
 
 function loadCollapsed(): boolean {
   try {

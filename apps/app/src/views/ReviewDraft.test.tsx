@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
 import { StrictMode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import type { ViewNode } from '@tapestry/pack-patternfly/catalog';
+import type { ViewNode } from '@pablo/pack-patternfly/catalog';
 import { RefusedError, type CommitResult, type DraftView, type GatewayClient, type MethodComposition } from '../data/client';
 import { PrincipalProvider } from '../principal/PrincipalProvider';
 import { ComposeDialog } from './ComposeDialog';

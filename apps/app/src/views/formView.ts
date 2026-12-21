@@ -1,11 +1,11 @@
-import type { ViewNode, ViewSpec } from '@tapestry/pack-patternfly/catalog';
+import type { ViewNode, ViewSpec } from '@pablo/pack-patternfly/catalog';
 import type { CommitResult, FormField, ObjectForm } from '../data/client';
-import type { ComposedInput } from '@tapestry/core/gateway/gateway';
+import type { ComposedInput } from '@pablo/core/gateway/gateway';
 import { fieldFor } from './composeView';
 import { dialogBody, group } from './layout';
 import { inText } from './words';
-import { NS } from '@tapestry/core/ontology/ontology';
-import { CORNER_RADII, DENSITIES, LookError, stylesheetOf, SURFACES_CHOICES, TYPEFACES, type Look } from '@tapestry/core/design/look';
+import { NS } from '@pablo/core/ontology/ontology';
+import { CORNER_RADII, DENSITIES, LookError, stylesheetOf, SURFACES_CHOICES, TYPEFACES, type Look } from '@pablo/core/design/look';
 
 /**
  * Creating and editing an object (platform spec 5.3, Creating and editing objects; design system spec 5.1): Fill in, as

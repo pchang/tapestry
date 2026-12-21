@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { DEFAULT_DRAFTING_MODEL } from './drafter';
-import { PROPOSAL_TOOL, parseProposal, type ModelProposal, type SkillModel, type SkillRequest } from '@tapestry/core/gateway/skills';
+import { PROPOSAL_TOOL, parseProposal, type ModelProposal, type SkillModel, type SkillRequest } from '@pablo/core/gateway/skills';
 
 /**
  * Skills run by Claude (platform spec 3.3, Skills). Server only: it holds the deployment's credential. Claude follows the
@@ -97,12 +97,12 @@ export class AnthropicSkillModel implements SkillModel {
 
 /**
  * The skill model a server deployment connects, from its environment:
- *   TAPESTRY_ANTHROPIC_API_KEY    the deployment's Claude API key. Without it, skills run their reference procedures.
- *   TAPESTRY_SKILL_MODEL          the model to run skills with (default claude-opus-5-5)
- *   TAPESTRY_ANTHROPIC_BASE_URL   the API's address (default https://api.anthropic.com)
+ *   PABLO_ANTHROPIC_API_KEY    the deployment's Claude API key. Without it, skills run their reference procedures.
+ *   PABLO_SKILL_MODEL          the model to run skills with (default claude-opus-5-5)
+ *   PABLO_ANTHROPIC_BASE_URL   the API's address (default https://api.anthropic.com)
  */
 export function skillModelFromEnvironment(env: Record<string, string | undefined> = process.env): AnthropicSkillModel | undefined {
-  const apiKey = env.TAPESTRY_ANTHROPIC_API_KEY?.trim();
+  const apiKey = env.PABLO_ANTHROPIC_API_KEY?.trim();
   if (!apiKey) return undefined;
-  return new AnthropicSkillModel({ apiKey, model: env.TAPESTRY_SKILL_MODEL?.trim() || undefined, baseURL: env.TAPESTRY_ANTHROPIC_BASE_URL?.trim() || undefined });
+  return new AnthropicSkillModel({ apiKey, model: env.PABLO_SKILL_MODEL?.trim() || undefined, baseURL: env.PABLO_ANTHROPIC_BASE_URL?.trim() || undefined });
 }

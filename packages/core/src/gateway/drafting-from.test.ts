@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
-import { STUDIO } from '@tapestry/template-studio';
+import { STUDIO } from '@pablo/template-studio';
 import { NS, select } from '../ontology/ontology';
 import type { AskingModel, AskingReply, AskingRequest } from './asking';
 import { GatewayError, pdfPages, type Gateway } from './gateway';
@@ -12,7 +12,7 @@ import { claimsDescription } from '../test/claimsDescription';
 // is scripted; what Claude is sent is tested in adapters/anthropic.
 vi.setConfig({ testTimeout: 30_000 });
 
-const S = 'https://w3id.org/tapestry-platform/studio#';
+const S = 'https://w3id.org/pablo-platform/studio#';
 const ava = { person: `${NS.d}person-ava-lindqvist` };
 const SHAPE = `${S}ShapeDomainModel`;
 

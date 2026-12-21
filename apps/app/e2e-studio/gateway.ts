@@ -1,10 +1,10 @@
-import { STUDIO } from '@tapestry/template-studio';
-import type { AskingModel, AskingReply, AskingRequest } from '@tapestry/core/gateway/asking';
-import { createGatewayServer } from '@tapestry/core/gateway/http';
-import { checkWorldDescription, withTemplate } from '@tapestry/core/gateway/node';
-import { Worlds } from '@tapestry/core/gateway/worlds';
-import { claimsDescription } from '@tapestry/core/test/claimsDescription';
-import { fraudDescription } from '@tapestry/core/test/fraudDescription';
+import { STUDIO } from '@pablo/template-studio';
+import type { AskingModel, AskingReply, AskingRequest } from '@pablo/core/gateway/asking';
+import { createGatewayServer } from '@pablo/core/gateway/http';
+import { checkWorldDescription, withTemplate } from '@pablo/core/gateway/node';
+import { Worlds } from '@pablo/core/gateway/worlds';
+import { claimsDescription } from '@pablo/core/test/claimsDescription';
+import { fraudDescription } from '@pablo/core/test/fraudDescription';
 
 /**
  * The gateway the Studio's browser journeys run against (spec/domain-studio.md, 4. Journeys): the Studio as the platform

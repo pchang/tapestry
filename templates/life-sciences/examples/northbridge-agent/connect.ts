@@ -80,7 +80,7 @@ export async function connect(connection: Connection): Promise<Client> {
   const transport =
     connection.kind === 'token'
       ? new StreamableHTTPClientTransport(url, { fetch: tokenFetch({ ...connection.tokens, resource: url.toString() }) })
-      : new StreamableHTTPClientTransport(url, { requestInit: { headers: { 'x-tapestry-person': connection.agent } } });
+      : new StreamableHTTPClientTransport(url, { requestInit: { headers: { 'x-pablo-person': connection.agent } } });
   const client = new Client(AGENT);
   await client.connect(transport);
   return client;

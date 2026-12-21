@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { catalog } from '@tapestry/pack-patternfly/catalog';
+import { catalog } from '@pablo/pack-patternfly/catalog';
 import { brands, logoAddress, PLATFORM_BRAND, product, setBrand, setLook } from './product';
 
 // Brands (design system spec 1 and 4.1): a world names the brand it is shown in; without one it is the platform's own.
@@ -14,19 +14,19 @@ describe('brands', () => {
     for (const [key, brand] of Object.entries(brands)) expect(brand.key).toBe(key);
   });
 
-  it('show the page in the platform’s own brand, Tapestry, until a world shows its own look', () => {
-    expect(product).toMatchObject({ name: 'Tapestry', brand: 'tapestry', logo: { name: 'Tapestry', scale: 0.8 } });
+  it('show the page in the platform’s own brand, Pablo, until a world shows its own look', () => {
+    expect(product).toMatchObject({ name: 'Pablo', brand: 'pablo', logo: { name: 'Pablo', scale: 0.63 } });
   });
 
   it('title the browser tab with the platform’s product name, never a fixed label', () => {
     document.title = 'Something else';
     setBrand();
-    expect(document.title).toBe('Tapestry');
+    expect(document.title).toBe('Pablo');
   });
 
   it('hold no world’s brand: a world’s own is a look it carries (design system spec 1, Brands)', () => {
-    expect(Object.keys(brands)).toEqual(['tapestry']);
-    expect(setBrand().key).toBe('tapestry');
+    expect(Object.keys(brands)).toEqual(['pablo']);
+    expect(setBrand().key).toBe('pablo');
   });
 
   it('each have their logo files, a light copy and a white one for dark mode', () => {
@@ -71,7 +71,7 @@ describe('a look', () => {
     expect(product.logo).toBeUndefined();
     expect(product.name).toBe('Contoso');
     setBrand();
-    expect(document.title).toBe('Tapestry');
+    expect(document.title).toBe('Pablo');
     expect(document.querySelector('link[data-look]')).toBeNull();
     expect(document.documentElement).not.toHaveAttribute('data-look');
   });

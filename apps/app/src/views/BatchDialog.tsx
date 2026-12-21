@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { ViewNode } from '@tapestry/pack-patternfly/catalog';
+import type { ViewNode } from '@pablo/pack-patternfly/catalog';
 import { RefusedError, type MethodComposition, type ObjectSummary } from '../data/client';
 import { usePrincipal } from '../principal/PrincipalProvider';
-import { ViewRenderer } from '@tapestry/pack-patternfly/renderer';
+import { ViewRenderer } from '@pablo/pack-patternfly/renderer';
 import { batchModeOf, batchNotice, buildBatchView, buildSequentialBatchView, inputsFor, isComplete, readyCount, type BatchPreview, type ObjectPreview } from './batchView';
 import { buildRefusedView } from './composeView';
 

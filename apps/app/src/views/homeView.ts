@@ -1,4 +1,4 @@
-import type { ViewNode, ViewSpec } from '@tapestry/pack-patternfly/catalog';
+import type { ViewNode, ViewSpec } from '@pablo/pack-patternfly/catalog';
 import type { HomeView } from '../data/client';
 import { counted } from './words';
 import { group, sections } from './layout';

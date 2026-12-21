@@ -60,6 +60,6 @@ describe('AnthropicPersonModel', () => {
 
   it('comes from the environment only with a key', () => {
     expect(personModelFromEnvironment({})).toBeUndefined();
-    expect(personModelFromEnvironment({ TAPESTRY_ANTHROPIC_API_KEY: 'k', TAPESTRY_PERSON_MODEL: 'claude-sonnet-5-5' })?.model).toBe('claude-sonnet-5-5');
+    expect(personModelFromEnvironment({ PABLO_ANTHROPIC_API_KEY: 'k', PABLO_PERSON_MODEL: 'claude-sonnet-5-5' })?.model).toBe('claude-sonnet-5-5');
   });
 });

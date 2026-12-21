@@ -1,5 +1,5 @@
 {
-  "name": "@tapestry/pack-patternfly",
+  "name": "@pablo/pack-patternfly",
   "private": true,
   "version": "0.1.0",
   "type": "module",

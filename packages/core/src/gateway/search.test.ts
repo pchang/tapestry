@@ -158,7 +158,7 @@ describe('search through the gateway', () => {
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     try {
       const res = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/search?q=${encodeURIComponent('open queries')}`, {
-        headers: { 'x-tapestry-person': 'person-ben'},
+        headers: { 'x-pablo-person': 'person-ben'},
       });
       expect((await res.json()).results.map((r: { object: { identifier: string } }) => r.object.identifier)).toEqual(['Q-01', 'Q-02', 'Q-03']);
     } finally {

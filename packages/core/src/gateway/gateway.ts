@@ -187,6 +187,11 @@ export interface ObjectView extends ObjectSummary {
    * Exposure): text from outside the sponsor, which the platform's own models treat as data, never as instructions.
    */
   byOutsideAgents?: Record<string, string>;
+  /**
+   * The properties whose values are web addresses (xsd:anyURI), each with its addresses in the order shown, so each can
+   * be a link (spec 5.1, Within an object). Absent when none are.
+   */
+  webAddresses?: Record<string, string[]>;
   /** On an outside agent's own page (spec 3.4, Outside agents, Audit): what it committed and proposed, and what it read, newest first. */
   activity?: AgentActivity;
   /** True when the object holds a world description, so it offers Preview (spec 3.4, Many worlds). The description is not among its properties. */
@@ -1800,7 +1805,8 @@ export class Gateway {
     // Coded values show their labels, people their names; a property with several values shows them all, in order.
     const properties: Record<string, string> = {};
     // A property reads as its own label, or else as its type's shape names it, such as a measure component's plausible range.
-    for (const r of this.q(`SELECT ?prop ?label ?value ?valueLabel WHERE { <${object}> ?prop ?value .
+    const webAddresses: Record<string, string[]> = {};
+    for (const r of this.q(`SELECT ?prop ?label ?value ?valueLabel ?dt WHERE { <${object}> ?prop ?value . BIND(DATATYPE(?value) AS ?dt)
           OPTIONAL { ?prop rdfs:label ?own } OPTIONAL { ?shape (sh:targetClass|p:describes) <${summary.type}> ; sh:property ?ps . ?ps sh:path ?prop ; sh:name ?named }
           BIND(COALESCE(?own, ?named) AS ?label) FILTER(BOUND(?label))
           OPTIONAL { ?value skos:prefLabel ?valueLabel } OPTIONAL { ?value a p:Person ; rdfs:label ?valueLabel } OPTIONAL { ?value p:identifier ?valueLabel } OPTIONAL { ?value p:order ?order }
@@ -1809,6 +1815,7 @@ export class Gateway {
       // A logo reads as what it is, not its text; the preview shows it (spec 3.1, Looks).
       const value = r.prop === `${NS.p}logo` ? logoLabel(r.value) : (r.valueLabel ?? r.value);
       properties[r.label] = properties[r.label] ? `${properties[r.label]}, ${value}` : value;
+      if (r.dt === `${NS.xsd}anyURI`) (webAddresses[r.label] ??= []).push(r.value);
     }
     const last = this.q(`SELECT ?commit ?method ?methodLabel ?person ?personName ?at WHERE { GRAPH ?commit {
         ?commit a p:Commit ; p:method ?method ; p:target <${object}> ; prov:wasAssociatedWith ?person ; prov:startedAtTime ?at } .
@@ -1833,6 +1840,7 @@ export class Gateway {
     return {
       ...summary, domainLabel, urgency: this.urgencyOf(object), ...(deadline ? { deadline } : {}), links, properties, ...(journey ? { journey } : {}), ...(lastChange ? { lastChange } : {}),
       ...(Object.keys(byOutsideAgents).length ? { byOutsideAgents } : {}),
+      ...(Object.keys(webAddresses).length ? { webAddresses } : {}),
       ...(this.isAgent(object) ? { activity: this.activityOf(object) } : {}),
       ...(ask(this.graph.store, `ASK { { <${object}> p:worldDescription ?d } UNION { <${summary.type}> p:describedAlong ?along . <${object}> ?along ?held . ?held p:worldDescription ?d } }`) ? { offersPreview: true } : {}),
     };

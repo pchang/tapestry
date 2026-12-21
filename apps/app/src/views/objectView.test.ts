@@ -235,3 +235,19 @@ describe('Preview in the object panel (design system spec 4.4; platform spec 3.4
     expect(JSON.stringify(alert)).toContain('Type Claim: prefix is missing');
   });
 });
+
+describe('a web address in the overview (design system spec 4.4, Overview)', () => {
+  it('is a link to it, opening in a new tab; one that is not http or https stays text', () => {
+    const gateway = withSeed();
+    const read = gateway.read(ben, 'ST-01');
+    const address = 'https://github.com/acme/published/commit/c0ffee1';
+    const view = buildObjectView({ ...read, properties: { ...read.properties, 'commit address': address, 'other address': 'javascript:alert(1)' }, webAddresses: { 'commit address': [address], 'other address': ['javascript:alert(1)'] } }, {});
+    expect(validateView(view).errors).toEqual([]);
+    const nodes: ViewNode[] = [];
+    const walk = (n: ViewNode) => { nodes.push(n); n.children?.forEach(walk); };
+    walk(view.root);
+    const links = nodes.filter((n) => n.visits);
+    expect(links).toEqual([{ component: 'Button', props: { label: address, variant: 'link', isInline: true, icon: 'external-link-alt', iconPosition: 'end' }, visits: address }]);
+    expect(JSON.stringify(view)).toContain('javascript:alert(1)');
+  });
+});

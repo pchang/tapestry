@@ -1,4 +1,5 @@
 import type { ViewNode, ViewSpec } from '@pablo/pack-patternfly/catalog';
+import { isWebAddress } from '@pablo/pack-patternfly/validateView';
 import type { AgentActivity, Journey, JourneyStatus, MethodOption, ObjectView, RelationshipEnd, RunView } from '../data/client';
 import { group, sections } from './layout';
 import { createButton, daysUntil, flexOf, formatDate, NO_CONTROLS, objectEntries, objectList, quietId, runLabels, runnable, stack, stateLabels, text, typeLink, type ListControls } from './orientView';
@@ -62,8 +63,15 @@ function overview(view: ObjectView, today: Date): ViewNode {
   const parts: ViewNode[] = [];
   const properties = Object.entries(view.properties).sort(([a], [b]) => a.localeCompare(b));
   // A value an outside agent wrote says so, quietly, so a person weighs it as an outside claim (design system spec 4.4).
+  // A web address is a link to it, opening in a new tab; one that is not http or https stays text (design system spec 4.4).
+  const shown = (k: string, v: string): ViewNode => {
+    const addresses = view.webAddresses?.[k];
+    if (!addresses?.length) return text(v);
+    const parts = addresses.map((a): ViewNode => (isWebAddress(a) ? { component: 'Button', props: { label: a, variant: 'link', isInline: true, icon: 'external-link-alt', iconPosition: 'end' }, visits: a } : text(a)));
+    return parts.length === 1 ? parts[0] : flexOf(parts);
+  };
   const value = (k: string, v: string): ViewNode[] =>
-    view.byOutsideAgents?.[k] ? [{ component: 'Flex', props: { direction: { default: 'column' }, gap: { default: 'gapNone' } }, children: [text(v), quietId(`Written by ${view.byOutsideAgents[k]}`)] }] : [text(v)];
+    view.byOutsideAgents?.[k] ? [{ component: 'Flex', props: { direction: { default: 'column' }, gap: { default: 'gapNone' } }, children: [shown(k, v), quietId(`Written by ${view.byOutsideAgents[k]}`)] }] : [shown(k, v)];
   parts.push(part('Details', properties.length ? dl(properties.map(([k, v]) => [sentenceCase(k), value(k, v)])) : text('No details recorded.')));
 
   const linked = view.links.filter((end) => !isTab(end));

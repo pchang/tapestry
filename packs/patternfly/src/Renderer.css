@@ -132,3 +132,9 @@ html.app-look-frame-root,
 .app-look-frame-page {
   padding: var(--pf-t--global--spacer--md);
 }
+
+/* A web address has no spaces to break at, so it breaks anywhere rather than running past its column (design system spec 4.4, Overview). */
+.app-web-address .pf-v6-c-button__text {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}

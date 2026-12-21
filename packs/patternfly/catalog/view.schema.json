@@ -179,6 +179,11 @@
           "pattern": "^[a-z][a-z0-9-]*$",
           "description": "The anchor a Button jumps to on the same page: it scrolls there and moves focus to the heading (design system 4.3, The greeting)."
         },
+        "visits": {
+          "type": "string",
+          "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://[^\\s]+$",
+          "description": "A web address outside the app a Button links to, opening in a new tab; only an http or https address (design system 4.4, Overview)."
+        },
         "goes": {
           "enum": ["home"],
           "description": "A place in the app a Button goes to, as a link: Home. Used for Back (design system 4.3, Home)."

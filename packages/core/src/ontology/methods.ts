@@ -4,7 +4,7 @@ import { Validator } from 'shacl-engine';
 import { backgroundBlocks } from './analyses';
 import { archetypeOf, type Archetype } from './archetypes';
 import { ask, iri, select, type Graph } from './ontology';
-import { answeredBy, validations } from './sparqlConstraints';
+import { answeredBy, turn, validations } from './sparqlConstraints';
 
 /**
  * Which methods can run on an object, and why the others cannot (platform spec 4, steps 3 and 6).
@@ -80,6 +80,7 @@ export async function conformanceProblems(graph: Graph, focus: string, shapes: s
     for (const result of report.results) problems.push(...result.message.map((m) => m.value));
     if (!report.conforms && report.results.every((r) => r.message.length === 0)) problems.push(`Does not conform to ${shape}`);
   }
+  await turn();
   return [...new Set(problems)];
 }
 
@@ -90,6 +91,7 @@ export async function conformanceProblems(graph: Graph, focus: string, shapes: s
 export async function validateData(graph: Graph, validator = validatorFor(graph)): Promise<string[]> {
   answeredBy(graph.dataset, graph.store);
   const report = await validator.validate({ dataset: graph.dataset });
+  await turn();
   return report.results.map(
     (r) => `${r.focusNode.term.value}: ${r.message.map((m) => m.value).join('; ') || r.sourceShape?.term.value}`,
   );

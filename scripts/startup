@@ -2,6 +2,9 @@
 # Starts tapestry's development stack (compose.yaml) from this checkout: Postgres, the gateway and the web app.
 #
 #   scripts/startup        then the app opens at http://localhost:5173; Ctrl+C stops it
+#   scripts/startup --set-aside-journals
+#                          when the gateway refuses a journal written on a different ontology or seed: renames each such
+#                          journal beside itself, as journal.set-aside-<time>.jsonl, and starts that world from its seed
 #
 # It starts Docker if it is not running, connects Claude when an Anthropic key is found, and opens the app once it answers.
 # The key comes from TAPESTRY_ANTHROPIC_API_KEY if it is set, otherwise, on a Mac, from the Keychain item "anthropic-api-key":
@@ -13,6 +16,15 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+
+TAPESTRY_SET_ASIDE_JOURNALS=
+for arg in "$@"; do
+  case "$arg" in
+    --set-aside-journals) TAPESTRY_SET_ASIDE_JOURNALS=1 ;;
+    *) echo "Unknown option $arg. Use scripts/startup, or scripts/startup --set-aside-journals." >&2; exit 2 ;;
+  esac
+done
+export TAPESTRY_SET_ASIDE_JOURNALS
 app_url=http://localhost:5173
 
 # Docker Desktop on a Mac keeps its command-line tools inside the app, where the shell may not look.
@@ -47,6 +59,7 @@ fi
 export TAPESTRY_ANTHROPIC_API_KEY="${TAPESTRY_ANTHROPIC_API_KEY:-}"
 
 echo "Running branch $(git branch --show-current 2>/dev/null || echo unknown). Ctrl+C stops everything."
+[ -n "$TAPESTRY_SET_ASIDE_JOURNALS" ] && echo "Journals written on a different ontology or seed will be set aside, and those worlds start from their seeds."
 
 # Open the app once it answers, without holding up the stack's output.
 opener=$(command -v open || command -v xdg-open || true)

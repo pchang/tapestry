@@ -1,6 +1,6 @@
 # Ontology-Driven AI Platform: Prompt Specification
 
-Version 0.78. December 21, 2026. Author: Paul Chang.
+Version 0.81. December 21, 2026. Author: Paul Chang.
 
 This is a living prompt. It drives the development of the platform. The spec leads and the code follows: every change starts here and is then built. When the platform falls short, the gap is closed in the spec first, then in the code. The spec is the asset.
 
@@ -674,7 +674,13 @@ The platform meets these from the first release. Domain specs add the obligation
 - **Data integrity.** History is never overwritten. A correction is a new record linked to what it corrects.
 - **Integration.** Systems of record connect through adapters at the gateway. An adapter maps an external system's records to the ontology, so agents see one graph whether an object is held by the platform or federated from another system.
 - **Reliability.** Every commit is atomic. A failed method leaves the object in its prior state and explains why.
-- **Performance and scale.** Each release sets targets and measures against them from the first build.
+- **Performance and scale.** Each release sets targets and measures against them from the first build. The first release's are times at the gateway, the 95th percentile of repeated runs, on one server, with a graph at least the size of a domain's seed graph (about 1,200 objects and 17,000 statements):
+  - **Reads answer at once.** Reading an object, the methods a person can run on it, navigation and Home each answer in under 300 ms, so a view never waits on its data.
+  - **Search answers within a second.** A search understood by the ontology alone, without a model, answers in under 1 s.
+  - **A commit lands within two seconds.** A method's commit, validated against the whole graph, answers with its outcome in under 2 s.
+  - **Starting is quick.** A gateway loads its ontology and seed graph, ready to serve, in under 5 s.
+  - **A model's time is shown, never waited on in silence.** Where a model takes part, as in chat, search it understands or drafting a method's inputs, the platform's own work holds to the targets above, and the model's time is shown as it passes, so the person sees the work has started.
+  - **A missed target is known work.** Each measurement is recorded with the build that made it. A target the build misses is reported as missed, never loosened to pass, until a new version of this spec moves it.
 - **Accessibility.** Generated UI meets WCAG 2.2 AA.
 - **Responsive.** Every view works at every screen size, from a small phone (320 CSS pixels wide) to a wide desktop, with no horizontal page scrolling. Nothing is desktop-only.
 - **Testing.** Every method, policy rule and pattern selection rule has automated tests. Generated views are tested for consistency (the same task produces the same UI shape) and accessibility.
@@ -746,7 +752,9 @@ To resolve in future versions of this spec.
 - How are conditions on access evaluated fast enough on large graphs, for lists and counts as well as single objects?
 - When does replaying the journal become slow enough to need snapshots, and how do snapshots work across ontology versions?
 - Where does the journal live on a hosting target whose disk is not kept, such as Cloud Run, so that history survives a restart (`deployment.md`)?
-- What are the performance and scale targets for the first release?
+- How large a graph, and how many people at once, must one deployment hold? The targets in section 7 are measured on a seed graph, on one server, one request at a time.
+- How long may a gateway take to start when it replays a journal, and how long a journal must it replay within that?
+- How does the build measure the targets in section 7 without timing tests that fail only because the machine is slow?
 - May one signature cover many records at once, and how would each record carry it, so methods that need a signature can run for many?
 - Should a run for many objects be one transaction, all or nothing, where a domain needs it?
 
@@ -834,3 +842,4 @@ To resolve in future versions of this spec.
 | 0.76 | 2026-12-20 | From a description (section 3.1): a description holds what access needs: types that hold personal data, sensitive properties and those that identify a person; roots of scope and the paths to them; methods that need a signature, record who ran them, or are kept from the person recorded; and, for each role, reading no personal data, scope, the sensitive properties it sees and those withheld. Each is checked as it is written and refused naming the part; joining keeps what protects people from either side. Effects: a state change may record who ran the method (`p:recordsActorAs`), so separation of duties can be written as a team says it. Narrows the open question on what more a description holds. |
 | 0.77 | 2026-12-20 | Publishing a world (section 3.4), in detail: a package is a folder of five files, the world description, the compiled ontology carrying its look, the seed, the stylesheet made when it was published, and a manifest with the runtime version, what it was built from and each file's digest. Publish (`p:Publication`) is a creation whose record links what it was built from (`p:builtFrom`) and holds the commit (`p:commitId`, `p:commitUrl`); the deployment's publishing repository is a GitHub repository, branch and credential; one commit per publish replaces the object's folder, never forced; the commit is checked, then written, then saved; without a repository the method is not offered. Launching: the runtime serves one package, refusing one of another runtime version or whose files do not match their digests. |
 | 0.78 | 2026-12-21 | The platform is named Pablo: its namespace is `https://w3id.org/pablo-platform/` and its example data is under `https://example.org/pablo-data/`; settings are `PABLO_*`, the development header is `X-Pablo-Person`, the sign-in cookies are `pablo_session` and `pablo_signin`, saved preferences use the prefix `pablo.` and the packages are `@pablo/*`. Version Log rows are left as written, as history. |
+| 0.81 | 2026-12-21 | Performance targets for the first release (section 7, Performance and scale), at the gateway at the 95th percentile on a graph the size of a seed graph: reads under 300 ms, search by the ontology under 1 s, a commit under 2 s, loading under 5 s, and a model's time shown as it passes. A missed target is reported as missed, never loosened to pass. The open question on targets (section 9) becomes three: the size and load one deployment must hold, starting with a journal, and how the build measures the targets. |

@@ -6,16 +6,16 @@
 @prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix prov:    <http://www.w3.org/ns/prov#> .
-@prefix p:       <https://w3id.org/tapestry-platform/platform#> .
-@prefix ls:      <https://w3id.org/tapestry-platform/life-sciences#> .
-@prefix lst:     <https://w3id.org/tapestry-platform/life-sciences/term#> .
-@prefix lss:     <https://w3id.org/tapestry-platform/life-sciences/shape#> .
+@prefix p:       <https://w3id.org/pablo-platform/platform#> .
+@prefix ls:      <https://w3id.org/pablo-platform/life-sciences#> .
+@prefix lst:     <https://w3id.org/pablo-platform/life-sciences/term#> .
+@prefix lss:     <https://w3id.org/pablo-platform/life-sciences/shape#> .
 @prefix ncit:    <http://purl.obolibrary.org/obo/NCIT_> .
-<https://w3id.org/tapestry-platform/life-sciences/methods> a owl:Ontology ;
+<https://w3id.org/pablo-platform/life-sciences/methods> a owl:Ontology ;
   dcterms:title "Life sciences methods" ;
   rdfs:comment "Methods with their inputs, preconditions and effects (domain spec sections 2.3, 3.3 and 4.3). Preconditions are SHACL shapes; their messages explain blocks." ;
   owl:versionInfo "0.1.0" ;
-  owl:versionIRI <https://w3id.org/tapestry-platform/life-sciences/methods/0.1.0> ;
+  owl:versionIRI <https://w3id.org/pablo-platform/life-sciences/methods/0.1.0> ;
   dcterms:created "2026-11-08"^^xsd:date .
 
 ls:RunSimulation-modelType a p:Input ;
@@ -962,10 +962,10 @@ lss:prefixes a owl:Ontology ;
   sh:declare lss:prefix-ls, lss:prefix-lst .
 lss:prefix-ls a sh:PrefixDeclaration ;
   sh:prefix "ls" ;
-  sh:namespace "https://w3id.org/tapestry-platform/life-sciences#"^^xsd:anyURI .
+  sh:namespace "https://w3id.org/pablo-platform/life-sciences#"^^xsd:anyURI .
 lss:prefix-lst a sh:PrefixDeclaration ;
   sh:prefix "lst" ;
-  sh:namespace "https://w3id.org/tapestry-platform/life-sciences/term#"^^xsd:anyURI .
+  sh:namespace "https://w3id.org/pablo-platform/life-sciences/term#"^^xsd:anyURI .
 
 lss:RunSimulation-pre-stage a sh:PropertyShape ;
   sh:path ls:compoundStage ;

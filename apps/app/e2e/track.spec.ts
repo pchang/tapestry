@@ -73,7 +73,7 @@ test('a background method no worker can do says why, and cannot start', async ({
 for (const mode of ['light', 'dark'] as const) {
   for (const width of [320, 1280]) {
     test(`the run and the notification drawer have no accessibility violations at ${width}px in ${mode} mode`, async ({ page }) => {
-      await page.addInitScript((m) => localStorage.setItem('tapestry.appearance', m), mode);
+      await page.addInitScript((m) => localStorage.setItem('pablo.appearance', m), mode);
       await page.setViewportSize({ width, height: 800 });
       await openProducts(page);
       await card(page, 'P-102').getByRole('button', { name: 'Run signal detection' }).click();

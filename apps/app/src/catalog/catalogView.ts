@@ -1,4 +1,4 @@
-import { catalog, type CatalogComponent, type Level, type ViewNode, type ViewSpec } from '@tapestry/pack-patternfly/catalog';
+import { catalog, type CatalogComponent, type Level, type ViewNode, type ViewSpec } from '@pablo/pack-patternfly/catalog';
 
 /**
  * Builds the catalog preview as a view spec from the catalog data (design system

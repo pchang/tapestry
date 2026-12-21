@@ -6,15 +6,15 @@
 @prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix prov:    <http://www.w3.org/ns/prov#> .
-@prefix p:       <https://w3id.org/tapestry-platform/platform#> .
-@prefix ls:      <https://w3id.org/tapestry-platform/life-sciences#> .
-@prefix lst:     <https://w3id.org/tapestry-platform/life-sciences/term#> .
-@prefix lss:     <https://w3id.org/tapestry-platform/life-sciences/shape#> .
+@prefix p:       <https://w3id.org/pablo-platform/platform#> .
+@prefix ls:      <https://w3id.org/pablo-platform/life-sciences#> .
+@prefix lst:     <https://w3id.org/pablo-platform/life-sciences/term#> .
+@prefix lss:     <https://w3id.org/pablo-platform/life-sciences/shape#> .
 @prefix ncit:    <http://purl.obolibrary.org/obo/NCIT_> .
-<https://w3id.org/tapestry-platform/life-sciences> a owl:Ontology ;
+<https://w3id.org/pablo-platform/life-sciences> a owl:Ontology ;
   dcterms:title "Life sciences model" ;
-  p:namespace "https://w3id.org/tapestry-platform/life-sciences#"^^xsd:anyURI ;
-  p:stateNamespace "https://w3id.org/tapestry-platform/life-sciences/term#"^^xsd:anyURI ;
+  p:namespace "https://w3id.org/pablo-platform/life-sciences#"^^xsd:anyURI ;
+  p:stateNamespace "https://w3id.org/pablo-platform/life-sciences/term#"^^xsd:anyURI ;
   # The world's own look (platform spec 3.1, Namespace; domain spec section 1): Medidata's brand, with its approved wordmark
   # and the white copy of it for dark mode, as supplied. Checked as the world opens.
   p:productName "Medidata LS&H Ecosystem" ;
@@ -68,7 +68,7 @@
 </svg>"""^^p:SvgImage ;
   rdfs:comment "Object types, state dimensions, relationships and their SHACL shapes for the life sciences thread (domain spec sections 2 to 5, and Design and Plan in section 3.4)." ;
   owl:versionInfo "0.4.0" ;
-  owl:versionIRI <https://w3id.org/tapestry-platform/life-sciences/0.4.0> ;
+  owl:versionIRI <https://w3id.org/pablo-platform/life-sciences/0.4.0> ;
   dcterms:created "2026-11-08"^^xsd:date .
 
 ls:ScientificInnovation a p:Domain ;

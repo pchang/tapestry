@@ -12,7 +12,7 @@ const widths = [
 
 for (const mode of ['light', 'dark'] as const) for (const { label, width } of widths) {
   test(`chrome works at ${label} in ${mode} mode`, async ({ page }) => {
-    await page.addInitScript((m) => localStorage.setItem('tapestry.appearance', m), mode);
+    await page.addInitScript((m) => localStorage.setItem('pablo.appearance', m), mode);
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/');
 

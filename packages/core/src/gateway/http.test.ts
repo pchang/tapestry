@@ -19,7 +19,7 @@ async function start(developmentMode = true) {
   return (path: string, as?: string, init: RequestInit = {}) =>
     fetch(`${base}${path}`, {
       ...init,
-      headers: { 'content-type': 'application/json', ...(as ? { 'x-tapestry-person': as } : {}) },
+      headers: { 'content-type': 'application/json', ...(as ? { 'x-pablo-person': as } : {}) },
     }).then(async (r) => ({ status: r.status, body: await r.json() }));
 }
 
@@ -67,7 +67,7 @@ describe('HTTP transport', () => {
       await new Promise((resolve) => setTimeout(resolve, 10));
       run = (await api(`/runs/${run.run.split('/').pop()}`, chloe)).body;
     }
-    expect(run.created).toEqual([{ iri: 'https://example.org/tapestry-data/Signal-2', identifier: 'Signal-2' }]);
+    expect(run.created).toEqual([{ iri: 'https://example.org/pablo-data/Signal-2', identifier: 'Signal-2' }]);
     expect((await api('/runs?object=P-101', chloe)).body).toHaveLength(1);
     expect((await api('/runs?active=true', chloe)).body).toEqual([]);
     const notices = (await api('/notifications', chloe)).body;

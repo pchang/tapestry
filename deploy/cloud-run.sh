@@ -8,7 +8,7 @@ set -euo pipefail
 
 : "${PROJECT:?Set PROJECT to your Google Cloud project id}"
 REGION="${REGION:-us-central1}"
-SERVICE="${SERVICE:-tapestry}"
+SERVICE="${SERVICE:-pablo}"
 ACCESS_EMAILS="${ACCESS_EMAILS:-}"
 ACCESS_DOMAINS="${ACCESS_DOMAINS:-}"
 if [[ -z "$ACCESS_EMAILS" && -z "$ACCESS_DOMAINS" ]]; then
@@ -34,14 +34,14 @@ secret() {
     printf '%s' "$value" | gcloud secrets create "$name" --data-file=- --replication-policy=automatic
   fi
 }
-secret tapestry-anthropic-api-key "Claude API key (console.anthropic.com)"
-secret tapestry-oidc-client-secret "OAuth client secret (Google Cloud console, Credentials)"
-secret tapestry-session-secret "" generate
+secret pablo-anthropic-api-key "Claude API key (console.anthropic.com)"
+secret pablo-oidc-client-secret "OAuth client secret (Google Cloud console, Credentials)"
+secret pablo-session-secret "" generate
 read -rp "OAuth client id (ends in .apps.googleusercontent.com): " CLIENT_ID
 
 # The service runs as the project's default compute account; it may read these three secrets and nothing else.
 RUNTIME="$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')-compute@developer.gserviceaccount.com"
-for name in tapestry-anthropic-api-key tapestry-oidc-client-secret tapestry-session-secret; do
+for name in pablo-anthropic-api-key pablo-oidc-client-secret pablo-session-secret; do
   gcloud secrets add-iam-policy-binding "$name" --member "serviceAccount:$RUNTIME" --role roles/secretmanager.secretAccessor >/dev/null
 done
 
@@ -56,11 +56,11 @@ gcloud run deploy "$SERVICE" \
   --max-instances 1 \
   --min-instances 0 \
   --memory 1Gi \
-  --set-secrets "TAPESTRY_ANTHROPIC_API_KEY=tapestry-anthropic-api-key:latest,TAPESTRY_OIDC_CLIENT_SECRET=tapestry-oidc-client-secret:latest,TAPESTRY_SESSION_SECRET=tapestry-session-secret:latest" \
-  --set-env-vars "^@^TAPESTRY_OIDC_CLIENT_ID=${CLIENT_ID}@TAPESTRY_ACCESS_EMAILS=${ACCESS_EMAILS}@TAPESTRY_ACCESS_DOMAINS=${ACCESS_DOMAINS}@TAPESTRY_DEMO_PERSONAS=1@TAPESTRY_PUBLIC_URL=${URL:-https://pending.invalid}"
+  --set-secrets "PABLO_ANTHROPIC_API_KEY=pablo-anthropic-api-key:latest,PABLO_OIDC_CLIENT_SECRET=pablo-oidc-client-secret:latest,PABLO_SESSION_SECRET=pablo-session-secret:latest" \
+  --set-env-vars "^@^PABLO_OIDC_CLIENT_ID=${CLIENT_ID}@PABLO_ACCESS_EMAILS=${ACCESS_EMAILS}@PABLO_ACCESS_DOMAINS=${ACCESS_DOMAINS}@PABLO_DEMO_PERSONAS=1@PABLO_PUBLIC_URL=${URL:-https://pending.invalid}"
 
 URL="$(gcloud run services describe "$SERVICE" --region "$REGION" --format='value(status.url)')"
-gcloud run services update "$SERVICE" --region "$REGION" --update-env-vars "TAPESTRY_PUBLIC_URL=${URL}" >/dev/null
+gcloud run services update "$SERVICE" --region "$REGION" --update-env-vars "PABLO_PUBLIC_URL=${URL}" >/dev/null
 echo
 echo "Deployed: $URL"
 echo "Add this to the OAuth client's Authorized redirect URIs, if it is not there yet: ${URL}/auth/callback"

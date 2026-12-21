@@ -1,11 +1,11 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import type { JoinedWorldDescription, Joins } from '@tapestry/core/ontology/combine';
-import type { WorldDescription } from '@tapestry/core/ontology/describe';
-import { score, scoreJoins, scoreNoJoins, scoreNothing, type Alternatives, type JoinsScore, type Score } from '@tapestry/core/ontology/evaluate';
-import { NS } from '@tapestry/core/ontology/ontology';
-import { talkThrough, type PersonModel, type TalkedThrough } from '@tapestry/core/gateway/evaluation';
-import type { Gateway } from '@tapestry/core/gateway/gateway';
+import type { JoinedWorldDescription, Joins } from '@pablo/core/ontology/combine';
+import type { WorldDescription } from '@pablo/core/ontology/describe';
+import { score, scoreJoins, scoreNoJoins, scoreNothing, type Alternatives, type JoinsScore, type Score } from '@pablo/core/ontology/evaluate';
+import { NS } from '@pablo/core/ontology/ontology';
+import { talkThrough, type PersonModel, type TalkedThrough } from '@pablo/core/gateway/evaluation';
+import type { Gateway } from '@pablo/core/gateway/gateway';
 
 /**
  * The evaluation set (spec/domain-studio.md, 5. The Evaluation Set): its reference worlds as files, and a run of one world,
@@ -46,7 +46,7 @@ export interface WorldResult extends Omit<TalkedThrough, 'values'> {
   proposal?: unknown;
 }
 
-const S = 'https://w3id.org/tapestry-platform/studio#';
+const S = 'https://w3id.org/pablo-platform/studio#';
 /** The Studio's Modeler in its seed (spec/domain-studio.md, 6. Seed Graph). */
 const MODELER = { person: `${NS.d}person-ava-lindqvist` };
 

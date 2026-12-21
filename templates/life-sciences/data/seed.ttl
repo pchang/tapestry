@@ -4,10 +4,10 @@
 
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
-@prefix p:    <https://w3id.org/tapestry-platform/platform#> .
-@prefix ls:   <https://w3id.org/tapestry-platform/life-sciences#> .
-@prefix lst:  <https://w3id.org/tapestry-platform/life-sciences/term#> .
-@prefix d:    <https://example.org/tapestry-data/> .
+@prefix p:    <https://w3id.org/pablo-platform/platform#> .
+@prefix ls:   <https://w3id.org/pablo-platform/life-sciences#> .
+@prefix lst:  <https://w3id.org/pablo-platform/life-sciences/term#> .
+@prefix d:    <https://example.org/pablo-data/> .
 
 # People: one per persona, a second Drug Safety Physician for separation of duties (rule 5), and a contract research
 # organization's data manager with its agent.

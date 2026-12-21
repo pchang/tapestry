@@ -1,4 +1,4 @@
-import type { ViewNode } from '@tapestry/pack-patternfly/catalog';
+import type { ViewNode } from '@pablo/pack-patternfly/catalog';
 import type { HandedOnView, NextStepsResult } from '../data/client';
 import { text } from './orientView';
 

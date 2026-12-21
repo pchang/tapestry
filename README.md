@@ -1,6 +1,6 @@
-# Tapestry
+# Pablo
 
-A company describes how its work fits together: the things it manages, what happens to them, who does what, and the rules. Tapestry turns that description into an ontology, and the ontology into a working, AI-native application: navigable, actionable and searchable, with AI that understands it. The company owns its model of the world and can change it safely as the business changes.
+A company describes how its work fits together: the things it manages, what happens to them, who does what, and the rules. Pablo turns that description into an ontology, and the ontology into a working, AI-native application: navigable, actionable and searchable, with AI that understands it. The company owns its model of the world and can change it safely as the business changes.
 
 ## How this repo works
 
@@ -8,7 +8,7 @@ The specs are the asset. The specs lead and the code follows.
 
 | Spec | What it defines |
 |---|---|
-| [`spec/product.md`](spec/product.md) | Tapestry as a product: organizations, projects, gentle modeling, design system packs, model connections, the investor demo |
+| [`spec/product.md`](spec/product.md) | Pablo as a product: organizations, projects, gentle modeling, design system packs, model connections, the investor demo |
 | [`spec/ai-native-platform-spec.md`](spec/ai-native-platform-spec.md) | The runtime pattern every project runs on: ontology, graph, context, intelligence gateway, agents and generated experience |
 | [`spec/design-system.md`](spec/design-system.md) | How the generated experience is built from a design system's catalog; PatternFly is the default |
 | [`spec/deployment.md`](spec/deployment.md) | How it runs as a service |
@@ -39,9 +39,9 @@ With Docker, the whole stack, nothing else to install:
 docker compose up
 ```
 
-Then open http://localhost:5173 and choose a person to act as from Profile. To connect Claude, set `TAPESTRY_ANTHROPIC_API_KEY` in your shell before `docker compose up`.
+Then open http://localhost:5173 and choose a person to act as from Profile. To connect Claude, set `PABLO_ANTHROPIC_API_KEY` in your shell before `docker compose up`.
 
-Or run `scripts/startup`, which does the same in one step: it starts Docker if it is not running, connects Claude when it finds an Anthropic key (`TAPESTRY_ANTHROPIC_API_KEY`, or on a Mac the Keychain item `anthropic-api-key`), and opens the app once it answers. Its first lines say how to store the key.
+Or run `scripts/startup`, which does the same in one step: it starts Docker if it is not running, connects Claude when it finds an Anthropic key (`PABLO_ANTHROPIC_API_KEY`, or on a Mac the Keychain item `anthropic-api-key`), and opens the app once it answers. Its first lines say how to store the key.
 
 Without Docker, on Node 22 or later:
 

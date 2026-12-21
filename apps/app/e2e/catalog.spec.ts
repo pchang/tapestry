@@ -18,7 +18,7 @@ const modes = ['light', 'dark'] as const;
 for (const mode of modes) for (const { label, width } of widths) {
   test.describe(`catalog preview at ${label} in ${mode} mode`, () => {
     test.beforeEach(async ({ page }) => {
-      await page.addInitScript((m) => localStorage.setItem('tapestry.appearance', m), mode);
+      await page.addInitScript((m) => localStorage.setItem('pablo.appearance', m), mode);
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/#/catalog');
       await expect(page.getByRole('heading', { level: 1, name: 'Design system catalog' })).toBeVisible();

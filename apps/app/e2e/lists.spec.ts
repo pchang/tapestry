@@ -116,8 +116,8 @@ for (const mode of ['light', 'dark'] as const) {
     for (const view of ['cards in select mode', 'list'] as const) {
       test(`${view} has no accessibility violations and fits at ${width}px in ${mode} mode`, async ({ page }) => {
         await page.addInitScript(([m, v]) => {
-          localStorage.setItem('tapestry.appearance', m);
-          localStorage.setItem('tapestry.listMode', v === 'list' ? 'list' : 'cards');
+          localStorage.setItem('pablo.appearance', m);
+          localStorage.setItem('pablo.listMode', v === 'list' ? 'list' : 'cards');
         }, [mode, view] as const);
         await page.setViewportSize({ width, height: 800 });
         await page.goto('/#/type/SafetyCase');

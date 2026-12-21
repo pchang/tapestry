@@ -16,11 +16,11 @@ export const NS = {
   sh: 'http://www.w3.org/ns/shacl#',
   skos: 'http://www.w3.org/2004/02/skos/core#',
   dcterms: 'http://purl.org/dc/terms/',
-  p: 'https://w3id.org/tapestry-platform/platform#',
-  ls: 'https://w3id.org/tapestry-platform/life-sciences#',
-  lst: 'https://w3id.org/tapestry-platform/life-sciences/term#',
-  lss: 'https://w3id.org/tapestry-platform/life-sciences/shape#',
-  d: 'https://example.org/tapestry-data/',
+  p: 'https://w3id.org/pablo-platform/platform#',
+  ls: 'https://w3id.org/pablo-platform/life-sciences#',
+  lst: 'https://w3id.org/pablo-platform/life-sciences/term#',
+  lss: 'https://w3id.org/pablo-platform/life-sciences/shape#',
+  d: 'https://example.org/pablo-data/',
 } as const;
 
 export const PREFIXES = Object.entries(NS)
@@ -89,6 +89,24 @@ export function defaultGraphDataset(store: oxigraph.Store): DatasetCore {
 export function select(store: oxigraph.Store, query: string): Record<string, string>[] {
   const results = store.query(`${PREFIXES}\n${query}`) as Map<string, { value: string }>[];
   return results.map((row) => Object.fromEntries([...row].map(([k, v]) => [k, v.value])));
+}
+
+/**
+ * An RDF list's members, in the list's own order. A property path such as rdf:rest*\/rdf:first finds the members but
+ * gives them in no set order, so wherever their order means something, such as which holder of a look comes first, the
+ * list is walked instead.
+ */
+export function listMembers(store: oxigraph.Store, list: string): string[] {
+  const members: string[] = [];
+  const seen = new Set<string>();
+  for (let node: string | undefined = list; node && node !== `${NS.rdf}nil` && !seen.has(node); ) {
+    seen.add(node);
+    const step: Record<string, string> | undefined = select(store, `SELECT ?first ?rest WHERE { <${node}> rdf:first ?first ; rdf:rest ?rest }`)[0];
+    if (!step) break;
+    members.push(step.first);
+    node = step.rest;
+  }
+  return members;
 }
 
 export function ask(store: oxigraph.Store, query: string): boolean {

@@ -1,7 +1,7 @@
 {
-  // Tapestry's dev container (product spec section 7): Node 22 with this checkout, beside the compose stack's Postgres.
+  // Pablo's dev container (product spec section 7): Node 22 with this checkout, beside the compose stack's Postgres.
   // Open the folder in VS Code (Dev Containers) or GitHub Codespaces; then run `npm run gateway` and `npm run dev`.
-  "name": "Tapestry",
+  "name": "Pablo",
   "dockerComposeFile": ["../compose.yaml", "compose.devcontainer.yaml"],
   "service": "dev",
   "runServices": ["postgres", "dev"],

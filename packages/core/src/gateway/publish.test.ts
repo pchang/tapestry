@@ -97,7 +97,7 @@ describe('launching a package', () => {
     dir = undefined;
   });
   const written = (files: Record<string, string>) => {
-    dir = mkdtempSync(join(tmpdir(), 'tapestry-package-'));
+    dir = mkdtempSync(join(tmpdir(), 'pablo-package-'));
     for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text);
     return dir;
   };

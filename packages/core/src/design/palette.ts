@@ -3,7 +3,7 @@
  * brand step 200, and every other step keeps its hue and moves in OKLCH lightness, so the steps look evenly spaced
  * whatever the hue. Each step sits at a fixed lightness, or, for the darker light-mode steps, a fixed distance below the
  * default, and takes a fixed share of the color's chroma, reduced further only as far as it must to stay displayable.
- * The steps were fixed once by fitting two ramps chosen by eye, from #D6006F and #007B5F; Tapestry's is now derived here.
+ * The steps were fixed once by fitting two ramps chosen by eye, from #D6006F and #007B5F; Pablo's is now derived here.
  *
  * Every pair the spec names under Contrast is checked against WCAG AA, and a color any pair fails is refused with the
  * nearest color of the same hue, in lightness, that passes them all. Pure functions, with no browser or Node API, so the

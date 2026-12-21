@@ -2,8 +2,8 @@
 import { createServer, type IncomingMessage } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { describe, expect, it, vi } from 'vitest';
-import { NS } from '@tapestry/core/ontology/ontology';
-import { withSeed } from '@tapestry/core/test/lifeSciences';
+import { NS } from '@pablo/core/ontology/ontology';
+import { withSeed } from '@pablo/core/test/lifeSciences';
 import { AnthropicAskModel, askModelFromEnvironment } from './ask';
 
 // Asking a question (platform spec 5.2) with the Claude-backed model, against a stand-in Messages API.
@@ -136,8 +136,8 @@ describe('AnthropicAskModel', () => {
     }
   });
 
-  const key = process.env.TAPESTRY_ANTHROPIC_API_KEY;
-  it.skipIf(!key)('answers "which serious adverse events are not reported to safety yet?" with Claude (live, when TAPESTRY_ANTHROPIC_API_KEY is set)', async () => {
+  const key = process.env.PABLO_ANTHROPIC_API_KEY;
+  it.skipIf(!key)('answers "which serious adverse events are not reported to safety yet?" with Claude (live, when PABLO_ANTHROPIC_API_KEY is set)', async () => {
     const result = await withSeed([], { askModel: askModelFromEnvironment() }).ask(ben, 'Which serious adverse events are not reported to safety yet?');
     expect(result.answer).toMatchObject({ status: 'answered', model: expect.stringMatching(/^claude-/) });
     expect(result.answer!.cited.map((c) => c.identifier)).toEqual(expect.arrayContaining(['AE-003', 'AE-005']));
@@ -145,6 +145,6 @@ describe('AnthropicAskModel', () => {
 
   it('is connected only with a key in the environment', () => {
     expect(askModelFromEnvironment({})).toBeUndefined();
-    expect(askModelFromEnvironment({ TAPESTRY_ANTHROPIC_API_KEY: 'k', TAPESTRY_ASK_MODEL: 'claude-sonnet-5-5' })?.model).toBe('claude-sonnet-5-5');
+    expect(askModelFromEnvironment({ PABLO_ANTHROPIC_API_KEY: 'k', PABLO_ASK_MODEL: 'claude-sonnet-5-5' })?.model).toBe('claude-sonnet-5-5');
   });
 });

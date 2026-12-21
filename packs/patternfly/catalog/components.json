@@ -1443,7 +1443,7 @@
                           "props": {
                             "label": "non-serious",
                             "name": "seriousness",
-                            "value": "https://w3id.org/tapestry-platform/life-sciences/term#SafetyCaseSeriousness-nonSerious"
+                            "value": "https://w3id.org/pablo-platform/life-sciences/term#SafetyCaseSeriousness-nonSerious"
                           },
                           "field": "seriousness"
                         },
@@ -1452,7 +1452,7 @@
                           "props": {
                             "label": "serious",
                             "name": "seriousness",
-                            "value": "https://w3id.org/tapestry-platform/life-sciences/term#SafetyCaseSeriousness-serious"
+                            "value": "https://w3id.org/pablo-platform/life-sciences/term#SafetyCaseSeriousness-serious"
                           },
                           "field": "seriousness"
                         }
@@ -1594,7 +1594,7 @@
                           "props": {
                             "label": "non-serious",
                             "name": "seriousness",
-                            "value": "https://w3id.org/tapestry-platform/life-sciences/term#SafetyCaseSeriousness-nonSerious"
+                            "value": "https://w3id.org/pablo-platform/life-sciences/term#SafetyCaseSeriousness-nonSerious"
                           },
                           "field": "seriousness"
                         },
@@ -1603,7 +1603,7 @@
                           "props": {
                             "label": "serious",
                             "name": "seriousness",
-                            "value": "https://w3id.org/tapestry-platform/life-sciences/term#SafetyCaseSeriousness-serious"
+                            "value": "https://w3id.org/pablo-platform/life-sciences/term#SafetyCaseSeriousness-serious"
                           },
                           "field": "seriousness"
                         }
@@ -1777,7 +1777,7 @@
                           "props": {
                             "label": "non-serious",
                             "name": "seriousness",
-                            "value": "https://w3id.org/tapestry-platform/life-sciences/term#SafetyCaseSeriousness-nonSerious"
+                            "value": "https://w3id.org/pablo-platform/life-sciences/term#SafetyCaseSeriousness-nonSerious"
                           },
                           "field": "seriousness"
                         },
@@ -1786,7 +1786,7 @@
                           "props": {
                             "label": "serious",
                             "name": "seriousness",
-                            "value": "https://w3id.org/tapestry-platform/life-sciences/term#SafetyCaseSeriousness-serious"
+                            "value": "https://w3id.org/pablo-platform/life-sciences/term#SafetyCaseSeriousness-serious"
                           },
                           "field": "seriousness"
                         }
@@ -1911,7 +1911,7 @@
                           "props": {
                             "label": "non-serious",
                             "name": "seriousness",
-                            "value": "https://w3id.org/tapestry-platform/life-sciences/term#SafetyCaseSeriousness-nonSerious"
+                            "value": "https://w3id.org/pablo-platform/life-sciences/term#SafetyCaseSeriousness-nonSerious"
                           },
                           "field": "seriousness"
                         },
@@ -1920,7 +1920,7 @@
                           "props": {
                             "label": "serious",
                             "name": "seriousness",
-                            "value": "https://w3id.org/tapestry-platform/life-sciences/term#SafetyCaseSeriousness-serious"
+                            "value": "https://w3id.org/pablo-platform/life-sciences/term#SafetyCaseSeriousness-serious"
                           },
                           "field": "seriousness"
                         }
@@ -2473,7 +2473,7 @@
             {
               "component": "FormSelectOption",
               "props": {
-                "value": "https://example.org/tapestry-data/person-dev",
+                "value": "https://example.org/pablo-data/person-dev",
                 "label": "Dev Raman"
               }
             }
@@ -2528,7 +2528,7 @@
             {
               "component": "FormSelectOption",
               "props": {
-                "value": "https://example.org/tapestry-data/person-elena",
+                "value": "https://example.org/pablo-data/person-elena",
                 "label": "Elena Kovacs"
               }
             }

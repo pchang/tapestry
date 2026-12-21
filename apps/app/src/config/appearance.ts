@@ -6,5 +6,5 @@ export const appearanceConfig = {
   dayStartHour: 7,
   dayEndHour: 19,
   /** Device storage key, until the setting can live in the person's user context. */
-  storageKey: 'tapestry.appearance',
+  storageKey: 'pablo.appearance',
 } as const;

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { NS } from '@tapestry/core/ontology/ontology';
+import { NS } from '@pablo/core/ontology/ontology';
 
 /**
  * Hash routes, so the app works on any static host. Ontology-driven navigation (platform spec 5.1) decides

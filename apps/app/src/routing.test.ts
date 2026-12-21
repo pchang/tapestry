@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NS } from '@tapestry/core/ontology/ontology';
+import { NS } from '@pablo/core/ontology/ontology';
 import { routeHref, setWorld, toAddress } from './routing';
 
 // Addresses of type and metric lists (platform spec 5.1): the served world's types by name (platform spec 3.1, Namespace), and the platform's own

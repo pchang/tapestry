@@ -61,7 +61,7 @@ test('the dock is kept on this device across a reload, without opening anything 
   const triage = page.getByRole('dialog', { name: 'Triage SC-004' });
   await triage.getByRole('radiogroup', { name: 'Seriousness' }).getByLabel('non-serious').check();
   // Kept on the device as soon as it is given.
-  await page.waitForFunction(() => Object.keys(localStorage).some((k) => k.startsWith('tapestry.processes.') && localStorage.getItem(k)!.includes('nonSerious')));
+  await page.waitForFunction(() => Object.keys(localStorage).some((k) => k.startsWith('pablo.processes.') && localStorage.getItem(k)!.includes('nonSerious')));
   await page.reload();
   await expect(page.getByRole('main').getByRole('heading', { level: 1, name: /Chloé/ })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -123,7 +123,7 @@ test('a background run keeps going in the dock, with its progress', async ({ pag
 
 for (const mode of ['light', 'dark'] as const) {
   test(`the dock fits a phone and has no accessibility violations in ${mode} mode`, async ({ page }) => {
-    await page.addInitScript((m) => localStorage.setItem('tapestry.appearance', m), mode);
+    await page.addInitScript((m) => localStorage.setItem('pablo.appearance', m), mode);
     await page.setViewportSize({ width: 320, height: 800 });
     await openTodo(page);
     for (const [id, method] of [['SC-004', 'Triage'], ['SC-005', 'Triage'], ['SUB-1', 'Send for review']] as const) {

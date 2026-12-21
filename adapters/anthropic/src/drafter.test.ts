@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
-import { NS } from '@tapestry/core/ontology/ontology';
-import { GatewayError } from '@tapestry/core/gateway/gateway';
-import { withSeed } from '@tapestry/core/test/lifeSciences';
+import { NS } from '@pablo/core/ontology/ontology';
+import { GatewayError } from '@pablo/core/gateway/gateway';
+import { withSeed } from '@pablo/core/test/lifeSciences';
 import { AnthropicDrafter, drafterFromEnvironment } from './drafter';
 
 // Generated drafts (platform spec 3.4) with the Claude drafter.
@@ -24,10 +24,10 @@ async function rejected(promise: Promise<unknown>): Promise<GatewayError> {
 describe('the Claude drafter', () => {
   it('is connected only by the deployment’s key', () => {
     expect(drafterFromEnvironment({})).toBeUndefined();
-    expect(drafterFromEnvironment({ TAPESTRY_ANTHROPIC_API_KEY: '  ' })).toBeUndefined();
-    const drafter = drafterFromEnvironment({ TAPESTRY_ANTHROPIC_API_KEY: 'sk-ant-not-a-real-key' });
+    expect(drafterFromEnvironment({ PABLO_ANTHROPIC_API_KEY: '  ' })).toBeUndefined();
+    const drafter = drafterFromEnvironment({ PABLO_ANTHROPIC_API_KEY: 'sk-ant-not-a-real-key' });
     expect(drafter?.model).toBe('claude-opus-5-5');
-    expect(drafterFromEnvironment({ TAPESTRY_ANTHROPIC_API_KEY: 'k', TAPESTRY_DRAFTING_MODEL: 'claude-sonnet-5-5' })?.model).toBe('claude-sonnet-5-5');
+    expect(drafterFromEnvironment({ PABLO_ANTHROPIC_API_KEY: 'k', PABLO_DRAFTING_MODEL: 'claude-sonnet-5-5' })?.model).toBe('claude-sonnet-5-5');
   });
 
   it('turns a refused credential into a reason, and records nothing', async () => {
@@ -38,8 +38,8 @@ describe('the Claude drafter', () => {
     expect(refusal.reasons).toEqual(['The drafting model refused the deployment’s credential. Nothing was recorded.']);
   });
 
-  const key = process.env.TAPESTRY_ANTHROPIC_API_KEY;
-  it.skipIf(!key)('drafts a narrative for SC-003 with Claude (live, when TAPESTRY_ANTHROPIC_API_KEY is set)', async () => {
+  const key = process.env.PABLO_ANTHROPIC_API_KEY;
+  it.skipIf(!key)('drafts a narrative for SC-003 with Claude (live, when PABLO_ANTHROPIC_API_KEY is set)', async () => {
     const gateway = withSeed([], { drafter: drafterFromEnvironment() });
     const draft = await gateway.draft(chloe, 'SC-003', NARRATIVE);
     expect(draft.model).toMatch(/^claude-/);

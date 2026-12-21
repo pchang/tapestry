@@ -1,9 +1,9 @@
-import type { ViewNode, ViewSpec } from '@tapestry/pack-patternfly/catalog';
+import type { ViewNode, ViewSpec } from '@pablo/pack-patternfly/catalog';
 import type { AskResult, HomeView, MethodOption, ObjectSummary, RunView, SearchResult, ToDoItem } from '../data/client';
 import { BATCH_ARCHETYPES } from './batchView';
 import { group, sections } from './layout';
 import { backToHome } from './homeView';
-import { MAX_ABOUT } from '@tapestry/core/gateway/ask';
+import { MAX_ABOUT } from '@pablo/core/gateway/ask';
 import { homeSections, keepingUp } from './homeView';
 import { greeting } from './greeting';
 import { counted } from './words';

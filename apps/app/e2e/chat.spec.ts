@@ -155,7 +155,7 @@ test('asking from a list row or the object panel does the same', async ({ page }
 for (const mode of ['light', 'dark'] as const) {
   for (const width of [320, 1280]) {
     test(`the chat has no accessibility violations and fits at ${width}px in ${mode} mode`, async ({ page }) => {
-      await page.addInitScript((m) => localStorage.setItem('tapestry.appearance', m), mode);
+      await page.addInitScript((m) => localStorage.setItem('pablo.appearance', m), mode);
       await page.setViewportSize({ width, height: 800 });
       await openTodo(page);
       await page.getByRole('button', { name: 'Ask', exact: true }).click();

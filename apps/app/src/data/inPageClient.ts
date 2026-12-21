@@ -1,8 +1,8 @@
 import * as oxigraph from 'oxigraph';
 import wasmUrl from 'oxigraph/web_bg.wasm?url';
-import { Gateway, GatewayError } from '@tapestry/core/gateway/gateway';
-import { ownServedLook } from '@tapestry/core/gateway/worlds';
-import { loadGraph } from '@tapestry/core/ontology/ontology';
+import { Gateway, GatewayError } from '@pablo/core/gateway/gateway';
+import { ownServedLook } from '@pablo/core/gateway/worlds';
+import { loadGraph } from '@pablo/core/ontology/ontology';
 import { RefusedError, type GatewayClient } from './client';
 
 /**

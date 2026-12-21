@@ -400,8 +400,8 @@
         {
           "states": "Quality",
           "values": [
-            "released",
-            "pending"
+            "pending",
+            "released"
           ]
         }
       ]

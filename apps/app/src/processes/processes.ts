@@ -95,7 +95,7 @@ export function updateProcess(state: ProcessState, id: string, snapshot: Partial
 
 // ---------------------------------------------------------------- kept on the device
 
-const storageKey = (person: string) => `tapestry.processes.${person}`;
+const storageKey = (person: string) => `pablo.processes.${person}`;
 
 /**
  * The person's processes, kept on this device until each is finished or closed (design system spec 4.1). Whatever was

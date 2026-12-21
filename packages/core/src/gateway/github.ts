@@ -61,7 +61,7 @@ export async function githubRepository(options: GithubRepositoryOptions): Promis
           Accept: 'application/vnd.github+json',
           Authorization: `Bearer ${options.token}`,
           'X-GitHub-Api-Version': '2022-11-28',
-          'User-Agent': 'tapestry-publish',
+          'User-Agent': 'pablo-publish',
           ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
         },
         ...(body !== undefined ? { body: JSON.stringify(body) } : {}),

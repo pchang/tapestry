@@ -1,4 +1,4 @@
-import type { ViewNode } from '@tapestry/pack-patternfly/catalog';
+import type { ViewNode } from '@pablo/pack-patternfly/catalog';
 import type { ProposalView, SkillProposals } from "../data/client";
 import { group } from "./layout";
 

@@ -6,16 +6,16 @@
 @prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix prov:    <http://www.w3.org/ns/prov#> .
-@prefix p:       <https://w3id.org/tapestry-platform/platform#> .
-@prefix ls:      <https://w3id.org/tapestry-platform/life-sciences#> .
-@prefix lst:     <https://w3id.org/tapestry-platform/life-sciences/term#> .
-@prefix lss:     <https://w3id.org/tapestry-platform/life-sciences/shape#> .
+@prefix p:       <https://w3id.org/pablo-platform/platform#> .
+@prefix ls:      <https://w3id.org/pablo-platform/life-sciences#> .
+@prefix lst:     <https://w3id.org/pablo-platform/life-sciences/term#> .
+@prefix lss:     <https://w3id.org/pablo-platform/life-sciences/shape#> .
 @prefix ncit:    <http://purl.obolibrary.org/obo/NCIT_> .
-<https://w3id.org/tapestry-platform/life-sciences/skills> a owl:Ontology ;
+<https://w3id.org/pablo-platform/life-sciences/skills> a owl:Ontology ;
   dcterms:title "Life sciences skills" ;
   rdfs:comment "This sponsor's know-how for its methods (domain spec 3.9; platform spec 3.3, Skills). Context, not ontology: how this organization does the work, not what exists." ;
   owl:versionInfo "0.1.0" ;
-  owl:versionIRI <https://w3id.org/tapestry-platform/life-sciences/skills/0.1.0> ;
+  owl:versionIRI <https://w3id.org/pablo-platform/life-sciences/skills/0.1.0> ;
   dcterms:created "2026-11-23"^^xsd:date .
 
 # Simulation assumptions: proposes Run trial simulation's assumptions.

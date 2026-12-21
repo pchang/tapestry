@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { DraftingError, type Drafter, type DraftReply, type DraftRequest } from '@tapestry/core/gateway/drafting';
+import { DraftingError, type Drafter, type DraftReply, type DraftRequest } from '@pablo/core/gateway/drafting';
 
 /**
  * A drafting model connected through the Claude API (platform spec 3.4, Generated drafts). Server only: it holds
@@ -80,12 +80,12 @@ function explain(error: unknown): string {
 
 /**
  * The drafter a server deployment connects, from its environment:
- *   TAPESTRY_ANTHROPIC_API_KEY    the deployment's Claude API key. Without it, no model is connected.
- *   TAPESTRY_DRAFTING_MODEL       the model to draft with (default claude-opus-5-5)
- *   TAPESTRY_ANTHROPIC_BASE_URL   the API's address (default https://api.anthropic.com)
+ *   PABLO_ANTHROPIC_API_KEY    the deployment's Claude API key. Without it, no model is connected.
+ *   PABLO_DRAFTING_MODEL       the model to draft with (default claude-opus-5-5)
+ *   PABLO_ANTHROPIC_BASE_URL   the API's address (default https://api.anthropic.com)
  */
 export function drafterFromEnvironment(env: Record<string, string | undefined> = process.env): AnthropicDrafter | undefined {
-  const apiKey = env.TAPESTRY_ANTHROPIC_API_KEY?.trim();
+  const apiKey = env.PABLO_ANTHROPIC_API_KEY?.trim();
   if (!apiKey) return undefined;
-  return new AnthropicDrafter({ apiKey, model: env.TAPESTRY_DRAFTING_MODEL?.trim() || undefined, baseURL: env.TAPESTRY_ANTHROPIC_BASE_URL?.trim() || undefined });
+  return new AnthropicDrafter({ apiKey, model: env.PABLO_DRAFTING_MODEL?.trim() || undefined, baseURL: env.PABLO_ANTHROPIC_BASE_URL?.trim() || undefined });
 }

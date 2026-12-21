@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { ViewNode } from '@tapestry/pack-patternfly/catalog';
+import type { ViewNode } from '@pablo/pack-patternfly/catalog';
 import { RefusedError, type CommitResult, type DraftView, type MethodComposition, type ObjectView, type RunView, type SkillProposals } from '../data/client';
 import { fillEmpty, leadingProposal, type ProposalState } from './proposalView';
 import type { ProcessRecord, ProcessSnapshot } from '../processes/processes';
 import { usePrincipal } from '../principal/PrincipalProvider';
 import { TalkPage } from './TalkPage';
-import { ViewRenderer } from '@tapestry/pack-patternfly/renderer';
+import { ViewRenderer } from '@pablo/pack-patternfly/renderer';
 import {
   buildCompareView,
   buildComposeView,

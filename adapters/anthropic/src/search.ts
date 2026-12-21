@@ -2,7 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { z } from 'zod';
 import { DEFAULT_DRAFTING_MODEL } from './drafter';
-import type { SearchModel, SearchPlan, SearchPlanRequest } from '@tapestry/core/gateway/search';
+import type { SearchModel, SearchPlan, SearchPlanRequest } from '@pablo/core/gateway/search';
 
 /**
  * Search understood by Claude (platform spec 5.2, Understanding with a connected model). Server only: it holds the
@@ -76,12 +76,12 @@ export class AnthropicSearchModel implements SearchModel {
 
 /**
  * The search model a server deployment connects, from its environment:
- *   TAPESTRY_ANTHROPIC_API_KEY    the deployment's Claude API key. Without it, queries are read against the ontology.
- *   TAPESTRY_SEARCH_MODEL         the model to understand searches with (default claude-opus-5-5)
- *   TAPESTRY_ANTHROPIC_BASE_URL   the API's address (default https://api.anthropic.com)
+ *   PABLO_ANTHROPIC_API_KEY    the deployment's Claude API key. Without it, queries are read against the ontology.
+ *   PABLO_SEARCH_MODEL         the model to understand searches with (default claude-opus-5-5)
+ *   PABLO_ANTHROPIC_BASE_URL   the API's address (default https://api.anthropic.com)
  */
 export function searchModelFromEnvironment(env: Record<string, string | undefined> = process.env): AnthropicSearchModel | undefined {
-  const apiKey = env.TAPESTRY_ANTHROPIC_API_KEY?.trim();
+  const apiKey = env.PABLO_ANTHROPIC_API_KEY?.trim();
   if (!apiKey) return undefined;
-  return new AnthropicSearchModel({ apiKey, model: env.TAPESTRY_SEARCH_MODEL?.trim() || undefined, baseURL: env.TAPESTRY_ANTHROPIC_BASE_URL?.trim() || undefined });
+  return new AnthropicSearchModel({ apiKey, model: env.PABLO_SEARCH_MODEL?.trim() || undefined, baseURL: env.PABLO_ANTHROPIC_BASE_URL?.trim() || undefined });
 }

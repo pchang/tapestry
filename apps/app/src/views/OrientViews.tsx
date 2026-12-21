@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { RenderHost } from '@tapestry/pack-patternfly/renderer';
-import type { ViewNode, ViewSpec } from '@tapestry/pack-patternfly/catalog';
+import type { RenderHost } from '@pablo/pack-patternfly/renderer';
+import type { ViewNode, ViewSpec } from '@pablo/pack-patternfly/catalog';
 import type { AskResult, HomeView, MethodOption, ObjectSummary, RunView, ToDoItem } from '../data/client';
 import { useNotifications } from '../notifications/NotificationsProvider';
 import { useChat } from '../chat/ChatProvider';
 import { useObjectPanel } from '../objects/ObjectPanelProvider';
 import { usePrincipal } from '../principal/PrincipalProvider';
 import { useProcesses } from '../processes/ProcessProvider';
-import { ViewRenderer } from '@tapestry/pack-patternfly/renderer';
+import { ViewRenderer } from '@pablo/pack-patternfly/renderer';
 import { BatchDialog } from './BatchDialog';
 import { SetDialog } from './SetDialog';
 import { ObjectFormDialog, type FormTarget } from './ObjectFormDialog';
@@ -18,7 +18,7 @@ import { RefusedError } from '../data/client';
 import { routeHref } from '../routing';
 
 /** Cards or a list: the person's choice, kept on the device for every object list (design system spec 4.3). */
-const LIST_MODE_KEY = 'tapestry.listMode';
+const LIST_MODE_KEY = 'pablo.listMode';
 function loadListMode(): ListMode {
   try {
     return localStorage.getItem(LIST_MODE_KEY) === 'list' ? 'list' : 'cards';

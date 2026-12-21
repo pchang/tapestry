@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ontologyDirs, ontologyFiles } from './files';
 import { LIFE_SCIENCES, loadLifeSciences as loadOntology } from '../test/lifeSciences';
-import { ask, NS, select, type Graph } from './ontology';
+import { ask, listMembers, loadGraph, NS, select, type Graph } from './ontology';
 import { validateData } from './methods';
 
 let graph: Graph;
@@ -261,4 +261,13 @@ describe('agrees with the domain spec', () => {
 
 it('accepts the ontology itself as valid data', async () => {
   expect(await validateData(graph)).toEqual([]);
+});
+
+describe('an RDF list', () => {
+  it('is read in its own order, however its members are named', () => {
+    const g = loadGraph([`@prefix ex: <https://example.org/> . ex:s ex:along ( ex:zeta ex:alpha ex:mid ex:alpha ) .`]);
+    const list = select(g.store, 'SELECT ?l WHERE { <https://example.org/s> <https://example.org/along> ?l }')[0].l;
+    expect(listMembers(g.store, list)).toEqual(['https://example.org/zeta', 'https://example.org/alpha', 'https://example.org/mid', 'https://example.org/alpha']);
+    expect(listMembers(g.store, `${NS.rdf}nil`)).toEqual([]);
+  });
 });

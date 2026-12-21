@@ -1,4 +1,4 @@
-import { NS } from '@tapestry/core/ontology/ontology';
+import { NS } from '@pablo/core/ontology/ontology';
 import type { Person } from '../data/client';
 
 /** The roles a person holds, named together, such as "Clinical Scientist and Medical Writer" (platform spec 3.3, Many hats). */

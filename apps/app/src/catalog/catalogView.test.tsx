@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { catalog } from '@tapestry/pack-patternfly/catalog';
-import { validateView } from '@tapestry/pack-patternfly/validateView';
+import { catalog } from '@pablo/pack-patternfly/catalog';
+import { validateView } from '@pablo/pack-patternfly/validateView';
 import { buildCatalogView } from './catalogView';
 import { CatalogPreview } from './CatalogPreview';
 

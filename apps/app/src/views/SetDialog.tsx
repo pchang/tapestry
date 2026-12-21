@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import type { ViewNode } from '@tapestry/pack-patternfly/catalog';
+import type { ViewNode } from '@pablo/pack-patternfly/catalog';
 import { RefusedError, type MethodComposition, type ObjectSummary } from '../data/client';
 import { usePrincipal } from '../principal/PrincipalProvider';
-import { ViewRenderer } from '@tapestry/pack-patternfly/renderer';
+import { ViewRenderer } from '@pablo/pack-patternfly/renderer';
 import { buildRefusedView } from './composeView';
 import { buildSetView, setNotice, type SetPreview } from './setView';
 import { fillEmpty, leadingProposal, type ProposalState } from './proposalView';

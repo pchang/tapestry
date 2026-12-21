@@ -1,6 +1,6 @@
-# PRD: Tapestry Studio
+# PRD: Pablo Studio
 
-The frame (`tapestry-studio.md`) and the shape, assembled for kickoff. Time is fixed and scope is variable. Stage 1 shaped December 15, 2026, and built. Stage 2 shaped December 19, 2026 (section Stage 2 shape).
+The frame (`pablo-studio.md`) and the shape, assembled for kickoff. Time is fixed and scope is variable. Stage 1 shaped December 15, 2026, and built. Stage 2 shaped December 19, 2026 (section Stage 2 shape).
 
 ## Frame
 
@@ -135,11 +135,11 @@ Ways 1 and 2 draft in one go. The proposal is checked and compiled as any propos
 
 It is made with a form beside a live preview of sample screens, not a conversation. Only that preview sets values directly, while unsaved.
 
-**The palette is derived from the one color.** Today Tapestry's and Medidata's ramps, 17 values per mode, were picked by hand (`packs/patternfly/catalog/tokens.json`) and their contrast checked by hand; no code derives or checks one. Stage 2 builds both. The chosen color is the brand default; the other steps come from fixed steps in lightness in OKLCH, keeping the hue, and dark mode has its own lighter set of the same hue. Every pair the design system spec names is checked for WCAG contrast. A color that fails is refused, and the nearest color of the same hue that passes is offered. Deriving from #D6006F and #007B5F is compared with today's ramps and the steps tuned until they come close; then Tapestry and Medidata become variations made this way.
+**The palette is derived from the one color.** Today Pablo's and Medidata's ramps, 17 values per mode, were picked by hand (`packs/patternfly/catalog/tokens.json`) and their contrast checked by hand; no code derives or checks one. Stage 2 builds both. The chosen color is the brand default; the other steps come from fixed steps in lightness in OKLCH, keeping the hue, and dark mode has its own lighter set of the same hue. Every pair the design system spec names is checked for WCAG contrast. A color that fails is refused, and the nearest color of the same hue that passes is offered. Deriving from #D6006F and #007B5F is compared with today's ramps and the steps tuned until they come close; then Pablo and Medidata become variations made this way.
 
 ### Publish
 
-Tapestry publishes no application code. A project becomes a **world package**: its compiled world description and seed, its variation's generated CSS and logo, and a deployment file naming the runtime version it needs and the settings it expects, by name, never their values. One shared runtime, the gateway and the app, serves any package.
+Pablo publishes no application code. A project becomes a **world package**: its compiled world description and seed, its variation's generated CSS and logo, and a deployment file naming the runtime version it needs and the settings it expects, by name, never their values. One shared runtime, the gateway and the app, serves any package.
 
 **Publish** generates the CSS, ahead of time rather than when the app opens, and commits the package to one GitHub repository the deployment is set up with, in the project's own folder, one commit per publish, linked from the project. The deployment holds that repository's credential as it holds the model's, never the page; for Paul's deployment it lives in the Mac's Keychain and `startup` passes it in. The author launches by running the runtime against the repository: `docker compose`, or a host such as Cloud Run (`deployment.md`). A project following its variation's current look takes the look as it is when published. Each author connecting their own GitHub waits for sign-in.
 
@@ -189,11 +189,11 @@ Stage 2 fails without: the four objects and their versions; combining in the com
 - Hosting and sign-in for stage 3: Supabase is a candidate. Decided at the stage 2 checkpoint.
 - Which parts of life sciences the description form cannot hold, and which of them the form should grow to hold: the stage 2 proof lists them.
 - How many domain models a world model may combine: set in the spec from the life sciences restatement.
-- How close fixed lightness steps come to the hand-picked Tapestry and Medidata ramps: found when derivation is tuned against them.
+- How close fixed lightness steps come to the hand-picked Pablo and Medidata ramps: found when derivation is tuned against them.
 
 ## Risks carried
 
-- **Who owns Tapestry.** Paul's to settle outside this work, with someone who knows employment law, before any investor sees it.
+- **Who owns Pablo.** Paul's to settle outside this work, with someone who knows employment law, before any investor sees it.
 - **Self-review.** The code and its tests were written by the model that checked them; adversarial review at each checkpoint answers it.
 - **One domain so far.** Core and the generated views were refined against life sciences only. The first drafted worlds will surface more hidden dependencies, and show whether generated views hold up without hand-tuning.
 - **Performance.** Every request runs many graph queries, and every world is held in memory. Fine for stage 1; a stage 3 risk.

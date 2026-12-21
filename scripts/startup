@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts tapestry's development stack (compose.yaml) from this checkout: Postgres, the gateway and the web app.
+# Starts Pablo's development stack (compose.yaml) from this checkout: Postgres, the gateway and the web app.
 #
 #   scripts/startup        then the app opens at http://localhost:5173; Ctrl+C stops it
 #   scripts/startup --set-aside-journals
@@ -7,7 +7,7 @@
 #                          journal beside itself, as journal.set-aside-<time>.jsonl, and starts that world from its seed
 #
 # It starts Docker if it is not running, connects Claude when an Anthropic key is found, and opens the app once it answers.
-# The key comes from TAPESTRY_ANTHROPIC_API_KEY if it is set, otherwise, on a Mac, from the Keychain item "anthropic-api-key":
+# The key comes from PABLO_ANTHROPIC_API_KEY if it is set, otherwise, on a Mac, from the Keychain item "anthropic-api-key":
 #
 #   security add-generic-password -a "$USER" -s anthropic-api-key -w
 #
@@ -17,14 +17,14 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-TAPESTRY_SET_ASIDE_JOURNALS=
+PABLO_SET_ASIDE_JOURNALS=
 for arg in "$@"; do
   case "$arg" in
-    --set-aside-journals) TAPESTRY_SET_ASIDE_JOURNALS=1 ;;
+    --set-aside-journals) PABLO_SET_ASIDE_JOURNALS=1 ;;
     *) echo "Unknown option $arg. Use scripts/startup, or scripts/startup --set-aside-journals." >&2; exit 2 ;;
   esac
 done
-export TAPESTRY_SET_ASIDE_JOURNALS
+export PABLO_SET_ASIDE_JOURNALS
 app_url=http://localhost:5173
 
 # Docker Desktop on a Mac keeps its command-line tools inside the app, where the shell may not look.
@@ -48,18 +48,18 @@ if ! docker info >/dev/null 2>&1; then
   fi
 fi
 
-if [ -z "${TAPESTRY_ANTHROPIC_API_KEY:-}" ] && command -v security >/dev/null 2>&1; then
-  TAPESTRY_ANTHROPIC_API_KEY="$(security find-generic-password -s anthropic-api-key -w 2>/dev/null || true)"
+if [ -z "${PABLO_ANTHROPIC_API_KEY:-}" ] && command -v security >/dev/null 2>&1; then
+  PABLO_ANTHROPIC_API_KEY="$(security find-generic-password -s anthropic-api-key -w 2>/dev/null || true)"
 fi
-if [ -n "${TAPESTRY_ANTHROPIC_API_KEY:-}" ]; then
+if [ -n "${PABLO_ANTHROPIC_API_KEY:-}" ]; then
   echo "Claude is connected."
 else
   echo "No Anthropic key found, so Claude is not connected. See the top of scripts/startup to add one."
 fi
-export TAPESTRY_ANTHROPIC_API_KEY="${TAPESTRY_ANTHROPIC_API_KEY:-}"
+export PABLO_ANTHROPIC_API_KEY="${PABLO_ANTHROPIC_API_KEY:-}"
 
 echo "Running branch $(git branch --show-current 2>/dev/null || echo unknown). Ctrl+C stops everything."
-[ -n "$TAPESTRY_SET_ASIDE_JOURNALS" ] && echo "Journals written on a different ontology or seed will be set aside, and those worlds start from their seeds."
+[ -n "$PABLO_SET_ASIDE_JOURNALS" ] && echo "Journals written on a different ontology or seed will be set aside, and those worlds start from their seeds."
 
 # Open the app once it answers, without holding up the stack's output.
 opener=$(command -v open || command -v xdg-open || true)

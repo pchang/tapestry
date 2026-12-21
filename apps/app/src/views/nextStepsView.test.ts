@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import type { ViewNode } from '@tapestry/pack-patternfly/catalog';
-import { validateView } from '@tapestry/pack-patternfly/validateView';
+import type { ViewNode } from '@pablo/pack-patternfly/catalog';
+import { validateView } from '@pablo/pack-patternfly/validateView';
 import type { NextStepsResult } from '../data/client';
 import { withNextSteps } from './nextStepsView';
 
 // Next steps in the outcome's Alert (platform spec 5.4; design system spec 5.1, After every commit).
 const notice: ViewNode = { component: 'Alert', props: { variant: 'success', title: 'Triage done on SC-004', isInline: true, component: 'p' }, children: [{ component: 'Content', props: { label: 'Workflow: received → triaged' } }] };
-const object = { iri: 'https://example.org/tapestry-data/SC-004', identifier: 'SC-004', type: 'urn:t', typeLabel: 'Safety Case', title: 'A case', pluralLabel: 'Safety Cases', state: {} };
-const step = { object, method: 'https://w3id.org/tapestry/Assess', label: 'Assess', archetype: { archetype: 'urn:FillIn', label: 'Fill in' }, why: 'Workflow is now triaged' };
+const object = { iri: 'https://example.org/pablo-data/SC-004', identifier: 'SC-004', type: 'urn:t', typeLabel: 'Safety Case', title: 'A case', pluralLabel: 'Safety Cases', state: {} };
+const step = { object, method: 'https://w3id.org/pablo/Assess', label: 'Assess', archetype: { archetype: 'urn:FillIn', label: 'Fill in' }, why: 'Workflow is now triaged' };
 const valid = (root: ViewNode) => expect(validateView({ pattern: 'card-view', because: 't', root }).errors).toEqual([]);
 const labels = (node: ViewNode): string[] => [...(typeof node.props?.label === 'string' ? [node.props.label] : []), ...(node.children ?? []).flatMap(labels)];
 
@@ -48,8 +48,8 @@ describe('next steps in the outcome', () => {
   });
 
   it('offer an Add as a link that opens the create form inside its object', () => {
-    const patient = { ...object, iri: 'https://example.org/tapestry-data/PT-08', identifier: 'PT-08', typeLabel: 'Patient' };
-    const add = { object: patient, method: 'https://w3id.org/tapestry/platform#Create', label: 'Add Visit', archetype: step.archetype, why: 'PT-08 was just created', adds: { type: 'https://w3id.org/tapestry/Visit', typeLabel: 'Visit' } };
+    const patient = { ...object, iri: 'https://example.org/pablo-data/PT-08', identifier: 'PT-08', typeLabel: 'Patient' };
+    const add = { object: patient, method: 'https://w3id.org/pablo/platform#Create', label: 'Add Visit', archetype: step.archetype, why: 'PT-08 was just created', adds: { type: 'https://w3id.org/pablo/Visit', typeLabel: 'Visit' } };
     const shown = withNextSteps(notice, { steps: [add], handedOn: [], chosenBy: 'ontology' });
     valid(shown);
     expect(labels(shown)).toEqual(['Workflow: received → triaged', 'Next steps', 'Add Visit to PT-08', 'PT-08 was just created']);
@@ -59,8 +59,8 @@ describe('next steps in the outcome', () => {
 });
 
 describe('work handed on in the outcome', () => {
-  const submission = { ...object, iri: 'https://example.org/tapestry-data/SUB-2', identifier: 'SUB-2', typeLabel: 'Submission' };
-  const work = { object: submission, method: 'https://w3id.org/tapestry/Submit', label: 'Submit', people: [], roles: [] as string[] };
+  const submission = { ...object, iri: 'https://example.org/pablo-data/SUB-2', identifier: 'SUB-2', typeLabel: 'Submission' };
+  const work = { object: submission, method: 'https://w3id.org/pablo/Submit', label: 'Submit', people: [], roles: [] as string[] };
 
   it('says who holds it and why it is not the person’s, as text, set apart from the next steps', () => {
     const shown = withNextSteps(notice, {

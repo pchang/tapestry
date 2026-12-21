@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { ViewNode } from '@tapestry/pack-patternfly/catalog';
-import { validateView } from '@tapestry/pack-patternfly/validateView';
+import type { ViewNode } from '@pablo/pack-patternfly/catalog';
+import { validateView } from '@pablo/pack-patternfly/validateView';
 import type { CommitResult, MethodComposition, MethodOption, ObjectSummary } from '../data/client';
 import { batchModeOf, batchNotice, buildBatchView, buildSequentialBatchView, countOf, inputsFor, isComplete, type ObjectPreview } from './batchView';
 import { askAboutChosen, buildTypeView, commonMethods, type ListControls, type ListEntry } from './orientView';

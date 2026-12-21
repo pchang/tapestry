@@ -1,6 +1,6 @@
 # Domain Spec: Life Sciences Thread
 
-Version 0.56. December 20, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.74.
+Version 0.57. December 21, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.78.
 
 This spec applies the abstract platform pattern to three related life sciences domains. It defines the domains, their object types, the links between them, the personas, the journeys the platform must support and the regulatory obligations it must meet. It is the first domain applied under section 6 of the platform spec.
 
@@ -757,7 +757,7 @@ The domain is written in the platform's ontology format (platform spec section 3
 | `rules.ttl` | The business rules in section 7, with their parameters |
 | `roles.ttl` | The personas in section 6: what they reach, the methods they may run and the sensitive properties they see |
 
-- **Namespace.** `https://w3id.org/tapestry-platform/life-sciences#`, with concepts under `…/life-sciences/term#` and shapes under `…/life-sciences/shape#` (platform spec section 3.1). Example and seed data use `https://example.org/`, which is reserved for examples, so it can never be mistaken for real records.
+- **Namespace.** `https://w3id.org/pablo-platform/life-sciences#`, with concepts under `…/life-sciences/term#` and shapes under `…/life-sciences/shape#` (platform spec section 3.1). Example and seed data use `https://example.org/`, which is reserved for examples, so it can never be mistaken for real records.
 - **Titles.** Each type titles its objects from a template (platform spec section 3.1, Title). The first alternative whose values are all present is used:
 
   | Type | Title | Example |
@@ -1061,7 +1061,7 @@ Small and fictional. Used for development and automated testing, and enough to r
 
 All names, compounds, products, sites, lots, studies and people are invented. Product names, such as Velcorin and Duxalate, belong to no real medicine.
 
-The seed graph is `data/life-sciences/seed.ttl`, under `https://example.org/tapestry-data/`. It starts each journey at its first step:
+The seed graph is `data/life-sciences/seed.ttl`, under `https://example.org/pablo-data/`. It starts each journey at its first step:
 
 | Journey | Starts with |
 |---|---|
@@ -1181,3 +1181,4 @@ Patients, visits, data records, data queries, adverse events, safety cases and m
 | 0.54 | 2026-12-18 | Design and Plan is part of Clinical Development, as it was always meant to be, not a work domain of its own. Its types move into Clinical Development, the roles that worked in both now work in Clinical Development, and every Clinical Development role sees its entry types, opportunities and programs. The Portfolio Strategist works in Clinical Development and Scientific Innovation. |
 | 0.55 | 2026-12-20 | Namespace `https://w3id.org/tapestry-platform/life-sciences#` and seed data under `https://example.org/tapestry-data/` (platform spec 0.73); the ontology files are titled "Life sciences …"; the example compounds are numbered CMP-, not LSH-. |
 | 0.56 | 2026-12-20 | The world carries its own look in place of naming a brand (platform spec 0.74): Medidata LS&H Ecosystem, Medidata's wordmark and its white copy, Medidata green, Inter, PatternFly's corners, the default density and translucent surfaces. |
+| 0.57 | 2026-12-21 | The world's namespaces follow the platform's name, Pablo: `https://w3id.org/pablo-platform/life-sciences#` and its terms and shapes. Applies to platform spec 0.78. |

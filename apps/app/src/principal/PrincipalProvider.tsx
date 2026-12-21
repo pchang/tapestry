@@ -28,7 +28,7 @@ interface PrincipalContext {
 const Context = createContext<PrincipalContext | null>(null);
 /** Who was chosen is kept per world: each world has its own people (deployment.md, Worlds). */
 const world = worldOfPage(window.location.pathname);
-const STORAGE_KEY = world ? `tapestry.principal.${world}` : 'tapestry.principal';
+const STORAGE_KEY = world ? `pablo.principal.${world}` : 'pablo.principal';
 /** The first persona shown: the Drug Safety Physician has the fullest To do in the seed graph. */
 const DEFAULT_PERSON_SUFFIX = 'person-chloe';
 

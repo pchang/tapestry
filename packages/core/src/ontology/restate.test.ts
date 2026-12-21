@@ -2,8 +2,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { STUDIO } from '@tapestry/template-studio';
-import { loadJoinedWorlds } from '@tapestry/template-studio/evals/evaluate';
+import { STUDIO } from '@pablo/template-studio';
+import { loadJoinedWorlds } from '@pablo/template-studio/evals/evaluate';
 import { compiledWorld } from '../gateway/node';
 import { LIFE_SCIENCES, loadLifeSciences } from '../test/lifeSciences';
 import { DescriptionError } from './describe';

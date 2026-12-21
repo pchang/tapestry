@@ -1,57 +1,57 @@
-import { askingModelFromEnvironment, askModelFromEnvironment, drafterFromEnvironment, nextStepModelFromEnvironment, searchModelFromEnvironment, skillModelFromEnvironment } from '@tapestry/adapter-anthropic';
-import { signInFromEnvironment } from '@tapestry/core/gateway/auth';
-import { agentTokensFromEnvironment } from '@tapestry/core/gateway/agentTokens';
-import { createGatewayServer } from '@tapestry/core/gateway/http';
-import { LIFE_SCIENCES } from '@tapestry/template-life-sciences';
-import { STUDIO } from '@tapestry/template-studio';
+import { askingModelFromEnvironment, askModelFromEnvironment, drafterFromEnvironment, nextStepModelFromEnvironment, searchModelFromEnvironment, skillModelFromEnvironment } from '@pablo/adapter-anthropic';
+import { signInFromEnvironment } from '@pablo/core/gateway/auth';
+import { agentTokensFromEnvironment } from '@pablo/core/gateway/agentTokens';
+import { createGatewayServer } from '@pablo/core/gateway/http';
+import { LIFE_SCIENCES } from '@pablo/template-life-sciences';
+import { STUDIO } from '@pablo/template-studio';
 import { join } from 'node:path';
-import { JournalError, StaleJournalError } from '@tapestry/core/gateway/journal';
-import { checkWorldDescription, openGateway, openPackage, worldPublisher } from '@tapestry/core/gateway/node';
-import { githubRepository, PublishError, type PublishingRepository } from '@tapestry/core/gateway/github';
-import { PackageError } from '@tapestry/core/gateway/worldPackage';
-import { Worlds } from '@tapestry/core/gateway/worlds';
+import { JournalError, StaleJournalError } from '@pablo/core/gateway/journal';
+import { checkWorldDescription, openGateway, openPackage, worldPublisher } from '@pablo/core/gateway/node';
+import { githubRepository, PublishError, type PublishingRepository } from '@pablo/core/gateway/github';
+import { PackageError } from '@pablo/core/gateway/worldPackage';
+import { Worlds } from '@pablo/core/gateway/worlds';
 
 /**
  * Starts the gateway with the ontology, the seed graph and its journal (deployment.md, Configuration).
- *   PORT or TAPESTRY_GATEWAY_PORT  port to listen on (default 8787; Cloud Run sets PORT)
- *   TAPESTRY_GATEWAY_JOURNAL  the main world's journal file (default var/journal.jsonl)
- *   TAPESTRY_WORLDS_DIR       the other journaled worlds' journals, each at <name>/journal.jsonl (default var/worlds)
- *   TAPESTRY_GATEWAY_DEV=1    development mode, on one's own machine only: principals come from the X-Tapestry-Person header, acting with every role that person holds
- *   TAPESTRY_SET_ASIDE_JOURNALS=1  development mode only: a journal written on a different ontology or seed is renamed beside
+ *   PORT or PABLO_GATEWAY_PORT  port to listen on (default 8787; Cloud Run sets PORT)
+ *   PABLO_GATEWAY_JOURNAL  the main world's journal file (default var/journal.jsonl)
+ *   PABLO_WORLDS_DIR       the other journaled worlds' journals, each at <name>/journal.jsonl (default var/worlds)
+ *   PABLO_GATEWAY_DEV=1    development mode, on one's own machine only: principals come from the X-Pablo-Person header, acting with every role that person holds
+ *   PABLO_SET_ASIDE_JOURNALS=1  development mode only: a journal written on a different ontology or seed is renamed beside
  *                        itself and its world starts again from the seed (scripts/startup --set-aside-journals)
- *   TAPESTRY_OIDC_CLIENT_ID, TAPESTRY_OIDC_CLIENT_SECRET, TAPESTRY_PUBLIC_URL, TAPESTRY_SESSION_SECRET, TAPESTRY_ACCESS_EMAILS, TAPESTRY_ACCESS_DOMAINS
+ *   PABLO_OIDC_CLIENT_ID, PABLO_OIDC_CLIENT_SECRET, PABLO_PUBLIC_URL, PABLO_SESSION_SECRET, PABLO_ACCESS_EMAILS, PABLO_ACCESS_DOMAINS
  *                        sign-in with Google (platform spec 3.4, Identity)
- *   TAPESTRY_DEMO_PERSONAS=1  a demo deployment with synthetic data: signed-in accounts act as any person; development signatures
- *   TAPESTRY_STATIC_DIR       the built page, served from the same origin (default: none)
- *   TAPESTRY_ANTHROPIC_API_KEY  connects Claude to draft, to understand searches and to answer questions (platform spec 3.4 and 5.2)
- *   TAPESTRY_AGENT_TOKEN_ISSUER, TAPESTRY_AGENT_TOKEN_JWKS  accept outside agents' access tokens from this identity provider, for the
- *                        audience TAPESTRY_PUBLIC_URL/mcp (platform spec 3.4, Outside agents)
- *   TAPESTRY_PUBLISH_REPOSITORY, TAPESTRY_PUBLISH_BRANCH, TAPESTRY_PUBLISH_TOKEN  the publishing repository on GitHub, as owner/name, the
+ *   PABLO_DEMO_PERSONAS=1  a demo deployment with synthetic data: signed-in accounts act as any person; development signatures
+ *   PABLO_STATIC_DIR       the built page, served from the same origin (default: none)
+ *   PABLO_ANTHROPIC_API_KEY  connects Claude to draft, to understand searches and to answer questions (platform spec 3.4 and 5.2)
+ *   PABLO_AGENT_TOKEN_ISSUER, PABLO_AGENT_TOKEN_JWKS  accept outside agents' access tokens from this identity provider, for the
+ *                        audience PABLO_PUBLIC_URL/mcp (platform spec 3.4, Outside agents)
+ *   PABLO_PUBLISH_REPOSITORY, PABLO_PUBLISH_BRANCH, PABLO_PUBLISH_TOKEN  the publishing repository on GitHub, as owner/name, the
  *                        branch (default: its default branch) and a token that may write its contents (platform spec 3.4, Publishing a world)
- *   TAPESTRY_WORLD_PACKAGE   a published world package's folder: serve that world alone, in place of the templates (deployment.md, Launching)
+ *   PABLO_WORLD_PACKAGE   a published world package's folder: serve that world alone, in place of the templates (deployment.md, Launching)
  */
-const port = Number(process.env.PORT ?? process.env.TAPESTRY_GATEWAY_PORT ?? 8787);
-const journal = process.env.TAPESTRY_GATEWAY_JOURNAL ?? 'var/journal.jsonl';
-const worldsDir = process.env.TAPESTRY_WORLDS_DIR?.trim() || 'var/worlds';
-const developmentMode = process.env.TAPESTRY_GATEWAY_DEV === '1';
-const setAsideJournals = process.env.TAPESTRY_SET_ASIDE_JOURNALS === '1';
-const demoPersonas = process.env.TAPESTRY_DEMO_PERSONAS === '1';
+const port = Number(process.env.PORT ?? process.env.PABLO_GATEWAY_PORT ?? 8787);
+const journal = process.env.PABLO_GATEWAY_JOURNAL ?? 'var/journal.jsonl';
+const worldsDir = process.env.PABLO_WORLDS_DIR?.trim() || 'var/worlds';
+const developmentMode = process.env.PABLO_GATEWAY_DEV === '1';
+const setAsideJournals = process.env.PABLO_SET_ASIDE_JOURNALS === '1';
+const demoPersonas = process.env.PABLO_DEMO_PERSONAS === '1';
 const signIn = signInFromEnvironment();
-const staticDir = process.env.TAPESTRY_STATIC_DIR?.trim() || undefined;
+const staticDir = process.env.PABLO_STATIC_DIR?.trim() || undefined;
 const agentTokens = agentTokensFromEnvironment();
 
 // A deployment never runs open: outside development mode it needs sign-in (deployment.md, Configuration).
 if (!developmentMode && !signIn) {
-  console.error('Refusing to start: set TAPESTRY_OIDC_CLIENT_ID and the other sign-in settings, or TAPESTRY_GATEWAY_DEV=1 on your own machine.');
+  console.error('Refusing to start: set PABLO_OIDC_CLIENT_ID and the other sign-in settings, or PABLO_GATEWAY_DEV=1 on your own machine.');
   process.exit(1);
 }
 if (developmentMode && signIn) {
-  console.error('Refusing to start: development mode and sign-in are exclusive. Unset TAPESTRY_GATEWAY_DEV for a deployment.');
+  console.error('Refusing to start: development mode and sign-in are exclusive. Unset PABLO_GATEWAY_DEV for a deployment.');
   process.exit(1);
 }
 // A deployment never sets a journal aside (platform spec 3.4, Persistence).
 if (setAsideJournals && !developmentMode) {
-  console.error('Refusing to start: TAPESTRY_SET_ASIDE_JOURNALS is for development mode only. A deployment never sets a journal aside.');
+  console.error('Refusing to start: PABLO_SET_ASIDE_JOURNALS is for development mode only. A deployment never sets a journal aside.');
   process.exit(1);
 }
 
@@ -62,13 +62,13 @@ function refuse(message: string, reasons: string[] = []): never {
 }
 
 // The publishing repository (deployment.md, Publishing and launching), checked now so a publish never fails for a setting.
-const publishRepository = process.env.TAPESTRY_PUBLISH_REPOSITORY?.trim();
-const publishToken = process.env.TAPESTRY_PUBLISH_TOKEN?.trim();
-if (Boolean(publishRepository) !== Boolean(publishToken)) refuse('set both TAPESTRY_PUBLISH_REPOSITORY and TAPESTRY_PUBLISH_TOKEN, or neither.');
+const publishRepository = process.env.PABLO_PUBLISH_REPOSITORY?.trim();
+const publishToken = process.env.PABLO_PUBLISH_TOKEN?.trim();
+if (Boolean(publishRepository) !== Boolean(publishToken)) refuse('set both PABLO_PUBLISH_REPOSITORY and PABLO_PUBLISH_TOKEN, or neither.');
 let publishing: PublishingRepository | undefined;
 if (publishRepository && publishToken) {
   try {
-    publishing = await githubRepository({ repository: publishRepository, branch: process.env.TAPESTRY_PUBLISH_BRANCH, token: publishToken });
+    publishing = await githubRepository({ repository: publishRepository, branch: process.env.PABLO_PUBLISH_BRANCH, token: publishToken });
   } catch (error) {
     if (error instanceof PublishError) refuse('the publishing repository is not usable.', error.reasons);
     throw error;
@@ -112,7 +112,7 @@ const journaled = <T>(path: string, world: string, open: (options: typeof models
 };
 
 // A published world package, launched (deployment.md, Publishing and launching): that world alone, in its published look.
-const packageFolder = process.env.TAPESTRY_WORLD_PACKAGE?.trim();
+const packageFolder = process.env.PABLO_WORLD_PACKAGE?.trim();
 let launched: ReturnType<typeof openPackage> | undefined;
 if (packageFolder) {
   try {
@@ -133,7 +133,7 @@ const studio = launched ? undefined : journaled(studioJournal, STUDIO.world, (op
 if (studio) worlds.serve(STUDIO.world, studio);
 const server = createGatewayServer(worlds, { developmentMode, signIn, demoPersonas, staticDir, agentTokens });
 server.listen(port, () => {
-  console.log(`Tapestry gateway on http://localhost:${port} (HTTP at /api, MCP at /mcp${staticDir ? ', the page at /' : ''})`);
+  console.log(`Pablo gateway on http://localhost:${port} (HTTP at /api, MCP at /mcp${staticDir ? ', the page at /' : ''})`);
   for (const line of setAside) console.log(line);
   const replayed = gateway.commits().length;
   if (launched) console.log(`World package ${packageFolder}: ${launched.manifest.world.label}, published ${launched.manifest.publishedAt} from ${launched.manifest.object}.`);

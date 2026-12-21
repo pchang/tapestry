@@ -1,6 +1,6 @@
-import type { ViewNode, ViewSpec } from '@tapestry/pack-patternfly/catalog';
+import type { ViewNode, ViewSpec } from '@pablo/pack-patternfly/catalog';
 import type { CommitResult, MethodComposition, ObjectSummary } from '../data/client';
-import type { ComposedInput } from '@tapestry/core/gateway/gateway';
+import type { ComposedInput } from '@pablo/core/gateway/gateway';
 import { changeLines, fieldFor } from './composeView';
 import { dialogBody, group } from './layout';
 import { counted } from './words';

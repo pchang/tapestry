@@ -10,7 +10,7 @@ import { NS, select } from './ontology';
 // the same every time, and checked as any world is.
 vi.setConfig({ testTimeout: 60_000 });
 
-const CLAIMS = 'https://w3id.org/tapestry-platform/worlds/claims#';
+const CLAIMS = 'https://w3id.org/pablo-platform/worlds/claims#';
 const tomas = { person: `${NS.d}person-tomas-reyes` };
 const ava = { person: `${NS.d}person-ava-lindqvist` };
 
@@ -35,7 +35,7 @@ describe('a compiled world', () => {
   it('is served in its own namespaces, with its types, states and titles', async () => {
     const { world, gateway } = await compiledWorld(claimsDescription());
     expect(world.name).toBe('claims');
-    expect(gateway.world()).toEqual({ namespace: CLAIMS, stateNamespace: 'https://w3id.org/tapestry-platform/worlds/claims/term#' });
+    expect(gateway.world()).toEqual({ namespace: CLAIMS, stateNamespace: 'https://w3id.org/pablo-platform/worlds/claims/term#' });
     const nav = gateway.navigation(tomas);
     expect(nav.map((d) => d.label)).toEqual(['Claims']);
     // A claim is part of its policy, so only policies are listed at the top.
@@ -90,7 +90,7 @@ describe('a compiled world', () => {
 
 describe('a description', () => {
   it('never passes its words through as Turtle', async () => {
-    const injected = 'Policy" ; a <https://w3id.org/tapestry-platform/platform#Role> ; <https://w3id.org/tapestry-platform/platform#mayRun> <x:y> . <x:z> <x:w> "';
+    const injected = 'Policy" ; a <https://w3id.org/pablo-platform/platform#Role> ; <https://w3id.org/pablo-platform/platform#mayRun> <x:y> . <x:z> <x:w> "';
     const { gateway, world } = await compiledWorld(withChange((d) => (d.examples![0].properties!.holder = injected)));
     expect(gateway.read(tomas, 'POL-1').properties.holder).toBe(injected);
     const graph = loadOntology([world.ontology, world.seed]);

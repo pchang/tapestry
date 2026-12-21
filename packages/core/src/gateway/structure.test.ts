@@ -90,7 +90,7 @@ describe('J7: evolving the structure', () => {
     expect(after.state).toMatchObject({ Status: 'applied' });
     expect(after.properties.version).toBe('Life sciences terms 0.3.0 → 0.4.0');
     expect(after.properties['Turtle patch']).toContain('lst:StudyScenarioStatus-onHold skos:prefLabel "on hold" .');
-    expect(after.properties['Turtle patch']).toContain('@prefix lst: <https://w3id.org/tapestry-platform/life-sciences/term#> .');
+    expect(after.properties['Turtle patch']).toContain('@prefix lst: <https://w3id.org/pablo-platform/life-sciences/term#> .');
     // The shape that allows each status now allows it too, so a scenario could hold it.
     expect(select(storeOf(g), `SELECT ?v WHERE { <${NS.lss}StudyScenario-studyScenarioStatus> sh:in/rdf:rest*/rdf:first ?v }`).map((r) => r.v)).toContain(`${NS.lst}StudyScenarioStatus-onHold`);
 

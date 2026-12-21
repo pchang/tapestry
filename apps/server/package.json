@@ -1,19 +1,19 @@
 {
-  "name": "@tapestry/server",
+  "name": "@pablo/server",
   "private": true,
   "version": "0.1.0",
   "type": "module",
   "description": "The gateway as a service: core, a template and a model adapter, served over HTTP and MCP.",
   "scripts": {
-    "dev": "TAPESTRY_GATEWAY_DEV=1 tsx main.ts",
+    "dev": "PABLO_GATEWAY_DEV=1 tsx main.ts",
     "start": "tsx main.ts",
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
-    "@tapestry/adapter-anthropic": "0.1.0",
-    "@tapestry/core": "0.1.0",
-    "@tapestry/template-life-sciences": "0.1.0",
-    "@tapestry/template-studio": "0.1.0",
+    "@pablo/adapter-anthropic": "0.1.0",
+    "@pablo/core": "0.1.0",
+    "@pablo/template-life-sciences": "0.1.0",
+    "@pablo/template-studio": "0.1.0",
     "tsx": "4.23.15"
   },
   "devDependencies": {

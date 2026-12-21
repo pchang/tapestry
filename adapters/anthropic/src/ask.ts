@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { DEFAULT_DRAFTING_MODEL } from './drafter';
-import { ANSWER_TOOL, parseAnswer, type AskModel, type AskRequest, type ModelAnswer } from '@tapestry/core/gateway/ask';
+import { ANSWER_TOOL, parseAnswer, type AskModel, type AskRequest, type ModelAnswer } from '@pablo/core/gateway/ask';
 
 /**
  * Questions answered by Claude (platform spec 5.2, Asking a question). Server only: it holds the deployment's credential.
@@ -118,12 +118,12 @@ export class AnthropicAskModel implements AskModel {
 
 /**
  * The ask model a server deployment connects, from its environment:
- *   TAPESTRY_ANTHROPIC_API_KEY    the deployment's Claude API key. Without it, questions are searched.
- *   TAPESTRY_ASK_MODEL            the model to answer questions with (default claude-opus-5-5)
- *   TAPESTRY_ANTHROPIC_BASE_URL   the API's address (default https://api.anthropic.com)
+ *   PABLO_ANTHROPIC_API_KEY    the deployment's Claude API key. Without it, questions are searched.
+ *   PABLO_ASK_MODEL            the model to answer questions with (default claude-opus-5-5)
+ *   PABLO_ANTHROPIC_BASE_URL   the API's address (default https://api.anthropic.com)
  */
 export function askModelFromEnvironment(env: Record<string, string | undefined> = process.env): AnthropicAskModel | undefined {
-  const apiKey = env.TAPESTRY_ANTHROPIC_API_KEY?.trim();
+  const apiKey = env.PABLO_ANTHROPIC_API_KEY?.trim();
   if (!apiKey) return undefined;
-  return new AnthropicAskModel({ apiKey, model: env.TAPESTRY_ASK_MODEL?.trim() || undefined, baseURL: env.TAPESTRY_ANTHROPIC_BASE_URL?.trim() || undefined });
+  return new AnthropicAskModel({ apiKey, model: env.PABLO_ASK_MODEL?.trim() || undefined, baseURL: env.PABLO_ANTHROPIC_BASE_URL?.trim() || undefined });
 }

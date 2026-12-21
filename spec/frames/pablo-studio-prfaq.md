@@ -1,6 +1,6 @@
-# PR/FAQ: Tapestry Studio
+# PR/FAQ: Pablo Studio
 
-Written before the thing exists, to test the bet in `tapestry-studio.md` against a claim that could be wrong. Present tense, as though it has shipped at the end of stage 2 (about 6 weeks). December 15, 2026.
+Written before the thing exists, to test the bet in `pablo-studio.md` against a claim that could be wrong. Present tense, as though it has shipped at the end of stage 2 (about 6 weeks). December 15, 2026.
 
 ---
 
@@ -8,7 +8,7 @@ Written before the thing exists, to test the bet in `tapestry-studio.md` against
 
 **For design and product leaders whose organization is asking what AI-native should mean for its product, while their teams are already prototyping pieces of it with AI.**
 
-Tapestry lets a team describe its world once, as the things it manages, how they relate and the journeys that move them toward their goals, and then build everything on that description. A new agent, a new method or a new channel is added to the model, not designed as screens. The same object, in the same state with the same actions, shows up in the team's application and inside a Claude chat. It replaces the habit of designing each need as a bespoke set of screens, and the coming habit of bolting AI onto the application a company already has.
+Pablo lets a team describe its world once, as the things it manages, how they relate and the journeys that move them toward their goals, and then build everything on that description. A new agent, a new method or a new channel is added to the model, not designed as screens. The same object, in the same state with the same actions, shows up in the team's application and inside a Claude chat. It replaces the habit of designing each need as a bespoke set of screens, and the coming habit of bolting AI onto the application a company already has.
 
 **The problem.** Teams design applications action first: a task, then a flow, then screens. Each one is a finished composition that cannot be recombined, and it ages as soon as it ships. Now that anyone can prototype with AI, product managers, designers and engineers each produce more of these one-offs, faster. Meanwhile AI works well only where a domain is explicit: named objects, their states and relationships, and the actions that move them. Organizations whose knowledge lives in screens and code cannot give their agents anything to act on, and they fall behind.
 
@@ -32,7 +32,7 @@ No. The guide applies them for you, and you never see RDF. You need someone who 
 Into methods you curate: skills, agents, tools and MCP apps that carry what sets you apart. Everything else uses proven patterns. *(Anticipated.)*
 
 **What happens to the applications we have today?**
-Nothing, in this release. Tapestry does not connect to or migrate existing systems. *(Anticipated.)*
+Nothing, in this release. Pablo does not connect to or migrate existing systems. *(Anticipated.)*
 
 **Can we use our own design system and AI model?**
 PatternFly and Claude work on day one. Attaching your own design system or connecting another model is planned; you choose, you do not build. *(Anticipated.)*
@@ -46,16 +46,16 @@ Not known. Pricing has not been decided. *(Anticipated.)*
 Yes. The method is the product, and most of the market does not think this way yet. The one colleague who has seen it pushed back on exactly this. Adoption depends on changing how designers and product managers approach problems, which is slow and hard to sell. *(Observed: one colleague. The scale is assumed.)*
 
 **We have seen this before: model-driven development, low-code, and Palantir's Ontology, which is objects first for AI too. Why is this different?**
-Model-driven and low-code tools generated forms over data, and the result looked generic. Palantir builds an ontology over a company's data for analysts and operations. Tapestry's difference is interaction patterns designed for AI and for many channels, led by design. Whether buyers see that difference is unproven. *(Assumed. The attack most likely to land with an investor.)*
+Model-driven and low-code tools generated forms over data, and the result looked generic. Palantir builds an ontology over a company's data for analysts and operations. Pablo's difference is interaction patterns designed for AI and for many channels, led by design. Whether buyers see that difference is unproven. *(Assumed. The attack most likely to land with an investor.)*
 
 **Why us?**
 A design leader who has built a working ecosystem this way, in a regulated domain. Against that, a team of one person with coding agents, facing companies with sales forces. *(Observed; a fact.)*
 
 **What is the evidence?**
-One domain, life sciences, built by the person who invented the method. Nobody else has yet built a world model in Tapestry. *(Observed. Thin.)*
+One domain, life sciences, built by the person who invented the method. Nobody else has yet built a world model in Pablo. *(Observed. Thin.)*
 
 **If it cannot connect to what they already have, will anyone use it for real work?**
-Maybe not. A model beside legacy systems is a sandbox until it connects to them, and connecting is out of scope. Early users may treat Tapestry as a design tool rather than their platform. *(Assumed. The answer we would least like in writing.)*
+Maybe not. A model beside legacy systems is a sandbox until it connects to them, and connecting is out of scope. Early users may treat Pablo as a design tool rather than their platform. *(Assumed. The answer we would least like in writing.)*
 
 **Who will dislike it?**
 Designers whose craft is composing screens, who may read "the AI composes the interface" as a threat; engineers wary of generated interfaces. *(Assumed.)*
@@ -86,5 +86,5 @@ An outside agent acting with no custom integration is already true of the platfo
 
 - Can guided modeling take someone who thinks actions first to a world model they recognize? Stage 1's sessions with a designer and a product manager.
 - Do buyers see the difference from low-code and from Palantir's Ontology? A few conversations with leaders, before stage 3.
-- Is Tapestry a design tool or a platform for early users, given no connection to existing systems?
+- Is Pablo a design tool or a platform for early users, given no connection to existing systems?
 - Price and who pays: unknown.

@@ -1,4 +1,4 @@
-# Frame: Tapestry Studio
+# Frame: Pablo Studio
 
 A frame says what we solve, not what we build. This one feeds `spec/product.md` (0.6) and the specs that follow it. December 15, 2026.
 
@@ -36,7 +36,7 @@ At the organization level, the coming workaround is to bolt AI onto what exists:
 ## Evidence
 
 - **Observed:** as a design leader, Paul sees designers stall without object-oriented thinking, and product managers, designers and engineers each building their own prototypes.
-- **Observed:** the life sciences ecosystem in this repository was defined this way and works: navigation, To do, Home, methods, skills and outside agents, all generated from an ontology. It took a person fluent in OOUX, a long series of specs and a coding agent, session after session. That is the effort Tapestry would replace.
+- **Observed:** the life sciences ecosystem in this repository was defined this way and works: navigation, To do, Home, methods, skills and outside agents, all generated from an ontology. It took a person fluent in OOUX, a long series of specs and a coding agent, session after session. That is the effort Pablo would replace.
 - **Inferred:** AI works poorly on legacy systems, and the industry talks about agents and context without a clear picture of interaction patterns at scale.
 - **Assumed:** leaders feel this sharply enough to change how their teams design, and would pay for it.
 
@@ -108,7 +108,7 @@ Google's A2UI is a candidate for how agents describe interfaces for default patt
 
 ## What the PR/FAQ changed
 
-`tapestry-studio-prfaq.md` tested the bet against a claim: describe your world once, and every new agent, method and channel plugs in, with no screen designed for it.
+`pablo-studio-prfaq.md` tested the bet against a claim: describe your world once, and every new agent, method and channel plugs in, with no screen designed for it.
 
 - **The claim shrank** to what stage 2 proves: a new agent, a new method and a Claude chat, not every channel. The appetite did not move.
 - **The internal FAQ surfaced three risks the frame lacked.** The product is a change of mindset, from designing actions first to objects first, and the one colleague who has seen it pushed back on that. Buyers may read it as low-code or Palantir's Ontology again. Without a connection to existing systems, early users may treat it as a design tool rather than their platform.

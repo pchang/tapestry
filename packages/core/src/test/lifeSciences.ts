@@ -1,4 +1,4 @@
-import { LIFE_SCIENCES } from '@tapestry/template-life-sciences';
+import { LIFE_SCIENCES } from '@pablo/template-life-sciences';
 import { loadOntology } from '../ontology/files';
 import type { GatewayOptions } from '../gateway/gateway';
 import { openGateway as openTemplateGateway, templateDatasets, withTemplate } from '../gateway/node';

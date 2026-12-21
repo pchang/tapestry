@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { ViewNode } from '@tapestry/pack-patternfly/catalog';
+import type { ViewNode } from '@pablo/pack-patternfly/catalog';
 import { usePrincipal } from '../principal/PrincipalProvider';
 import type { NextStepView } from '../data/client';
 import { withNextSteps, type NextStepsState } from '../views/nextStepsView';

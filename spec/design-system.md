@@ -1,6 +1,6 @@
 # Design System Spec
 
-Version 1.10. December 23, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.82, sections 3.6, 3.7, 5.1, 5.4 and 7.
+Version 1.11. December 23, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.83, sections 3.6, 3.7, 5.1, 5.4 and 7.
 
 This spec chooses the design system for the platform and defines how agents read it. It is platform-level and domain-free.
 
@@ -409,8 +409,9 @@ A use not in this table is not yet built, whatever the platform spec names; each
 | Vouching | Single-action dialog | *Attest*: the action names what is vouched for |
 | Point of no return | Single-action dialog; Review panel when there is much to read first | *Irreversible commit*: it says the change cannot be undone |
 | Handing over | Single-action dialog; Picker when the person chooses who receives it | *Hand off*: it names who receives the work |
-| Missing facts | Short form; Wizard when there are many | Fill in; Step by step |
-| Pick from what exists | Picker | Choose an object |
+| Missing facts | Short form; Wizard when there are many | Fill in; Step by step. An input that is the person's judgment shows a proposal as a *Recommendation* beside it, with its reasoning, never filled in |
+| Explain why | Short form | *Give a reason*: a text area the person writes; a suggested wording, where there is one, sits beside it, marked "Suggested by AI", with Use this, which puts it in the field for the person to change |
+| Pick from what exists | Picker; none when only one qualifies, and the preview says so | Choose an object |
 | Weigh alternatives | Side by side | Compare and decide |
 | Judge a proposal | Review panel | Review a draft; *Approve a proposal* for proposed values |
 | Hard to put in fields | Conversation | Talk it through |
@@ -470,7 +471,7 @@ The components these patterns need, such as Modal, Form, Description list, Alert
 **Proposals from skills** (platform spec 3.3, Skills), in any archetype's pattern:
 
 - **Where.** When skills serve the method, a Proposed group leads the dialog's body, before the fields: the heading "Proposed by" and the skill's name, then in small text its version and how it ran, "reference procedure" or the model's name; then its reasoning in a sentence or two; then each proposed value as a term and description, the input's label and the value, with the objects it rests on by identifier in small, subtle text. When every value rests on the same objects, they are named once, after how it ran, such as "Version 1.0 · reference procedure · from TS-1".
-- **The fields are pre-filled** with the proposed values, as proposals the person may change. A value the person has already entered is never overwritten.
+- **The fields are pre-filled** with the proposed values, as proposals the person may change. A value the person has already entered is never overwritten. An input that is the person's judgment, or a reason, is never pre-filled (platform spec 5.4, Problem classes): its proposal is shown beside it instead.
 - **While it is worked out,** a small spinner and "Working out a proposal…" stand where the group will be, and the fields stay usable. When there is no proposal, or the skill could not run, the group is left out, or one quiet line says why.
 - **In Compare and decide,** the recommended object's card carries a "Recommended" label beside its identifier, and its card is outlined in the brand border color (the catalog's Card isHighlighted), so it stands out in the row of cards without hiding the others. A Recommendation group, the skill's reasoning, sits between Side by side and Decide. The choice is pre-selected with the recommended object. The rationale stays empty: it is the person's own words. The commit button reads, as before, the decision with the chosen object, such as "Select SSC-3".
 
@@ -713,3 +714,4 @@ A page at `#/catalog` shows the whole catalog so people can review it on any dev
 | 1.8 | 2026-12-21 | The platform's own brand is Pablo (`pablo`) (section 1, Brands; 4.1, Brand logo): the wordmark is redrawn as "Pablo" from the same Inter SemiBold outlines, its pairs spaced by eye (Pa −60, bl +10), at 63% of the lockup's height so its letters stay the size they were. Applies to platform spec 0.78. |
 | 1.9 | 2026-12-21 | A web address in an object's overview is a link to it (4.4, Overview; platform spec 0.80, Within an object): the address as an inline link with an external link icon, opening in a new tab, said to assistive technology too, breaking anywhere when too long for its column. Only an http or https address is a link (view spec `visits`); any other reads as text. |
 | 1.10 | 2026-12-23 | The pattern hierarchy (5.1): every interaction is described at four levels, shared, pattern, use and case, and each rule is written once, at the highest level where it is true. Ten shared rules (S1 to S10) gather what each archetype's pattern repeated: the title, opening over the view or in its place, fields, preview, the commit button's name, Cancel, Minimize, the outcome, generated content and phones. Nine patterns (UI shapes) and twelve uses, each use with its pattern, modifiers (signed, tracked, many, stepped) and the archetype it serves; what each asks of the person, from nothing to their own words. The step-by-step sections refer to the shared rules instead of restating them. Each of the platform's ten problem classes (platform spec 0.82) is drawn by one pattern and use, those not yet built in italics, and an operation broken into steps draws each step by its class's pattern. No behavior changes yet. Open questions: where actions sit and more uses. |
+| 1.11 | 2026-12-23 | Problem classes (5.1; platform spec 0.83): Explain why is a Short form whose reason the person writes, with any suggested wording beside it, marked, and Use this; an input that is the person's judgment shows a proposal as a Recommendation beside it, never filled in, and Proposals from skills no longer pre-fill such inputs or reasons; a pick with only one candidate shows no Picker, and the preview says so. |

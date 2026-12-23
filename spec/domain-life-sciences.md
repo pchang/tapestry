@@ -1,6 +1,6 @@
 # Domain Spec: Life Sciences Thread
 
-Version 0.57. December 21, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.78.
+Version 0.58. December 23, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.85.
 
 This spec applies the abstract platform pattern to three related life sciences domains. It defines the domains, their object types, the links between them, the personas, the journeys the platform must support and the regulatory obligations it must meet. It is the first domain applied under section 6 of the platform spec.
 
@@ -710,6 +710,66 @@ The two signed methods carry these meanings (platform spec section 3.4, Electron
 
 ---
 
+### Problem classes
+
+Each method's steps, by Recognizing a class in platform spec section 5.4, as its answer key: what a world pinned to the rules does, and what a model's choices are measured against. The marks the ontology needs for them are not yet in it, and nothing here is built: until it is, the archetypes above decide.
+
+| On | Method | Steps | Marks it needs |
+|---|---|---|---|
+| Compound | Run simulation | Missing facts → Go-ahead → Follows from the data |  |
+| Compound | Generate analogs | Follows from the data → Missing facts → Judge a proposal → Go-ahead |  |
+| Compound | Register | Go-ahead |  |
+| Compound | Promote to candidate | Follows from the data → Explain why → Go-ahead | `p:reason` on Rationale |
+| Experiment | Sign experiment | Pick from what exists → Vouching |  |
+| Patient | Consent | Pick from what exists → Go-ahead |  |
+| Patient | Randomize | Follows from the data → Point of no return | `p:irreversible` |
+| Patient | Record adverse event | Hard to put in fields → Missing facts → Go-ahead | `p:personsJudgment` on Seriousness |
+| Patient | Unblind patient | Follows from the data → Explain why → Point of no return | `p:reason` on Justification; `p:irreversible` |
+| Assay Result | Invalidate result | Explain why → Go-ahead | `p:reason` on Reason |
+| Visit | Complete visit | Go-ahead |  |
+| Visit | Record data | Missing facts → Go-ahead |  |
+| Visit | Record missed visit | Explain why → Go-ahead | `p:reason` on Reason |
+| Data Record | Raise query | Missing facts → Go-ahead |  |
+| Data Record | Verify data record | Follows from the data → Vouching | `p:attests` |
+| Data Query | Answer query | Missing facts → Go-ahead |  |
+| Data Query | Close query | Go-ahead |  |
+| Data Query | Re-query | Explain why → Go-ahead | `p:reason` on Why the answer does not resolve it |
+| Adverse Event | Verify adverse event | Vouching | `p:attests` |
+| Adverse Event | Reconcile adverse event | Follows from the data → Vouching | `p:attests` |
+| Adverse Event | Report to safety | Missing facts → Handing over |  |
+| Study | Lock study | Follows from the data → Point of no return | `p:irreversible` |
+| Protocol | Send protocol for review | Follows from the data → Handing over |  |
+| Protocol | Approve protocol | Vouching |  |
+| Protocol | Amend protocol | Follows from the data → Missing facts → Go-ahead |  |
+| Study Scenario | Run trial simulation | Follows from the data → Missing facts → Go-ahead → Follows from the data |  |
+| Study Scenario | Compare study scenarios | Weigh alternatives → Explain why → Go-ahead | `p:reason` on Rationale |
+| Safety Case | Triage | Missing facts → Go-ahead | `p:personsJudgment` on Seriousness and Expectedness |
+| Safety Case | Assess | Missing facts → Go-ahead | `p:personsJudgment` on Causality |
+| Safety Case | Generate narrative | Judge a proposal → Go-ahead |  |
+| Safety Case | Flag duplicate | Weigh alternatives → Go-ahead |  |
+| Safety Case | Merge duplicate | Follows from the data → Weigh alternatives → Go-ahead |  |
+| Safety Case | Prepare expedited report | Follows from the data → Go-ahead |  |
+| Safety Case | Close case | Follows from the data → Go-ahead |  |
+| Submission | Send for review | Handing over |  |
+| Submission | Submit | Pick from what exists → Point of no return | `p:irreversible` |
+| Product | Run signal detection | Follows from the data → Go-ahead → Follows from the data |  |
+| Signal | Evaluate signal | Go-ahead |  |
+| Signal | Confirm signal | Explain why → Go-ahead | `p:reason` on Rationale |
+| Signal | Refute signal | Explain why → Go-ahead | `p:reason` on Rationale |
+| Batch | Release batch | Follows from the data → Pick from what exists → Vouching | `p:attests` |
+| Batch | Quarantine batch | Explain why → Go-ahead | `p:reason` on Reason |
+| Batch | Open quality event | Missing facts → Go-ahead | `p:personsJudgment` on Severity |
+| Quality Event | Start investigation | Handing over |  |
+| Quality Event | Assign CAPA | Missing facts → Handing over |  |
+| Quality Event | Close quality event | Follows from the data → Go-ahead |  |
+| CAPA | Start CAPA | Go-ahead |  |
+| CAPA | Record CAPA outcome | Missing facts → Go-ahead | `p:personsJudgment` on Outcome |
+| Assignment | Cover a site | Pick from what exists → Go-ahead |  |
+| Assignment | Cover a study | Pick from what exists → Go-ahead |  |
+
+- **Where a model would move a class.** Run trial simulation's six rates, which a model can propose from the study's history, become Judge a proposal. Record adverse event's dates and terms, drawn from what happened, become a proposal to judge, while its seriousness stays the person's. Reconcile adverse event, where an agent may run it and the event and its case agree, follows from the data, and comes back to the person as Weigh alternatives where they disagree. Cover a site or a study with only one candidate follows from the data. None of these moves applies where the world is pinned.
+- **Left as they are, on purpose.** Merge duplicate is not marked irreversible: whether a merge can be undone is an open question (section 12). Approve protocol and Sign experiment vouch by their signatures, so they need no `p:attests`.
+
 ## 7. Business Context
 
 Rules the Guard agent enforces. They are data in the business context, not code.
@@ -1098,6 +1158,7 @@ Patients, visits, data records, data queries, adverse events, safety cases and m
 - On what schedule does signal detection run, and who is notified of a scheduled run's outcome?
 - Which systems of record does each domain integrate first?
 - Who runs Sign experiment, Invalidate result and Start CAPA? No persona in section 6 does yet.
+- Can a merged safety case be separated again? If not, Merge duplicate is marked irreversible, so its commit is a point of no return (section 6, Problem classes).
 - Should a visit's window, rather than a single date, set its deadline, as protocols define visit windows?
 - Should sites assign their own coordinators, from their delegation logs? That needs sites modeled as organizations with their own people, and a site lead persona; until then the Clinical Operations Lead assigns everyone.
 - Should an organization's assignment also name its data processing agreement, beside its contract, so the record of its agents' reads can be checked against both?
@@ -1182,3 +1243,4 @@ Patients, visits, data records, data queries, adverse events, safety cases and m
 | 0.55 | 2026-12-20 | Namespace `https://w3id.org/tapestry-platform/life-sciences#` and seed data under `https://example.org/tapestry-data/` (platform spec 0.73); the ontology files are titled "Life sciences …"; the example compounds are numbered CMP-, not LSH-. |
 | 0.56 | 2026-12-20 | The world carries its own look in place of naming a brand (platform spec 0.74): Medidata LS&H Ecosystem, Medidata's wordmark and its white copy, Medidata green, Inter, PatternFly's corners, the default density and translucent surfaces. |
 | 0.57 | 2026-12-21 | The world's namespaces follow the platform's name, Pablo: `https://w3id.org/pablo-platform/life-sciences#` and its terms and shapes. Applies to platform spec 0.78. |
+| 0.58 | 2026-12-23 | Problem classes (section 6; platform spec 0.85): each method's steps, as the answer key, and the marks the ontology needs for them: Randomize, Unblind patient, Lock study and Submit irreversible; the judgments of seriousness, expectedness, causality, severity and a CAPA's outcome the person's; nine reasons; and the three verifications and Release batch attested. Not yet built. |

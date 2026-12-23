@@ -1,6 +1,6 @@
 # Ontology-Driven AI Platform: Prompt Specification
 
-Version 0.84. December 23, 2026. Author: Paul Chang.
+Version 0.85. December 23, 2026. Author: Paul Chang.
 
 This is a living prompt. It drives the development of the platform. The spec leads and the code follows: every change starts here and is then built. When the platform falls short, the gap is closed in the spec first, then in the code. The spec is the asset.
 
@@ -646,7 +646,7 @@ Every step a person takes in a method is of one of a small number of **problem c
 | Judge a proposal | A judgment on something already proposed, by a skill or a model |
 | Hard to put in fields | What the person knows but cannot readily give as values |
 
-- **Explain why is the person's account.** A reason, a rationale or a justification records why this person acted, so it is theirs: a model may suggest wording, offered beside the field and marked as suggested, but never fills it in, and the step never moves to Judge a proposal.
+- **Explain why is the person's account.** A reason, a rationale or a justification records why this person acted, so it is theirs, and the ontology marks the input that holds it (`p:reason`): a model may suggest wording, offered beside the field and marked as suggested, but never fills it in, and the step never moves to Judge a proposal.
 - **The person's judgment.** The ontology marks an input that is a judgment the domain gives to a person (`p:personsJudgment`), such as how serious a case is. Its step stays Missing facts, whoever could propose a value: a skill's or a model's view may be shown beside it as a recommendation, with its reasoning, but is never filled in as the answer. Signatures (section 3.4) and these judgments are what the domain requires of the person.
 - **Irreversible methods.** The ontology marks a method whose effects cannot be undone (`p:irreversible`), such as locking a study's data or revealing a patient's arm. Its commit step is Point of no return, whatever else the method asks; a model may not choose a lighter class for it, and without the mark nothing is drawn as a point of no return.
 - **Preconditions are a step.** Where a method has preconditions or rules that must hold before it runs, the first step checks them and follows from the data. When they hold, it passes without a word; when they do not, it comes back to the person as Needs you, listing the gateway's reasons it is blocked (section 3.4, Offer methods), each with the method that clears it where there is one.
@@ -659,6 +659,27 @@ Every step a person takes in a method is of one of a small number of **problem c
 - **Who chooses.** Where the deployment connects a model, it reads the method, its inputs and effects, the ontology's descriptions, the object and its data, and the person's roles; breaks the operation down when it needs to; and places each step in a class, saying in a sentence why. The gateway checks every choice against what the method requires: a required signature, input or preview is never dropped, a step that ends in a commit always previews it, and a class is never one that asks less of the person than the domain requires. A choice that fails a check is replaced by the rules'. Without a model, or when it fails or declines, the archetype rules decide, as above.
 - **Pinned where it must be repeatable.** A world, a domain or a method may pin the choice in the ontology: to the archetype rules, to a class, or to a breakdown. A pinned choice is the same every time, with or without a model. A domain that must be validated pins; its pins are recorded and versioned with the ontology (section 7, Change control).
 - **Until it is built,** the archetype rules decide every method, and nothing is broken down.
+
+**Recognizing a class.** A method's steps are read from what the ontology says about it, the same way in every domain. The table is what a model is taught and what the gateway checks it against; where a world is pinned to the rules, it is the whole of the choice. Each row gives a step when its signal holds, and a method takes every step whose signal holds, in the table's order, which is the order the person meets them: first whether it can run, then what they judge, what they give and why, who receives it, the commit and how it ended.
+
+| Signal in the ontology | Step |
+|---|---|
+| The method has a precondition beyond the states it needs on its own object, such as no open queries on a study, or a rule that blocks it | Follows from the data: checked first, passing without a word or coming back as Needs you. Its own states are not a step: it is not offered until they hold |
+| A skill or a model proposes what the person reviews: a draft (the Review a draft archetype), or the values of its inputs | Judge a proposal, after any inputs it is drafted from |
+| An input is a description of a situation, given in the person's own words or talked through with a guide (the Talk it through archetype) | Hard to put in fields |
+| An input is marked as the person's judgment (`p:personsJudgment`) | Missing facts, with any proposal as a recommendation |
+| Any other input that is a value | Missing facts; Step by step where the archetype rules say so |
+| An input is marked as a reason (`p:reason`) | Explain why |
+| The person compares the objects an input chooses among (the Compare and decide archetype) | Weigh alternatives |
+| An input names an object or a person, and the method's effects do not assign that person the work | Pick from what exists |
+| An input names a person, and the method's effects assign that person the work, or the method passes the work to people its description names | Handing over, which is the method's commit unless a row below gives one |
+| The method is marked irreversible (`p:irreversible`) | Its commit is Point of no return, signed where it needs a signature |
+| Otherwise, the method needs a signature, or is marked as the person attesting that they checked something (`p:attests`) | Its commit is Vouching, signed where it needs a signature |
+| Otherwise, where nothing above gave the commit | Its commit is Go-ahead, tracked where it runs in the background |
+| The method runs in the background | After the commit, Follows from the data: Done, or Needs you |
+
+- **A model reads the same signals, and more.** Where a world is not pinned, a model also reads the method's description, the object, its data and the person, so it can see what the marks do not say, such as that only one candidate qualifies or that the data leaves nothing to decide, and move a class as above. It never contradicts a mark: a mark is the domain saying what it requires.
+- **Every domain has an answer key.** Each domain spec gives every one of its methods' steps by this table, with the marks its ontology needs for them (domain specs, Problem classes). It is how a model's choices are measured, what a world pinned to the rules does, and what a reviewer in a regulated domain reads to know what the person will be asked. A test holds each key to its ontology's methods.
 
 #### Next steps
 
@@ -884,3 +905,4 @@ To resolve in future versions of this spec.
 | 0.82 | 2026-12-23 | Problem classes (section 5.4): every step a person takes is of one of ten classes, named by what the work needs from them, from Follows from the data to Hard to put in fields, and its class decides its pattern (design system spec 5.1). Classes move with the situation, never below what the domain requires. An operation too large for one class is broken into steps, each of one class. Where a model is connected it may choose the class and the breakdown, checked by the gateway, with the archetype rules as the fallback; a world, domain or method may pin the choice so it is repeatable. Not yet built. Two open questions: confidence, and more classes. |
 | 0.83 | 2026-12-23 | Problem classes (section 5.4), from breaking down real operations: Explain why, an eleventh class, the person's own reason, which a model may suggest wording for but never fills in; inputs the ontology marks as the person's judgment (`p:personsJudgment`) stay Missing facts, a proposal shown beside them as a recommendation, never filled in; and one option is no choice, so a pick with one candidate follows from the data, unless the domain requires the person's choice. |
 | 0.84 | 2026-12-23 | Problem classes (section 5.4), from breaking down more operations, all of which fit the existing classes: the ontology marks irreversible methods (`p:irreversible`), whose commit is always Point of no return; a method's preconditions are a first step that follows from the data, or comes back as Needs you listing what is outstanding; a person input whom the method assigns the work to is Handing over; and consecutive steps share a surface where their patterns allow, the commit last. |
+| 0.85 | 2026-12-23 | Recognizing a class (section 5.4, Problem classes): the playbook a model is taught and a pinned world uses, reading each step from the ontology in the order the person meets them, from preconditions to how it ended. Two more marks: an input that is a reason (`p:reason`), and a method in which the person attests they checked something (`p:attests`). Every domain spec gives an answer key, each method's steps and the marks it needs, held to its ontology by a test. |

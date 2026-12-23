@@ -1,6 +1,6 @@
 # Design System Spec
 
-Version 1.10. December 23, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.81, sections 3.6, 3.7, 5.1, 5.4 and 7.
+Version 1.10. December 23, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.82, sections 3.6, 3.7, 5.1, 5.4 and 7.
 
 This spec chooses the design system for the platform and defines how agents read it. It is platform-level and domain-free.
 
@@ -400,6 +400,23 @@ What decides which pattern and use a method gets is apart from the hierarchy: th
 
 A use not in this table is not yet built, whatever the platform spec names; each joins it, with its tests, as it is built.
 
+**Problem classes** (platform spec 5.4, Problem classes). Each class is drawn by one pattern and use, so the same kind of need always looks the same. The uses in italics are not yet built: until they are, the archetype rules decide.
+
+| Problem class | Pattern | Use |
+|---|---|---|
+| Follows from the data | Notification | *Done*; *Needs you* when it meets a disagreement |
+| Go-ahead | Single-action dialog | Confirm; Start when it runs long |
+| Vouching | Single-action dialog | *Attest*: the action names what is vouched for |
+| Point of no return | Single-action dialog; Review panel when there is much to read first | *Irreversible commit*: it says the change cannot be undone |
+| Handing over | Single-action dialog; Picker when the person chooses who receives it | *Hand off*: it names who receives the work |
+| Missing facts | Short form; Wizard when there are many | Fill in; Step by step |
+| Pick from what exists | Picker | Choose an object |
+| Weigh alternatives | Side by side | Compare and decide |
+| Judge a proposal | Review panel | Review a draft; *Approve a proposal* for proposed values |
+| Hard to put in fields | Conversation | Talk it through |
+
+An operation broken into steps (platform spec 5.4, Breaking an operation down) draws each step by its class's pattern, one after another in the same surface where they can share one, with how far along it is as "Step N of M", and the preview of what the whole will change before its commit.
+
 **Talk it through** (platform spec 5.4) is a large modal titled with the method and the object, such as "Shape the domain model · DM-1", with the object's title under it and Minimize beside its close button, opening over the page as every other method does, so it never reads as the page itself. Inside it are PatternFly's chatbot components (`@patternfly/chatbot`), the same as the chat panel's, laid in the modal rather than docked:
 
 - **The conversation.** A Message box of Messages: the skill's questions as bot messages, with PatternFly's robot avatar, as every chatbot uses; the person's answers as user messages. Each question carries why it is asked, in small text under it. Quick responses under the latest question offer "I don't know" and "Give me an example"; choosing one sends it as the person's answer.
@@ -578,7 +595,6 @@ A page at `#/catalog` shows the whole catalog so people can review it on any dev
 - Should Automatic follow sunrise and sunset at the person's location instead of fixed hours?
 - Where do a pattern's actions sit, and in what order (S6)? Until it is stated, PatternFly's placement for each surface applies.
 - Which uses beyond those built does each pattern need, such as Acknowledge (OK alone), Attest (the action names what is vouched for), an irreversible commit (it says the change cannot be undone) and Hand off (it names who receives the work), and which contribution can each method drop to when a model can fill its inputs from context?
-- Should a model choose a method's pattern and use by default, with the ontology's override making the choice fixed where a domain needs it to be repeatable, in place of choosing by rule alone (platform spec 5.4)? That is a platform spec change, proposed there first.
 - Third-party components, such as a data grid or a Gantt chart, styled from a variation's tokens: a later stage, which will change the rule that UI comes only from PatternFly, through the catalog.
 
 ---
@@ -696,4 +712,4 @@ A page at `#/catalog` shows the whole catalog so people can review it on any dev
 | 1.7 | 2026-12-20 | Talk it through (5.1): a world description's access parts, personal data, sensitive details, scope, signatures, what a change records and who may not make it, what a role sees and where a person is assigned, are read where they belong, in its things, changes, roles and people, and a widened role's details it sees in the joins. Platform spec 0.76. |
 | 1.8 | 2026-12-21 | The platform's own brand is Pablo (`pablo`) (section 1, Brands; 4.1, Brand logo): the wordmark is redrawn as "Pablo" from the same Inter SemiBold outlines, its pairs spaced by eye (Pa −60, bl +10), at 63% of the lockup's height so its letters stay the size they were. Applies to platform spec 0.78. |
 | 1.9 | 2026-12-21 | A web address in an object's overview is a link to it (4.4, Overview; platform spec 0.80, Within an object): the address as an inline link with an external link icon, opening in a new tab, said to assistive technology too, breaking anywhere when too long for its column. Only an http or https address is a link (view spec `visits`); any other reads as text. |
-| 1.10 | 2026-12-23 | The pattern hierarchy (5.1): every interaction is described at four levels, shared, pattern, use and case, and each rule is written once, at the highest level where it is true. Ten shared rules (S1 to S10) gather what each archetype's pattern repeated: the title, opening over the view or in its place, fields, preview, the commit button's name, Cancel, Minimize, the outcome, generated content and phones. Nine patterns (UI shapes) and twelve uses, each use with its pattern, modifiers (signed, tracked, many, stepped) and the archetype it serves; what each asks of the person, from nothing to their own words. The step-by-step sections refer to the shared rules instead of restating them. No behavior changes. Open questions: where actions sit, more uses, and whether a model chooses the pattern by default. |
+| 1.10 | 2026-12-23 | The pattern hierarchy (5.1): every interaction is described at four levels, shared, pattern, use and case, and each rule is written once, at the highest level where it is true. Ten shared rules (S1 to S10) gather what each archetype's pattern repeated: the title, opening over the view or in its place, fields, preview, the commit button's name, Cancel, Minimize, the outcome, generated content and phones. Nine patterns (UI shapes) and twelve uses, each use with its pattern, modifiers (signed, tracked, many, stepped) and the archetype it serves; what each asks of the person, from nothing to their own words. The step-by-step sections refer to the shared rules instead of restating them. Each of the platform's ten problem classes (platform spec 0.82) is drawn by one pattern and use, those not yet built in italics, and an operation broken into steps draws each step by its class's pattern. No behavior changes yet. Open questions: where actions sit and more uses. |

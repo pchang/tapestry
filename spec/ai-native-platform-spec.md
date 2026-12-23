@@ -1,6 +1,6 @@
 # Ontology-Driven AI Platform: Prompt Specification
 
-Version 0.81. December 21, 2026. Author: Paul Chang.
+Version 0.84. December 23, 2026. Author: Paul Chang.
 
 This is a living prompt. It drives the development of the platform. The spec leads and the code follows: every change starts here and is then built. When the platform falls short, the gap is closed in the spec first, then in the code. The spec is the asset.
 
@@ -624,9 +624,41 @@ Every method has exactly one **interaction archetype**, derived from what the on
   - **One of the set is the object.** A set method that decides among the set, such as choosing the best alternative, commits on the chosen object, with the others named in the same commit. Its effects may change the others too (`p:onOthers`), such as setting them aside, so the decision and its consequences are one atomic change.
   - **Its commit button says what it does.** A method may name its commit action (`p:commitLabel`), such as Select. The button of a set method that decides among the set is that word and the chosen object's identifier, such as "Select SSC-3", once one is chosen, and the word alone, unavailable, until then. The screen does not ask the person to choose something and then offer a button named for the comparison they have already made: the button names the decision. A method that names no commit action keeps its own name on its button.
   - **A comparison.** A set method may declare a **comparison**: rows the gateway reads from each object along a path, keyed by a state dimension, such as each alternative's current forecasts by measure. The objects are its columns, side by side, with what differs marked, so the person compares like with like before deciding.
-- Agents use AI to fill the pattern, never to choose it: the wording, sensible defaults, the context worth showing, and the explanation of a block.
+- Agents use AI to fill the pattern: the wording, sensible defaults, the context worth showing, and the explanation of a block. Where a model is connected, it may also choose the pattern, within the checks of Problem classes, below; the rules above are what it falls back to, and what a pinned world uses.
 - **Several at once.** A person can set a method they are running aside and come back to it: the process is minimized, keeping everything given so far, and another can be started. One process is in front at a time; restoring one sets the one in front aside. Each set-aside process shows how far along it is, in terms of its archetype, so the measure is the same for every method of that archetype. Nothing is committed until the person finishes the process.
 - **Choices come from the ontology.** A value from a concept scheme offers the scheme's values, narrowed by the input's shape. A person offers the people who may act. An object offers the objects that qualify. A person input defaults to the principal.
+
+#### Problem classes
+
+Every step a person takes in a method is of one of a small number of **problem classes**, named by what the work needs from the person, in terms that hold in any domain. A step's class decides its pattern and use (design system spec 5.1, Problem classes), so the person meets the same shape for the same kind of need, in every world.
+
+| Problem class | What the step needs from the person |
+|---|---|
+| Follows from the data | Nothing: everything it needs is known and nothing is left to judge. The person is told afterwards |
+| Go-ahead | A decision whether, or when |
+| Vouching | An attestation that they checked |
+| Point of no return | Deliberate consent to a change that cannot be undone |
+| Handing over | Passing the work to someone else, who is named |
+| Missing facts | A few values only the person knows |
+| Explain why | The person's own reason for what they do, in their words |
+| Pick from what exists | An answer that is an existing object or person |
+| Weigh alternatives | A choice among close options whose differences matter |
+| Judge a proposal | A judgment on something already proposed, by a skill or a model |
+| Hard to put in fields | What the person knows but cannot readily give as values |
+
+- **Explain why is the person's account.** A reason, a rationale or a justification records why this person acted, so it is theirs: a model may suggest wording, offered beside the field and marked as suggested, but never fills it in, and the step never moves to Judge a proposal.
+- **The person's judgment.** The ontology marks an input that is a judgment the domain gives to a person (`p:personsJudgment`), such as how serious a case is. Its step stays Missing facts, whoever could propose a value: a skill's or a model's view may be shown beside it as a recommendation, with its reasoning, but is never filled in as the answer. Signatures (section 3.4) and these judgments are what the domain requires of the person.
+- **Irreversible methods.** The ontology marks a method whose effects cannot be undone (`p:irreversible`), such as locking a study's data or revealing a patient's arm. Its commit step is Point of no return, whatever else the method asks; a model may not choose a lighter class for it, and without the mark nothing is drawn as a point of no return.
+- **Preconditions are a step.** Where a method has preconditions or rules that must hold before it runs, the first step checks them and follows from the data. When they hold, it passes without a word; when they do not, it comes back to the person as Needs you, listing the gateway's reasons it is blocked (section 3.4, Offer methods), each with the method that clears it where there is one.
+- **Handing over is read from the ontology.** An input whose range is a person, and whom the method's effects assign the work to, makes its step Handing over, with a Picker for who receives it, not Pick from what exists.
+- **Steps share a surface.** Consecutive steps are drawn in one surface when their patterns allow it, such as a reason and the irreversible commit it justifies in one dialog; the commit is always last.
+- **One option is no choice.** When only one object or person qualifies for Pick from what exists, the step follows from the data: it is taken, and the preview says it was the only one that qualified. A step the domain requires of the person keeps the choice.
+- **Duration and accountability are not classes.** A step that runs long is tracked, and one the domain requires signed is signed, whatever its class (design system spec 5.1, Modifiers).
+- **Classes move with the situation.** A class is chosen for a run, not fixed for a method. Missing facts a model can fill with confidence become a proposal to judge; a go-ahead whose data leaves nothing to decide follows from the data; work that follows from the data and meets a disagreement comes back to the person, with what disagrees. A step never moves to a class that asks less of the person than the domain requires: a signature, a judgment marked as the person's, a reason, a vouching or the commit of an irreversible method stays with the person.
+- **Breaking an operation down.** An operation too large for one class is broken into steps, each of one class, in order: such as reviewing a proposed report, giving the facts only the person knows, choosing who approves it, then submitting it, signed, and handing it over. Each step is drawn by its class's pattern, so a complex operation becomes a chain of simple, familiar steps. The steps are one process, set aside and resumed as one, and nothing is committed until the last, unless a step is a method of its own with its own commit. Next steps chains methods across objects; breaking down chains steps within one.
+- **Who chooses.** Where the deployment connects a model, it reads the method, its inputs and effects, the ontology's descriptions, the object and its data, and the person's roles; breaks the operation down when it needs to; and places each step in a class, saying in a sentence why. The gateway checks every choice against what the method requires: a required signature, input or preview is never dropped, a step that ends in a commit always previews it, and a class is never one that asks less of the person than the domain requires. A choice that fails a check is replaced by the rules'. Without a model, or when it fails or declines, the archetype rules decide, as above.
+- **Pinned where it must be repeatable.** A world, a domain or a method may pin the choice in the ontology: to the archetype rules, to a class, or to a breakdown. A pinned choice is the same every time, with or without a model. A domain that must be validated pins; its pins are recorded and versioned with the ontology (section 7, Change control).
+- **Until it is built,** the archetype rules decide every method, and nothing is broken down.
 
 #### Next steps
 
@@ -721,6 +753,8 @@ To resolve in future versions of this spec.
 - Which of what a description does not yet hold (section 3.1, From a description) should it grow to hold first? Restating life sciences as joined domain descriptions lists what it cannot.
 - When each author publishes to a repository of their own, how does the platform hold a credential per person rather than per deployment?
 - Which more of the ontology should a world description hold, and in what order: rules, conditions on a role's access, drafting, measures, skills?
+- How does a model show that it can fill a step's values with confidence, so that a class moves only when it should (section 5.4, Problem classes)?
+- Which more problem classes does the work need? The eleven in section 5.4 are a start, to grow as cases are shaped.
 - Should the view spec adopt A2UI's message format, such as surfaces and data model updates, for multi-step interactions, or stay our own format following A2UI's model?
 - Do irreversible methods, such as locking a study, need a distinct variant of their archetype?
 - How does the identity provider authenticate a person again at the moment of signing?
@@ -847,3 +881,6 @@ To resolve in future versions of this spec.
 | 0.79 | 2026-12-21 | A reason names the task plainly (section 3.4, Commits): a rule that keeps a person from a method says the method's verb and refers to the object, "someone else must settle it", "Only Ava Reyes may settle this claim", when the label is a verb or a verb and the object's type; any other label is said whole, never followed by "it" or "this". |
 | 0.80 | 2026-12-21 | A web address is a link (section 5.1, Within an object): an object's property whose value is a web address (`xsd:anyURI`), such as a publication's commit, is a link to it in the overview, opening outside the platform, and only for an http or https address. Read an object says which properties hold web addresses. |
 | 0.81 | 2026-12-21 | Performance targets for the first release (section 7, Performance and scale), at the gateway at the 95th percentile on a graph the size of a seed graph: reads under 300 ms, search by the ontology under 1 s, a commit under 2 s, loading under 5 s, and a model's time shown as it passes. A missed target is reported as missed, never loosened to pass. The open question on targets (section 9) becomes three: the size and load one deployment must hold, starting with a journal, and how the build measures the targets. |
+| 0.82 | 2026-12-23 | Problem classes (section 5.4): every step a person takes is of one of ten classes, named by what the work needs from them, from Follows from the data to Hard to put in fields, and its class decides its pattern (design system spec 5.1). Classes move with the situation, never below what the domain requires. An operation too large for one class is broken into steps, each of one class. Where a model is connected it may choose the class and the breakdown, checked by the gateway, with the archetype rules as the fallback; a world, domain or method may pin the choice so it is repeatable. Not yet built. Two open questions: confidence, and more classes. |
+| 0.83 | 2026-12-23 | Problem classes (section 5.4), from breaking down real operations: Explain why, an eleventh class, the person's own reason, which a model may suggest wording for but never fills in; inputs the ontology marks as the person's judgment (`p:personsJudgment`) stay Missing facts, a proposal shown beside them as a recommendation, never filled in; and one option is no choice, so a pick with one candidate follows from the data, unless the domain requires the person's choice. |
+| 0.84 | 2026-12-23 | Problem classes (section 5.4), from breaking down more operations, all of which fit the existing classes: the ontology marks irreversible methods (`p:irreversible`), whose commit is always Point of no return; a method's preconditions are a first step that follows from the data, or comes back as Needs you listing what is outstanding; a person input whom the method assigns the work to is Handing over; and consecutive steps share a surface where their patterns allow, the commit last. |

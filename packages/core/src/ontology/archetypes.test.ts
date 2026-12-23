@@ -28,9 +28,16 @@ describe('interaction archetypes (platform spec 5.4)', () => {
     expect(archetypes(graph.store).map((a) => a.archetype.slice(NS.p.length)).sort()).toEqual([...ruleNames].sort());
   });
 
-  it('each have one pattern in the design system spec', () => {
-    const patterns = table(read('design-system.md'), 'Each interaction archetype has one pattern.').map(([label]) => label);
-    expect(patterns.sort()).toEqual(archetypes(graph.store).map((a) => a.label).sort());
+  it('each have a use in the design system spec, and each use a pattern it describes (design system spec 5.1, The pattern hierarchy)', () => {
+    const spec = read('design-system.md');
+    const uses = table(spec, '**Uses.**');
+    const served = uses.map(([, , , archetype]) => archetype).filter((a) => !a.startsWith('('));
+    expect([...new Set(served)].sort()).toEqual(archetypes(graph.store).map((a) => a.label).sort());
+    const patterns = new Set(table(spec, '**Patterns.**').map(([pattern]) => pattern));
+    for (const [use, pattern] of uses) {
+      // A use may name one pattern, one or another, or one then the next, as Talk it through continues as a Review panel.
+      for (const named of pattern.split(/, or | or |, then | then /).map((p) => p.replace(/ when .*$/, '').trim())) expect(patterns, `${use}: ${named}`).toContain(named);
+    }
   });
 
   it('give every method exactly the archetype the domain spec lists', () => {

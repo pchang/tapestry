@@ -1,6 +1,6 @@
 # Design System Spec
 
-Version 1.9. December 21, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.80, sections 3.6, 3.7, 5.1, 5.4 and 7.
+Version 1.12. December 23, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.84, sections 3.6, 3.7, 5.1, 5.4 and 7.
 
 This spec chooses the design system for the platform and defines how agents read it. It is platform-level and domain-free.
 
@@ -328,19 +328,95 @@ Patterns are chosen by rules, not by free generation. The rules read the core lo
 | Commit | Preview as a Description list of before and after, then an Alert with the outcome | Whether the change is reversible |
 | Continue | Next steps in the outcome's Alert: link buttons named for the method and the object, each with why (After every commit, below) | What the change opened to the person |
 
-Each interaction archetype has one pattern. On phones, every surface below takes the full width of the screen, less PatternFly's standard margin, and scrolls inside itself when tall.
+#### The pattern hierarchy
 
-| Archetype | Surface | Pattern |
+Every interaction a method opens is described at four levels, and each rule is written once, at the highest level where it is true. A rule reaches everything below it; a level below adds to it and never contradicts it. A rule that would contradict one above it is a change to the rule above, made there.
+
+| Level | What it covers | Its rules |
 |---|---|---|
-| Confirm | Modal, small | The question, the preview of what changes, then Confirm and Cancel |
-| Fill in | Modal, medium | A Form with one field per input, the preview, then the commit button named for the method |
-| Choose an object | Modal, medium | A searchable list of the objects that qualify, each by its identifier and title, then the preview |
-| Step by step | Wizard | One step per group of inputs, a review step with the preview, then commit |
-| Compare and decide | Page; a modal for a set | The objects side by side as cards, differences marked; they stack on phones. For a set, the comparison's rows first, such as each alternative's forecasts against their targets, a missed target marked as a warning; then the other differences. The decision, then the preview |
-| Talk it through | Large modal | A conversation, then Review a draft in the same modal (Talk it through, below) |
-| Review a draft | Page | The draft, marked as generated until accepted (rule 5); Accept, Edit and Discard |
-| Review and sign | Wizard | A review step with the preview, then a signature step showing the signer, the time and the meaning of the signature |
-| Start and track | Modal, then the object | Confirm the start; progress then shows on the object, and Notifications tells the person when it ends |
+| **Shared** | Every pattern | Shared rules, below (S1 to S10) |
+| **Pattern** | One UI shape, such as the single-action dialog, wherever it is used | Patterns, below |
+| **Use** | One application of a pattern, such as Confirm, with its words and buttons | Uses, below |
+| **Case** | One method in one world | Only an override in the ontology, recorded and rare (platform spec 5.4) |
+
+What decides which pattern and use a method gets is apart from the hierarchy: the archetype rules of platform spec 5.4. The hierarchy says how each one looks and behaves once chosen.
+
+**What the person contributes.** Each use asks the person for one kind of thing, from least to most, and its pattern is the shape that collects it:
+
+| Contribution | The person | Patterns |
+|---|---|---|
+| Nothing | Is told afterwards | Notification |
+| Assent | Says yes, or that they have taken it in | Single-action dialog |
+| Values | Gives a few values | Short form, Wizard |
+| A choice | Picks among objects or options | Picker, Side by side |
+| A judgment | Judges what was proposed for them | Review panel |
+| Their own words | Describes it | Conversation |
+
+**Modifiers** attach to a use without changing its pattern: **Signed**, the change is signed with its meaning (platform spec 3.4); **Tracked**, it runs in the background and is followed; **Many**, it acts on a batch or a set (platform spec 5.4, Acting on many objects); **Stepped**, its inputs are given in steps.
+
+**Shared rules.** Every pattern:
+
+- **S1. Titled for the work.** Its title is the method and the object's identifier, with the object's title under it, such as "Close query · Q-01".
+- **S2. Opens over the view, or in its place.** A dialog opens over the view the person is in; a page pattern takes the place of the view, and Back returns to it. Which a pattern does is its own rule.
+- **S3. Fields come from the inputs** (Fields come from the inputs, below), with their choices and defaults from the gateway, and a skill's proposals pre-filled (Proposals from skills, below).
+- **S4. Preview before commit.** As soon as every input has a value, the preview from the gateway: each value that will change, from old to new, each object that will be created, and each effect recorded as pending work, said plainly as later work. If the method would fail, its reasons instead, and the commit button stays disabled.
+- **S5. The commit button names the work.** It is named for the method, or for the method's commit action where it names one (platform spec 5.4, `p:commitLabel`).
+- **S6. Cancel changes nothing.** Cancel, or Back on a page, closes the pattern and changes nothing. Where the actions sit and in what order: not yet stated, so PatternFly's own placement for the surface applies.
+- **S7. Minimize, in one place.** Every pattern can be set aside (Setting a process aside, below), from the same place.
+- **S8. The outcome, then what comes next.** After the commit, the pattern closes and the person is back where they came from, with a success Alert saying what changed, then Next steps and Handed on (After every commit, below).
+- **S9. Generated content is marked** until a person accepts it (section 6, rule 5).
+- **S10. On phones,** every surface takes the full width of the screen, less PatternFly's standard margin, and scrolls inside itself when tall.
+
+**Patterns.** Each pattern's own rules, added to the shared ones:
+
+| Pattern | Surface | Its rules |
+|---|---|---|
+| Notification | A toast, then Notifications | Says what was done, on which object, and how it ended; nothing to decide. Not yet built, except as the end of a tracked run |
+| Single-action dialog | Modal, small | The question, the preview, then one action; no fields |
+| Short form | Modal, medium; large when the form has a sample beside it | One field per input, the required first, then the preview |
+| Wizard | Modal | One step per group of inputs, then a review step with the preview, then the final action; Back returns a step |
+| Picker | Modal, medium | A searchable list of the objects that qualify, each by its identifier and title, then the preview |
+| Side by side | Page; a modal for a set | The objects side by side as cards, in the same order, each row that differs marked Different; they stack on phones. Then the decision, then the preview |
+| Review panel | Page, or the foot of a Conversation | The proposal, marked as generated until accepted, with what it came from; Accept, Edit and Discard |
+| Conversation | Modal, large | Questions one at a time, answered in words, kept on the server; continues as a Review panel when the skill has enough |
+| Progress tracker | The open dialog, then the object's card | The run's status and progress; the person may close it and keep working, and a Notification tells them when it ends |
+
+**Uses.** Each use names its pattern and what it adds; the archetype it serves today is from platform spec 5.4:
+
+| Use | Pattern | Modifiers | Archetype | It adds |
+|---|---|---|---|---|
+| Confirm | Single-action dialog | | Confirm | The action is named for the method, with Cancel |
+| Start | Single-action dialog, or Short form when it has inputs; then Progress tracker | Tracked | Start and track | The preview says what the run will do, as work that starts on the press; Keep working while it runs, Done once it ends |
+| Fill in | Short form | Many, where the method runs for many | Fill in | |
+| Create | Short form | | (Creating and editing) | Titled New and the type; the action is Create |
+| Edit | Short form | | (Creating and editing) | Titled Edit and the identifier; starts from the current values; the action is Save |
+| Step by step | Wizard | Stepped | Step by step | |
+| Review and sign | Wizard | Signed | Review and sign | A Sign step: the signer, the meaning, and that the time is recorded; the action stays disabled until the typed name matches |
+| Choose an object | Picker | | Choose an object | |
+| Compare and decide | Side by side | Many, for a set | Compare and decide | For a set, the comparison's rows first, such as each alternative's forecasts against their targets, a missed target marked as a warning, then the other differences; the action names the decision and the chosen object, such as "Select SSC-3" |
+| Review a draft | Review panel | | Review a draft | Asks for the draft at once, with a spinner naming the model |
+| Talk it through | Conversation, then Review panel | | Talk it through | Three ways in (below); assumptions first |
+| Run ended | Notification | Tracked | Start and track | Tells the person how a run they started ended |
+
+A use not in this table is not yet built, whatever the platform spec names; each joins it, with its tests, as it is built.
+
+**Problem classes** (platform spec 5.4, Problem classes). Each class is drawn by one pattern and use, so the same kind of need always looks the same. The uses in italics are not yet built: until they are, the archetype rules decide.
+
+| Problem class | Pattern | Use |
+|---|---|---|
+| Follows from the data | Notification | *Done*; *Needs you* when it meets a disagreement |
+| Go-ahead | Single-action dialog | Confirm; Start when it runs long |
+| Vouching | Single-action dialog | *Attest*: the action names what is vouched for |
+| Point of no return | Single-action dialog; Review panel when there is much to read first | *Irreversible commit*: it says the change cannot be undone, and its button uses PatternFly's danger variant only where the change also destroys or removes |
+| Handing over | Single-action dialog; Picker when the person chooses who receives it | *Hand off*: it names who receives the work |
+| Missing facts | Short form; Wizard when there are many | Fill in; Step by step. An input that is the person's judgment shows a proposal as a *Recommendation* beside it, with its reasoning, never filled in |
+| Explain why | Short form | *Give a reason*: a text area the person writes; a suggested wording, where there is one, sits beside it, marked "Suggested by AI", with Use this, which puts it in the field for the person to change |
+| Pick from what exists | Picker; none when only one qualifies, and the preview says so | Choose an object |
+| Weigh alternatives | Side by side | Compare and decide |
+| Judge a proposal | Review panel | Review a draft; *Approve a proposal* for proposed values |
+| Hard to put in fields | Conversation | Talk it through |
+
+An operation broken into steps (platform spec 5.4, Breaking an operation down) draws each step by its class's pattern, one after another in the same surface where they can share one, such as a reason above the irreversible commit it justifies, with how far along it is as "Step N of M", and the preview of what the whole will change before its commit.
 
 **Talk it through** (platform spec 5.4) is a large modal titled with the method and the object, such as "Shape the domain model · DM-1", with the object's title under it and Minimize beside its close button, opening over the page as every other method does, so it never reads as the page itself. Inside it are PatternFly's chatbot components (`@patternfly/chatbot`), the same as the chat panel's, laid in the modal rather than docked:
 
@@ -380,24 +456,22 @@ The components these patterns need, such as Modal, Form, Description list, Alert
 **Confirm and Fill in, step by step:**
 
 1. On a To do card, each task waiting is a button named for the method. Tasks whose archetype is not built yet are shown as text.
-2. The button opens the archetype's modal, titled with the method and the object's identifier, with the object's title under it.
+2. The button opens the use's dialog (S1, S2).
 3. Fill in shows one field per input, with the input's choices and default from the gateway. Confirm shows no fields.
-4. As soon as every input has a value, the modal shows the preview from the gateway: each value that will change, from old to new, and each object that will be created. If the method would fail, it shows the reasons instead, and the commit button stays disabled.
-5. The commit button is named for the method. Cancel closes the modal and changes nothing.
-6. After the commit, the modal closes, a success Alert at the top of the view says what changed, and To do refreshes.
+4. The preview (S4), then the commit button and Cancel (S5, S6).
+5. After the commit (S8), To do refreshes.
 
 **Compare and decide, step by step:**
 
-1. The task's button on a To do card opens the pattern in place of To do, titled with the method and the object.
+1. The task's button on a To do card opens the pattern in place of To do (S1, S2).
 2. A select offers the objects that qualify for the method's object input, from the gateway.
 3. The object and the chosen one appear side by side as cards: their state, properties and links, in the same order on both. Each row whose values differ is marked Different. On phones the cards stack.
-4. Below them, the preview: each value that will change, and each effect the gateway records as pending work, said plainly as later work, not as done.
-5. The commit button is named for the method. Cancel returns to To do and changes nothing. After the commit, To do returns with the success Alert.
+4. Below them, the preview (S4), then the commit button and Cancel (S5, S6). After the commit, To do returns (S8).
 
 **Proposals from skills** (platform spec 3.3, Skills), in any archetype's pattern:
 
 - **Where.** When skills serve the method, a Proposed group leads the dialog's body, before the fields: the heading "Proposed by" and the skill's name, then in small text its version and how it ran, "reference procedure" or the model's name; then its reasoning in a sentence or two; then each proposed value as a term and description, the input's label and the value, with the objects it rests on by identifier in small, subtle text. When every value rests on the same objects, they are named once, after how it ran, such as "Version 1.0 · reference procedure · from TS-1".
-- **The fields are pre-filled** with the proposed values, as proposals the person may change. A value the person has already entered is never overwritten.
+- **The fields are pre-filled** with the proposed values, as proposals the person may change. A value the person has already entered is never overwritten. An input that is the person's judgment, or a reason, is never pre-filled (platform spec 5.4, Problem classes): its proposal is shown beside it instead.
 - **While it is worked out,** a small spinner and "Working out a proposal…" stand where the group will be, and the fields stay usable. When there is no proposal, or the skill could not run, the group is left out, or one quiet line says why.
 - **In Compare and decide,** the recommended object's card carries a "Recommended" label beside its identifier, and its card is outlined in the brand border color (the catalog's Card isHighlighted), so it stands out in the row of cards without hiding the others. A Recommendation group, the skill's reasoning, sits between Side by side and Decide. The choice is pre-selected with the recommended object. The rationale stays empty: it is the person's own words. The commit button reads, as before, the decision with the chosen object, such as "Select SSC-3".
 
@@ -408,15 +482,15 @@ The components these patterns need, such as Modal, Form, Description list, Alert
 
 **Review and sign, step by step:**
 
-1. The task's button on a To do card opens a Wizard in a modal, titled with the method and the object.
+1. The task's button on a To do card opens a Wizard in a modal (S1, S2).
 2. **Review**: any inputs, where a person input is fixed to the person signing, then the preview of what will change and what will be recorded for later, or the reasons it cannot run. Next stays disabled until the preview is ready.
 3. **Sign**: the signer's name, the meaning of the signature, and that the date and time are recorded when they sign. Until the identity provider exists, the person types their full name, and a warning says the signature is a development signature, not a valid electronic signature.
-4. The final button is named for the method and stays disabled until the typed name matches. Back returns to Review. Cancel closes without changing anything.
-5. After the commit, To do returns with the success Alert, which says the change was signed and by whom.
+4. The final button (S5) stays disabled until the typed name matches. Back returns to Review; Cancel (S6).
+5. After the commit (S8), the success Alert also says the change was signed and by whom.
 
 **Review a draft, step by step:**
 
-1. The method's button on a card opens the pattern in place of the view, titled with the method and the object.
+1. The method's button on a card opens the pattern in place of the view (S1, S2).
 2. The gateway is asked for a draft at once. While the model writes, a spinner says it is drafting and with which model.
 3. The draft appears under a label saying it is a generated draft, not yet reviewed (rule 5), with the model that wrote it, when, and the objects it was given. If no model is connected, or the model declines, the reasons appear instead.
 4. **Accept** (primary) commits the method with the draft's text. **Edit** makes the text editable; Accept then commits the edited text, and the outcome says it was edited. **Discard** records the draft as discarded. **Back** returns without deciding, and the draft is never used.
@@ -424,14 +498,14 @@ The components these patterns need, such as Modal, Form, Description list, Alert
 
 **Start and track, step by step:**
 
-1. The method's button on a card opens a small modal, titled with the method and the object.
-2. Any inputs, then the preview: what starting the run changes now, and what the run will do in the background, said plainly as work that starts when they press the button. If the method cannot run, the reasons instead.
-3. The start button is named for the method. Cancel closes the modal and changes nothing.
+1. The method's button on a card opens a small modal (S1, S2).
+2. Any inputs, then the preview (S4): what starting the run changes now, and what the run will do in the background, said plainly as work that starts when they press the button.
+3. The start button (S5) and Cancel (S6).
 4. Once started, the modal shows the run: a Progress bar with its status, and that the person can close the modal and keep working, because Notifications will tell them when it ends. Its button is Keep working while the run goes on, and Done once it ends; neither stops the run.
 5. When the run ends while the modal is open, it shows the outcome: what was found and created, or why it failed.
 6. Closing the modal returns to the list, with an Alert saying the run started or how it ended. The object's card shows the run while it is running.
 
-**Setting a process aside, step by step:** every pattern has a **Minimize** button: a minus icon with the tooltip and name Minimize, immediately left of a modal's close button, or at the right of a page pattern's title. It is in the same place for every archetype. It sends the process to the dock with everything given so far, and returns the person to the view underneath. Starting another process, or restoring one from the dock, minimizes the one in front the same way. Progress in the dock comes from the archetype:
+**Setting a process aside, step by step** (S7): every pattern has a **Minimize** button: a minus icon with the tooltip and name Minimize, immediately left of a modal's close button, or at the right of a page pattern's title. It is in the same place for every archetype. It sends the process to the dock with everything given so far, and returns the person to the view underneath. Starting another process, or restoring one from the dock, minimizes the one in front the same way. Progress in the dock comes from the archetype:
 
 | Archetype | Progress |
 |---|---|
@@ -520,6 +594,8 @@ A page at `#/catalog` shows the whole catalog so people can review it on any dev
 - Settings opens a menu; does it later need its own page?
 - Which events besides a run ending should notify a person, such as work assigned to them, and may they choose how they are notified?
 - Should Automatic follow sunrise and sunset at the person's location instead of fixed hours?
+- Where do a pattern's actions sit, and in what order (S6)? Until it is stated, PatternFly's placement for each surface applies.
+- Which uses beyond those built does each pattern need, such as Acknowledge (OK alone), Attest (the action names what is vouched for), an irreversible commit (it says the change cannot be undone) and Hand off (it names who receives the work), and which contribution can each method drop to when a model can fill its inputs from context?
 - Third-party components, such as a data grid or a Gantt chart, styled from a variation's tokens: a later stage, which will change the rule that UI comes only from PatternFly, through the catalog.
 
 ---
@@ -637,3 +713,6 @@ A page at `#/catalog` shows the whole catalog so people can review it on any dev
 | 1.7 | 2026-12-20 | Talk it through (5.1): a world description's access parts, personal data, sensitive details, scope, signatures, what a change records and who may not make it, what a role sees and where a person is assigned, are read where they belong, in its things, changes, roles and people, and a widened role's details it sees in the joins. Platform spec 0.76. |
 | 1.8 | 2026-12-21 | The platform's own brand is Pablo (`pablo`) (section 1, Brands; 4.1, Brand logo): the wordmark is redrawn as "Pablo" from the same Inter SemiBold outlines, its pairs spaced by eye (Pa −60, bl +10), at 63% of the lockup's height so its letters stay the size they were. Applies to platform spec 0.78. |
 | 1.9 | 2026-12-21 | A web address in an object's overview is a link to it (4.4, Overview; platform spec 0.80, Within an object): the address as an inline link with an external link icon, opening in a new tab, said to assistive technology too, breaking anywhere when too long for its column. Only an http or https address is a link (view spec `visits`); any other reads as text. |
+| 1.10 | 2026-12-23 | The pattern hierarchy (5.1): every interaction is described at four levels, shared, pattern, use and case, and each rule is written once, at the highest level where it is true. Ten shared rules (S1 to S10) gather what each archetype's pattern repeated: the title, opening over the view or in its place, fields, preview, the commit button's name, Cancel, Minimize, the outcome, generated content and phones. Nine patterns (UI shapes) and twelve uses, each use with its pattern, modifiers (signed, tracked, many, stepped) and the archetype it serves; what each asks of the person, from nothing to their own words. The step-by-step sections refer to the shared rules instead of restating them. Each of the platform's ten problem classes (platform spec 0.82) is drawn by one pattern and use, those not yet built in italics, and an operation broken into steps draws each step by its class's pattern. No behavior changes yet. Open questions: where actions sit and more uses. |
+| 1.11 | 2026-12-23 | Problem classes (5.1; platform spec 0.83): Explain why is a Short form whose reason the person writes, with any suggested wording beside it, marked, and Use this; an input that is the person's judgment shows a proposal as a Recommendation beside it, never filled in, and Proposals from skills no longer pre-fill such inputs or reasons; a pick with only one candidate shows no Picker, and the preview says so. |
+| 1.12 | 2026-12-23 | Problem classes (5.1; platform spec 0.84): an irreversible commit uses the danger variant only where the change also destroys or removes; steps sharing a surface, such as a reason above the irreversible commit it justifies. |

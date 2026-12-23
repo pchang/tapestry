@@ -1,6 +1,6 @@
 # Design System Spec
 
-Version 1.11. December 23, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.83, sections 3.6, 3.7, 5.1, 5.4 and 7.
+Version 1.12. December 23, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.84, sections 3.6, 3.7, 5.1, 5.4 and 7.
 
 This spec chooses the design system for the platform and defines how agents read it. It is platform-level and domain-free.
 
@@ -407,7 +407,7 @@ A use not in this table is not yet built, whatever the platform spec names; each
 | Follows from the data | Notification | *Done*; *Needs you* when it meets a disagreement |
 | Go-ahead | Single-action dialog | Confirm; Start when it runs long |
 | Vouching | Single-action dialog | *Attest*: the action names what is vouched for |
-| Point of no return | Single-action dialog; Review panel when there is much to read first | *Irreversible commit*: it says the change cannot be undone |
+| Point of no return | Single-action dialog; Review panel when there is much to read first | *Irreversible commit*: it says the change cannot be undone, and its button uses PatternFly's danger variant only where the change also destroys or removes |
 | Handing over | Single-action dialog; Picker when the person chooses who receives it | *Hand off*: it names who receives the work |
 | Missing facts | Short form; Wizard when there are many | Fill in; Step by step. An input that is the person's judgment shows a proposal as a *Recommendation* beside it, with its reasoning, never filled in |
 | Explain why | Short form | *Give a reason*: a text area the person writes; a suggested wording, where there is one, sits beside it, marked "Suggested by AI", with Use this, which puts it in the field for the person to change |
@@ -416,7 +416,7 @@ A use not in this table is not yet built, whatever the platform spec names; each
 | Judge a proposal | Review panel | Review a draft; *Approve a proposal* for proposed values |
 | Hard to put in fields | Conversation | Talk it through |
 
-An operation broken into steps (platform spec 5.4, Breaking an operation down) draws each step by its class's pattern, one after another in the same surface where they can share one, with how far along it is as "Step N of M", and the preview of what the whole will change before its commit.
+An operation broken into steps (platform spec 5.4, Breaking an operation down) draws each step by its class's pattern, one after another in the same surface where they can share one, such as a reason above the irreversible commit it justifies, with how far along it is as "Step N of M", and the preview of what the whole will change before its commit.
 
 **Talk it through** (platform spec 5.4) is a large modal titled with the method and the object, such as "Shape the domain model · DM-1", with the object's title under it and Minimize beside its close button, opening over the page as every other method does, so it never reads as the page itself. Inside it are PatternFly's chatbot components (`@patternfly/chatbot`), the same as the chat panel's, laid in the modal rather than docked:
 
@@ -715,3 +715,4 @@ A page at `#/catalog` shows the whole catalog so people can review it on any dev
 | 1.9 | 2026-12-21 | A web address in an object's overview is a link to it (4.4, Overview; platform spec 0.80, Within an object): the address as an inline link with an external link icon, opening in a new tab, said to assistive technology too, breaking anywhere when too long for its column. Only an http or https address is a link (view spec `visits`); any other reads as text. |
 | 1.10 | 2026-12-23 | The pattern hierarchy (5.1): every interaction is described at four levels, shared, pattern, use and case, and each rule is written once, at the highest level where it is true. Ten shared rules (S1 to S10) gather what each archetype's pattern repeated: the title, opening over the view or in its place, fields, preview, the commit button's name, Cancel, Minimize, the outcome, generated content and phones. Nine patterns (UI shapes) and twelve uses, each use with its pattern, modifiers (signed, tracked, many, stepped) and the archetype it serves; what each asks of the person, from nothing to their own words. The step-by-step sections refer to the shared rules instead of restating them. Each of the platform's ten problem classes (platform spec 0.82) is drawn by one pattern and use, those not yet built in italics, and an operation broken into steps draws each step by its class's pattern. No behavior changes yet. Open questions: where actions sit and more uses. |
 | 1.11 | 2026-12-23 | Problem classes (5.1; platform spec 0.83): Explain why is a Short form whose reason the person writes, with any suggested wording beside it, marked, and Use this; an input that is the person's judgment shows a proposal as a Recommendation beside it, never filled in, and Proposals from skills no longer pre-fill such inputs or reasons; a pick with only one candidate shows no Picker, and the preview says so. |
+| 1.12 | 2026-12-23 | Problem classes (5.1; platform spec 0.84): an irreversible commit uses the danger variant only where the change also destroys or removes; steps sharing a surface, such as a reason above the irreversible commit it justifies. |

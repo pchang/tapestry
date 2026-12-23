@@ -25,6 +25,17 @@ describe('ViewRenderer', () => {
     expect(onAsk).toHaveBeenCalledWith('urn:sc-001');
   });
 
+  it('draws a web address as a link to it that opens in a new tab, and says so to assistive technology (design system spec 4.4, Overview)', () => {
+    const address = 'https://github.com/acme/published/commit/c0ffee1';
+    const visit: ViewNode = { component: 'Button', props: { label: address, variant: 'link', isInline: true, icon: 'external-link-alt', iconPosition: 'end' }, visits: address };
+    render(<ViewRenderer view={view(visit)} host={{}} />);
+    const link = screen.getByRole('link', { name: /^https:\/\/github\.com\/acme\/published\/commit\/c0ffee1 ?\(opens in a new tab\)$/ });
+    expect(link).toHaveAttribute('href', address);
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(link).toHaveClass('app-web-address');
+  });
+
   it('has an icon for every name the catalog allows, and no others', () => {
     const allowed = (componentsById.get('Icon')!.props as { properties: { name: { enum: string[] } } }).properties.name.enum;
     expect(Object.keys(icons).sort()).toEqual([...allowed].sort());

@@ -426,6 +426,9 @@ describe('publishing (platform spec 3.4, Publishing a world)', () => {
     expect(files['look.css']).toContain('html:root[data-look]');
 
     const record = g.read(ava, result.created[0]);
+    // The commit's address is a web address, so the overview can link to it (spec 5.1, Within an object).
+    expect(record.webAddresses).toEqual({ 'commit address': ['https://github.com/acme/published/commit/c0ffee1'] });
+    expect(g.read(ava, 'PRJ-1').webAddresses).toBeUndefined();
     expect(record.identifier).toBe('PUB-1');
     expect(linked(g, 'PUB-1', 'publicationOf')).toEqual(['PRJ-1']);
     expect(one(g, `SELECT ?id WHERE { ?o p:identifier "PUB-1" ; p:builtFrom ?f . ?f p:identifier ?id } ORDER BY ?id`).map((r) => r.id)).toEqual(['DSV-1', 'WMV-1']);

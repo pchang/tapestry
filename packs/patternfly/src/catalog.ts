@@ -66,6 +66,8 @@ export interface ViewNode {
   anchor?: string;
   /** The anchor a Button jumps to on the same page: it scrolls there and moves focus to the heading. */
   jumpsTo?: string;
+  /** A web address outside the app a Button links to, opening in a new tab; only an http or https address (design system spec 4.4, Overview). */
+  visits?: string;
   /** A place in the app a Button goes to, as a link, such as Back to Home (design system spec 4.3, Home). */
   goes?: 'home';
   /** A metric whose objects a Card or Button shows on a page of their own, as a link (platform spec 5.1, Home). */

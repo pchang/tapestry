@@ -6,7 +6,7 @@ import OutlinedCircleIcon from '@patternfly/react-icons/dist/esm/icons/outlined-
 import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type MouseEvent, type ReactNode, type Ref } from 'react';
 import { componentsById, type Intent, type ViewNode, type ViewSpec } from './catalog';
 import { createPortal } from 'react-dom';
-import { validateView } from './validateView';
+import { isWebAddress, validateView } from './validateView';
 import { icons } from './icons';
 import { library } from './library';
 import './Renderer.css';
@@ -743,6 +743,16 @@ function Node({ node, host, ref }: { node: ViewNode; host: RenderHost; ref?: Ref
     props.onClose = () => host.onIntent?.('cancel');
   }
   if (entry.id === 'WizardHeader') props.onClose = () => host.onIntent?.('cancel');
+  // A web address outside the app opens in a new tab, never in place of the app, and only an http or https one is a
+  // link, so a stored value never runs as script (design system spec 4.4, Overview).
+  const visits = entry.id === 'Button' && node.visits !== undefined && isWebAddress(node.visits) ? node.visits : undefined;
+  if (visits) {
+    props.component = 'a';
+    props.href = visits;
+    props.target = '_blank';
+    props.rel = 'noopener noreferrer';
+    props.className = [props.className, 'app-web-address'].filter(Boolean).join(' ');
+  }
   // A button's icon is named in the catalog and drawn from @patternfly/react-icons.
   if (entry.id === 'Button' && typeof props.icon === 'string') {
     const Svg = icons[props.icon];
@@ -788,6 +798,8 @@ function Node({ node, host, ref }: { node: ViewNode; host: RenderHost; ref?: Ref
     else if (entry.id === 'Content' && content !== undefined) content = <>{content} {label as ReactNode}</>;
     else content = label as ReactNode;
   }
+  // Said to assistive technology too, as the icon says it to the eye.
+  if (visits) content = <>{content}{' '}<span className="pf-v6-screen-reader">(opens in a new tab)</span></>;
   if (entry.id === 'Radio') props.name = name;
 
   if (node.action && host.onAction) {

@@ -33,6 +33,9 @@ function accepts(parentId: string, child: ViewNode): boolean {
   return rule.accepts.includes(child.component) || rule.accepts.includes(`level:${childEntry.level}`);
 }
 
+/** An http or https address, the only kind a link may lead to, so a stored value never runs as script. */
+export const isWebAddress = (value: string): boolean => /^https?:\/\/\S+$/i.test(value) && URL.canParse(value);
+
 function checkNode(node: ViewNode, at: string): string[] {
   const entry = componentsById.get(node.component);
   if (!entry) return [`${at} unknown component "${node.component}"`];
@@ -43,6 +46,7 @@ function checkNode(node: ViewNode, at: string): string[] {
   if (node.goes && entry.id !== 'Button') errors.push(`${at} only a Button goes to a place`);
   if (node.anchor && entry.id !== 'Title') errors.push(`${at} only a Title marks a place on the page`);
   if (node.jumpsTo && entry.id !== 'Button') errors.push(`${at} only a Button jumps to a place on the page`);
+  if (node.visits !== undefined && entry.id !== 'Button') errors.push(`${at} only a Button visits a web address`);
   if (node.asks && entry.id !== 'Button') errors.push(`${at} only a Button asks about an object`);
   if (node.selects && entry.id !== 'Card' && entry.id !== 'Tr') errors.push(`${at} only a Card or a table row chooses an object`);
   if (node.batch && entry.id !== 'Button' && entry.id !== 'DropdownItem') errors.push(`${at} only a Button or a DropdownItem runs a batch action`);

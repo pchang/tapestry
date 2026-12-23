@@ -1,6 +1,6 @@
 # Ontology-Driven AI Platform: Prompt Specification
 
-Version 0.79. December 21, 2026. Author: Paul Chang.
+Version 0.80. December 21, 2026. Author: Paul Chang.
 
 This is a living prompt. It drives the development of the platform. The spec leads and the code follows: every change starts here and is then built. When the platform falls short, the gap is closed in the spec first, then in the code. The spec is the asset.
 
@@ -266,7 +266,7 @@ Every request carries a **principal**: the person or agent making it, who acts w
 |---|---|
 | Describe the ontology | Object types, their state dimensions, relationships (read both ways, with containment and cardinality) and methods |
 | Find objects | Objects of a type, filtered by state |
-| Read an object | Its identifier, title, state, properties, last change and journey, and its relationship ends, as the principal may see them (section 5.1, Within an object) |
+| Read an object | Its identifier, title, state, properties, which of them hold web addresses, last change and journey, and its relationship ends, as the principal may see them (section 5.1, Within an object) |
 | Offer methods | The methods on an object, each available or blocked with its reasons (core loop step 3) |
 | Commit a method | Runs one method on one object with its inputs (core loop step 6) |
 | Navigation | The domains and object types of the principal's work, with counts (section 5.1) |
@@ -508,7 +508,7 @@ Every object opens on its own, from wherever it appears: a card, a link, a searc
 - **Header.** The object's identifier, type and title, its state, its deadline and urgency, and the methods the person can run on it now.
 - **Journey.** Where the object is along its lifecycle, so the person sees the larger process their work advances. Each stage of the main path is passed, current or to come, read from the object's own history of commits: a stage it went past without entering shows as skipped, and a stage it went back to shows where it is now. Stages before its first recorded change, as in a seed graph, are taken as passed. An object at an exit ends there, after the stage it left from, taken from its history or else from the ontology; when neither says, the stages before it are not marked. A lifecycle with one stage on its main path has no journey. Generated from the ontology the same way for every type, never designed per type.
 - **Relationship ends.** For each relationship its type has in the ontology, in either direction, the object has an end: what the relationship reads as from this object (such as "enrolls" for a study's patients), whether it contains the objects at the other end, is part of them, or is only related, and whether it holds at most one object or many. Ends that reach a type the person may not read are left out.
-- **Overview first.** The object's properties; the ends that hold at most one object, as links, the objects it is part of first; and its last change: the method, who ran it and when.
+- **Overview first.** The object's properties, a web address (`xsd:anyURI`) as a link to it, which opens outside the platform and only for an http or https address, so a stored value never runs as script; the ends that hold at most one object, as links, the objects it is part of first; and its last change: the method, who ran it and when.
 - **Then the many-valued ends.** One section per end, in order: the objects it contains first, then related objects, in the ontology's order. Each section shows its count and lists its objects as cards, with the methods the person can run on each. Empty sections are shown too, so every object of a type has the same structure.
 - **Names.** An end is named by the type at the other end, such as Patients. When two ends of one object reach the same type, or an end reaches the object's own type, it is named by how its relationship reads instead, such as "Duplicate of".
 - **Moving through the graph.** Opening a related object from inside another keeps the way back, one step at a time.
@@ -837,3 +837,4 @@ To resolve in future versions of this spec.
 | 0.77 | 2026-12-20 | Publishing a world (section 3.4), in detail: a package is a folder of five files, the world description, the compiled ontology carrying its look, the seed, the stylesheet made when it was published, and a manifest with the runtime version, what it was built from and each file's digest. Publish (`p:Publication`) is a creation whose record links what it was built from (`p:builtFrom`) and holds the commit (`p:commitId`, `p:commitUrl`); the deployment's publishing repository is a GitHub repository, branch and credential; one commit per publish replaces the object's folder, never forced; the commit is checked, then written, then saved; without a repository the method is not offered. Launching: the runtime serves one package, refusing one of another runtime version or whose files do not match their digests. |
 | 0.78 | 2026-12-21 | The platform is named Pablo: its namespace is `https://w3id.org/pablo-platform/` and its example data is under `https://example.org/pablo-data/`; settings are `PABLO_*`, the development header is `X-Pablo-Person`, the sign-in cookies are `pablo_session` and `pablo_signin`, saved preferences use the prefix `pablo.` and the packages are `@pablo/*`. Version Log rows are left as written, as history. |
 | 0.79 | 2026-12-21 | A reason names the task plainly (section 3.4, Commits): a rule that keeps a person from a method says the method's verb and refers to the object, "someone else must settle it", "Only Ava Reyes may settle this claim", when the label is a verb or a verb and the object's type; any other label is said whole, never followed by "it" or "this". |
+| 0.80 | 2026-12-21 | A web address is a link (section 5.1, Within an object): an object's property whose value is a web address (`xsd:anyURI`), such as a publication's commit, is a link to it in the overview, opening outside the platform, and only for an http or https address. Read an object says which properties hold web addresses. |

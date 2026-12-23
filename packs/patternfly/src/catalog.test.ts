@@ -157,6 +157,14 @@ describe('validateView', () => {
     expect(validateView(view)).toEqual({ valid: true, errors: [] });
   });
 
+  it('lets only a Button visit a web address, and only an http or https one (design system spec 4.4, Overview)', () => {
+    const link = (visits: string, component = 'Button') => ({ ...view, root: { component, props: { label: visits }, visits } });
+    expect(validateView(link('https://github.com/acme/published/commit/c0ffee1')).errors).toEqual([]);
+    expect(validateView(link('HTTP://example.com/a')).errors).toEqual([]);
+    expect(validateView(link('javascript:alert(1)')).errors.join()).toContain('visits must match pattern');
+    expect(validateView(link('https://example.com/a', 'Title')).errors).toContain('view.root only a Button visits a web address');
+  });
+
   it('rejects a component not in the catalog', () => {
     const result = validateView({ ...view, root: { component: 'Spreadsheet' } });
     expect(result.errors).toEqual(['view.root unknown component "Spreadsheet"']);

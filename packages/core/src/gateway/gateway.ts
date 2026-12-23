@@ -4261,24 +4261,41 @@ export class Gateway {
    */
   private whoBlocks(principal: Principal, object: string, method: string): string[] {
     const label = (iri: string) => this.q(`SELECT ?l WHERE { <${iri}> rdfs:label ?l }`)[0]?.l ?? iri;
-    const doing = label(method).toLowerCase();
+    const task = this.taskWords(method, object);
     const blocks: string[] = [];
     const only = this.q(`SELECT ?path WHERE { <${method}> p:onlyBy ?path }`)[0]?.path;
     if (only) {
       const allowed = this.q(`SELECT DISTINCT ?who WHERE { <${object}> ${this.pathSparql(only)} ?who }`).map((r) => r.who);
-      if (!allowed.includes(principal.person)) blocks.push(`Only ${allowed.map(label).join(' or ') || 'its accountable person'} may ${doing} this`);
+      if (!allowed.includes(principal.person)) blocks.push(`Only ${allowed.map(label).join(' or ') || 'its accountable person'} may ${task.onThis}`);
     }
     for (const { property, propertyLabel } of this.q(`SELECT ?property ?propertyLabel WHERE { <${method}> p:notBy ?property . ?property rdfs:label ?propertyLabel }`)) {
-      if (ask(this.graph.store, `ASK { <${object}> <${property}> <${principal.person}> }`)) blocks.push(`${propertyLabel[0].toUpperCase()}${propertyLabel.slice(1)} you, so someone else must ${doing} it`);
+      if (ask(this.graph.store, `ASK { <${object}> <${property}> <${principal.person}> }`)) blocks.push(`${propertyLabel[0].toUpperCase()}${propertyLabel.slice(1)} you, so someone else must ${task.onIt}`);
     }
     // A signed method's actor is the signer (spec 3.4): when it must be someone other than a person the object names, such
     // as a submission's preparer approving it (separation of duties), that person cannot run it at all.
     if (ask(this.graph.store, `ASK { <${method}> p:requiresSignature true }`)) {
       for (const { property, propertyLabel } of this.q(`SELECT DISTINCT ?property ?propertyLabel WHERE { <${method}> p:input ?i . ?i p:isActor true ; p:distinctFrom ?property . ?property rdfs:label ?propertyLabel }`)) {
-        if (ask(this.graph.store, `ASK { <${object}> <${property}> <${principal.person}> }`)) blocks.push(`${propertyLabel[0].toUpperCase()}${propertyLabel.slice(1)} you, so someone else must ${doing} it`);
+        if (ask(this.graph.store, `ASK { <${object}> <${property}> <${principal.person}> }`)) blocks.push(`${propertyLabel[0].toUpperCase()}${propertyLabel.slice(1)} you, so someone else must ${task.onIt}`);
       }
     }
     return blocks;
+  }
+
+  /**
+   * A method on an object as a reason says it (spec 3.4, A reason names the task plainly): a label that is a verb, or a
+   * verb and the object's type, becomes the verb and "it" or "this <type>"; any other label is said whole.
+   */
+  private taskWords(method: string, object: string): { onIt: string; onThis: string } {
+    const doing = (this.q(`SELECT ?l WHERE { <${method}> rdfs:label ?l }`)[0]?.l ?? method).toLowerCase();
+    if (!doing.includes(' ')) return { onIt: `${doing} it`, onThis: `${doing} this` };
+    for (const { l } of this.q(`SELECT ?l WHERE { <${object}> a ?type . ?type rdfs:label ?l }`)) {
+      const type = l.toLowerCase();
+      if (doing.endsWith(` ${type}`)) {
+        const verb = doing.slice(0, -type.length - 1);
+        return { onIt: `${verb} it`, onThis: `${verb} this ${type}` };
+      }
+    }
+    return { onIt: doing, onThis: doing };
   }
 
   /** What an agent may do alone with a method (spec 3.4, Outside agents, Autonomy): as the method allows, or lower for this agent. */

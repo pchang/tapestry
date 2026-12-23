@@ -291,12 +291,22 @@ describe('access, as a description writes it (platform spec 3.1, Personal data, 
     const { gateway } = await compiledWorld(guarded());
     await gateway.commit(tomas, 'CLM-1', `${CLAIMS}AssessClaim`, { finding: 'Burst pipe, covered' });
     const offered = await gateway.methods(tomas, 'CLM-1');
-    expect(offered.find((m) => m.method === `${CLAIMS}SettleClaim`)).toMatchObject({ available: false, blocks: ['Assessed by you, so someone else must settle claim it'] });
+    expect(offered.find((m) => m.method === `${CLAIMS}SettleClaim`)).toMatchObject({ available: false, blocks: ['Assessed by you, so someone else must settle it'] });
     await expect(gateway.commit(tomas, 'CLM-1', `${CLAIMS}SettleClaim`, {}, { typedName: 'Tomás Reyes' })).rejects.toMatchObject({ status: 403 });
     // Someone else settles it, and must sign.
     await expect(gateway.commit(nadia, 'CLM-1', `${CLAIMS}SettleClaim`)).rejects.toMatchObject({ status: 400 });
     const settled = await gateway.commit(nadia, 'CLM-1', `${CLAIMS}SettleClaim`, {}, { typedName: 'Nadia Osei' });
     expect(settled.signature).toMatchObject({ meaning: 'Approval: I approve payment of this claim.' });
+  });
+
+  it('says a task whose label is not a verb and its type whole, never followed by "it"', async () => {
+    const description = guarded();
+    description.methods!.find((m) => m.label === 'Settle claim')!.label = 'Pay out';
+    for (const role of description.roles ?? []) role.runs = role.runs?.map((r) => (r === 'Settle claim' ? 'Pay out' : r));
+    const { gateway } = await compiledWorld(description);
+    await gateway.commit(tomas, 'CLM-1', `${CLAIMS}AssessClaim`, { finding: 'Burst pipe, covered' });
+    const offered = await gateway.methods(tomas, 'CLM-1');
+    expect(offered.find((m) => m.label === 'Pay out')).toMatchObject({ available: false, blocks: ['Assessed by you, so someone else must pay out'] });
   });
 
   it('is refused where access is not consistent, each reason naming its part', async () => {

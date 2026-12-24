@@ -1225,6 +1225,104 @@ p:RunStatus-failed a skos:Concept ;
   skos:definition "Ended without a result. The message says why." ;
   p:order 4 .
 
+# Problem classes (platform spec 5.4, Problem classes and Recognizing a class): what a step in a method needs from the
+# person, read from the marks below and the rest of the ontology, the same way in every domain.
+
+p:ProblemClass a rdfs:Class ;
+  rdfs:label "problem class" ;
+  rdfs:comment "What a step a person takes in a method needs from them, in terms that hold in any domain; its class decides its pattern (platform spec 5.4)." .
+
+p:stepOrder a rdf:Property ;
+  rdfs:label "step order" ;
+  rdfs:comment "The problem class's place in the order the platform spec's table of classes gives them." ;
+  rdfs:domain p:ProblemClass ;
+  rdfs:range xsd:integer .
+
+p:irreversible a rdf:Property ;
+  rdfs:label "irreversible" ;
+  rdfs:comment "True when the method's effects cannot be undone, such as locking a study's data. Its commit is a point of no return (platform spec 5.4)." ;
+  rdfs:domain p:Method ;
+  rdfs:range xsd:boolean .
+
+p:attests a rdf:Property ;
+  rdfs:label "attests" ;
+  rdfs:comment "True when running the method is the person attesting that they checked something, such as a record against its source. Its commit is vouching (platform spec 5.4)." ;
+  rdfs:domain p:Method ;
+  rdfs:range xsd:boolean .
+
+p:handsOver a rdf:Property ;
+  rdfs:label "hands over" ;
+  rdfs:comment "True when the method passes the work to someone else: the person its actor input names, or the people who take it up next. Its step is handing over (platform spec 5.4)." ;
+  rdfs:domain p:Method ;
+  rdfs:range xsd:boolean .
+
+p:personsJudgment a rdf:Property ;
+  rdfs:label "person's judgment" ;
+  rdfs:comment "True when the input is a judgment the domain gives to a person, such as how serious a case is. It is never filled in from a proposal (platform spec 5.4)." ;
+  rdfs:domain p:Input ;
+  rdfs:range xsd:boolean .
+
+p:isReason a rdf:Property ;
+  rdfs:label "is reason" ;
+  rdfs:comment "True when the input holds the person's own reason for what they do. It is never filled in from a proposal (platform spec 5.4)." ;
+  rdfs:domain p:Input ;
+  rdfs:range xsd:boolean .
+
+p:FollowsFromTheData a p:ProblemClass ;
+  rdfs:label "Follows from the data" ;
+  rdfs:comment "Nothing: everything it needs is known and nothing is left to judge. The person is told afterwards." ;
+  p:stepOrder 1 .
+
+p:GoAhead a p:ProblemClass ;
+  rdfs:label "Go-ahead" ;
+  rdfs:comment "A decision whether, or when." ;
+  p:stepOrder 2 .
+
+p:Vouching a p:ProblemClass ;
+  rdfs:label "Vouching" ;
+  rdfs:comment "An attestation that they checked." ;
+  p:stepOrder 3 .
+
+p:PointOfNoReturn a p:ProblemClass ;
+  rdfs:label "Point of no return" ;
+  rdfs:comment "Deliberate consent to a change that cannot be undone." ;
+  p:stepOrder 4 .
+
+p:HandingOver a p:ProblemClass ;
+  rdfs:label "Handing over" ;
+  rdfs:comment "Passing the work to someone else, who is named." ;
+  p:stepOrder 5 .
+
+p:MissingFacts a p:ProblemClass ;
+  rdfs:label "Missing facts" ;
+  rdfs:comment "A few values only the person knows." ;
+  p:stepOrder 6 .
+
+p:ExplainWhy a p:ProblemClass ;
+  rdfs:label "Explain why" ;
+  rdfs:comment "The person's own reason for what they do, in their words." ;
+  p:stepOrder 7 .
+
+p:PickFromWhatExists a p:ProblemClass ;
+  rdfs:label "Pick from what exists" ;
+  rdfs:comment "An answer that is an existing object or person." ;
+  p:stepOrder 8 .
+
+p:WeighAlternatives a p:ProblemClass ;
+  rdfs:label "Weigh alternatives" ;
+  rdfs:comment "A choice among close options whose differences matter." ;
+  p:stepOrder 9 .
+
+p:JudgeAProposal a p:ProblemClass ;
+  rdfs:label "Judge a proposal" ;
+  rdfs:comment "A judgment on something already proposed, by a skill or a model." ;
+  p:stepOrder 10 .
+
+p:HardToPutInFields a p:ProblemClass ;
+  rdfs:label "Hard to put in fields" ;
+  rdfs:comment "What the person knows but cannot readily give as values." ;
+  p:stepOrder 11 .
+
 p:ReviewAndSign a p:Archetype ;
   rdfs:label "Review and sign" ;
   rdfs:comment "The method requires an electronic signature. The person reviews what will be signed, then signs with its meaning." ;

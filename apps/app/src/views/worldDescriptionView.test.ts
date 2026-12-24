@@ -100,7 +100,7 @@ describe('a world description, read part by part', () => {
 describe('Review the proposal, for a world description', () => {
   const object = { iri: 'urn:DM-1', identifier: 'DM-1', type: 'urn:DomainModel', typeLabel: 'Domain model', title: 'Claims', pluralLabel: 'Domain models', state: {} };
   const composition: MethodComposition = {
-    method: 'urn:ShapeDomainModel', label: 'Shape the domain model', archetype: { archetype: 'urn:TalkItThrough', label: 'Talk it through' }, object,
+    method: 'urn:ShapeDomainModel', label: 'Shape the domain model', archetype: { archetype: 'urn:TalkItThrough', label: 'Talk it through' }, steps: [], object,
     inputs: [{ name: 'description', label: 'Domain description', kind: 'text', worldDescription: true }],
   };
   const at = '2026-12-18T10:00:00Z';

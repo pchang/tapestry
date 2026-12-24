@@ -23,6 +23,15 @@ describe('Compose a method (spec 3.4 and 5.4)', () => {
     ]);
   });
 
+  it('gives the method’s steps by rule, each a problem class, through the gateway (platform spec 5.4, Recognizing a class)', async () => {
+    const triage = await gateway.compose(chloe, 'SC-004', ls('Triage'));
+    expect(triage.steps.map((s) => s.label)).toEqual(['Missing facts', 'Go-ahead']);
+    const review = await gateway.compose(chloe, 'SUB-1', ls('SendForReview'));
+    expect(review.steps).toEqual([{ problemClass: `${NS.p}HandingOver`, label: 'Handing over' }]);
+    const options = await gateway.methods(chloe, 'SC-004');
+    expect(options.find((o) => o.method === ls('Triage'))?.steps?.map((s) => s.label)).toEqual(['Missing facts', 'Go-ahead']);
+  });
+
   it('narrows a choice by the input’s shape: causality without unassessed', async () => {
     const assess = await gateway.compose(chloe, 'SC-002', ls('Assess'));
     expect(assess.inputs[0].choices?.map((c) => c.label)).toEqual(['unrelated', 'possible', 'probable']);

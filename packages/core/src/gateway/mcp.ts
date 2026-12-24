@@ -118,7 +118,7 @@ export function createMcpServer(gateway: Gateway, connected: Principal): McpServ
     'compose_method',
     {
       title: 'Compose a method',
-      description: 'What a method needs before it can run on an object: each input with its kind, choices and default, and the method\'s interaction archetype.',
+      description: 'What a method needs before it can run on an object: each input with its kind, choices and default, the method\'s interaction archetype, and its steps by rule, each a problem class.',
       inputSchema: { id: z.string(), method: z.string() },
       annotations: { readOnlyHint: true },
     },

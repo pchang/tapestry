@@ -225,7 +225,7 @@ describe('a batch action (platform spec 5.4, Acting on many objects)', () => {
   const composition: MethodComposition = {
     method: 'urn:Triage',
     label: 'Triage',
-    archetype: { archetype: 'urn:FillIn', label: 'Fill in' },
+    archetype: { archetype: 'urn:FillIn', label: 'Fill in' }, steps: [],
     object: cases[0],
     inputs: [{ name: 'seriousness', label: 'Seriousness', kind: 'choice', choices: [{ value: 'urn:s', label: 'serious' }] }],
   };
@@ -287,7 +287,7 @@ describe('a batch that runs one after another (platform spec 5.4; design system 
   const report: MethodComposition = {
     method: 'urn:ReportToSafety',
     label: 'Report to safety',
-    archetype: { archetype: 'urn:FillIn', label: 'Fill in' },
+    archetype: { archetype: 'urn:FillIn', label: 'Fill in' }, steps: [],
     object: events[0],
     inputs: [
       { name: 'reporter', label: 'Reporter', kind: 'person', choices: [{ value: 'urn:ben', label: 'Ben' }] },

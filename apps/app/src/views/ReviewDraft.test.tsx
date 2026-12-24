@@ -12,7 +12,7 @@ import { ComposeDialog } from './ComposeDialog';
 // the gateway, so the page can be tested without a model; the gateway's own drafting is tested in drafting.test.ts.
 
 const object = { iri: 'urn:SC-003', identifier: 'SC-003', type: 'urn:SafetyCase', typeLabel: 'Safety Case', title: 'A Safety Case title', pluralLabel: 'Safety Cases', state: {} };
-const composition: MethodComposition = { method: 'urn:GenerateNarrative', label: 'Generate narrative', archetype: { archetype: 'urn:ReviewADraft', label: 'Review a draft' }, object, inputs: [] };
+const composition: MethodComposition = { method: 'urn:GenerateNarrative', label: 'Generate narrative', archetype: { archetype: 'urn:ReviewADraft', label: 'Review a draft' }, steps: [], object, inputs: [] };
 const draft: DraftView = {
   draft: 'urn:draft/1',
   method: composition.method,

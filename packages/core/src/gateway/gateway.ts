@@ -10,6 +10,7 @@ import { citedPage, citedWords, findPart, keepSources, partsOf } from '../ontolo
 import { MAX_NEXT_STEPS, NEXT_STEPS_TOOL, type NextStepCandidate, type NextStepModel } from './nextSteps';
 import { ANSWER_TOOL, DRAFT_CHANGE_TOOL, checkTurns, MAX_ABOUT, type AnswerStatus, type AskModel, type AskTool, type AskToolOutput, type AskTurn } from './ask';
 import { archetypeOf, type Archetype } from '../ontology/archetypes';
+import { stepsOf, type ProblemClass } from '../ontology/problemClasses';
 import { titleOf } from '../ontology/titles';
 import { conformanceProblems, methodsFor, validateData, validatorFor, type MethodOption } from '../ontology/methods';
 import { accessibleTypes, checkAccess, permissionErrors, variantProblems } from '../ontology/access';
@@ -304,6 +305,8 @@ export interface MethodComposition {
   method: string;
   label: string;
   archetype: Archetype;
+  /** Its steps by rule, each a problem class, in the order the person meets them (platform spec 5.4, Recognizing a class). */
+  steps: ProblemClass[];
   object: ObjectSummary;
   inputs: ComposedInput[];
   /** Present when the method requires a signature. */
@@ -1314,7 +1317,7 @@ export class Gateway {
         (d) => ({ ...d, values: this.q(`SELECT ?value ?label WHERE { ?value skos:inScheme <${d.scheme}> ; skos:prefLabel ?label }`) }),
       ),
       methods: this.q(`SELECT ?method ?label ?comment WHERE { ?method p:appliesTo <${t.type}> ; rdfs:label ?label ; rdfs:comment ?comment } ORDER BY ?label`).map(
-        (m) => ({ ...m, archetype: archetypeOf(this.graph.store, m.method), inputs: this.inputs(m.method) }),
+        (m) => ({ ...m, archetype: archetypeOf(this.graph.store, m.method), steps: stepsOf(this.graph.store, m.method), inputs: this.inputs(m.method) }),
       ),
       relationships: this.ends(t.type).filter((e) => !hidden.has(e.type)),
     }));
@@ -3699,6 +3702,7 @@ export class Gateway {
       method,
       label,
       archetype: archetypeOf(this.graph.store, method),
+      steps: stepsOf(this.graph.store, method),
       object: summaries[0],
       objects: summaries,
       inputs,
@@ -5794,7 +5798,7 @@ export class Gateway {
       for (const c of candidates) if (!(await conformanceProblems(this.graph, c.value, shapes, validator)).length) qualifying.push(c);
       return { ...base, kind: 'object', choices: asChoices(qualifying) };
     }));
-    return { method, label: m.label, archetype: archetypeOf(this.graph.store, method), object: this.summary(object), inputs, ...(signature ? { signature } : {}), ...this.skillsOffered(principal, method) };
+    return { method, label: m.label, archetype: archetypeOf(this.graph.store, method), steps: stepsOf(this.graph.store, method), object: this.summary(object), inputs, ...(signature ? { signature } : {}), ...this.skillsOffered(principal, method) };
   }
 
   private async checkInputs(principal: Principal, object: string, method: string, given: Record<string, string>): Promise<Map<string, Term>> {

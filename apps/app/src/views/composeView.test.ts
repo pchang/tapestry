@@ -8,7 +8,7 @@ const object = { iri: 'https://example.org/pablo-data/SC-004', identifier: 'SC-0
 const triage: MethodComposition = {
   method: 'urn:Triage',
   label: 'Triage',
-  archetype: { archetype: 'urn:FillIn', label: 'Fill in' },
+  archetype: { archetype: 'urn:FillIn', label: 'Fill in' }, steps: [],
   object,
   inputs: [
     { name: 'seriousness', label: 'Seriousness', kind: 'choice', choices: [{ value: 'urn:non', label: 'non-serious' }, { value: 'urn:ser', label: 'serious' }] },
@@ -16,7 +16,7 @@ const triage: MethodComposition = {
     { name: 'rationale', label: 'Rationale', kind: 'text' },
   ],
 };
-const evaluate: MethodComposition = { method: 'urn:Evaluate', label: 'Evaluate signal', archetype: { archetype: 'urn:Confirm', label: 'Confirm' }, object, inputs: [] };
+const evaluate: MethodComposition = { method: 'urn:Evaluate', label: 'Evaluate signal', archetype: { archetype: 'urn:Confirm', label: 'Confirm' }, steps: [], object, inputs: [] };
 const preview = {
   changes: [
     { subject: object.iri, property: 'urn:wf', oldValue: 'urn:r', newValue: 'urn:t', subjectLabel: 'SC-004', propertyLabel: 'Workflow', oldLabel: 'received', newLabel: 'triaged' },
@@ -85,7 +85,7 @@ describe('Compare and decide (design system spec 5.1)', () => {
   const flag: MethodComposition = {
     method: 'urn:Flag',
     label: 'Flag duplicate',
-    archetype: { archetype: 'urn:Compare', label: 'Compare and decide' },
+    archetype: { archetype: 'urn:Compare', label: 'Compare and decide' }, steps: [],
     object,
     inputs: [{ name: 'candidateCase', label: 'Candidate case', kind: 'object', choices: [{ value: 'urn:sc6', label: 'SC-006' }] }],
   };
@@ -114,7 +114,7 @@ describe('Review and sign (design system spec 5.1)', () => {
   const submit: MethodComposition = {
     method: 'urn:Submit',
     label: 'Submit',
-    archetype: { archetype: 'urn:Sign', label: 'Review and sign' },
+    archetype: { archetype: 'urn:Sign', label: 'Review and sign' }, steps: [],
     object: { ...object, identifier: 'SUB-1', typeLabel: 'Submission' },
     inputs: [{ name: 'approver', label: 'Approver', kind: 'person', choices: [{ value: 'urn:dev', label: 'Dev Raman' }], default: 'urn:dev' }],
     signature: { signer: 'urn:dev', signerName: 'Dev Raman', meaning: 'Approval: I approve this report.', development: true },
@@ -150,7 +150,7 @@ describe('Review and sign (design system spec 5.1)', () => {
 
 describe('Start and track (design system spec 5.1)', () => {
   const product = { ...object, iri: 'urn:p', identifier: 'P-101', typeLabel: 'Product' };
-  const detect: MethodComposition = { method: 'urn:detect', label: 'Run signal detection', archetype: { archetype: 'urn:StartAndTrack', label: 'Start and track' }, object: product, inputs: [] };
+  const detect: MethodComposition = { method: 'urn:detect', label: 'Run signal detection', archetype: { archetype: 'urn:StartAndTrack', label: 'Start and track' }, steps: [], object: product, inputs: [] };
   const background = { changes: [], created: [], pending: [], pendingDescriptions: [], background: ['Looks for reactions reported disproportionately often.'] };
   const run: RunView = {
     run: 'urn:run/1', method: 'urn:detect', methodLabel: 'Run signal detection', object: 'urn:p', objectIdentifier: 'P-101', status: 'running', progress: 0.4,
@@ -193,7 +193,7 @@ describe('Start and track (design system spec 5.1)', () => {
 });
 
 describe('Review a draft (design system spec 5.1)', () => {
-  const narrative: MethodComposition = { method: 'urn:GenerateNarrative', label: 'Generate narrative', archetype: { archetype: 'urn:ReviewADraft', label: 'Review a draft' }, object, inputs: [] };
+  const narrative: MethodComposition = { method: 'urn:GenerateNarrative', label: 'Generate narrative', archetype: { archetype: 'urn:ReviewADraft', label: 'Review a draft' }, steps: [], object, inputs: [] };
   const draft: DraftView = {
     draft: 'urn:draft/1', method: 'urn:GenerateNarrative', methodLabel: 'Generate narrative', object: object.iri, objectIdentifier: 'SC-004',
     text: 'First paragraph.\n\nSecond paragraph.', model: 'claude-opus-5-5', generatedAt: '2026-11-12T10:00:00Z', status: 'undecided',

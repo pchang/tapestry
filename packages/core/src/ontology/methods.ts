@@ -3,6 +3,7 @@ import rdf from 'rdf-ext';
 import { Validator } from 'shacl-engine';
 import { backgroundBlocks } from './analyses';
 import { archetypeOf, type Archetype } from './archetypes';
+import { stepsOf, type ProblemClass } from './problemClasses';
 import { ask, iri, select, type Graph } from './ontology';
 import { answeredBy, turn, validations } from './sparqlConstraints';
 
@@ -20,6 +21,8 @@ export interface MethodOption {
   blocks: string[];
   /** How the person runs it (platform spec 5.4). */
   archetype: Archetype;
+  /** Its steps by rule, each a problem class, in the order the person meets them (platform spec 5.4, Recognizing a class). */
+  steps?: ProblemClass[];
   /** True for an action a person chooses to take, not work waiting, such as running an analysis (platform spec 5.1). */
   onDemand?: boolean;
 }
@@ -51,7 +54,7 @@ export async function methodsFor(graph: Graph, object: string, mayRun?: (method:
     blocks.push(...backgroundBlocks(graph.store, method));
     blocks.push(...(await conformanceProblems(graph, object, preconditions)));
     const onDemand = ask(graph.store, `ASK { <${method}> p:onDemand true }`);
-    options.push({ method, label, available: blocks.length === 0, blocks: [...new Set(blocks)], archetype: archetypeOf(graph.store, method), ...(onDemand ? { onDemand } : {}) });
+    options.push({ method, label, available: blocks.length === 0, blocks: [...new Set(blocks)], archetype: archetypeOf(graph.store, method), steps: stepsOf(graph.store, method), ...(onDemand ? { onDemand } : {}) });
   }
   return options;
 }

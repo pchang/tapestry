@@ -14,7 +14,7 @@ import { processProgress } from './composeView';
 // the gateway, so the page can be tested without a model; the gateway's own conversations are tested in talk.test.ts.
 
 const object = { iri: 'urn:CLM-1', identifier: 'CLM-1', type: 'urn:Claim', typeLabel: 'Claim', title: 'Water in the kitchen', pluralLabel: 'Claims', state: {} };
-const composition: MethodComposition = { method: 'urn:AssessClaim', label: 'Assess claim', archetype: { archetype: 'urn:TalkItThrough', label: 'Talk it through' }, object, inputs: [] };
+const composition: MethodComposition = { method: 'urn:AssessClaim', label: 'Assess claim', archetype: { archetype: 'urn:TalkItThrough', label: 'Talk it through' }, steps: [], object, inputs: [] };
 const at = '2026-12-16T10:00:00Z';
 const base: ConversationView = {
   conversation: 'urn:conversation/1',

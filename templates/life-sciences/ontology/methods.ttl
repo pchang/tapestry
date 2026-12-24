@@ -85,6 +85,7 @@ ls:Register a p:Method ;
   p:effect ls:Register-effect1 .
 
 ls:PromoteToCandidate-rationale a p:Input ;
+  p:reason true ;
   p:inputName "rationale" ;
   rdfs:label "Rationale" ;
   p:order 1 ;
@@ -125,6 +126,7 @@ ls:SignExperiment a p:Method ;
   p:governedBy ls:DataIntegrity .
 
 ls:InvalidateResult-reason a p:Input ;
+  p:reason true ;
   p:inputName "reason" ;
   rdfs:label "Reason" ;
   p:order 1 ;
@@ -160,6 +162,7 @@ ls:ReleaseBatch-effect1 a p:StateChange ;
   p:value lst:BatchQuality-released .
 
 ls:ReleaseBatch a p:Method ;
+  p:attests true ;
   rdfs:label "Release batch" ;
   rdfs:comment "Releases a completed batch for use." ;
   p:appliesTo ls:Batch ;
@@ -169,6 +172,7 @@ ls:ReleaseBatch a p:Method ;
   p:governedBy ls:BatchRelease .
 
 ls:QuarantineBatch-reason a p:Input ;
+  p:reason true ;
   p:inputName "reason" ;
   rdfs:label "Reason" ;
   p:order 1 ;
@@ -219,6 +223,7 @@ ls:Randomize-effect3 a p:DescribedEffect ;
   p:description "Records the assigned arm from the randomization schedule. The arm stays hidden while the study is blinded." .
 
 ls:Randomize a p:Method ;
+  p:irreversible true ;
   rdfs:label "Randomize" ;
   rdfs:comment "Randomizes a consented patient to a study arm." ;
   p:appliesTo ls:Patient ;
@@ -240,6 +245,7 @@ ls:CompleteVisit a p:Method ;
   p:effect ls:CompleteVisit-effect1 .
 
 ls:RecordMissedVisit-reason a p:Input ;
+  p:reason true ;
   p:inputName "reason" ;
   rdfs:label "Reason" ;
   p:order 1 ;
@@ -298,6 +304,7 @@ ls:RecordAdverseEvent-verbatimTerm a p:Input ;
   p:perObject true .
 
 ls:RecordAdverseEvent-seriousness a p:Input ;
+  p:personsJudgment true ;
   p:inputName "seriousness" ;
   rdfs:label "Seriousness" ;
   p:order 2 ;
@@ -326,6 +333,7 @@ ls:VerifyDataRecord-effect1 a p:StateChange ;
   p:value lst:DataRecordEntry-verified .
 
 ls:VerifyDataRecord a p:Method ;
+  p:attests true ;
   rdfs:label "Verify data record" ;
   rdfs:comment "Confirms a data record against its source document (source data verification)." ;
   p:appliesTo ls:DataRecord ;
@@ -338,6 +346,7 @@ ls:VerifyAdverseEvent-effect1 a p:StateChange ;
   p:value lst:AdverseEventEntry-verified .
 
 ls:VerifyAdverseEvent a p:Method ;
+  p:attests true ;
   rdfs:label "Verify adverse event" ;
   rdfs:comment "Confirms an adverse event against its source documents (source data verification)." ;
   p:appliesTo ls:AdverseEvent ;
@@ -350,6 +359,7 @@ ls:SendProtocolForReview-effect1 a p:StateChange ;
   p:value lst:ProtocolStatus-inReview .
 
 ls:SendProtocolForReview a p:Method ;
+  p:handsOver true ;
   rdfs:label "Send protocol for review" ;
   rdfs:comment "Sends a draft protocol version for review." ;
   p:appliesTo ls:Protocol ;
@@ -455,6 +465,7 @@ ls:CloseQuery a p:Method ;
   p:effect ls:CloseQuery-effect1 .
 
 ls:Requery-reason a p:Input ;
+  p:reason true ;
   p:inputName "reason" ;
   rdfs:label "Why the answer does not resolve it" ;
   p:order 1 ;
@@ -478,6 +489,7 @@ ls:ReconcileAdverseEvent-effect1 a p:StateChange ;
   p:value lst:AdverseEventReporting-reconciled .
 
 ls:ReconcileAdverseEvent a p:Method ;
+  p:attests true ;
   rdfs:label "Reconcile adverse event" ;
   rdfs:comment "Confirms that a reported event and its safety case agree: seriousness, dates and outcome (SAE reconciliation)." ;
   p:appliesTo ls:AdverseEvent ;
@@ -504,6 +516,7 @@ ls:ReportToSafety-effect2 a p:StateChange ;
   p:value lst:AdverseEventReporting-reportedToSafety .
 
 ls:ReportToSafety a p:Method ;
+  p:handsOver true ;
   rdfs:label "Report to safety" ;
   rdfs:comment "Sends an adverse event to safety as a new safety case, with a note for the safety team." ;
   p:appliesTo ls:AdverseEvent ;
@@ -513,6 +526,7 @@ ls:ReportToSafety a p:Method ;
   p:effect ls:ReportToSafety-effect2 .
 
 ls:UnblindPatient-justification a p:Input ;
+  p:reason true ;
   p:inputName "justification" ;
   rdfs:label "Justification" ;
   p:order 1 ;
@@ -524,6 +538,7 @@ ls:UnblindPatient-effect1 a p:StateChange ;
   p:value lst:PatientArmVisibility-revealed .
 
 ls:UnblindPatient a p:Method ;
+  p:irreversible true ;
   rdfs:label "Unblind patient" ;
   rdfs:comment "Reveals one patient's arm, for safety assessment only." ;
   p:appliesTo ls:Patient ;
@@ -538,6 +553,7 @@ ls:LockStudy-effect1 a p:StateChange ;
   p:value lst:StudyStatus-locked .
 
 ls:LockStudy a p:Method ;
+  p:irreversible true ;
   rdfs:label "Lock study" ;
   rdfs:comment "Locks a closed study's data." ;
   p:appliesTo ls:Study ;
@@ -545,12 +561,14 @@ ls:LockStudy a p:Method ;
   p:effect ls:LockStudy-effect1 .
 
 ls:Triage-seriousness a p:Input ;
+  p:personsJudgment true ;
   p:inputName "seriousness" ;
   rdfs:label "Seriousness" ;
   p:order 1 ;
   p:valuesFrom lst:SafetyCaseSeriousness .
 
 ls:Triage-expectedness a p:Input ;
+  p:personsJudgment true ;
   p:inputName "expectedness" ;
   rdfs:label "Expectedness" ;
   p:order 2 ;
@@ -602,6 +620,7 @@ ls:FlagDuplicate a p:Method ;
   p:governedBy ls:HumanReview .
 
 ls:Assess-causality a p:Input ;
+  p:personsJudgment true ;
   p:inputName "causality" ;
   rdfs:label "Causality" ;
   p:order 1 ;
@@ -706,6 +725,7 @@ ls:SendForReview-effect1 a p:StateChange ;
   p:value lst:SubmissionStatus-inReview .
 
 ls:SendForReview a p:Method ;
+  p:handsOver true ;
   rdfs:label "Send for review" ;
   rdfs:comment "Sends a draft submission for review." ;
   p:appliesTo ls:Submission ;
@@ -730,6 +750,7 @@ ls:Submit-effect2 a p:StateChange ;
   p:along ls:reports .
 
 ls:Submit a p:Method ;
+  p:irreversible true ;
   rdfs:label "Submit" ;
   rdfs:comment "Approves and submits a reviewed submission." ;
   p:appliesTo ls:Submission ;
@@ -778,6 +799,7 @@ ls:EvaluateSignal a p:Method ;
   p:effect ls:EvaluateSignal-effect1 .
 
 ls:ConfirmSignal-rationale a p:Input ;
+  p:reason true ;
   p:inputName "rationale" ;
   rdfs:label "Rationale" ;
   p:order 1 ;
@@ -801,6 +823,7 @@ ls:ConfirmSignal a p:Method ;
   p:effect ls:ConfirmSignal-effect2 .
 
 ls:RefuteSignal-rationale a p:Input ;
+  p:reason true ;
   p:inputName "rationale" ;
   rdfs:label "Rationale" ;
   p:order 1 ;
@@ -828,6 +851,7 @@ ls:OpenQualityEvent-description a p:Input ;
   p:perObject true .
 
 ls:OpenQualityEvent-severity a p:Input ;
+  p:personsJudgment true ;
   p:inputName "severity" ;
   rdfs:label "Severity" ;
   p:order 2 ;
@@ -859,6 +883,7 @@ ls:StartInvestigation-effect1 a p:StateChange ;
   p:value lst:QualityEventStatus-investigating .
 
 ls:StartInvestigation a p:Method ;
+  p:handsOver true ;
   rdfs:label "Start investigation" ;
   rdfs:comment "Starts investigating an open quality event." ;
   p:appliesTo ls:QualityEvent ;
@@ -890,6 +915,7 @@ ls:AssignCAPA-effect2 a p:StateChange ;
   p:value lst:QualityEventStatus-capaAssigned .
 
 ls:AssignCAPA a p:Method ;
+  p:handsOver true ;
   rdfs:label "Assign CAPA" ;
   rdfs:comment "Assigns a corrective and preventive action." ;
   p:appliesTo ls:QualityEvent ;
@@ -911,6 +937,7 @@ ls:StartCAPA a p:Method ;
   p:effect ls:StartCAPA-effect1 .
 
 ls:RecordCAPAOutcome-outcome a p:Input ;
+  p:personsJudgment true ;
   p:inputName "outcome" ;
   rdfs:label "Outcome" ;
   p:order 1 ;
@@ -1703,6 +1730,7 @@ ls:CompareStudyScenarios-chosen a p:Input ;
   p:amongSet true .
 
 ls:CompareStudyScenarios-rationale a p:Input ;
+  p:reason true ;
   p:inputName "rationale" ;
   rdfs:label "Rationale" ;
   p:order 2 ;

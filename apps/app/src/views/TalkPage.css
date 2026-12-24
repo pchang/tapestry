@@ -30,3 +30,14 @@
     inset-block-end: 0;
   }
 }
+
+/* A guide's message beside Pablo's mark, spaced as the chatbot spaces its own avatar (design system spec 5.1, Talk it through). */
+.app-talk__guide {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--pf-t--global--spacer--lg);
+}
+.app-talk__guide > .pf-chatbot__message {
+  flex: 1;
+  min-width: 0;
+}

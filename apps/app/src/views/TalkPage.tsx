@@ -1,16 +1,29 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Modal, ModalBody, ModalHeader } from '@patternfly/react-core';
+import { Avatar, Modal, ModalBody, ModalHeader } from '@patternfly/react-core';
 import MessageBar from '@patternfly/chatbot/dist/dynamic/MessageBar';
 import MessageBox from '@patternfly/chatbot/dist/dynamic/MessageBox';
 import Message from '@patternfly/chatbot/dist/dynamic/Message';
-import RobotIcon from '@patternfly/react-icons/dist/esm/icons/robot-icon';
 import type { ViewNode } from '@pablo/pack-patternfly/catalog';
 import { ViewRenderer } from '@pablo/pack-patternfly/renderer';
 import { RefusedError, type CommitResult, type ConversationView, type MethodComposition } from '../data/client';
 import type { ProcessRecord, ProcessSnapshot } from '../processes/processes';
 import { usePrincipal } from '../principal/PrincipalProvider';
-import { product } from '../config/product';
+import { GUIDE_AVATAR, product } from '../config/product';
 import './TalkPage.css';
+
+/**
+ * A guide's message, pictured with Pablo's portrait mark (design system spec 5.1, Talk it through). PatternFly's chatbot always
+ * draws its own icon for a bot, so its avatar is hidden and the mark is set beside the message, in the chatbot's own avatar
+ * classes so it keeps their size, roundness and place. The picture is decorative: the message is named for the guide.
+ */
+function GuideMessage(props: Omit<Parameters<typeof Message>[0], 'role' | 'avatar' | 'isAvatarHidden'>) {
+  return (
+    <div className="app-talk__guide">
+      <Avatar src={`${import.meta.env.BASE_URL}${GUIDE_AVATAR}`} alt="" className="pf-chatbot__message-avatar pf-chatbot__message-avatar--round" />
+      <Message {...props} role="bot" isAvatarHidden />
+    </div>
+  );
+}
 import { buildTalkMinimize, buildTalkReview, buildTalkStart, discardedConversationNotice, processProgress, QUICK_RESPONSES, TALK_FIELDS, talkStartChoice, talkTitle, type TalkState } from './composeView';
 
 const time = (at: string) => new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -225,15 +238,13 @@ export function TalkPage({
               <MessageBox ariaLabel="Conversation">
                 {turns.map((t, i) =>
                   t.speaker === 'skill' ? (
-                    <Message
+                    <GuideMessage
                       key={i}
                       // Each message is a landmark of its own, so each is named apart: by its place in the conversation.
                       aria-label={`${conversation?.skillLabel ?? product.name}, message ${i + 1}`}
                       isLiveRegion={i === turns.length - 1}
                       timestamp={time(t.at)}
-                      role="bot"
                       name={conversation?.skillLabel ?? product.name}
-                      avatar={<RobotIcon />}
                       content={t.text}
                       extraContent={
                         t.why
@@ -258,11 +269,9 @@ export function TalkPage({
                 )}
                 {sending !== undefined && <Message aria-label={`${firstName}, message ${turns.length + 1}`} role="user" name={firstName} isAvatarHidden content={sending} />}
                 {waiting && (
-                  <Message
+                  <GuideMessage
                     aria-label="The next message, on its way"
-                    role="bot"
                     name={conversation?.skillLabel ?? product.name}
-                    avatar={<RobotIcon />}
                     isLoading
                     content=""
                     loadingWord="Thinking of the next question"

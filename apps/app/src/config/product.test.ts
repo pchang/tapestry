@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { catalog } from '@pablo/pack-patternfly/catalog';
-import { brands, logoAddress, PLATFORM_BRAND, product, setBrand, setLook } from './product';
+import { brands, GUIDE_AVATAR, logoAddress, PLATFORM_BRAND, product, setBrand, setLook } from './product';
 
 // Brands (design system spec 1 and 4.1): a world names the brand it is shown in; without one it is the platform's own.
 afterEach(() => setBrand());
@@ -38,6 +38,10 @@ describe('brands', () => {
     // IHDR: width and height at bytes 16 and 20, colour type 6 (with alpha) at byte 25.
     expect([png.readUInt32BE(16), png.readUInt32BE(20), png[25]]).toEqual([192, 192, 6]);
     expect(brands.pablo.logo!.dark).toBeUndefined();
+  });
+
+  it('picture the guide in a conversation with Pablo’s mark, in every world (design system spec 5.1, Talk it through)', () => {
+    expect(GUIDE_AVATAR).toBe('brand/pablo-mark.png');
   });
 });
 

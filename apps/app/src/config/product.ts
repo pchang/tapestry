@@ -43,6 +43,12 @@ export const brands: Record<string, Brand> = {
   },
 };
 
+/**
+ * The guide's picture in a conversation (design system spec 5.1, Talk it through): Pablo's portrait mark in every world, so
+ * the person is talking to Pablo, whatever brand the page is shown in.
+ */
+export const GUIDE_AVATAR = brands[PLATFORM_BRAND].logo!.light;
+
 /** The brand in force: the platform's own until the page's world is read. */
 export const product: { name: string; homeHref: string; logo?: BrandImage; brand: string } = {
   name: brands[PLATFORM_BRAND].name,

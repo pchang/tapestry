@@ -33,16 +33,21 @@ export const PLATFORM_BRAND = 'pablo';
 
 export const brands: Record<string, Brand> = {
   /**
-   * Pablo's wordmark: "Pablo" drawn from Inter SemiBold's outlines, set tight and spaced by eye, by
-   * scripts/pablo-wordmark.py; the dark file is the same outlines in white. It sits at 63% of the logo height: the word
-   * has no descenders, so its letters are drawn at the size the earlier wordmark's were at 80%.
+   * Pablo's portrait mark: a drawing of a face masked to a white circle, one PNG for both modes, since the white circle
+   * holds against the masthead in each. It fills the logo height and shows no words, so its link is named for the product.
    */
   pablo: {
     key: 'pablo',
     name: 'Pablo',
-    logo: { light: 'brand/pablo-wordmark.svg', dark: 'brand/pablo-wordmark-dark.svg', name: 'Pablo', scale: 0.63 },
+    logo: { light: 'brand/pablo-mark.png', name: 'Pablo' },
   },
 };
+
+/**
+ * The guide's picture in a conversation (design system spec 5.1, Talk it through): Pablo's portrait mark in every world, so
+ * the person is talking to Pablo, whatever brand the page is shown in.
+ */
+export const GUIDE_AVATAR = brands[PLATFORM_BRAND].logo!.light;
 
 /** The brand in force: the platform's own until the page's world is read. */
 export const product: { name: string; homeHref: string; logo?: BrandImage; brand: string } = {

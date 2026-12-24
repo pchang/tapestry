@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { catalog } from '@pablo/pack-patternfly/catalog';
-import { brands, logoAddress, PLATFORM_BRAND, product, setBrand, setLook } from './product';
+import { brands, GUIDE_AVATAR, logoAddress, PLATFORM_BRAND, product, setBrand, setLook } from './product';
 
 // Brands (design system spec 1 and 4.1): a world names the brand it is shown in; without one it is the platform's own.
 afterEach(() => setBrand());
@@ -15,7 +15,8 @@ describe('brands', () => {
   });
 
   it('show the page in the platform’s own brand, Pablo, until a world shows its own look', () => {
-    expect(product).toMatchObject({ name: 'Pablo', brand: 'pablo', logo: { name: 'Pablo', scale: 0.63 } });
+    expect(product).toMatchObject({ name: 'Pablo', brand: 'pablo', logo: { light: 'brand/pablo-mark.png', name: 'Pablo' } });
+    expect(product.logo).not.toHaveProperty('scale');
   });
 
   it('title the browser tab with the platform’s product name, never a fixed label', () => {
@@ -29,12 +30,18 @@ describe('brands', () => {
     expect(setBrand().key).toBe('pablo');
   });
 
-  it('each have their logo files, a light copy and a white one for dark mode', () => {
+  it('each have their logo file, and Pablo’s is its portrait mark: one PNG, square, transparent outside its circle (design system spec 4.1)', () => {
     const publicDir = join(import.meta.dirname, '../../public');
-    for (const { logo } of Object.values(brands)) {
-      expect(readFileSync(join(publicDir, logo!.light), 'utf8')).toContain('<svg');
-      expect(readFileSync(join(publicDir, logo!.dark!), 'utf8')).toMatch(/fill[=:]\s*"?#(FFFFFF|fff)\b/i);
-    }
+    for (const { logo } of Object.values(brands)) expect(readFileSync(join(publicDir, logo!.light)).length).toBeGreaterThan(0);
+    const png = readFileSync(join(publicDir, brands.pablo.logo!.light));
+    expect(png.subarray(1, 4).toString('latin1')).toBe('PNG');
+    // IHDR: width and height at bytes 16 and 20, colour type 6 (with alpha) at byte 25.
+    expect([png.readUInt32BE(16), png.readUInt32BE(20), png[25]]).toEqual([192, 192, 6]);
+    expect(brands.pablo.logo!.dark).toBeUndefined();
+  });
+
+  it('picture the guide in a conversation with Pablo’s mark, in every world (design system spec 5.1, Talk it through)', () => {
+    expect(GUIDE_AVATAR).toBe('brand/pablo-mark.png');
   });
 });
 

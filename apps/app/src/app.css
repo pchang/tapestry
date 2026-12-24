@@ -78,8 +78,6 @@ html:root {
   --app-glass--BackdropFilter: blur(var(--pf-t--global--spacer--md)) saturate(160%);
   --app-glass--edge: color-mix(in srgb, var(--pf-t--global--background--color--primary--default) 85%, transparent);
   --app-glass--highlight: color-mix(in srgb, var(--pf-t--global--background--color--primary--default) 90%, transparent);
-  /* The brand's subtle tint, which PatternFly turns to its dark tint in dark mode. */
-  --app-wash: var(--pf-t--global--color--brand--subtle--default);
   /* The 1px card shadow, and below it a wide, faint one that lifts the glass off the page. */
   --app-glass--BoxShadow: inset 0 var(--pf-t--global--box-shadow--Y--500) 0 0 var(--app-glass--highlight), var(--app-card--BoxShadow),
     0 var(--pf-t--global--box-shadow--Y--700) var(--pf-t--global--box-shadow--blur--lg) var(--pf-t--global--box-shadow--spread--300)
@@ -89,10 +87,8 @@ html:root {
   --app-glass--floating: var(--pf-t--global--background--color--floating--default);
   --app-glass--content: var(--app-content--BackgroundColor);
 }
-/* In dark mode the edge and highlight are light on dark, and the wash is softer. */
+/* In dark mode the edge and highlight are light on dark. */
 html.pf-v6-theme-dark {
-  /* The dark tint at full strength reads as a green cast over the dark content area; half of it is a wash. */
-  --app-wash: color-mix(in srgb, var(--pf-t--global--color--brand--subtle--default) 50%, transparent);
   --app-glass--edge: color-mix(in srgb, var(--pf-t--global--text--color--regular) 12%, transparent);
   --app-glass--highlight: color-mix(in srgb, var(--pf-t--global--text--color--regular) 8%, transparent);
 }
@@ -104,13 +100,6 @@ html.pf-v6-theme-dark {
       --app-glass--content: color-mix(in srgb, var(--app-content--BackgroundColor) var(--app-glass--opacity), transparent);
     }
   }
-}
-
-/* The wash the glass shows: the brand's lightest tint from two corners of the content area, held still as it scrolls. */
-.app-page .pf-v6-c-page__main-container {
-  background-image: radial-gradient(80rem 50rem at 0% 0%, var(--app-wash), transparent 75%),
-    radial-gradient(70rem 50rem at 100% 100%, var(--app-wash), transparent 75%);
-  background-attachment: fixed;
 }
 
 /* Cards. Plain cards have no surface, so no glass and no shadow. A chosen or highlighted card keeps its own outline. */

@@ -1,6 +1,6 @@
 # Ontology-Driven AI Platform: Prompt Specification
 
-Version 0.85. December 23, 2026. Author: Paul Chang.
+Version 0.86. December 24, 2026. Author: Paul Chang.
 
 This is a living prompt. It drives the development of the platform. The spec leads and the code follows: every change starts here and is then built. When the platform falls short, the gap is closed in the spec first, then in the code. The spec is the asset.
 
@@ -257,6 +257,33 @@ The single contract through which anything, human interface or agent, reads and 
 - Enforces permissions and policy on every read and every write.
 - Speaks open agent protocols so external agents connect as first-class citizens.
 - Records every action and its outcome.
+
+#### Practices
+
+A skill serves one method. A **practice** serves a problem class (section 5.4, Problem classes): how a kind of step is carried out well wherever it appears, in any world, such as getting a person to sign. A practice is written once and serves every method whose steps are of its class, including those of worlds written after it, so what it knows is portable between worlds and grows in one place. Like a skill, a practice is context, not ontology: it holds a way of working, which varies between organizations and changes over time.
+
+- **Four layers, each owned once.** The **floor** is the gateway's, in code, the same for every practice: what must always hold for the class, such as the rules of Electronic signatures (section 3.4). The **pattern** is the design system's, the use that draws the class. The **procedure** is the practice's, as data: the choices an organization makes about how the step runs, each a declared parameter the platform implements once. The **guidance** is the practice's, as text: instructions for a model carrying out the step with the person, written in the same form as an agent skill (a name, a sentence on when it applies, and a body), so it can be read by models outside the platform too.
+- **It adds, never removes.** A practice may add steps and requirements to its class, never take away what the floor or the domain requires, as a rule lower in the pattern hierarchy adds to the one above it (design system spec 5.1). The gateway checks every procedure against the floor when it is approved and again when it runs; a procedure that would weaken the floor is refused.
+- **Declared as data, as a skill is.** A practice names the problem classes and modifiers it serves, such as Vouching and Point of no return when signed. It has a version, an owner and an approval date; only an approved practice runs. The platform ships a **reference practice** for a class where it has one; an organization adapts it as a variant of its own, with its own version and approval, never by editing the reference.
+- **Chosen by the world, pinned where it must be repeatable.** A world names the practice it uses for each class, and a method may name a variant of it, such as two signers for a submission. A world or method may pin a practice's version, so the step runs the same until it is moved on deliberately, and every commit records the practice and version it ran under. A class with no practice runs on its floor alone, as every class does today.
+- **Without a model,** the procedure still runs in full: it is data the platform implements. The guidance is what a connected model adds: how to explain, what to check the person has seen, how to answer a question in the middle. A model following guidance may phrase and explain; it may not skip a step the procedure declares.
+
+**The notary practice.** The reference practice for signing: steps of class Vouching or Point of no return on a method that needs a signature (`p:requiresSignature`).
+
+- **Its floor** is Electronic signatures (section 3.4): the signer is a person, never an agent, authenticated at the moment of signing; the signature's name, time and meaning are bound to the commit's provenance; and separation of duties holds (`p:notBy`). The notary carries these out and cannot change them.
+- **Its procedure** declares, each with the platform's default:
+  - **Signers:** one, the person running the method (default); or several, each named by a role or a recorded label, such as "someone other than the author", in sequence or in any order. Each signer's meaning is their own, such as approval or witnessing.
+  - **What a signer must have seen:** the preview of what is signed (default), or each part of it opened, such as every document attached.
+  - **The statement:** the words the signer affirms, built from the signature's meaning (default), such as "I approve this protocol version", or the organization's own wording for that meaning.
+  - **Declining:** a signer may decline, giving a reason (Explain why), which ends the signing and is recorded; or may hand it on to another eligible signer (Handing over).
+  - **The regime:** the regulation the signature answers to, recorded with it, from those the platform supports.
+- **Several signers make one commit.** Until the last signature, the change waits: each signature is recorded against the exact change it signs, the next signer is handed the work (Handing over), and the person who started it sees it waiting. Any change to what is signed voids the signatures given and starts again. The last signature commits the change, with every signature bound to it.
+- **Its guidance** tells a model how to carry this out with the person: state the meaning in plain words before the button, point to what has not been seen, answer a question without urging a signature, never sign or suggest that someone sign for another, and, where the person says they are not the right signer, offer to hand it on.
+- **Variants it is expected to grow:** countersigning, witnessed signing, signing at a scheduled meeting, and signing outside the platform with a certified provider. Each is a new version or variant of the notary, chosen by the worlds that need it, with no change to any ontology.
+
+**Other practices** follow the same form, one for each class where the way of working varies: an **interviewer** for Hard to put in fields, drawing a situation out of a person and turning it into a proposal; a **courier** for Handing over, choosing who receives the work, telling them and confirming they have it; and an **advisor** for a judgment that is the person's, giving a recommendation and its reasoning without filling in the answer.
+
+- **Until it is built,** no practice runs: a signed method is signed by the person running it, under Electronic signatures alone, and nothing waits for a second signer.
 
 #### Gateway contract
 
@@ -775,6 +802,9 @@ To resolve in future versions of this spec.
 - When each author publishes to a repository of their own, how does the platform hold a credential per person rather than per deployment?
 - Which more of the ontology should a world description hold, and in what order: rules, conditions on a role's access, drafting, measures, skills?
 - How does a model show that it can fill a step's values with confidence, so that a class moves only when it should (section 5.4, Problem classes)?
+- How does a change wait for several signatures (section 3.3, The notary practice): is the waiting change a draft the gateway holds, a proposal in the journal, or an object of its own, and how long may it wait?
+- Which signing regimes does the platform support first, and what does each add to the floor and the record?
+- Which practices come after the notary, and does every problem class need one?
 - Which more problem classes does the work need? The eleven in section 5.4 are a start, to grow as cases are shaped.
 - Should the view spec adopt A2UI's message format, such as surfaces and data model updates, for multi-step interactions, or stay our own format following A2UI's model?
 - Do irreversible methods, such as locking a study, need a distinct variant of their archetype?
@@ -906,3 +936,4 @@ To resolve in future versions of this spec.
 | 0.83 | 2026-12-23 | Problem classes (section 5.4), from breaking down real operations: Explain why, an eleventh class, the person's own reason, which a model may suggest wording for but never fills in; inputs the ontology marks as the person's judgment (`p:personsJudgment`) stay Missing facts, a proposal shown beside them as a recommendation, never filled in; and one option is no choice, so a pick with one candidate follows from the data, unless the domain requires the person's choice. |
 | 0.84 | 2026-12-23 | Problem classes (section 5.4), from breaking down more operations, all of which fit the existing classes: the ontology marks irreversible methods (`p:irreversible`), whose commit is always Point of no return; a method's preconditions are a first step that follows from the data, or comes back as Needs you listing what is outstanding; a person input whom the method assigns the work to is Handing over; and consecutive steps share a surface where their patterns allow, the commit last. |
 | 0.85 | 2026-12-23 | Recognizing a class (section 5.4, Problem classes): the playbook a model is taught and a pinned world uses, reading each step from the ontology in the order the person meets them, from preconditions to how it ended. Two more marks: an input that is a reason (`p:reason`), and a method in which the person attests they checked something (`p:attests`). Every domain spec gives an answer key, each method's steps and the marks it needs, held to its ontology by a test. |
+| 0.86 | 2026-12-24 | Practices (section 3.3): a practice serves a problem class wherever it appears, in any world, as a skill serves one method, so what it knows is portable. Four layers: the gateway's floor, the design system's pattern, the practice's procedure as data and its guidance as text in an agent skill's form. It adds and never removes; it is versioned, owned and approved, chosen by the world and pinnable. The notary practice, for signing, is the first shaped: several signers making one commit, what each must have seen, the statement, declining and handing on, and the regime. Not yet built. Three open questions. |

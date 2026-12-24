@@ -22,13 +22,18 @@ function table(spec: string, heading: string): string[][] {
   return rows;
 }
 
-const MARKS = ['irreversible', 'attests', 'handsOver', 'personsJudgment', 'reason'];
+const MARKS = ['irreversible', 'attests', 'handsOver', 'personsJudgment', 'isReason'];
 const storeOf = (template: Template) => (withTemplate(template) as unknown as { graph: { store: Parameters<typeof select>[0] } }).graph.store;
 
 describe('problem classes (platform spec 5.4)', () => {
   it('are the platform spec’s, in its order', () => {
     const spec = table(read('ai-native-platform-spec.md'), '#### Problem classes').map(([name]) => name);
     expect(problemClasses(storeOf(STUDIO)).map((c) => c.label)).toEqual(spec);
+  });
+
+  it('add marks that name no term the platform already has: each platform term carries one label', () => {
+    const twice = select(storeOf(STUDIO), `SELECT ?term WHERE { ?term rdfs:label ?a, ?b FILTER(STRSTARTS(STR(?term), "${NS.p}") && STR(?a) < STR(?b)) }`);
+    expect(twice.map((r) => r.term)).toEqual([]);
   });
 });
 

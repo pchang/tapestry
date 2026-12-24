@@ -719,21 +719,21 @@ Each method's steps, by Recognizing a class in platform spec section 5.4, as its
 | Compound | Run simulation | Missing facts → Go-ahead → Follows from the data |  |
 | Compound | Generate analogs | Follows from the data → Missing facts → Judge a proposal → Go-ahead |  |
 | Compound | Register | Go-ahead |  |
-| Compound | Promote to candidate | Follows from the data → Explain why → Go-ahead | `p:reason` on Rationale |
+| Compound | Promote to candidate | Follows from the data → Explain why → Go-ahead | `p:isReason` on Rationale |
 | Experiment | Sign experiment | Pick from what exists → Vouching |  |
 | Patient | Consent | Missing facts → Go-ahead |  |
 | Patient | Randomize | Follows from the data → Point of no return | `p:irreversible` |
 | Patient | Record adverse event | Missing facts → Go-ahead | `p:personsJudgment` on Seriousness |
-| Patient | Unblind patient | Follows from the data → Explain why → Point of no return | `p:reason` on Justification; `p:irreversible` |
-| Assay Result | Invalidate result | Explain why → Go-ahead | `p:reason` on Reason |
+| Patient | Unblind patient | Follows from the data → Explain why → Point of no return | `p:isReason` on Justification; `p:irreversible` |
+| Assay Result | Invalidate result | Explain why → Go-ahead | `p:isReason` on Reason |
 | Visit | Complete visit | Go-ahead |  |
 | Visit | Record data | Missing facts → Go-ahead |  |
-| Visit | Record missed visit | Explain why → Go-ahead | `p:reason` on Reason |
+| Visit | Record missed visit | Explain why → Go-ahead | `p:isReason` on Reason |
 | Data Record | Raise query | Missing facts → Go-ahead |  |
 | Data Record | Verify data record | Follows from the data → Vouching | `p:attests` |
 | Data Query | Answer query | Missing facts → Go-ahead |  |
 | Data Query | Close query | Go-ahead |  |
-| Data Query | Re-query | Explain why → Go-ahead | `p:reason` on Why the answer does not resolve it |
+| Data Query | Re-query | Explain why → Go-ahead | `p:isReason` on Why the answer does not resolve it |
 | Adverse Event | Verify adverse event | Vouching | `p:attests` |
 | Adverse Event | Reconcile adverse event | Follows from the data → Vouching | `p:attests` |
 | Adverse Event | Report to safety | Missing facts → Handing over | `p:handsOver` |
@@ -742,7 +742,7 @@ Each method's steps, by Recognizing a class in platform spec section 5.4, as its
 | Protocol | Approve protocol | Vouching |  |
 | Protocol | Amend protocol | Follows from the data → Missing facts → Go-ahead |  |
 | Study Scenario | Run trial simulation | Follows from the data → Judge a proposal → Missing facts → Go-ahead → Follows from the data |  |
-| Study Scenario | Compare study scenarios | Weigh alternatives → Explain why → Go-ahead | `p:reason` on Rationale |
+| Study Scenario | Compare study scenarios | Weigh alternatives → Explain why → Go-ahead | `p:isReason` on Rationale |
 | Safety Case | Triage | Missing facts → Go-ahead | `p:personsJudgment` on Seriousness and Expectedness |
 | Safety Case | Assess | Missing facts → Go-ahead | `p:personsJudgment` on Causality |
 | Safety Case | Generate narrative | Judge a proposal → Go-ahead |  |
@@ -754,10 +754,10 @@ Each method's steps, by Recognizing a class in platform spec section 5.4, as its
 | Submission | Submit | Pick from what exists → Point of no return | `p:irreversible` |
 | Product | Run signal detection | Follows from the data → Go-ahead → Follows from the data |  |
 | Signal | Evaluate signal | Go-ahead |  |
-| Signal | Confirm signal | Explain why → Go-ahead | `p:reason` on Rationale |
-| Signal | Refute signal | Explain why → Go-ahead | `p:reason` on Rationale |
+| Signal | Confirm signal | Explain why → Go-ahead | `p:isReason` on Rationale |
+| Signal | Refute signal | Explain why → Go-ahead | `p:isReason` on Rationale |
 | Batch | Release batch | Follows from the data → Pick from what exists → Vouching | `p:attests` |
-| Batch | Quarantine batch | Explain why → Go-ahead | `p:reason` on Reason |
+| Batch | Quarantine batch | Explain why → Go-ahead | `p:isReason` on Reason |
 | Batch | Open quality event | Missing facts → Go-ahead | `p:personsJudgment` on Severity |
 | Quality Event | Start investigation | Handing over | `p:handsOver` |
 | Quality Event | Assign CAPA | Missing facts → Handing over | `p:handsOver` |
@@ -1244,4 +1244,4 @@ Patients, visits, data records, data queries, adverse events, safety cases and m
 | 0.56 | 2026-12-20 | The world carries its own look in place of naming a brand (platform spec 0.74): Medidata LS&H Ecosystem, Medidata's wordmark and its white copy, Medidata green, Inter, PatternFly's corners, the default density and translucent surfaces. |
 | 0.57 | 2026-12-21 | The world's namespaces follow the platform's name, Pablo: `https://w3id.org/pablo-platform/life-sciences#` and its terms and shapes. Applies to platform spec 0.78. |
 | 0.58 | 2026-12-23 | Problem classes (section 6; platform spec 0.85): each method's steps, as the answer key, and the marks the ontology needs for them: Randomize, Unblind patient, Lock study and Submit irreversible; the judgments of seriousness, expectedness, causality, severity and a CAPA's outcome the person's; nine reasons; and the three verifications and Release batch attested. Not yet built. |
-| 0.59 | 2026-12-24 | Problem classes (section 6; platform spec 0.87): the ontology carries the marks, and five methods are marked as handing over (`p:handsOver`): Report to safety, Send protocol for review, Send for review, Start investigation and Assign CAPA. Four rows corrected to what the rules give: Run trial simulation's rates are its skill's proposal, Flag duplicate produces a draft to judge, Consent's record is a value, and Record adverse event's account is Missing facts by rule, Hard to put in fields only where a model sees it so. |
+| 0.59 | 2026-12-24 | Problem classes (section 6; platform spec 0.87): the ontology carries the marks, a reason as `p:isReason`, and five methods are marked as handing over (`p:handsOver`): Report to safety, Send protocol for review, Send for review, Start investigation and Assign CAPA. Four rows corrected to what the rules give: Run trial simulation's rates are its skill's proposal, Flag duplicate produces a draft to judge, Consent's record is a value, and Record adverse event's account is Missing facts by rule, Hard to put in fields only where a model sees it so. |

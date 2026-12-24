@@ -539,7 +539,7 @@ s:FollowCurrentLook a p:Method ;
 # Publish: Fill in. Builds the project's world package, in its look, and commits it to the deployment's publishing
 # repository in the project's folder (platform spec 3.4, Publishing a world). Not offered without a publishing repository.
 s:Publish-why a p:Input ;
-  p:reason true ;
+  p:isReason true ;
   p:inputName "why" ;
   rdfs:label "Why" ;
   rdfs:comment "Why it is published now, in a sentence." ;

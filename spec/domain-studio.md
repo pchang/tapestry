@@ -94,7 +94,7 @@ Each method's steps, by Recognizing a class in platform spec section 5.4, as its
 | Project | Hold on a design system version | Follows from the data → Pick from what exists → Go-ahead |  |
 | Project | Follow the current look | Go-ahead |  |
 | Project | Move to newer version | Follows from the data → Pick from what exists → Go-ahead |  |
-| Project | Publish | Explain why → Go-ahead | `p:reason` on Why |
+| Project | Publish | Explain why → Go-ahead | `p:isReason` on Why |
 
 - **Where a model would move a class.** Take newer version and Move to newer version, with only one newer version, follow from the data. Take newer version, when the joins no longer combine with the new version, goes on to Shape the joins, which is Hard to put in fields. Publish's reason is the person's, so a model may suggest its wording from what changed since the last publish, but never fills it in.
 

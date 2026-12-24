@@ -1262,8 +1262,8 @@ p:personsJudgment a rdf:Property ;
   rdfs:domain p:Input ;
   rdfs:range xsd:boolean .
 
-p:reason a rdf:Property ;
-  rdfs:label "reason" ;
+p:isReason a rdf:Property ;
+  rdfs:label "is reason" ;
   rdfs:comment "True when the input holds the person's own reason for what they do. It is never filled in from a proposal (platform spec 5.4)." ;
   rdfs:domain p:Input ;
   rdfs:range xsd:boolean .

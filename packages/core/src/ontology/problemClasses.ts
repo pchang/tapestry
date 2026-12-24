@@ -61,7 +61,7 @@ function inputsOf(store: Store, method: string): InputFacts[] {
     } GROUP BY ?input ?objectOf`,
   ).map((r) => ({
     input: r.input,
-    reason: flag(store, r.input, 'reason'),
+    reason: flag(store, r.input, 'isReason'),
     judgment: flag(store, r.input, 'personsJudgment'),
     actor: flag(store, r.input, 'isActor'),
     ...(r.objectOf ? { objectOf: r.objectOf } : {}),

@@ -85,7 +85,7 @@ ls:Register a p:Method ;
   p:effect ls:Register-effect1 .
 
 ls:PromoteToCandidate-rationale a p:Input ;
-  p:reason true ;
+  p:isReason true ;
   p:inputName "rationale" ;
   rdfs:label "Rationale" ;
   p:order 1 ;
@@ -126,7 +126,7 @@ ls:SignExperiment a p:Method ;
   p:governedBy ls:DataIntegrity .
 
 ls:InvalidateResult-reason a p:Input ;
-  p:reason true ;
+  p:isReason true ;
   p:inputName "reason" ;
   rdfs:label "Reason" ;
   p:order 1 ;
@@ -172,7 +172,7 @@ ls:ReleaseBatch a p:Method ;
   p:governedBy ls:BatchRelease .
 
 ls:QuarantineBatch-reason a p:Input ;
-  p:reason true ;
+  p:isReason true ;
   p:inputName "reason" ;
   rdfs:label "Reason" ;
   p:order 1 ;
@@ -245,7 +245,7 @@ ls:CompleteVisit a p:Method ;
   p:effect ls:CompleteVisit-effect1 .
 
 ls:RecordMissedVisit-reason a p:Input ;
-  p:reason true ;
+  p:isReason true ;
   p:inputName "reason" ;
   rdfs:label "Reason" ;
   p:order 1 ;
@@ -465,7 +465,7 @@ ls:CloseQuery a p:Method ;
   p:effect ls:CloseQuery-effect1 .
 
 ls:Requery-reason a p:Input ;
-  p:reason true ;
+  p:isReason true ;
   p:inputName "reason" ;
   rdfs:label "Why the answer does not resolve it" ;
   p:order 1 ;
@@ -526,7 +526,7 @@ ls:ReportToSafety a p:Method ;
   p:effect ls:ReportToSafety-effect2 .
 
 ls:UnblindPatient-justification a p:Input ;
-  p:reason true ;
+  p:isReason true ;
   p:inputName "justification" ;
   rdfs:label "Justification" ;
   p:order 1 ;
@@ -799,7 +799,7 @@ ls:EvaluateSignal a p:Method ;
   p:effect ls:EvaluateSignal-effect1 .
 
 ls:ConfirmSignal-rationale a p:Input ;
-  p:reason true ;
+  p:isReason true ;
   p:inputName "rationale" ;
   rdfs:label "Rationale" ;
   p:order 1 ;
@@ -823,7 +823,7 @@ ls:ConfirmSignal a p:Method ;
   p:effect ls:ConfirmSignal-effect2 .
 
 ls:RefuteSignal-rationale a p:Input ;
-  p:reason true ;
+  p:isReason true ;
   p:inputName "rationale" ;
   rdfs:label "Rationale" ;
   p:order 1 ;
@@ -1730,7 +1730,7 @@ ls:CompareStudyScenarios-chosen a p:Input ;
   p:amongSet true .
 
 ls:CompareStudyScenarios-rationale a p:Input ;
-  p:reason true ;
+  p:isReason true ;
   p:inputName "rationale" ;
   rdfs:label "Rationale" ;
   p:order 2 ;

@@ -14,10 +14,16 @@ async function openTodo(page: Page) {
 }
 const card = cardFor;
 
-/** Chooses the option for an object by its identifier: options read as the identifier, then the title. */
+/**
+ * Chooses the option for an object by its identifier: options read as the identifier, then the title. It waits for the
+ * option, since a process can open before its select is drawn (a comparison waits for its own object), and reading the
+ * options at once would find none and choose the placeholder.
+ */
 async function pick(select: Locator, identifier: string) {
-  const option = (await select.locator('option').allTextContents()).find((o) => o === identifier || o.startsWith(`${identifier} · `))!;
-  await select.selectOption({ label: option });
+  const escaped = identifier.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const option = select.locator('option').filter({ hasText: new RegExp(`^${escaped}( · .*)?$`) }).first();
+  await option.waitFor({ state: 'attached' });
+  await select.selectOption({ label: (await option.textContent())! });
 }
 
 test('Fill in: triage a case, see what will change, commit, and see the case move on', async ({ page }) => {

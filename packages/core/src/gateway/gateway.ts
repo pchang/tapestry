@@ -10,7 +10,8 @@ import { citedPage, citedWords, findPart, keepSources, partsOf } from '../ontolo
 import { MAX_NEXT_STEPS, NEXT_STEPS_TOOL, type NextStepCandidate, type NextStepModel } from './nextSteps';
 import { ANSWER_TOOL, DRAFT_CHANGE_TOOL, checkTurns, MAX_ABOUT, type AnswerStatus, type AskModel, type AskTool, type AskToolOutput, type AskTurn } from './ask';
 import { archetypeOf, type Archetype } from '../ontology/archetypes';
-import { stepsOf, type ProblemClass } from '../ontology/problemClasses';
+import { assemble, CLASS, problemClasses, ruleSlots, slotOf, stepsOf, type ProblemClass, type Step } from '../ontology/problemClasses';
+import { type Placement, type StepModel } from './stepChoice';
 import { titleOf } from '../ontology/titles';
 import { conformanceProblems, methodsFor, validateData, validatorFor, type MethodOption } from '../ontology/methods';
 import { accessibleTypes, checkAccess, permissionErrors, variantProblems } from '../ontology/access';
@@ -323,6 +324,19 @@ export interface MethodComposition {
   commitLabel?: string;
   /** The approved skills that would propose its inputs for this person (spec 3.3, Skills); ask for their proposals with propose. */
   skills?: { skill: string; label: string }[];
+}
+
+/** A run's steps (spec 3.4, Choose steps): each with why and the inputs it covers, and who chose them. */
+export interface StepChoice {
+  steps: Step[];
+  /** The rules; the rules because the method is pinned to them; or a connected model, whose placements passed the checks. */
+  chosenBy: 'rules' | 'pinned' | 'model';
+  /** The model, as the provider reports it, when one chose. */
+  model?: string;
+  /** Why the rules decided where a model is connected, such as when it failed. */
+  reason?: string;
+  /** Picks only one object or person qualifies for: taken, by input name, with what was taken (spec 5.4, One option is no choice). */
+  taken: { input: string; value: string; label: string }[];
 }
 
 /** A set method's comparison (spec 5.4, Acting on a set): rows keyed by a state value, a cell per object of the set. */
@@ -684,6 +698,8 @@ export interface GatewayOptions {
   skillModel?: SkillModel;
   /** The model connected to choose next steps (spec 5.4, Next steps). Without one, they come in To do's order. */
   nextStepModel?: NextStepModel;
+  /** A connected model that places a run's steps within the checks (spec 5.4, Who chooses). Without it, the rules decide. */
+  stepModel?: StepModel;
   /** The model connected to hold asking skills' conversations (spec 3.3, Asking). Without one, Talk it through is not offered. */
   askingModel?: AskingModel;
   /**
@@ -1794,9 +1810,9 @@ export class Gateway {
   }
 
   /** The models a preview world opened from this world is connected to: every one but asking (spec 3.4, Preview, in detail). */
-  previewModels(): Pick<GatewayOptions, 'drafter' | 'searchModel' | 'askModel' | 'skillModel' | 'nextStepModel'> {
-    const { drafter, searchModel, askModel, skillModel, nextStepModel } = this.options;
-    return Object.fromEntries(Object.entries({ drafter, searchModel, askModel, skillModel, nextStepModel }).filter(([, m]) => m !== undefined));
+  previewModels(): Pick<GatewayOptions, 'drafter' | 'searchModel' | 'askModel' | 'skillModel' | 'nextStepModel' | 'stepModel'> {
+    const { drafter, searchModel, askModel, skillModel, nextStepModel, stepModel } = this.options;
+    return Object.fromEntries(Object.entries({ drafter, searchModel, askModel, skillModel, nextStepModel, stepModel }).filter(([, m]) => m !== undefined));
   }
 
   /** An object as the principal may see it, with nothing recorded: reads and searches decide what to audit. */
@@ -5745,6 +5761,81 @@ export class Gateway {
   }
 
   /** Compose a method (spec 3.4): its inputs with their kinds, choices and defaults, and its archetype. */
+  /** True when a method's steps are pinned to the rules: by the method, a domain of the type it applies to, or the world (spec 5.4, Pinned). */
+  private pinnedToRules(method: string): boolean {
+    return ask(
+      this.graph.store,
+      `ASK { { <${method}> p:stepsPinnedToRules true } UNION { <${method}> p:appliesTo/p:inDomain ?d . ?d p:stepsPinnedToRules true }
+        UNION { ?o a owl:Ontology ; p:namespace ?n ; p:stepsPinnedToRules true } }`,
+    );
+  }
+
+  /**
+   * Choose steps (spec 3.4; 5.4, Who chooses): a run's steps for this object and person, each with why. A pick only one object
+   * or person qualifies for is taken. A pinned method, or one with no model connected, takes the rules'; otherwise the model
+   * places the inputs the ontology does not mark, and every placement is checked: one outside an input's allowed classes,
+   * or without a reason, is the rule's. When the model fails, the rules decide, and the result says why.
+   */
+  async chooseSteps(principal: Principal, idOrIri: string, method: string): Promise<StepChoice> {
+    const composition = await this.compose(principal, idOrIri, method);
+    const slots = ruleSlots(this.graph.store, method);
+    const labels = new Map(problemClasses(this.graph.store).map((c) => [c.problemClass, c.label]));
+    const byLabel = new Map([...labels].map(([iri, label]) => [label.toLowerCase(), iri]));
+
+    // One option is no choice: a pick that only one qualifies for follows from the data, and is taken.
+    const taken: StepChoice['taken'] = [];
+    for (const slot of slots) {
+      const input = composition.inputs.find((i) => i.name === slot.input);
+      if (slot.fixed || !slot.picks || input?.many || input?.choices?.length !== 1) continue;
+      const [only] = input.choices;
+      taken.push({ input: input.name, value: only.value, label: only.label });
+      Object.assign(slot, { slot: 'check', problemClass: CLASS.follows, why: `Only ${only.label} qualifies, so it is taken.`, fixed: true, allowed: [CLASS.follows] });
+    }
+    const byRules = (chosenBy: StepChoice['chosenBy'], reason?: string): StepChoice => ({ steps: assemble(this.graph.store, slots), chosenBy, taken, ...(reason ? { reason } : {}) });
+    if (this.pinnedToRules(method)) return byRules('pinned');
+    const model = this.options.stepModel;
+    const placeable = slots.filter((s) => !s.fixed && s.input);
+    if (!model || !placeable.length) return byRules('rules');
+
+    const comment = (iri: string) => this.q(`SELECT ?c WHERE { <${iri}> rdfs:comment ?c }`)[0]?.c;
+    const inputIri = (name: string) => this.q(`SELECT ?i WHERE { <${method}> p:input ?i . ?i p:inputName ${JSON.stringify(name)} }`)[0]?.i;
+    try {
+      const chosen = await model.place({
+        method: { label: composition.label, ...(comment(method) ? { description: comment(method) } : {}) },
+        object: { type: composition.object.typeLabel, identifier: composition.object.identifier, title: composition.object.title, state: composition.object.state },
+        roles: [this.rolesLabel(principal)],
+        fixed: slots.filter((s) => s.fixed).map((s) => ({ label: labels.get(s.problemClass) ?? s.problemClass, why: s.why, ...(s.input ? { input: s.input } : {}) })),
+        placeable: placeable.map((s) => {
+          const input = composition.inputs.find((i) => i.name === s.input);
+          const description = inputIri(s.input!) && comment(inputIri(s.input!)!);
+          return {
+            input: s.input!,
+            label: input?.label ?? s.input!,
+            ...(description ? { description } : {}),
+            byRule: labels.get(s.problemClass) ?? s.problemClass,
+            why: s.why,
+            allowed: s.allowed.map((a) => labels.get(a) ?? a),
+            ...(input?.choices ? { choices: { count: input.choices.length, some: input.choices.slice(0, 5).map((c) => c.label) } } : {}),
+          };
+        }),
+        classes: [...labels].map(([iri, label]) => ({ label, needs: comment(iri) ?? '' })),
+      });
+      // Every placement is checked against the input's allowed classes; anything else stays the rule's.
+      const placements = new Map<string, Placement>();
+      for (const p of chosen.placements) if (!placements.has(p.input)) placements.set(p.input, p);
+      for (const slot of placeable) {
+        const p = placements.get(slot.input!);
+        const problemClass = p && byLabel.get(p.problemClass.toLowerCase());
+        if (!p || !problemClass || !slot.allowed.includes(problemClass) || !p.why.trim()) continue;
+        Object.assign(slot, { problemClass, slot: slotOf(problemClass), why: p.why.trim().slice(0, 300) });
+      }
+      return { steps: assemble(this.graph.store, slots), chosenBy: 'model', model: chosen.model, taken };
+    } catch (error) {
+      console.warn('The step model could not place the steps; the rules decide instead.', error instanceof Error ? error.message : error);
+      return byRules('rules', 'The model could not choose the steps, so the rules did.');
+    }
+  }
+
   async compose(principal: Principal, idOrIri: string, method: string): Promise<MethodComposition> {
     this.authorize(principal);
     if (this.isAgent(principal) && this.signatureRequest(principal, method)) throw new GatewayError(403, ['Only a person can sign. Agents never sign.']);

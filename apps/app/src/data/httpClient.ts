@@ -32,6 +32,7 @@ export function httpClient(base = '/api'): GatewayClient {
     find: (p, type) => request(`/objects?type=${encodeURIComponent(type)}`, p),
     read: (p, object) => request(`/objects/${encodeURIComponent(object)}`, p),
     compose: (p, object, method) => request(methodPath(object, method), p),
+    chooseSteps: (p, object, method) => request(`${methodPath(object, method)}/steps`, p),
     preview: (p, object, method, inputs) => request(`${methodPath(object, method)}/preview`, p, { inputs }),
     commit: (p, object, method, inputs, signature, draft, proposal) => request(methodPath(object, method), p, { inputs, ...(signature ? { signature } : {}), ...(draft ? { draft } : {}), ...(proposal ? { proposal } : {}) }),
     propose: (p, objects, method) => (objects.length === 1 ? request(`${methodPath(objects[0], method)}/propose`, p, {}) : request(`/sets/${encodeURIComponent(method)}/propose`, p, { objects })),

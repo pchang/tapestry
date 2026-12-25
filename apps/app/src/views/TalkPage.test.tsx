@@ -69,6 +69,7 @@ function fakeClient(overrides: Partial<GatewayClient> = {}) {
     world: async () => ({ namespace: 'urn:test:', stateNamespace: 'urn:test:' }),
     people: async () => [{ person: 'urn:tomas', name: 'Tomás Reyes', roles: [{ role: 'urn:adjuster', label: 'Adjuster' }] }],
     compose: vi.fn(async () => composition),
+    chooseSteps: vi.fn(async () => ({ steps: [], chosenBy: 'rules' as const, taken: [] })),
     talkStart: vi.fn(async () => ({ documents: false })),
     talk: vi.fn(async () => base),
     draftFrom: vi.fn(async () => drafted),

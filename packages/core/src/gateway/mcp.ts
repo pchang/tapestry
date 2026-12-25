@@ -126,6 +126,17 @@ export function createMcpServer(gateway: Gateway, connected: Principal): McpServ
   );
 
   server.registerTool(
+    'choose_steps',
+    {
+      title: 'Choose steps',
+      description: 'A run\'s steps for a method on an object: each a problem class with why and the inputs it covers, who chose them (the rules, a pin to the rules, or a connected model within the gateway\'s checks), and any pick that only one qualifies for, taken.',
+      inputSchema: { id: z.string(), method: z.string() },
+      annotations: { readOnlyHint: true },
+    },
+    ({ id, method }) => result(() => gateway.chooseSteps(as(), id, gateway.term(method))),
+  );
+
+  server.registerTool(
     'preview_method',
     {
       title: 'Preview a method',

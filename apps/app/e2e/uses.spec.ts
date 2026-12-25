@@ -51,3 +51,19 @@ test('Irreversible commit: the Sign step of a point of no return says it can’t
   const name = dialog.getByLabel('Type your full name to sign');
   expect((await warning.boundingBox())!.y).toBeLessThan((await name.boundingBox())!.y);
 });
+
+test('Why you’re asked this: each step with why, and who chose them, collapsed at the end of the dialog', async ({ page }) => {
+  await home(page);
+  await actAs(page, 'Elena');
+  await page.goto('/#/type/Batch');
+  await card(page, 'B-001').getByRole('button', { name: 'Quarantine batch' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Quarantine batch B-001' });
+  const toggle = dialog.getByRole('button', { name: 'Why you’re asked this' });
+  await expect(dialog.getByText('It is your own reason, recorded with the change.')).toBeHidden();
+  await toggle.click();
+  await expect(dialog.getByText('Explain why', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('It is your own reason, recorded with the change.')).toBeVisible();
+  await expect(dialog.getByText('Go-ahead', { exact: true })).toBeVisible();
+  // No model is connected in the page, so the rules chose.
+  await expect(dialog.getByText('By the rules')).toBeVisible();
+});

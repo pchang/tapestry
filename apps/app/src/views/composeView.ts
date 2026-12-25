@@ -2,6 +2,7 @@ import { proposedFor, proposedSection, suggestedMark, type ProposalState } from 
 import type { ViewNode, ViewSpec } from '@pablo/pack-patternfly/catalog';
 import type { CommitResult, ConversationView, DraftView, MethodComposition, ObjectView, RunView } from '../data/client';
 import type { ComposedInput, StructureImpact } from '@pablo/core/gateway/gateway';
+import type { Need } from '@pablo/core/ontology/methods';
 import type { Progress } from '../processes/processes';
 import { dialogBody } from './layout';
 import { checkBrandColor, normalHex, refusalOf } from '@pablo/core/design/palette';
@@ -33,7 +34,8 @@ export type PreviewState =
   | { status: 'incomplete' }
   | { status: 'checking' }
   | { status: 'ready'; preview: Omit<CommitResult, 'commit'> }
-  | { status: 'refused'; reasons: string[] };
+  /** Needs you (design system spec 5.1): the gateway's reasons, with what clears each where the ontology says. */
+  | { status: 'refused'; reasons: string[]; needs?: Need[] };
 
 const text = (label: string, component?: 'p' | 'small' | 'blockquote'): ViewNode => ({ component: 'Content', props: component ? { label, component } : { label } });
 const stack = (items: ViewNode[][]): ViewNode => ({ component: 'Stack', props: { hasGutter: true }, children: items.map((children) => ({ component: 'StackItem', children })) });
@@ -135,6 +137,21 @@ export function fieldFor(input: ComposedInput, values: Record<string, string> = 
   if (input.kind === 'date') return group([{ component: 'TextInput', props: { 'aria-label': input.label, type: 'date', isRequired }, field: input.name }]);
   if (input.kind === 'line') return group([{ component: 'TextInput', props: { 'aria-label': input.label, type: 'text', isRequired }, field: input.name }]);
   return group([{ component: 'TextArea', props: { 'aria-label': input.label, isRequired }, field: input.name }]);
+}
+
+/**
+ * Needs you (design system spec 5.1, Uses a problem class adds): why the method cannot run, each reason followed by what
+ * clears it where the ontology says, such as Answer query for a query not yet answered.
+ */
+export function needsYouAlert(composition: MethodComposition, reasons: string[], needs: Need[] = []): ViewNode {
+  return {
+    component: 'Alert',
+    props: { variant: 'danger', title: `${composition.label} cannot run`, isInline: true, component: 'h3' },
+    children: reasons.flatMap((r) => {
+      const clears = needs.find((n) => n.reason === r)?.clearedBy ?? [];
+      return [text(r), ...(clears.length ? [text(`What clears it: ${clears.map((c) => c.label).join(', ')}`, 'small')] : [])];
+    }),
+  };
 }
 
 /**
@@ -250,12 +267,7 @@ function previewSection(composition: MethodComposition, state: PreviewState, pro
   const heading: ViewNode = { component: 'Title', props: { label: 'What will change', headingLevel: 'h2', size: 'md' } };
   if (state.status === 'incomplete') return [heading, text(prompt, 'small')];
   if (state.status === 'checking') return [heading, { component: 'Spinner', props: { size: 'md', 'aria-valuetext': 'Checking what will change' } }];
-  if (state.status === 'refused') {
-    return [
-      heading,
-      { component: 'Alert', props: { variant: 'danger', title: `${composition.label} cannot run`, isInline: true, component: 'h3' }, children: state.reasons.map((r) => text(r)) },
-    ];
-  }
+  if (state.status === 'refused') return [heading, needsYouAlert(composition, state.reasons, state.needs)];
   const lines = changeLines(composition, state.preview);
   return [
     heading,

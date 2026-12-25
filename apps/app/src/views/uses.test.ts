@@ -3,7 +3,7 @@ import { validateView } from '@pablo/pack-patternfly/validateView';
 import { NS } from '@pablo/core/ontology/ontology';
 import { withSeed } from '@pablo/core/test/lifeSciences';
 import type { ProposalView } from '../data/client';
-import { buildComposeView, buildSignView, buildStartView } from './composeView';
+import { buildComposeView, buildSignView, buildStartView, needsYouAlert } from './composeView';
 import { fillEmpty, proposedSection, type ProposalState } from './proposalView';
 
 // Each test builds a gateway of its own.
@@ -143,5 +143,20 @@ describe('Recommendation', () => {
     const lead = (proposal as { status: 'ready'; result: { proposals: ProposalView[] } }).result.proposals[0];
     expect(Object.keys(fillEmpty({}, lead, simulate.inputs)).length).toBe(lead.values.length);
     expect(labels(buildStartView(simulate, { status: 'incomplete' }, undefined, false, false, proposal).root)).toContain('Proposed by Simulation assumptions');
+  });
+});
+
+describe('Needs you in a dialog whose method cannot run', () => {
+  it('follows each of the gateway’s reasons with what clears it, where the ontology says', async () => {
+    const g = withSeed();
+    const requery = await g.compose(ben, 'Q-01', ls('Requery'));
+    const needs = (await g.methods(ben, 'Q-01')).find((m) => m.method === ls('Requery'))!.needs!;
+    const reasons = [...needs.map((n) => n.reason), 'Another reason, which nothing clears'];
+    const view = buildComposeView(requery, { status: 'refused', reasons, needs });
+    expect(validateView(view).errors).toEqual([]);
+    const alert = nodesOf(view.root).find((n) => n.component === 'Alert' && n.props?.title === 'Re-query cannot run')!;
+    expect(labels(alert)).toEqual(['The query has not been answered', 'What clears it: Answer query', 'Another reason, which nothing clears']);
+    // Before the gateway says what clears them, the reasons stand alone.
+    expect(labels(needsYouAlert(requery, reasons))).toEqual(reasons);
   });
 });

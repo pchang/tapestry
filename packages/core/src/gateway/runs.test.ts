@@ -145,7 +145,7 @@ describe('signal detection, as a background run', () => {
     const { run } = await lonely.commit(chloe, 'P-1', ls('RunSignalDetection'));
     await lonely.idle();
     expect(lonely.run(chloe, run!.run)).toMatchObject({ status: 'failed', message: 'No other product has safety cases to compare with.', created: [] });
-    expect(lonely.notifications(chloe)[0]).toMatchObject({ title: 'Run signal detection failed', status: 'failed', message: 'No other product has safety cases to compare with.' });
+    expect(lonely.notifications(chloe)[0]).toMatchObject({ title: 'Run signal detection failed', status: 'failed', kind: 'needsYou', message: 'No other product has safety cases to compare with.' });
     expect(lonely.commits()).toHaveLength(1);
   });
 });
@@ -195,7 +195,8 @@ describe('notifications', () => {
     await gateway.commit(chloe, 'P-101', ls('RunSignalDetection'));
     await gateway.idle();
     const [notice] = gateway.notifications(chloe);
-    expect(notice).toMatchObject({ title: 'Run signal detection finished', status: 'succeeded', objectIdentifier: 'P-101', read: false });
+    expect(notice).toMatchObject({ title: 'Run signal detection finished', status: 'succeeded', kind: 'done', objectIdentifier: 'P-101', read: false });
+    expect(notice.clearedBy).toBeUndefined();
     expect(notice.message).toContain('Signal-2 for skin rash');
     expect(gateway.notifications(dev)).toEqual([]);
   });

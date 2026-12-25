@@ -50,6 +50,10 @@ test('start signal detection from the product list, follow it to the end, and re
   const drawer = page.getByRole('list', { name: 'Notifications, newest first' });
   await expect(drawer.getByText('Run signal detection finished')).toBeVisible();
   await expect(drawer.getByText(/P-101: Found 1 new signal/)).toBeVisible();
+  // Done: the run ended as it should, so nothing is left to clear (design system spec 5.1, Uses a problem class adds).
+  await expect(drawer.getByText('Done', { exact: true })).toBeVisible();
+  await expect(drawer.getByText('Needs you', { exact: true })).toHaveCount(0);
+  await expect(drawer.getByText(/What clears it/)).toHaveCount(0);
   await page.getByRole('button', { name: 'Mark all read' }).click();
   await expect(page.getByRole('button', { name: 'Notifications', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Close notifications' }).click();

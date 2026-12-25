@@ -7,3 +7,9 @@
 .app-notifications__empty {
   padding: var(--pf-t--global--spacer--lg);
 }
+
+/* What clears a Needs you, on its own line under the message. */
+.app-notifications__clears {
+  display: block;
+  margin-block-start: var(--pf-t--global--spacer--xs);
+}

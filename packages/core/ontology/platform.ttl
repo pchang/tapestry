@@ -961,6 +961,12 @@ p:recipient a rdf:Property ;
   rdfs:domain p:Notification ;
   rdfs:range p:Person .
 
+p:clearedBy a rdf:Property ;
+  rdfs:label "cleared by" ;
+  rdfs:comment "A method that clears what a notification that needs the person is about, such as Resume for a paused agent (spec 5.4, Follows from the data)." ;
+  rdfs:domain p:Notification ;
+  rdfs:range p:Method .
+
 p:about a rdf:Property ;
   rdfs:label "about" ;
   rdfs:comment "The run or other activity a notification is about." ;

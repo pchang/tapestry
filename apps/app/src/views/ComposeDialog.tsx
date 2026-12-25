@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ViewNode } from '@pablo/pack-patternfly/catalog';
 import { RefusedError, type CommitResult, type DraftView, type MethodComposition, type ObjectView, type RunView, type SkillProposals } from '../data/client';
 import { fillEmpty, leadingProposal, type ProposalState } from './proposalView';
@@ -160,6 +160,21 @@ export function ComposeDialog({
     return Object.fromEntries(Object.entries(rest).filter(([name]) => !name.endsWith(SEARCH_SUFFIX)));
   }, [values]);
   const inputsKey = JSON.stringify(inputs);
+  // Needs you (design system spec 5.1): the reasons at once, then what clears each, from the gateway's methods on the object.
+  const refuse = useCallback(
+    (reasons: string[], cancelled: () => boolean = () => !mounted.current) => {
+      setState({ status: 'refused', reasons });
+      client.methods(principal, object).then(
+        (options) => {
+          const needs = options.find((o) => o.method === method)?.needs;
+          if (!cancelled() && needs?.some((n) => n.clearedBy.length))
+            setState((s) => (s.status === 'refused' && s.reasons === reasons ? { ...s, needs } : s));
+        },
+        () => undefined,
+      );
+    },
+    [client, principal, object, method],
+  );
   // Preview as soon as every input has a value; again whenever a value changes.
   const complete = useMemo(() => Boolean(composition?.inputs.every((i) => inputs[i.name]?.trim())), [composition, inputs]);
   useEffect(() => {
@@ -174,7 +189,7 @@ export function ComposeDialog({
     const timer = setTimeout(() => {
       client.preview(principal, object, method, JSON.parse(inputsKey)).then(
         (preview) => !cancelled && setState({ status: 'ready', preview }),
-        (e: unknown) => !cancelled && setState({ status: 'refused', reasons: e instanceof RefusedError ? e.reasons : [String(e)] }),
+        (e: unknown) => !cancelled && refuse(e instanceof RefusedError ? e.reasons : [String(e)], () => cancelled),
       );
     }, 250);
     return () => {
@@ -260,7 +275,7 @@ export function ComposeDialog({
             },
             (e: unknown) => {
               setSubmitting(false);
-              setState({ status: 'refused', reasons: e instanceof RefusedError ? e.reasons : [String(e)] });
+              refuse(e instanceof RefusedError ? e.reasons : [String(e)]);
             },
           );
         },

@@ -25,6 +25,38 @@ export interface MethodOption {
   steps?: ProblemClass[];
   /** True for an action a person chooses to take, not work waiting, such as running an analysis (platform spec 5.1). */
   onDemand?: boolean;
+  /**
+   * Needs you (platform spec 5.4, Preconditions are a step): each reason a precondition gives, with the methods that
+   * clear it where the ontology says so. Absent when no precondition blocks it.
+   */
+  needs?: Need[];
+}
+
+/** A reason a method is blocked, with the methods whose effect would clear it. */
+export interface Need {
+  reason: string;
+  clearedBy: { method: string; label: string }[];
+}
+
+/**
+ * The methods that clear a precondition's reason (platform spec 5.4, Preconditions are a step): where the reason is a
+ * property shape asking the object for a state, the other methods on its type whose effect sets that state. A rule
+ * written as a query over other objects says nothing of what clears it, so it has none.
+ */
+export function clearedBy(store: Graph['store'], object: string, method: string, reason: string): Need['clearedBy'] {
+  return select(
+    store,
+    `SELECT DISTINCT ?method ?label WHERE {
+       <${method}> p:precondition ?pre .
+       { ?pre sh:property ?shape } UNION { BIND(?pre AS ?shape) }
+       ?shape sh:message ${JSON.stringify(reason)} ; sh:path ?path .
+       { ?shape sh:hasValue ?value } UNION { ?shape sh:in/rdf:rest*/rdf:first ?value }
+       <${object}> a ?type .
+       ?method a p:Method ; p:appliesTo ?type ; p:effect ?effect ; rdfs:label ?label .
+       ?effect p:dimension ?path ; p:value ?value .
+       FILTER(?method != <${method}>)
+     } ORDER BY ?label`,
+  ).map((r) => ({ method: r.method, label: r.label }));
 }
 
 /** `mayRun`, when given, says whether the principal may run a method on this object, through any of its holdings. */
@@ -52,9 +84,20 @@ export async function methodsFor(graph: Graph, object: string, mayRun?: (method:
     const blocks: string[] = [];
     if (mayRun && !mayRun(method)) blocks.push('Your role cannot run this method');
     blocks.push(...backgroundBlocks(graph.store, method));
-    blocks.push(...(await conformanceProblems(graph, object, preconditions)));
+    const unmet = await conformanceProblems(graph, object, preconditions);
+    blocks.push(...unmet);
+    const needs = unmet.map((reason) => ({ reason, clearedBy: clearedBy(graph.store, object, method, reason) }));
     const onDemand = ask(graph.store, `ASK { <${method}> p:onDemand true }`);
-    options.push({ method, label, available: blocks.length === 0, blocks: [...new Set(blocks)], archetype: archetypeOf(graph.store, method), steps: stepsOf(graph.store, method), ...(onDemand ? { onDemand } : {}) });
+    options.push({
+      method,
+      label,
+      available: blocks.length === 0,
+      blocks: [...new Set(blocks)],
+      archetype: archetypeOf(graph.store, method),
+      steps: stepsOf(graph.store, method),
+      ...(onDemand ? { onDemand } : {}),
+      ...(needs.length ? { needs } : {}),
+    });
   }
   return options;
 }

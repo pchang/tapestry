@@ -608,6 +608,13 @@ export interface NotificationView {
   message: string;
   /** How the run it is about ended, or a warning, such as an agent paused by its ceilings. */
   status: 'succeeded' | 'failed' | 'warning';
+  /**
+   * Done when the work ended as it should; Needs you when it came back to the person (platform spec 5.4, Follows from the
+   * data): a run that failed, or a warning.
+   */
+  kind: 'done' | 'needsYou';
+  /** The methods that clear what it needs, where the platform knows them, such as Resume for a paused agent. */
+  clearedBy?: { method: string; label: string }[];
   /** The run it is about, when it is about one. */
   run?: string;
   object: string;
@@ -1124,6 +1131,7 @@ export class Gateway {
       add(`${NS.p}isWarning`, literal('true', namedNode(`${NS.xsd}boolean`)));
       add(`${NS.p}title`, literal(`${name} paused`));
       add(`${NS.p}message`, literal(`${reason}. It acts again only when a person resumes it.`));
+      add(`${NS.p}clearedBy`, namedNode(`${NS.p}ResumeAgent`));
       add(`${NS.prov}generatedAtTime`, xsdDateTime(at));
     }
     this.options.journal?.append('notification', at, [], added);
@@ -6362,13 +6370,18 @@ export class Gateway {
       notification: r.n,
       title: r.title,
       message: r.message,
-      status: r.warning === 'true' ? 'warning' : r.status === `${NS.p}RunStatus-failed` ? 'failed' : 'succeeded',
+      status: (r.warning === 'true' ? 'warning' : r.status === `${NS.p}RunStatus-failed` ? 'failed' : 'succeeded') as NotificationView['status'],
       ...(r.status ? { run: r.run } : {}),
       object: r.target,
       objectIdentifier: r.id ?? r.target,
       at: r.at,
       read: Boolean(r.readAt),
-    }));
+    })).map((n) => {
+      const needsYou = n.status !== 'succeeded';
+      const clearedBy = this.q(`SELECT ?method ?label WHERE { GRAPH <${n.notification}> { <${n.notification}> p:clearedBy ?method } ?method rdfs:label ?label } ORDER BY ?label`)
+        .map((c) => ({ method: c.method, label: c.label }));
+      return { ...n, kind: needsYou ? ('needsYou' as const) : ('done' as const), ...(clearedBy.length ? { clearedBy } : {}) };
+    });
   }
 
   /** Marks the principal's unread notifications read: the ones given, or all. Returns how many changed. */

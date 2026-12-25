@@ -242,6 +242,18 @@ describe('Review a draft (design system spec 5.1)', () => {
   });
 });
 
+describe('a field with nothing to choose from yet (design system spec 5.1)', () => {
+  it.each([
+    ['many objects', { name: 'joins', label: 'Domain model versions', kind: 'object', many: true, choices: [] }],
+    ['one value', { name: 'severity', label: 'Severity', kind: 'choice', choices: [] }],
+    ['one object', { name: 'site', label: 'Site', kind: 'object', choices: [] }],
+  ] as const)('keeps its label and says so, and the view is accepted: %s', (_, input) => {
+    const field = fieldFor({ ...input, choices: [] });
+    expect(field).toMatchObject({ component: 'FormGroup', props: { label: input.label }, children: [{ component: 'HelperText', children: [{ props: { label: 'None to choose from yet' } }] }] });
+    expect(validateView({ pattern: 'card-view', because: 't', root: { component: 'Form', children: [field] } }).errors).toEqual([]);
+  });
+});
+
 describe('an input that takes a file (design system spec 5.1)', () => {
   it('gives a File upload bound to the input, inside its form group', () => {
     expect(fieldFor({ name: 'file', label: 'Export', kind: 'file' })).toEqual({

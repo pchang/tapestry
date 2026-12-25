@@ -85,6 +85,10 @@ export function fieldFor(input: ComposedInput, values: Record<string, string> = 
     props: { label: input.label, isRequired: !input.optional, ...(role === 'radiogroup' ? { role, isInline: true } : role ? { role } : {}) },
     children,
   });
+  if (input.choices && !input.choices.length) {
+    // Nothing to choose from yet: the field keeps its label and says so, so the form still opens (design system spec 5.1).
+    return group([{ component: 'HelperText', children: [{ component: 'HelperTextItem', props: { label: 'None to choose from yet' } }] }]);
+  }
   if ((input.kind === 'choice' || input.kind === 'object') && input.many && input.choices) {
     // Many values, or many objects: one checkbox per value, stacked so each label reads in full (design system spec 5.1).
     return group(input.choices!.map((c) => ({ component: 'Checkbox', props: { label: c.label, value: c.value }, field: input.name })), 'group');

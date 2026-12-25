@@ -285,6 +285,10 @@ export interface ComposedInput {
   worldDescription?: boolean;
   /** True when the input takes joins (spec 3.1, Input), completed with the descriptions the object links to. */
   joins?: boolean;
+  /** True when the input is the person's judgment (`p:personsJudgment`): a proposal for it is a recommendation, never filled in (spec 5.4). */
+  judgment?: boolean;
+  /** True when the input is the person's reason (`p:isReason`): their own words, never filled in from a proposal (spec 5.4). */
+  reason?: boolean;
 }
 
 /** What a signed method asks the signer to agree to (spec 3.4, Electronic signatures). */
@@ -1412,12 +1416,13 @@ export class Gateway {
   }
 
   private inputs(method: string) {
-    return this.q(`SELECT ?input ?name ?label ?datatype ?valuesFrom ?objectOf ?isActor ?choicesAlong ?perObject ?manyValues ?permissionsAlong ?permissionsForMatch ?takesFile ?startEmpty ?defaultValue WHERE {
+    return this.q(`SELECT ?input ?name ?label ?datatype ?valuesFrom ?objectOf ?isActor ?choicesAlong ?perObject ?manyValues ?permissionsAlong ?permissionsForMatch ?takesFile ?startEmpty ?defaultValue ?judgment ?reason WHERE {
         <${method}> p:input ?input . ?input p:inputName ?name ; rdfs:label ?label ; p:order ?order .
         OPTIONAL { ?input p:datatype ?datatype } OPTIONAL { ?input p:valuesFrom ?valuesFrom } OPTIONAL { ?input p:manyValues ?manyValues }
         OPTIONAL { ?input p:objectOf ?objectOf } OPTIONAL { ?input p:isActor ?isActor } OPTIONAL { ?input p:choicesAlong ?choicesAlong } OPTIONAL { ?input p:perObject ?perObject }
         OPTIONAL { ?input p:permissionsAlong ?permissionsAlong } OPTIONAL { ?input p:permissionsForMatch ?permissionsForMatch }
-        OPTIONAL { ?input p:takesFile ?takesFile } OPTIONAL { ?input p:permissionsStartEmpty ?startEmpty } OPTIONAL { ?input p:defaultValue ?defaultValue } } ORDER BY ?order`);
+        OPTIONAL { ?input p:takesFile ?takesFile } OPTIONAL { ?input p:permissionsStartEmpty ?startEmpty } OPTIONAL { ?input p:defaultValue ?defaultValue }
+        OPTIONAL { ?input p:personsJudgment ?judgment } OPTIONAL { ?input p:isReason ?reason } } ORDER BY ?order`);
   }
 
   /** The role or variant an input of permissions is offered against: the one reached from the object along its path. */
@@ -3691,7 +3696,14 @@ export class Gateway {
     const summaries = objects.map((o) => this.summary(o));
     const among = new Set(this.q(`SELECT ?name WHERE { <${method}> p:input ?i . ?i p:amongSet true ; p:inputName ?name }`).map((r) => r.name));
     const inputs: ComposedInput[] = this.inputs(method).map((input) => {
-      const base = { name: input.name, label: input.label, ...(input.perObject === 'true' ? { perObject: true } : {}) };
+      const base = {
+        name: input.name,
+        label: input.label,
+        ...(input.perObject === 'true' ? { perObject: true } : {}),
+        // The floor (spec 5.4): a judgment or a reason is the person's, never pre-filled from a proposal.
+        ...(input.judgment === 'true' ? { judgment: true } : {}),
+        ...(input.reason === 'true' ? { reason: true } : {}),
+      };
       if (among.has(input.name)) return { ...base, kind: 'object', choices: summaries.map((o) => ({ value: o.iri, label: `${o.identifier} · ${o.title}` })) };
       if (input.datatype === `${NS.xsd}anyURI`) return { ...base, kind: 'url' };
       if (input.datatype === `${NS.xsd}decimal` || input.datatype === `${NS.xsd}integer`) return { ...base, kind: 'number' };
@@ -5739,7 +5751,14 @@ export class Gateway {
     const validator = validatorFor(this.graph);
     const signature = this.signatureRequest(principal, method);
     const inputs = await Promise.all(this.inputs(method).map(async (input): Promise<ComposedInput> => {
-      const base = { name: input.name, label: input.label, ...(input.perObject === 'true' ? { perObject: true } : {}) };
+      const base = {
+        name: input.name,
+        label: input.label,
+        ...(input.perObject === 'true' ? { perObject: true } : {}),
+        // The floor (spec 5.4): a judgment or a reason is the person's, never pre-filled from a proposal.
+        ...(input.judgment === 'true' ? { judgment: true } : {}),
+        ...(input.reason === 'true' ? { reason: true } : {}),
+      };
       if (input.datatype === `${NS.xsd}anyURI`) return { ...base, kind: 'url' };
       if (input.datatype === `${NS.xsd}decimal` || input.datatype === `${NS.xsd}integer`) return { ...base, kind: 'number' };
       if (input.datatype === `${NS.p}WorldDescription` || input.datatype === `${NS.p}DomainDescription`) return { ...base, kind: 'text', worldDescription: true };

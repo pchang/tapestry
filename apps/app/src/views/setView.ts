@@ -1,6 +1,6 @@
 import type { ViewNode, ViewSpec } from '@pablo/pack-patternfly/catalog';
 import type { CommitResult, MethodComposition } from '../data/client';
-import { changeLines, fieldsFor } from './composeView';
+import { changeLines, fieldsFor, irreversibleNotice } from './composeView';
 import { countOf } from './batchView';
 import { dialogBody } from './layout';
 import { recommendationOf, recommendationSection, type ProposalState } from './proposalView';
@@ -139,8 +139,9 @@ export function buildSetView(composition: MethodComposition, state: SetPreview, 
   const body: ViewNode[][] = [
     [{ component: 'Title', props: { label: 'Side by side', headingLevel: 'h2', size: 'md' } }, text('Each scenario’s current forecasts, against their targets.', 'small'), setCards(composition, recommendationOf(proposal)?.recommended?.iri)],
     ...(recommendation ? [recommendation] : []),
-    [{ component: 'Title', props: { label: 'Decide', headingLevel: 'h2', size: 'md' } }, { component: 'Form', children: composition.inputs.flatMap((i) => fieldsFor(i)) }],
+    [{ component: 'Title', props: { label: 'Decide', headingLevel: 'h2', size: 'md' } }, { component: 'Form', children: composition.inputs.flatMap((i) => fieldsFor(i, values, proposal)) }],
     preview(composition, state),
+    ...[irreversibleNotice(composition)].filter((n) => n.length),
   ];
   return {
     pattern: 'compare-and-decide',

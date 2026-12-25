@@ -62,7 +62,7 @@ export function SetDialog({
         if (cancelled) return;
         const state: ProposalState = { status: 'ready', result };
         setProposal(state);
-        setValues((v) => fillEmpty(v, leadingProposal(state)));
+        setValues((v) => fillEmpty(v, leadingProposal(state), composition?.inputs ?? []));
       },
       (e: unknown) => !cancelled && setProposal({ status: 'failed', reasons: reasonsOf(e) }),
     );

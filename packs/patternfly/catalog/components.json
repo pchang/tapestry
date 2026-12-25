@@ -2049,7 +2049,8 @@
       },
       "purpose": "One labeled field: a control with its label.",
       "useWhen": [
-        "Each input of a method"
+        "Each input of a method",
+        "A Flex under the control holds a proposal for it that is never filled in: a Recommendation, or a suggested wording with Use this"
       ],
       "avoidWhen": [],
       "props": {
@@ -2090,7 +2091,8 @@
           "Checkbox",
           "TextInput",
           "HelperText",
-          "Button"
+          "Button",
+          "Flex"
         ],
         "minItems": 1
       },

@@ -1,6 +1,6 @@
 # Design System Spec
 
-Version 1.15. December 24, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.84, sections 3.6, 3.7, 5.1, 5.4 and 7.
+Version 1.16. December 25, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.88, sections 3.6, 3.7, 5.1, 5.4 and 7.
 
 This spec chooses the design system for the platform and defines how agents read it. It is platform-level and domain-free.
 
@@ -398,19 +398,29 @@ What decides which pattern and use a method gets is apart from the hierarchy: th
 | Talk it through | Conversation, then Review panel | | Talk it through | Three ways in (below); assumptions first |
 | Run ended | Notification | Tracked | Start and track | Tells the person how a run they started ended |
 
-A use not in this table is not yet built, whatever the platform spec names; each joins it, with its tests, as it is built.
+A use not in these two tables is not yet built, whatever the platform spec names; each joins one, with its tests, as it is built.
 
-**Problem classes** (platform spec 5.4, Problem classes). Each class is drawn by one pattern and use, so the same kind of need always looks the same. The uses in italics are not yet built: until they are, the archetype rules decide.
+**Uses a problem class adds.** These add to whatever pattern the archetype draws, wherever their problem class appears (platform spec 5.4, Problem classes), read from the method's steps and its inputs' marks.
+
+| Use | Problem class | Where | What it adds |
+|---|---|---|---|
+| Irreversible commit | Point of no return | The pattern its commit is drawn in | Before the action, after the preview, an inline warning Alert titled "This can't be undone", with the line "There is no method that reverses it."; in Review and sign, on the Sign step, above the name. The action keeps the primary variant: PatternFly's danger variant is for a change that also destroys or removes, and no method does yet |
+| Give a reason | Explain why | Short form, or the pattern its other inputs are drawn in | The input is a text area, whatever its kind, with the helper text "In your own words. It is recorded with the change.", and is never pre-filled. Where a skill proposes a wording, it sits under the field as a suggestion: the mark (below), the wording, and a link button Use this, which puts it in the field for the person to change |
+| Recommendation | Missing facts, the person's judgment | Beside a field of the pattern it is in | Where a skill proposes a value for the person's judgment, it sits under the field and is never chosen for them: the mark (below), then "Recommended:" and the value, then the skill's reasoning in small text. The person chooses the value themselves |
+
+A suggestion or recommendation is marked as generated content (S9): PatternFly's purple Label "Suggested by AI" with the model in its Tooltip when a model proposed it, or "Suggested by" and the skill's name when its reference procedure did.
+
+**Problem classes** (platform spec 5.4, Problem classes). Each class is drawn by one pattern and use, so the same kind of need always looks the same. The uses in italics are not yet built: until they are, the archetype rules decide. Irreversible commit, Give a reason and Recommendation are built, and add to whatever pattern the archetype draws.
 
 | Problem class | Pattern | Use |
 |---|---|---|
 | Follows from the data | Notification | *Done*; *Needs you* when it meets a disagreement |
 | Go-ahead | Single-action dialog | Confirm; Start when it runs long |
 | Vouching | Single-action dialog | *Attest*: the action names what is vouched for |
-| Point of no return | Single-action dialog; Review panel when there is much to read first | *Irreversible commit*: it says the change cannot be undone, and its button uses PatternFly's danger variant only where the change also destroys or removes |
+| Point of no return | Single-action dialog; Review panel when there is much to read first | Irreversible commit: it says the change cannot be undone, and its button uses PatternFly's danger variant only where the change also destroys or removes |
 | Handing over | Single-action dialog; Picker when the person chooses who receives it | *Hand off*: it names who receives the work |
-| Missing facts | Short form; Wizard when there are many | Fill in; Step by step. An input that is the person's judgment shows a proposal as a *Recommendation* beside it, with its reasoning, never filled in |
-| Explain why | Short form | *Give a reason*: a text area the person writes; a suggested wording, where there is one, sits beside it, marked "Suggested by AI", with Use this, which puts it in the field for the person to change |
+| Missing facts | Short form; Wizard when there are many | Fill in; Step by step. An input that is the person's judgment shows a proposal as a Recommendation beside it, with its reasoning, never filled in |
+| Explain why | Short form | Give a reason: a text area the person writes; a suggested wording, where there is one, sits beside it, marked "Suggested by AI", with Use this, which puts it in the field for the person to change |
 | Pick from what exists | Picker; none when only one qualifies, and the preview says so | Choose an object |
 | Weigh alternatives | Side by side | Compare and decide |
 | Judge a proposal | Review panel | Review a draft; *Approve a proposal* for proposed values |
@@ -471,7 +481,7 @@ The components these patterns need, such as Modal, Form, Description list, Alert
 **Proposals from skills** (platform spec 3.3, Skills), in any archetype's pattern:
 
 - **Where.** When skills serve the method, a Proposed group leads the dialog's body, before the fields: the heading "Proposed by" and the skill's name, then in small text its version and how it ran, "reference procedure" or the model's name; then its reasoning in a sentence or two; then each proposed value as a term and description, the input's label and the value, with the objects it rests on by identifier in small, subtle text. When every value rests on the same objects, they are named once, after how it ran, such as "Version 1.0 · reference procedure · from TS-1".
-- **The fields are pre-filled** with the proposed values, as proposals the person may change. A value the person has already entered is never overwritten. An input that is the person's judgment, or a reason, is never pre-filled (platform spec 5.4, Problem classes): its proposal is shown beside it instead.
+- **The fields are pre-filled** with the proposed values, as proposals the person may change. A value the person has already entered is never overwritten. An input that is the person's judgment, or a reason, is never pre-filled (platform spec 5.4, Problem classes): its proposal is shown beside it instead, as a Recommendation or a suggested wording (Uses, above), and the Proposed group lists only the values it pre-fills.
 - **While it is worked out,** a small spinner and "Working out a proposal…" stand where the group will be, and the fields stay usable. When there is no proposal, or the skill could not run, the group is left out, or one quiet line says why.
 - **In Compare and decide,** the recommended object's card carries a "Recommended" label beside its identifier, and its card is outlined in the brand border color (the catalog's Card isHighlighted), so it stands out in the row of cards without hiding the others. A Recommendation group, the skill's reasoning, sits between Side by side and Decide. The choice is pre-selected with the recommended object. The rationale stays empty: it is the person's own words. The commit button reads, as before, the decision with the chosen object, such as "Select SSC-3".
 
@@ -719,3 +729,4 @@ A page at `#/catalog` shows the whole catalog so people can review it on any dev
 | 1.13 | 2026-12-23 | Pablo's logo (4.1, Brand logo; section 1, Brands) is its portrait mark, a drawing of a face masked to a white circle, one PNG for both modes at the lockup's full height, in place of the wordmark, whose files and script are removed. A logo that shows no words names its link with the product name. |
 | 1.14 | 2026-12-24 | Talk it through (5.1): the guide's questions show Pablo's portrait mark as their avatar, in place of PatternFly's robot, in every world whatever its look, so the person is talking to Pablo. |
 | 1.15 | 2026-12-24 | Translucent surfaces (section 1): the content area's brand wash from two corners is removed; the glass sits over the plain content surface. Fields come from the inputs (5.1): a field with nothing to choose from yet says "None to choose from yet" in helper text, so a create form such as New World model opens before there is anything to link. |
+| 1.16 | 2026-12-25 | Three uses built (5.1, Uses and Problem classes): Irreversible commit, a warning before the action that the change can't be undone; Give a reason, a text area in the person's own words, never pre-filled, with any suggested wording under it and Use this; and Recommendation, a proposal for the person's judgment shown under its field, never chosen for them. Each serves a problem class in whatever pattern the archetype draws. Suggestions are marked Suggested by AI, or by the skill for a reference procedure. The Proposed group lists only what it pre-fills. The catalog's Form group takes a Flex under its control, for the proposal shown beside it. |

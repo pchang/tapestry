@@ -51,6 +51,18 @@ describe('Compose a method (spec 3.4 and 5.4)', () => {
     expect(triage.inputs.every((i) => !i.perObject)).toBe(true);
   });
 
+  it('marks an input that is the person’s judgment or their reason, and no other (spec 5.4, the floor)', async () => {
+    const triage = await gateway.compose(chloe, 'SC-004', ls('Triage'));
+    expect(triage.inputs.map((i) => [i.name, i.judgment, i.reason])).toEqual([
+      ['seriousness', true, undefined],
+      ['expectedness', true, undefined],
+    ]);
+    const requery = await gateway.compose({ person: `${NS.d}person-ben` }, 'Q-01', ls('Requery'));
+    expect(requery.inputs.map((i) => [i.name, i.judgment, i.reason])).toEqual([['reason', undefined, true]]);
+    const review = await gateway.compose(chloe, 'SUB-1', ls('SendForReview'));
+    expect(review.inputs.every((i) => !i.judgment && !i.reason)).toBe(true);
+  });
+
   it('describes a method with no inputs as Confirm', async () => {
     expect(await gateway.compose(chloe, 'SIG-1', ls('EvaluateSignal'))).toMatchObject({ archetype: { label: 'Confirm' }, inputs: [] });
   });

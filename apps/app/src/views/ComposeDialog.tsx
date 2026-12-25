@@ -144,7 +144,7 @@ export function ComposeDialog({
         setProposal(state);
         const lead = leadingProposal(state);
         setProposalId(lead?.proposal);
-        setValues((v) => fillEmpty(v, lead));
+        setValues((v) => fillEmpty(v, lead, composition?.inputs ?? []));
       },
       (e: unknown) => !cancelled && setProposal({ status: 'failed', reasons: reasonsOf(e) }),
     );

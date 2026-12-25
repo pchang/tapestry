@@ -48,7 +48,7 @@ describe('the Proposed group', () => {
 
   it('fills only the fields left empty', () => {
     const proposal = { values: [{ name: 'dropoutRate', value: '15' }, { name: 'saeRate', value: '6' }] } as Parameters<typeof fillEmpty>[1];
-    expect(fillEmpty({ dropoutRate: '20', saeRate: '' }, proposal)).toEqual({ dropoutRate: '20', saeRate: '6' });
+    expect(fillEmpty({ dropoutRate: '20', saeRate: '' }, proposal, [])).toEqual({ dropoutRate: '20', saeRate: '6' });
   });
 });
 
@@ -58,7 +58,7 @@ describe('the recommendation in Compare and decide', () => {
     const ids = ['SSC-1', 'SSC-2', 'SSC-3'];
     const composition = await g.composeSet(marcus, ids, COMPARE);
     const proposal: ProposalState = { status: 'ready', result: await g.propose(marcus, ids, COMPARE) };
-    const values = fillEmpty({}, leadingProposal(proposal));
+    const values = fillEmpty({}, leadingProposal(proposal), composition.inputs);
     expect(values).toEqual({ chosen: `${NS.d}SSC-3` });
     const view = buildSetView(composition, { status: 'incomplete' }, false, values, proposal);
     expect(validateView(view).errors).toEqual([]);
@@ -79,7 +79,7 @@ describe('the recommendation in Compare and decide', () => {
     const ids = ['SSC-1', 'SSC-2'];
     const composition = await g.composeSet(marcus, ids, COMPARE);
     const proposal: ProposalState = { status: 'ready', result: await g.propose(marcus, ids, COMPARE) };
-    expect(fillEmpty({}, leadingProposal(proposal))).toEqual({});
+    expect(fillEmpty({}, leadingProposal(proposal), composition.inputs)).toEqual({});
     const view = buildSetView(composition, { status: 'incomplete' }, false, {}, proposal);
     expect(labels(view.root)).not.toContain('Recommended');
     expect(labels(view.root).some((l) => l.startsWith('No recommendation: SSC-1 and SSC-2 tie.'))).toBe(true);

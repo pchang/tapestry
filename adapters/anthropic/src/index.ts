@@ -3,6 +3,7 @@ export { AnthropicAskModel, askModelFromEnvironment } from './ask';
 export { AnthropicAskingModel, askingModelFromEnvironment } from './asking';
 export { AnthropicDrafter, DEFAULT_DRAFTING_MODEL, drafterFromEnvironment } from './drafter';
 export { AnthropicNextStepModel, nextStepModelFromEnvironment } from './nextSteps';
+export { AnthropicStepModel, stepModelFromEnvironment } from './stepChoice';
 export { AnthropicSearchModel, searchModelFromEnvironment } from './search';
 export { AnthropicSkillModel, skillModelFromEnvironment } from './skill';
 export { AnthropicPersonModel, personModelFromEnvironment } from './person';

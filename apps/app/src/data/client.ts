@@ -1,7 +1,7 @@
 import { apiBase } from './worldAddress';
 import type { MethodOption } from '@pablo/core/ontology/methods';
 import type { AskTurn } from '@pablo/core/gateway/ask';
-import type { AgentActivity, AskResult, CommitResult, StartingPointView, Journey, JourneyStatus, ProposalView, SkillProposals, ComparisonView, ConversationView, DraftView, FormField, HomeView, ObjectForm, MethodComposition, NavigationDomain, HandedOnView, NextStepsResult, NextStepView, NotificationView, ObjectSummary, ObjectView, Principal, RelationshipEnd, RunView, SearchResult, SetMethodOption, ToDoItem, World, TalkStart } from '@pablo/core/gateway/gateway';
+import type { AgentActivity, AskResult, CommitResult, StartingPointView, Journey, JourneyStatus, ProposalView, SkillProposals, ComparisonView, ConversationView, DraftView, FormField, HomeView, ObjectForm, MethodComposition, StepChoice, NavigationDomain, HandedOnView, NextStepsResult, NextStepView, NotificationView, ObjectSummary, ObjectView, Principal, RelationshipEnd, RunView, SearchResult, SetMethodOption, ToDoItem, World, TalkStart } from '@pablo/core/gateway/gateway';
 
 /**
  * How the experience layer talks to the gateway. Two implementations share this interface:
@@ -9,7 +9,7 @@ import type { AgentActivity, AskResult, CommitResult, StartingPointView, Journey
  * spec section 3.4). Every request is made as a principal; the gateway enforces the rules.
  */
 
-export type { AgentActivity, AskResult, AskTurn, CommitResult, StartingPointView, Journey, JourneyStatus, ProposalView, SkillProposals, ComparisonView, ConversationView, DraftView, FormField, HomeView, ObjectForm, SetMethodOption, SearchResult, MethodComposition, MethodOption, NavigationDomain, HandedOnView, NextStepsResult, NextStepView, NotificationView, ObjectSummary, ObjectView, Principal, RelationshipEnd, RunView, ToDoItem, World, TalkStart };
+export type { AgentActivity, AskResult, AskTurn, CommitResult, StartingPointView, Journey, JourneyStatus, ProposalView, SkillProposals, ComparisonView, ConversationView, DraftView, FormField, HomeView, ObjectForm, SetMethodOption, SearchResult, MethodComposition, StepChoice, MethodOption, NavigationDomain, HandedOnView, NextStepsResult, NextStepView, NotificationView, ObjectSummary, ObjectView, Principal, RelationshipEnd, RunView, ToDoItem, World, TalkStart };
 
 /** A refusal from the gateway, with its reasons for the person. */
 export class RefusedError extends Error {
@@ -71,6 +71,8 @@ export interface GatewayClient {
   /** The methods on an object, each available or blocked with its reasons. */
   methods(principal: Principal, object: string): Promise<MethodOption[]>;
   compose(principal: Principal, object: string, method: string): Promise<MethodComposition>;
+  /** Choose steps (platform spec 3.4): the run's steps with why, who chose them, and the picks taken. */
+  chooseSteps(principal: Principal, object: string, method: string): Promise<StepChoice>;
   /** Rejects with RefusedError when the method would fail. */
   preview(principal: Principal, object: string, method: string, inputs: Record<string, string>): Promise<Omit<CommitResult, 'commit'>>;
   /** Rejects with RefusedError when the gateway refuses the commit. */

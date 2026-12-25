@@ -51,6 +51,13 @@ describe('HTTP transport', () => {
     expect((await api('/commits', elena)).body).toHaveLength(1);
   });
 
+  it('chooses a run’s steps, with why and who chose them (platform spec 3.4, Choose steps)', async () => {
+    const api = await start();
+    const steps = await api('/objects/B-001/methods/QuarantineBatch/steps', elena);
+    expect(steps.status).toBe(200);
+    expect(steps.body).toMatchObject({ chosenBy: 'rules', taken: [], steps: [{ label: 'Explain why', inputs: ['reason'] }, { label: 'Go-ahead', inputs: [] }] });
+  });
+
   it('finds objects by type and state, with short names', async () => {
     const api = await start();
     const open = await api('/objects?type=DataQuery&dataQueryStatus=DataQueryStatus-open', 'person-ben');

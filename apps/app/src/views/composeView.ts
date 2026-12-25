@@ -1,6 +1,6 @@
 import { proposedFor, proposedSection, suggestedMark, type ProposalState } from './proposalView';
 import type { ViewNode, ViewSpec } from '@pablo/pack-patternfly/catalog';
-import type { CommitResult, ConversationView, DraftView, MethodComposition, ObjectView, RunView } from '../data/client';
+import type { CommitResult, ConversationView, DraftView, MethodComposition, ObjectView, RunView, StepChoice } from '../data/client';
 import type { ComposedInput, StructureImpact } from '@pablo/core/gateway/gateway';
 import type { Need } from '@pablo/core/ontology/methods';
 import type { Progress } from '../processes/processes';
@@ -47,8 +47,8 @@ const MAX_RADIOS = 5;
  * group of checkboxes per object type, headed by the type's name, side by side so each type reads as a row
  * (design system spec 5.1). Every group's checkboxes share the input's field.
  */
-export function fieldsFor(input: ComposedInput, values: Record<string, string> = {}, proposal?: ProposalState): ViewNode[] {
-  if (!input.permissions) return [fieldFor(input, values, proposal)];
+export function fieldsFor(input: ComposedInput, values: Record<string, string> = {}, proposal?: ProposalState, choice?: StepChoice): ViewNode[] {
+  if (!input.permissions) return [fieldFor(input, values, proposal, choice)];
   const groups = new Map<string, { value: string; label: string }[]>();
   for (const c of input.choices ?? []) groups.set(c.group ?? input.label, [...(groups.get(c.group ?? input.label) ?? []), c]);
   const asGroup = ([group, choices]: [string, { value: string; label: string }[]]): ViewNode => ({
@@ -80,9 +80,10 @@ export function fieldsFor(input: ComposedInput, values: Record<string, string> =
   ];
 }
 
-export function fieldFor(input: ComposedInput, values: Record<string, string> = {}, proposal?: ProposalState): ViewNode {
+export function fieldFor(input: ComposedInput, values: Record<string, string> = {}, proposal?: ProposalState, choice?: StepChoice): ViewNode {
   // A proposal for the person's judgment is a Recommendation under the field, never chosen for them (design system spec 5.1).
-  const recommended = input.judgment ? recommendationFor(input, proposal) : [];
+  // One option taken (design system spec 5.1, Uses a problem class adds): the only one that qualifies, said under the field.
+  const recommended = input.judgment ? recommendationFor(input, proposal) : choice?.taken.some((t) => t.input === input.name) ? [onlyOne] : [];
   const group = (children: ViewNode[], role?: 'radiogroup' | 'group'): ViewNode => ({
     component: 'FormGroup',
     // Radio buttons sit side by side, so each has room to be tapped (WCAG 2.2 target size).
@@ -137,6 +138,51 @@ export function fieldFor(input: ComposedInput, values: Record<string, string> = 
   if (input.kind === 'date') return group([{ component: 'TextInput', props: { 'aria-label': input.label, type: 'date', isRequired }, field: input.name }]);
   if (input.kind === 'line') return group([{ component: 'TextInput', props: { 'aria-label': input.label, type: 'text', isRequired }, field: input.name }]);
   return group([{ component: 'TextArea', props: { 'aria-label': input.label, isRequired }, field: input.name }]);
+}
+
+const onlyOne: ViewNode = { component: 'HelperText', children: [{ component: 'HelperTextItem', props: { label: 'The only one that qualifies' } }] };
+
+/** Who chose a run's steps, as the section's last line: the rules, a pin, or a model, marked as AI. */
+function chosenBy(choice: StepChoice): ViewNode[] {
+  if (choice.chosenBy === 'model') {
+    const mark: ViewNode = { component: 'Label', props: { label: 'Suggested by AI', color: 'purple', isCompact: true } };
+    return [{ component: 'Flex', props: { gap: { default: 'gapSm' }, alignItems: { default: 'alignItemsCenter' } }, children: [{ component: 'Tooltip', props: { content: `Chosen by ${choice.model}` }, children: [mark] }] }];
+  }
+  return [text(choice.chosenBy === 'pinned' ? 'Pinned to the rules' : 'By the rules', 'small'), ...(choice.reason ? [text(choice.reason, 'small')] : [])];
+}
+
+/**
+ * Why you're asked this (design system spec 5.1, Uses a problem class adds): a collapsed section at the end of the body,
+ * each step's class with why, then who chose them. Left out until the steps are chosen.
+ */
+export function whySection(choice?: StepChoice): ViewNode[] {
+  if (!choice?.steps.length) return [];
+  return [
+    {
+      component: 'ExpandableSection',
+      props: { toggleTextCollapsed: 'Why you’re asked this', toggleTextExpanded: 'Why you’re asked this' },
+      children: [
+        {
+          component: 'Flex',
+          props: { direction: { default: 'column' }, gap: { default: 'gapSm' } },
+          children: [
+            {
+              component: 'DescriptionList',
+              props: { isCompact: true },
+              children: choice.steps.map((step) => ({
+                component: 'DescriptionListGroup',
+                children: [
+                  { component: 'DescriptionListTerm', props: { label: step.label } },
+                  { component: 'DescriptionListDescription', children: [text(step.why)] },
+                ],
+              })),
+            },
+            ...chosenBy(choice),
+          ],
+        },
+      ],
+    },
+  ];
 }
 
 /**
@@ -314,7 +360,7 @@ export function impactSection(impact: StructureImpact): ViewNode[] {
   ];
 }
 
-export function buildComposeView(composition: MethodComposition, state: PreviewState, submitting = false, minimizable = false, proposal: ProposalState = { status: 'none' }, values: Record<string, string> = {}): ViewSpec {
+export function buildComposeView(composition: MethodComposition, state: PreviewState, submitting = false, minimizable = false, proposal: ProposalState = { status: 'none' }, values: Record<string, string> = {}, choice?: StepChoice): ViewSpec {
   const isConfirm = composition.archetype.label === 'Confirm';
   const isChoose = composition.archetype.label === 'Choose an object';
   const title = `${composition.label} ${composition.object.identifier}`;
@@ -322,13 +368,15 @@ export function buildComposeView(composition: MethodComposition, state: PreviewS
   // A skill's proposal leads the body, before the fields it pre-fills (design system spec 4.3, Proposals from skills).
   const proposed = proposedSection(proposal, composition.inputs);
   if (proposed) body.push(proposed);
-  if (composition.inputs.length) body.push([{ component: 'Form', children: composition.inputs.flatMap((i) => fieldsFor(i, values, proposal)) }]);
+  if (composition.inputs.length) body.push([{ component: 'Form', children: composition.inputs.flatMap((i) => fieldsFor(i, values, proposal, choice)) }]);
   body.push(previewSection(composition, state));
   // Deciding on a change to the structure: its impact follows what will change (design system spec 4.3, Change sets).
   const impact = state.status === 'ready' ? state.preview.impact : undefined;
   if (impact) body.push(impactSection(impact));
   const irreversible = irreversibleNotice(composition);
   if (irreversible.length) body.push(irreversible);
+  const why = whySection(choice);
+  if (why.length) body.push(why);
   const breaks = Boolean(impact?.notConforming.length);
   return {
     pattern: isConfirm ? 'confirm' : isChoose ? 'choose-an-object' : 'fill-in',
@@ -391,17 +439,19 @@ function runSection(run: RunView): ViewNode[] {
  * Start and track (design system spec 5.1): a small modal that starts a background run, then follows it.
  * Before the start: any inputs and the preview, with what the run will do. After: the run's progress and outcome.
  */
-export function buildStartView(composition: MethodComposition, state: PreviewState, run?: RunView, submitting = false, minimizable = false, proposal: ProposalState = { status: 'none' }): ViewSpec {
+export function buildStartView(composition: MethodComposition, state: PreviewState, run?: RunView, submitting = false, minimizable = false, proposal: ProposalState = { status: 'none' }, choice?: StepChoice): ViewSpec {
   const title = `${composition.label} ${composition.object.identifier}`;
   const body: ViewNode[][] = [];
   if (run) body.push(runSection(run));
   else {
     const proposed = proposedSection(proposal, composition.inputs);
     if (proposed) body.push(proposed);
-    if (composition.inputs.length) body.push([{ component: 'Form', children: composition.inputs.flatMap((i) => fieldsFor(i, {}, proposal)) }]);
+    if (composition.inputs.length) body.push([{ component: 'Form', children: composition.inputs.flatMap((i) => fieldsFor(i, {}, proposal, choice)) }]);
     body.push(previewSection(composition, state));
     const irreversible = irreversibleNotice(composition);
     if (irreversible.length) body.push(irreversible);
+    const why = whySection(choice);
+    if (why.length) body.push(why);
   }
   // Closing never stops the run. While it runs, the button says the person can go on; once it ends, that they are done.
   const ended = run?.status === 'succeeded' || run?.status === 'failed';
@@ -911,14 +961,16 @@ export function nameMatches(composition: MethodComposition, typed: string | unde
  * Review and sign (design system spec 5.1): a Wizard in a modal. Review shows the inputs and the preview;
  * Sign shows who signs, what the signature means and when it is recorded, then takes the typed name.
  */
-export function buildSignView(composition: MethodComposition, state: PreviewState, values: Record<string, string>, submitting = false, minimizable = false, proposal: ProposalState = { status: 'none' }): ViewSpec {
+export function buildSignView(composition: MethodComposition, state: PreviewState, values: Record<string, string>, submitting = false, minimizable = false, proposal: ProposalState = { status: 'none' }, choice?: StepChoice): ViewSpec {
   const title = `${composition.label} ${composition.object.identifier}`;
   const signature = composition.signature!;
   const review: ViewNode[][] = [];
   const proposed = proposedSection(proposal, composition.inputs);
   if (proposed) review.push(proposed);
-  if (composition.inputs.length) review.push([{ component: 'Form', children: composition.inputs.flatMap((i) => fieldsFor(i, values, proposal)) }]);
+  if (composition.inputs.length) review.push([{ component: 'Form', children: composition.inputs.flatMap((i) => fieldsFor(i, values, proposal, choice)) }]);
   review.push(previewSection(composition, state));
+  const why = whySection(choice);
+  if (why.length) review.push(why);
   const sign: ViewNode[][] = [
     [
       {

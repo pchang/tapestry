@@ -345,6 +345,8 @@ async function serveWorld(gateway: Gateway, options: HttpOptions, parts: string[
         return send(res, 200, await gateway.methods(principal, parts[2]));
       case 'GET objects/:/methods/:':
         return send(res, 200, await gateway.compose(principal, parts[2], gateway.term(parts[4])));
+      case 'GET objects/:/methods/:/steps':
+        return send(res, 200, await gateway.chooseSteps(principal, parts[2], gateway.term(parts[4])));
       case 'POST objects/:/methods/:/preview': {
         const { inputs = {} } = (await body(req)) as { inputs?: Record<string, string> };
         return send(res, 200, await gateway.preview(principal, parts[2], gateway.term(parts[4]), inputs));

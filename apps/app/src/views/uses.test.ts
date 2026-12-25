@@ -3,7 +3,8 @@ import { validateView } from '@pablo/pack-patternfly/validateView';
 import { NS } from '@pablo/core/ontology/ontology';
 import { withSeed } from '@pablo/core/test/lifeSciences';
 import type { ProposalView } from '../data/client';
-import { buildComposeView, buildSignView, buildStartView, needsYouAlert } from './composeView';
+import { buildComposeView, buildSignView, buildStartView, needsYouAlert, whySection } from './composeView';
+import type { StepChoice } from '../data/client';
 import { fillEmpty, proposedSection, type ProposalState } from './proposalView';
 
 // Each test builds a gateway of its own.
@@ -13,6 +14,7 @@ vi.setConfig({ testTimeout: 30_000 });
 const chloe = { person: `${NS.d}person-chloe` };
 const ben = { person: `${NS.d}person-ben` };
 const sam = { person: `${NS.d}person-sam` };
+const elena = { person: `${NS.d}person-elena` };
 const marcus = { person: `${NS.d}person-marcus`, role: `${NS.ls}ClinicalOperationsLead` };
 const ls = (local: string) => `${NS.ls}${local}`;
 
@@ -158,5 +160,61 @@ describe('Needs you in a dialog whose method cannot run', () => {
     expect(labels(alert)).toEqual(['The query has not been answered', 'What clears it: Answer query', 'Another reason, which nothing clears']);
     // Before the gateway says what clears them, the reasons stand alone.
     expect(labels(needsYouAlert(requery, reasons))).toEqual(reasons);
+  });
+});
+
+describe('Why you’re asked this', () => {
+  const why = (root: unknown) => nodesOf(root).find((n) => n.component === 'ExpandableSection' && n.props?.toggleTextCollapsed === 'Why you’re asked this');
+
+  it('ends the body, collapsed, with each step’s class and why and who chose them, and is left out until they are chosen', async () => {
+    const g = withSeed();
+    const quarantine = await g.compose(elena, 'B-001', ls('QuarantineBatch'));
+    const choice = await g.chooseSteps(elena, 'B-001', ls('QuarantineBatch'));
+    expect(why(buildComposeView(quarantine, { status: 'incomplete' }).root)).toBeUndefined();
+    const view = buildComposeView(quarantine, { status: 'incomplete' }, false, false, { status: 'none' }, {}, choice);
+    expect(validateView(view).errors).toEqual([]);
+    const section = why(view.root)!;
+    expect(labels(section)).toEqual(['Explain why', 'It is your own reason, recorded with the change.', 'Go-ahead', 'You decide whether to go ahead.', 'By the rules']);
+    // Last in the body, after what will change.
+    const body = labels(nodesOf(view.root).find((n) => n.component === 'ModalBody'));
+    expect(body.slice(-labels(section).length)).toEqual(labels(section));
+    expect(body.indexOf('What will change')).toBeLessThan(body.indexOf('Explain why'));
+  });
+
+  it('marks a model’s choice as AI, naming the model, and says why the rules decided where it could not', () => {
+    const steps = [{ problemClass: 'p', label: 'Pick from what exists', why: 'The duplicate is plain from the dates.', inputs: ['candidateCase'] }];
+    const model = whySection({ steps, chosenBy: 'model', model: 'a-model', taken: [] } satisfies StepChoice).flatMap(nodesOf);
+    expect(model.find((n) => n.component === 'Label')?.props).toMatchObject({ label: 'Suggested by AI', color: 'purple' });
+    expect(model.find((n) => n.component === 'Tooltip')?.props?.content).toBe('Chosen by a-model');
+    expect(labels({ children: whySection({ steps, chosenBy: 'pinned', taken: [] }) })).toContain('Pinned to the rules');
+    expect(labels({ children: whySection({ steps, chosenBy: 'rules', reason: 'The model could not choose the steps, so the rules did.', taken: [] }) })).toContain('The model could not choose the steps, so the rules did.');
+  });
+
+  it('shows on Review and sign’s Review step, and in Start and track before the run', async () => {
+    const g = withSeed();
+    const submit = await g.compose(chloe, 'SUB-1', ls('Submit'));
+    const signView = buildSignView(submit, { status: 'incomplete' }, {}, false, false, { status: 'none' }, await g.chooseSteps(chloe, 'SUB-1', ls('Submit')));
+    expect(validateView(signView).errors).toEqual([]);
+    const review = nodesOf(signView.root).find((n) => n.component === 'WizardStep' && n.props?.name === 'Review')!;
+    expect(why(review)).toBeDefined();
+    const simulate = await g.compose(marcus, 'SSC-1', ls('RunTrialSimulation'));
+    const start = buildStartView(simulate, { status: 'incomplete' }, undefined, false, false, { status: 'none' }, await g.chooseSteps(marcus, 'SSC-1', ls('RunTrialSimulation')));
+    expect(validateView(start).errors).toEqual([]);
+    expect(why(start.root)).toBeDefined();
+  });
+});
+
+describe('One option taken', () => {
+  it('says under the field that the only one that qualifies is taken', async () => {
+    const g = withSeed();
+    const sites = (await g.compose(marcus, 'ASG-1', ls('CoverSite'))).inputs[0].choices!;
+    for (const site of sites.slice(0, 2)) await g.commit(marcus, 'ASG-1', ls('CoverSite'), { site: site.value });
+    const cover = await g.compose(marcus, 'ASG-1', ls('CoverSite'));
+    const choice = await g.chooseSteps(marcus, 'ASG-1', ls('CoverSite'));
+    expect(choice.taken).toHaveLength(1);
+    const view = buildComposeView(cover, { status: 'incomplete' }, false, false, { status: 'none' }, { site: choice.taken[0].value }, choice);
+    expect(validateView(view).errors).toEqual([]);
+    expect(labels(groupOf(view.root, cover.inputs[0].label))).toContain('The only one that qualifies');
+    expect(labels(buildComposeView(cover, { status: 'incomplete' }).root)).not.toContain('The only one that qualifies');
   });
 });

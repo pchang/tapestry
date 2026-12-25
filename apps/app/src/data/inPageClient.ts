@@ -72,6 +72,7 @@ export async function inPageClient(): Promise<GatewayClient> {
     find: async (p, type) => gateway.find(p, type),
     read: (p, object) => refused(() => gateway.read(p, object)),
     compose: async (p, object, method) => refused(() => gateway.compose(p, object, method)),
+    chooseSteps: async (p, object, method) => refused(() => gateway.chooseSteps(p, object, method)),
     preview: (p, object, method, inputs) => refused(() => gateway.preview(p, object, method, inputs)),
     commit: (p, object, method, inputs, signature, draft, proposal) => refused(() => gateway.commit(p, object, method, inputs, signature, draft, proposal)),
     propose: (p, objects, method) => refused(() => gateway.propose(p, objects, method)),

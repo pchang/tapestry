@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ViewNode } from '@pablo/pack-patternfly/catalog';
-import { RefusedError, type CommitResult, type DraftView, type MethodComposition, type ObjectView, type RunView, type SkillProposals } from '../data/client';
+import { RefusedError, type CommitResult, type DraftView, type MethodComposition, type ObjectView, type RunView, type SkillProposals, type StepChoice } from '../data/client';
 import { fillEmpty, leadingProposal, type ProposalState } from './proposalView';
 import type { ProcessRecord, ProcessSnapshot } from '../processes/processes';
 import { usePrincipal } from '../principal/PrincipalProvider';
@@ -58,6 +58,7 @@ export function ComposeDialog({
 }) {
   const { client, principal } = usePrincipal();
   const [composition, setComposition] = useState<MethodComposition>();
+  const [choice, setChoice] = useState<StepChoice>();
   const [values, setValues] = useState<Record<string, string>>({});
   const [state, setState] = useState<PreviewState>({ status: 'incomplete' });
   const [submitting, setSubmitting] = useState(false);
@@ -125,6 +126,23 @@ export function ComposeDialog({
         setValues((v) => ({ ...Object.fromEntries(c.inputs.filter((i) => i.default).map((i) => [i.name, i.default!])), ...v, ...(process?.values ?? {}) }));
       },
       (e: unknown) => !cancelled && setError(e instanceof RefusedError ? e.reasons : [String(e)]),
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [client, principal, object, method]);
+
+  // The run's steps, with why and who chose them (design system spec 5.1, Why you're asked this). A pick only one qualifies
+  // for is taken, as a value the person may still change; it fills only an empty field.
+  useEffect(() => {
+    let cancelled = false;
+    client.chooseSteps(principal, object, method).then(
+      (c) => {
+        if (cancelled) return;
+        setChoice(c);
+        setValues((v) => ({ ...Object.fromEntries(c.taken.filter((t) => !v[t.input]).map((t) => [t.input, t.value])), ...v }));
+      },
+      () => undefined,
     );
     return () => {
       cancelled = true;
@@ -245,10 +263,10 @@ export function ComposeDialog({
   const view = isPage
     ? buildCompareView(composition, state, self!, other, submitting, Boolean(onMinimize))
     : isStart
-      ? buildStartView(composition, state, run, submitting, Boolean(onMinimize), proposal)
+      ? buildStartView(composition, state, run, submitting, Boolean(onMinimize), proposal, choice)
       : composition.signature
-      ? buildSignView(composition, state, values, submitting, Boolean(onMinimize), proposal)
-      : buildComposeView(composition, state, submitting, Boolean(onMinimize), proposal, values);
+      ? buildSignView(composition, state, values, submitting, Boolean(onMinimize), proposal, choice)
+      : buildComposeView(composition, state, submitting, Boolean(onMinimize), proposal, values, choice);
   return (
     <ViewRenderer
       view={view}

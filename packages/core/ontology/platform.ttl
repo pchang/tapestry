@@ -1238,6 +1238,11 @@ p:ProblemClass a rdfs:Class ;
   rdfs:label "problem class" ;
   rdfs:comment "What a step a person takes in a method needs from them, in terms that hold in any domain; its class decides its pattern (platform spec 5.4)." .
 
+p:stepsPinnedToRules a rdf:Property ;
+  rdfs:label "steps pinned to the rules" ;
+  rdfs:comment "True on a world's ontology, a domain or a method whose steps are always the rules', with or without a connected model, so they are the same every time (platform spec 5.4, Pinned where it must be repeatable)." ;
+  rdfs:range xsd:boolean .
+
 p:stepOrder a rdf:Property ;
   rdfs:label "step order" ;
   rdfs:comment "The problem class's place in the order the platform spec's table of classes gives them." ;

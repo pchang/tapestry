@@ -9,6 +9,7 @@ import {
   NotificationDrawerListItemHeader,
   Content,
   Flex,
+  Label,
 } from '@patternfly/react-core';
 import './NotificationsDrawer.css';
 import { useNotifications } from '../notifications/NotificationsProvider';
@@ -29,7 +30,8 @@ function when(iso: string, now = new Date()): string {
 
 /**
  * The notification drawer (design system spec 4.1): the person's notifications, newest first. Choosing one
- * marks it read; Mark all read clears the count.
+ * marks it read; Mark all read clears the count. Each says whether it is Done or Needs you, and a Needs you names
+ * what clears it where the platform knows (design system spec 5.1, Uses a problem class adds).
  */
 export function NotificationsDrawer({ onClose }: { onClose: () => void }) {
   const { notifications, unread, markRead } = useNotifications();
@@ -71,13 +73,22 @@ export function NotificationsDrawer({ onClose }: { onClose: () => void }) {
                     <NotificationDrawerListItemHeader
                       variant={variant}
                       title={n.title}
-                      srTitle={`${n.status === 'succeeded' ? 'Success' : n.status === 'warning' ? 'Warning' : 'Failure'} notification${n.read ? '' : ', unread'}:`}
+                      srTitle={`${n.kind === 'done' ? 'Done' : 'Needs you'} notification${n.read ? '' : ', unread'}:`}
                       headingLevel="h2"
-                    />
+                    >
+                      <Label isCompact color={n.kind === 'done' ? 'green' : n.status === 'warning' ? 'orange' : 'red'}>
+                        {n.kind === 'done' ? 'Done' : 'Needs you'}
+                      </Label>
+                    </NotificationDrawerListItemHeader>
                     <NotificationDrawerListItemBody
                       timestamp={<time dateTime={n.at}>{when(n.at)}</time>}
                     >
                       {n.objectIdentifier}: {n.message}
+                      {n.clearedBy?.length ? (
+                        <Content component="small" className="app-notifications__clears">
+                          What clears it: {n.clearedBy.map((c) => c.label).join(', ')}
+                        </Content>
+                      ) : null}
                     </NotificationDrawerListItemBody>
                   </NotificationDrawerListItem>
                 );

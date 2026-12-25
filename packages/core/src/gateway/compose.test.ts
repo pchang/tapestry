@@ -51,6 +51,18 @@ describe('Compose a method (spec 3.4 and 5.4)', () => {
     expect(triage.inputs.every((i) => !i.perObject)).toBe(true);
   });
 
+  it('marks an input that is the person’s judgment or their reason, and no other (spec 5.4, the floor)', async () => {
+    const triage = await gateway.compose(chloe, 'SC-004', ls('Triage'));
+    expect(triage.inputs.map((i) => [i.name, i.judgment, i.reason])).toEqual([
+      ['seriousness', true, undefined],
+      ['expectedness', true, undefined],
+    ]);
+    const requery = await gateway.compose({ person: `${NS.d}person-ben` }, 'Q-01', ls('Requery'));
+    expect(requery.inputs.map((i) => [i.name, i.judgment, i.reason])).toEqual([['reason', undefined, true]]);
+    const review = await gateway.compose(chloe, 'SUB-1', ls('SendForReview'));
+    expect(review.inputs.every((i) => !i.judgment && !i.reason)).toBe(true);
+  });
+
   it('describes a method with no inputs as Confirm', async () => {
     expect(await gateway.compose(chloe, 'SIG-1', ls('EvaluateSignal'))).toMatchObject({ archetype: { label: 'Confirm' }, inputs: [] });
   });
@@ -101,5 +113,30 @@ describe('Preview a method (spec 3.4)', () => {
     expect(preview.created).toEqual([]);
     const ben = { person: `${NS.d}person-ben` };
     expect((await withSeed().preview(ben, 'AE-003', ls('ReportToSafety'), { note: 'Seen at the week 4 visit.' })).created).toEqual([`${NS.d}SafetyCase-27`]);
+  });
+});
+
+describe('Needs you: what clears a blocked method (platform spec 5.4, Preconditions are a step)', () => {
+  const ben = { person: `${NS.d}person-ben` };
+  const gateway = withSeed();
+  const needsOf = async (principal: { person: string }, id: string, method: string) =>
+    (await gateway.methods(principal, id)).find((m) => m.method === ls(method))?.needs;
+
+  it('pairs a reason asking the object for a state with the methods whose effect sets it', async () => {
+    expect(await needsOf(ben, 'Q-01', 'Requery')).toEqual([{ reason: 'The query has not been answered', clearedBy: [{ method: ls('AnswerQuery'), label: 'Answer query' }] }]);
+    expect(await needsOf(chloe, 'SUB-1', 'Submit')).toEqual([{ reason: 'The submission is not in review', clearedBy: [{ method: ls('SendForReview'), label: 'Send for review' }] }]);
+  });
+
+  it('gives a rule over other objects its reason alone, and an available method no needs', async () => {
+    const lock = await needsOf(ben, 'ST-01', 'LockStudy');
+    expect(lock?.map((n) => n.reason)).toContain('The study is not closed');
+    expect(lock?.every((n) => n.clearedBy.length === 0)).toBe(true);
+    expect(await needsOf(chloe, 'SC-004', 'Triage')).toBeUndefined();
+  });
+
+  it('leaves out a reason that is not a precondition, such as the role', async () => {
+    const answer = (await gateway.methods(ben, 'Q-01')).find((m) => m.method === ls('AnswerQuery'))!;
+    expect(answer.blocks).toContain('Your role cannot run this method');
+    expect(answer.needs ?? []).toEqual([]);
   });
 });

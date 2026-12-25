@@ -171,7 +171,7 @@ describe('the circuit breaker', () => {
     expect(g.commits().at(-1)).toMatchObject({ person: p('CircuitBreaker'), method: p('PauseAgent') });
     expect((await g.home(marcus)).metrics.find((m) => m.label === 'Agents paused')).toMatchObject({ count: 1 });
     for (const person of [mira, marcus]) {
-      expect(g.notifications(person)[0]).toMatchObject({ title: 'Northbridge query agent paused', status: 'warning', objectIdentifier: 'AG-1' });
+      expect(g.notifications(person)[0]).toMatchObject({ title: 'Northbridge query agent paused', status: 'warning', kind: 'needsYou', clearedBy: [{ method: `${NS.p}ResumeAgent`, label: expect.any(String) }], objectIdentifier: 'AG-1' });
     }
     expect(g.notifications(ben)).toEqual([]);
     // Time alone never lifts it; a person resumes it, and the count starts again from then.

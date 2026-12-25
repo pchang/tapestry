@@ -1,7 +1,8 @@
-import { proposedSection, type ProposalState } from './proposalView';
+import { proposedFor, proposedSection, suggestedMark, type ProposalState } from './proposalView';
 import type { ViewNode, ViewSpec } from '@pablo/pack-patternfly/catalog';
 import type { CommitResult, ConversationView, DraftView, MethodComposition, ObjectView, RunView } from '../data/client';
 import type { ComposedInput, StructureImpact } from '@pablo/core/gateway/gateway';
+import type { Need } from '@pablo/core/ontology/methods';
 import type { Progress } from '../processes/processes';
 import { dialogBody } from './layout';
 import { checkBrandColor, normalHex, refusalOf } from '@pablo/core/design/palette';
@@ -33,7 +34,8 @@ export type PreviewState =
   | { status: 'incomplete' }
   | { status: 'checking' }
   | { status: 'ready'; preview: Omit<CommitResult, 'commit'> }
-  | { status: 'refused'; reasons: string[] };
+  /** Needs you (design system spec 5.1): the gateway's reasons, with what clears each where the ontology says. */
+  | { status: 'refused'; reasons: string[]; needs?: Need[] };
 
 const text = (label: string, component?: 'p' | 'small' | 'blockquote'): ViewNode => ({ component: 'Content', props: component ? { label, component } : { label } });
 const stack = (items: ViewNode[][]): ViewNode => ({ component: 'Stack', props: { hasGutter: true }, children: items.map((children) => ({ component: 'StackItem', children })) });
@@ -45,8 +47,8 @@ const MAX_RADIOS = 5;
  * group of checkboxes per object type, headed by the type's name, side by side so each type reads as a row
  * (design system spec 5.1). Every group's checkboxes share the input's field.
  */
-export function fieldsFor(input: ComposedInput, values: Record<string, string> = {}): ViewNode[] {
-  if (!input.permissions) return [fieldFor(input, values)];
+export function fieldsFor(input: ComposedInput, values: Record<string, string> = {}, proposal?: ProposalState): ViewNode[] {
+  if (!input.permissions) return [fieldFor(input, values, proposal)];
   const groups = new Map<string, { value: string; label: string }[]>();
   for (const c of input.choices ?? []) groups.set(c.group ?? input.label, [...(groups.get(c.group ?? input.label) ?? []), c]);
   const asGroup = ([group, choices]: [string, { value: string; label: string }[]]): ViewNode => ({
@@ -78,13 +80,16 @@ export function fieldsFor(input: ComposedInput, values: Record<string, string> =
   ];
 }
 
-export function fieldFor(input: ComposedInput, values: Record<string, string> = {}): ViewNode {
+export function fieldFor(input: ComposedInput, values: Record<string, string> = {}, proposal?: ProposalState): ViewNode {
+  // A proposal for the person's judgment is a Recommendation under the field, never chosen for them (design system spec 5.1).
+  const recommended = input.judgment ? recommendationFor(input, proposal) : [];
   const group = (children: ViewNode[], role?: 'radiogroup' | 'group'): ViewNode => ({
     component: 'FormGroup',
     // Radio buttons sit side by side, so each has room to be tapped (WCAG 2.2 target size).
     props: { label: input.label, isRequired: !input.optional, ...(role === 'radiogroup' ? { role, isInline: true } : role ? { role } : {}) },
-    children,
+    children: [...children, ...recommended],
   });
+  if (input.reason) return group(reasonField(input, proposal));
   if (input.choices && !input.choices.length) {
     // Nothing to choose from yet: the field keeps its label and says so, so the form still opens (design system spec 5.1).
     return group([{ component: 'HelperText', children: [{ component: 'HelperTextItem', props: { label: 'None to choose from yet' } }] }]);
@@ -132,6 +137,78 @@ export function fieldFor(input: ComposedInput, values: Record<string, string> = 
   if (input.kind === 'date') return group([{ component: 'TextInput', props: { 'aria-label': input.label, type: 'date', isRequired }, field: input.name }]);
   if (input.kind === 'line') return group([{ component: 'TextInput', props: { 'aria-label': input.label, type: 'text', isRequired }, field: input.name }]);
   return group([{ component: 'TextArea', props: { 'aria-label': input.label, isRequired }, field: input.name }]);
+}
+
+/**
+ * Needs you (design system spec 5.1, Uses a problem class adds): why the method cannot run, each reason followed by what
+ * clears it where the ontology says, such as Answer query for a query not yet answered.
+ */
+export function needsYouAlert(composition: MethodComposition, reasons: string[], needs: Need[] = []): ViewNode {
+  return {
+    component: 'Alert',
+    props: { variant: 'danger', title: `${composition.label} cannot run`, isInline: true, component: 'h3' },
+    children: reasons.flatMap((r) => {
+      const clears = needs.find((n) => n.reason === r)?.clearedBy ?? [];
+      return [text(r), ...(clears.length ? [text(`What clears it: ${clears.map((c) => c.label).join(', ')}`, 'small')] : [])];
+    }),
+  };
+}
+
+/**
+ * Give a reason (design system spec 5.1, Uses): a text area in the person's own words, whatever the input's kind, never
+ * pre-filled; a wording a skill proposes sits under it as a suggestion, with Use this to put it in the field.
+ */
+function reasonField(input: ComposedInput, proposal?: ProposalState): ViewNode[] {
+  const suggested = proposedFor(proposal, input.name);
+  return [
+    { component: 'TextArea', props: { 'aria-label': input.label, isRequired: !input.optional }, field: input.name },
+    { component: 'HelperText', children: [{ component: 'HelperTextItem', props: { label: 'In your own words. It is recorded with the change.' } }] },
+    ...(suggested
+      ? [
+          {
+            component: 'Flex',
+            props: { direction: { default: 'column' }, gap: { default: 'gapXs' }, alignItems: { default: 'alignItemsFlexStart' } },
+            children: [
+              suggestedMark(suggested.proposal),
+              text(suggested.value.valueLabel),
+              { component: 'Button', props: { label: 'Use this', variant: 'link', isInline: true }, fills: { field: input.name, value: suggested.value.value } },
+            ],
+          } as ViewNode,
+        ]
+      : []),
+  ];
+}
+
+/** Recommendation (design system spec 5.1, Uses): the mark, "Recommended:" and the value, then the skill's reasoning. */
+function recommendationFor(input: ComposedInput, proposal?: ProposalState): ViewNode[] {
+  const recommended = proposedFor(proposal, input.name);
+  if (!recommended) return [];
+  return [
+    {
+      component: 'Flex',
+      props: { direction: { default: 'column' }, gap: { default: 'gapXs' }, alignItems: { default: 'alignItemsFlexStart' } },
+      children: [
+        suggestedMark(recommended.proposal),
+        text(`Recommended: ${recommended.value.valueLabel}`),
+        ...(recommended.proposal.reasoning ? [text(recommended.proposal.reasoning, 'small')] : []),
+      ],
+    },
+  ];
+}
+
+/**
+ * Irreversible commit (design system spec 5.1, Uses): where the method's steps reach a point of no return, a warning
+ * before the action that the change can't be undone.
+ */
+export function irreversibleNotice(composition: MethodComposition): ViewNode[] {
+  if (!composition.steps.some((s) => s.problemClass.endsWith('#PointOfNoReturn'))) return [];
+  return [
+    {
+      component: 'Alert',
+      props: { variant: 'warning', title: "This can't be undone", isInline: true, component: 'h2' },
+      children: [text('There is no method that reverses it.')],
+    },
+  ];
 }
 
 /**
@@ -190,12 +267,7 @@ function previewSection(composition: MethodComposition, state: PreviewState, pro
   const heading: ViewNode = { component: 'Title', props: { label: 'What will change', headingLevel: 'h2', size: 'md' } };
   if (state.status === 'incomplete') return [heading, text(prompt, 'small')];
   if (state.status === 'checking') return [heading, { component: 'Spinner', props: { size: 'md', 'aria-valuetext': 'Checking what will change' } }];
-  if (state.status === 'refused') {
-    return [
-      heading,
-      { component: 'Alert', props: { variant: 'danger', title: `${composition.label} cannot run`, isInline: true, component: 'h3' }, children: state.reasons.map((r) => text(r)) },
-    ];
-  }
+  if (state.status === 'refused') return [heading, needsYouAlert(composition, state.reasons, state.needs)];
   const lines = changeLines(composition, state.preview);
   return [
     heading,
@@ -248,13 +320,15 @@ export function buildComposeView(composition: MethodComposition, state: PreviewS
   const title = `${composition.label} ${composition.object.identifier}`;
   const body: ViewNode[][] = [];
   // A skill's proposal leads the body, before the fields it pre-fills (design system spec 4.3, Proposals from skills).
-  const proposed = proposedSection(proposal);
+  const proposed = proposedSection(proposal, composition.inputs);
   if (proposed) body.push(proposed);
-  if (composition.inputs.length) body.push([{ component: 'Form', children: composition.inputs.flatMap((i) => fieldsFor(i, values)) }]);
+  if (composition.inputs.length) body.push([{ component: 'Form', children: composition.inputs.flatMap((i) => fieldsFor(i, values, proposal)) }]);
   body.push(previewSection(composition, state));
   // Deciding on a change to the structure: its impact follows what will change (design system spec 4.3, Change sets).
   const impact = state.status === 'ready' ? state.preview.impact : undefined;
   if (impact) body.push(impactSection(impact));
+  const irreversible = irreversibleNotice(composition);
+  if (irreversible.length) body.push(irreversible);
   const breaks = Boolean(impact?.notConforming.length);
   return {
     pattern: isConfirm ? 'confirm' : isChoose ? 'choose-an-object' : 'fill-in',
@@ -322,10 +396,12 @@ export function buildStartView(composition: MethodComposition, state: PreviewSta
   const body: ViewNode[][] = [];
   if (run) body.push(runSection(run));
   else {
-    const proposed = proposedSection(proposal);
+    const proposed = proposedSection(proposal, composition.inputs);
     if (proposed) body.push(proposed);
-    if (composition.inputs.length) body.push([{ component: 'Form', children: composition.inputs.flatMap((i) => fieldsFor(i)) }]);
+    if (composition.inputs.length) body.push([{ component: 'Form', children: composition.inputs.flatMap((i) => fieldsFor(i, {}, proposal)) }]);
     body.push(previewSection(composition, state));
+    const irreversible = irreversibleNotice(composition);
+    if (irreversible.length) body.push(irreversible);
   }
   // Closing never stops the run. While it runs, the button says the person can go on; once it ends, that they are done.
   const ended = run?.status === 'succeeded' || run?.status === 'failed';
@@ -805,6 +881,8 @@ export function buildCompareView(
     items.push([{ component: 'Grid', props: { hasGutter: true }, children: [compareCard(self, rows, otherRows), compareCard(other, rows, selfRows)] }]);
   }
   items.push(previewSection(composition, state, `Choose ${pick ? pick.label.toLowerCase() : 'every field'} to compare and see what will change.`));
+  const irreversible = irreversibleNotice(composition);
+  if (irreversible.length) items.push(irreversible);
   items.push([
     {
       component: 'Flex',
@@ -837,9 +915,9 @@ export function buildSignView(composition: MethodComposition, state: PreviewStat
   const title = `${composition.label} ${composition.object.identifier}`;
   const signature = composition.signature!;
   const review: ViewNode[][] = [];
-  const proposed = proposedSection(proposal);
+  const proposed = proposedSection(proposal, composition.inputs);
   if (proposed) review.push(proposed);
-  if (composition.inputs.length) review.push([{ component: 'Form', children: composition.inputs.flatMap((i) => fieldsFor(i)) }]);
+  if (composition.inputs.length) review.push([{ component: 'Form', children: composition.inputs.flatMap((i) => fieldsFor(i, values, proposal)) }]);
   review.push(previewSection(composition, state));
   const sign: ViewNode[][] = [
     [
@@ -869,6 +947,8 @@ export function buildSignView(composition: MethodComposition, state: PreviewStat
       },
     ]);
   }
+  const irreversible = irreversibleNotice(composition);
+  if (irreversible.length) sign.push(irreversible);
   sign.push([
     {
       component: 'Form',

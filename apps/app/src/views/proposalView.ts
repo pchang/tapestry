@@ -1,5 +1,6 @@
 import type { ViewNode } from '@pablo/pack-patternfly/catalog';
 import type { ProposalView, SkillProposals } from "../data/client";
+import type { ComposedInput } from "@pablo/core/gateway/gateway";
 import { group } from "./layout";
 
 /**
@@ -41,16 +42,51 @@ export function leadingProposal(
     : undefined;
 }
 
-/** The proposal's values for the fields the person has left empty: a value they already gave is never overwritten. */
+/**
+ * Whether a proposal may fill the input: never the person's judgment or their reason (platform spec 5.4, the floor),
+ * whose proposals are shown beside the field instead (design system spec 5.1, Recommendation and Give a reason).
+ */
+export const fillable = (input: Pick<ComposedInput, "judgment" | "reason"> | undefined) => !input?.judgment && !input?.reason;
+
+/**
+ * The proposal's values for the fields the person has left empty: a value they already gave is never overwritten, and
+ * an input that is the person's judgment or reason is never filled.
+ */
 export function fillEmpty(
   values: Record<string, string>,
-  proposal?: ProposalView,
+  proposal: ProposalView | undefined,
+  inputs: Pick<ComposedInput, "name" | "judgment" | "reason">[],
 ): Record<string, string> {
   if (!proposal) return values;
   const filled = { ...values };
   for (const v of proposal.values)
-    if (!filled[v.name]?.trim()) filled[v.name] = v.value;
+    if (fillable(inputs.find((i) => i.name === v.name)) && !filled[v.name]?.trim()) filled[v.name] = v.value;
   return filled;
+}
+
+/** What a skill proposed for one input, with the proposal it came from: for a judgment or a reason, shown beside its field. */
+export function proposedFor(
+  state: ProposalState | undefined,
+  name: string,
+): { proposal: ProposalView; value: ProposalView["values"][number] } | undefined {
+  if (state?.status !== "ready") return undefined;
+  for (const proposal of state.result.proposals) {
+    const value = proposal.values.find((v) => v.name === name);
+    if (value) return { proposal, value };
+  }
+  return undefined;
+}
+
+/**
+ * The mark on a suggestion or recommendation (design system spec 5.1, Uses; S9): Suggested by AI, with the model in its
+ * Tooltip, when a model proposed it; Suggested by the skill when its reference procedure did.
+ */
+export function suggestedMark(p: ProposalView): ViewNode {
+  const label: ViewNode = {
+    component: "Label",
+    props: { label: "model" in p.ranBy ? "Suggested by AI" : `Suggested by ${p.label}`, color: "purple", isCompact: true },
+  };
+  return "model" in p.ranBy ? { component: "Tooltip", props: { content: `Suggested by ${p.ranBy.model}` }, children: [label] } : label;
 }
 
 /** While a proposal is worked out: a small spinner and a line, where the group will be. */
@@ -78,13 +114,21 @@ const quiet = (lines: string[]): ViewNode[] =>
  * The Proposed group: "Proposed by" the skill, its version and how it ran, its reasoning, then each value with the objects
  * it rests on. Undefined when there is nothing to show.
  */
-export function proposedSection(state: ProposalState): ViewNode[] | undefined {
+export function proposedSection(
+  state: ProposalState,
+  inputs: Pick<ComposedInput, "name" | "judgment" | "reason">[] = [],
+): ViewNode[] | undefined {
   if (state.status === "none") return undefined;
   if (state.status === "working") return [working];
   if (state.status === "failed")
     return quiet([`No proposal: ${state.reasons.join(" ")}`]);
-  const { proposals, notRun } = state.result;
+  const { notRun } = state.result;
+  // The group lists only what it pre-fills: a judgment's or a reason's proposal is shown beside its field.
+  const besideFields = state.result.proposals.some((p) => p.values.some((v) => !fillable(inputs.find((i) => i.name === v.name))));
+  const proposals = state.result.proposals.map((p) => ({ ...p, values: p.values.filter((v) => fillable(inputs.find((i) => i.name === v.name))) }));
   const shown = proposals.filter((p) => p.values.length);
+  if (!shown.length && besideFields)
+    return notRun.length ? quiet(notRun.map((n) => `${n.label} proposed nothing. ${n.reason}`)) : undefined;
   if (!shown.length)
     return notRun.length || proposals.length
       ? quiet([

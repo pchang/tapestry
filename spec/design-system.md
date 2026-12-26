@@ -1,6 +1,6 @@
 # Design System Spec
 
-Version 1.18. December 26, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.90, sections 3.6, 3.7, 5.1, 5.4 and 7.
+Version 1.19. December 26, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.91, sections 3.6, 3.7, 5.1, 5.4 and 7.
 
 This spec chooses the design system for the platform and defines how agents read it. It is platform-level and domain-free.
 
@@ -498,9 +498,11 @@ The components these patterns need, such as Modal, Form, Description list, Alert
 
 1. The task's button on a To do card opens a Wizard in a modal (S1, S2).
 2. **Review**: any inputs, where a person input is fixed to the person signing, then the preview of what will change and what will be recorded for later, or the reasons it cannot run. Next stays disabled until the preview is ready.
-3. **Sign**: the signer's name, the meaning of the signature, and that the date and time are recorded when they sign. Where the practice words the statement itself (platform spec 3.3, The notary practice), "You affirm" and the statement follow the meaning; where the statement is the meaning, it is shown once. Where a practice runs, "Signing practice" comes last, with its name and version, such as "Notary, version 1.0", and ", pinned" where it is pinned. Until the identity provider exists, the person types their full name, and a warning says the signature is a development signature, not a valid electronic signature.
+3. **Sign**: the signer's name, the meaning of the signature, and that the date and time are recorded when they sign. Where the practice words the statement itself (platform spec 3.3, The notary practice), "You affirm" and the statement follow the meaning; where the statement is the meaning, it is shown once. Where a practice runs, "Signing practice" comes last, with its name and version, such as "Notary, version 1.0", and ", pinned" where it is pinned. Where others sign too (platform spec 3.3), "Signed already" names each earlier signer with the date, and "Signs after you" names each later role; the first signer is told that nothing changes until the last of them has signed. Until the identity provider exists, the person types their full name, and a warning says the signature is a development signature, not a valid electronic signature.
 4. The final button (S5) stays disabled until the typed name matches. Back returns to Review; Cancel (S6).
-5. After the commit (S8), the success Alert also says the change was signed and by whom.
+5. After the commit (S8), the success Alert also says the change was signed and by whom. Where the change still waits for another signer, the Alert is informational instead: its title says it is signed and waiting, and it names the signing request and the role it waits for, and says nothing has changed yet.
+
+**A signing request's page** adds, in its overview, **Signatures**: one line for each signer in order, with the name, date and meaning of each who has signed, and the role and meaning of each still to sign; how long it has waited, in days, with the limit where there is one; and a link to the object it is on.
 
 **Review a draft, step by step:**
 
@@ -736,3 +738,4 @@ A page at `#/catalog` shows the whole catalog so people can review it on any dev
 | 1.16 | 2026-12-25 | Five uses built (5.1, Uses and Problem classes): Irreversible commit, a warning before the action that the change can't be undone; Give a reason, a text area in the person's own words, never pre-filled, with any suggested wording under it and Use this; and Recommendation, a proposal for the person's judgment shown under its field, never chosen for them. Each serves a problem class in whatever pattern the archetype draws. Suggestions are marked Suggested by AI, or by the skill for a reference procedure. The Proposed group lists only what it pre-fills. The catalog's Form group takes a Flex under its control, for the proposal shown beside it. Done and Needs you built: each notification says which it is, and a Needs you names what clears it, in the notification drawer and in a dialog whose method cannot run. |
 | 1.17 | 2026-12-25 | Two uses built (5.1, Uses a problem class adds): Why you're asked this, a collapsed section at the end of a dialog listing each step with why and who chose them, the rules, a pin or a model marked Suggested by AI; and One option taken, a pick filled with the only one that qualifies, said in its helper text. |
 | 1.18 | 2026-12-26 | Review and sign (5.1): the Sign step shows the statement the signer affirms where the practice words it, and the signing practice with its version. Platform spec 0.90. |
+| 1.19 | 2026-12-26 | Several signers (platform spec 0.91): Review and sign says who has signed and who signs after; the notice after a signature that leaves the change waiting; and the Signatures of a signing request's page. |

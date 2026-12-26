@@ -163,6 +163,9 @@ test('Review and sign: the preparer is not offered Submit (rule 5); a second phy
   await dialog.getByRole('button', { name: 'Next' }).click();
 
   await expect(dialog.getByText('Approval: I approve this report for submission to the regulatory authority.')).toBeVisible();
+  // The practice it is signed under (platform spec 3.3, The notary practice).
+  await expect(dialog.getByText('Signing practice', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('Notary, version 1.0', { exact: true })).toBeVisible();
   await expect(dialog.getByText('This is not a valid electronic signature.', { exact: false })).toBeVisible();
   const sign = dialog.getByRole('button', { name: 'Submit', exact: true });
   await expect(sign).toBeDisabled();

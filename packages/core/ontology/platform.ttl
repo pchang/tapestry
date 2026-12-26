@@ -866,6 +866,12 @@ p:meaning a rdf:Property ;
   rdfs:domain p:Signature ;
   rdfs:range xsd:string .
 
+p:statement a rdf:Property ;
+  rdfs:label "statement" ;
+  rdfs:comment "The words the signer affirmed: the practice's wording for the meaning, or the meaning itself." ;
+  rdfs:domain p:Signature ;
+  rdfs:range xsd:string .
+
 p:isDevelopmentSignature a rdf:Property ;
   rdfs:label "is development signature" ;
   rdfs:comment "True for a signature given by typing a name in development mode. Not a valid electronic signature." ;
@@ -1397,6 +1403,111 @@ p:Joins a rdfs:Datatype ;
   rdfs:label "joins" ;
   rdfs:comment "A joined world's own name, label and purpose and its joins, as JSON with world and joins. The gateway completes them with the descriptions along p:usesAlong into a joined world description." .
 
+# Practices (platform spec 3.3, Practices): how a kind of step is carried out well wherever it appears. Context, not ontology.
+
+p:Practice a rdfs:Class ;
+  rdfs:label "Practice" ;
+  rdfs:comment "How steps of a problem class are carried out well, in any world: the classes it serves and its versions. It adds to what the gateway always requires and never takes from it (platform spec 3.3, Practices)." .
+
+p:PracticeVersion a rdfs:Class ;
+  rdfs:label "practice version" ;
+  rdfs:comment "One version of a practice, whole in itself: its number, owner, approval, procedure and guidance. Never edited once approved; a change is a new version." .
+
+p:StatementWording a rdfs:Class ;
+  rdfs:label "statement wording" ;
+  rdfs:comment "An organization's own words for what a signer affirms, for one meaning of a signature." .
+
+p:servesClass a rdf:Property ;
+  rdfs:label "serves class" ;
+  rdfs:comment "A problem class whose steps the practice carries out." ;
+  rdfs:domain p:Practice ;
+  rdfs:range p:ProblemClass .
+
+p:whenSigned a rdf:Property ;
+  rdfs:label "when signed" ;
+  rdfs:comment "True when the practice serves its classes only on a method that needs a signature." ;
+  rdfs:domain p:Practice ;
+  rdfs:range xsd:boolean .
+
+p:adaptsPractice a rdf:Property ;
+  rdfs:label "adapts practice" ;
+  rdfs:comment "The practice this one is a variant of, such as the platform's reference practice." ;
+  rdfs:domain p:Practice ;
+  rdfs:range p:Practice .
+
+p:versionOfPractice a rdf:Property ;
+  rdfs:label "version of practice" ;
+  rdfs:comment "The practice this is a version of." ;
+  rdfs:domain p:PracticeVersion ;
+  rdfs:range p:Practice .
+
+p:practiceVersion a rdf:Property ;
+  rdfs:label "version number" ;
+  rdfs:comment "The version's number, numbers separated by dots, such as 1.0. The highest approved one runs unless another is pinned." ;
+  rdfs:domain p:PracticeVersion ;
+  rdfs:range xsd:string .
+
+p:guidance a rdf:Property ;
+  rdfs:label "guidance" ;
+  rdfs:comment "How a model carries out the step with the person, as the body of an agent skill. A model may phrase and explain; it may not skip what the procedure declares." ;
+  rdfs:domain p:PracticeVersion ;
+  rdfs:range xsd:string .
+
+p:wording a rdf:Property ;
+  rdfs:label "wording" ;
+  rdfs:comment "The organization's own words for what a signer affirms, for one meaning. Without one, the signer affirms the meaning itself." ;
+  rdfs:domain p:PracticeVersion ;
+  rdfs:range p:StatementWording .
+
+p:forMeaning a rdf:Property ;
+  rdfs:label "for meaning" ;
+  rdfs:comment "The signature's meaning the wording is for, in full, or its kind, the words before its colon, such as Approval. The full one is used first." ;
+  rdfs:domain p:StatementWording ;
+  rdfs:range xsd:string .
+
+p:wordingText a rdf:Property ;
+  rdfs:label "wording text" ;
+  rdfs:comment "The words the signer affirms." ;
+  rdfs:domain p:StatementWording ;
+  rdfs:range xsd:string .
+
+p:usesPractice a rdf:Property ;
+  rdfs:label "uses practice" ;
+  rdfs:comment "On a world's ontology, the practice it uses for the classes that practice serves; on a method, the variant of it the method uses instead." ;
+  rdfs:range p:Practice .
+
+p:pinsPractice a rdf:Property ;
+  rdfs:label "pins practice version" ;
+  rdfs:comment "On a world's ontology or a method, the version of its practice that runs, until it is moved on deliberately. A method's pin comes before its world's." ;
+  rdfs:range p:PracticeVersion .
+
+p:ranUnder a rdf:Property ;
+  rdfs:label "ran under" ;
+  rdfs:comment "The practice version a commit was carried out under." ;
+  rdfs:domain p:Commit ;
+  rdfs:range p:PracticeVersion .
+
+# The notary (platform spec 3.3, The notary practice): the platform's reference practice for signing.
+
+p:Notary a p:Practice ;
+  rdfs:label "Notary" ;
+  rdfs:comment "Getting a person to sign. It applies when a person commits a method that needs their signature." ;
+  p:servesClass p:Vouching, p:PointOfNoReturn ;
+  p:whenSigned true .
+
+p:Notary-1.0 a p:PracticeVersion ;
+  p:versionOfPractice p:Notary ;
+  p:practiceVersion "1.0" ;
+  p:owner p:StructureSteward ;
+  p:approvedOn "2026-12-26"^^xsd:date ;
+  p:guidance """Help the person decide whether to sign. The signature is theirs, and so is the decision.
+
+- Before they sign, say in plain words what the signature means and what it will change.
+- Point to anything in what is signed that they have not seen yet.
+- Answer their questions from the record, and say so when it does not hold the answer. Never urge a signature, and never treat a question as reluctance to overcome.
+- Never sign, and never suggest that someone sign for another person.
+- When the person says they are not the right one to sign, do not press them. Say who else may sign, where the record shows it, and offer to hand it on where the practice allows it.""" .
+
 # ---------------------------------------------------------------- Looks (platform spec 3.1, Looks)
 p:BrandColor a rdfs:Datatype ;
   rdfs:label "brand color" ;
@@ -1546,14 +1657,12 @@ p:skillVersion a rdf:Property ;
 
 p:owner a rdf:Property ;
   rdfs:label "owner" ;
-  rdfs:comment "The role accountable for the skill's content." ;
-  rdfs:domain p:Skill ;
+  rdfs:comment "The role accountable for a skill's content, or a practice version's." ;
   rdfs:range p:Role .
 
 p:approvedOn a rdf:Property ;
   rdfs:label "approved on" ;
-  rdfs:comment "When this version of the skill was approved. A skill with no approval, or approved after today, does not run." ;
-  rdfs:domain p:Skill ;
+  rdfs:comment "When this version of a skill, or of a practice, was approved. One with no approval, or approved after today, does not run." ;
   rdfs:range xsd:date .
 
 p:usableBy a rdf:Property ;

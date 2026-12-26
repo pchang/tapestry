@@ -24,7 +24,7 @@ describe('a protocol, from the ontology alone', () => {
   });
 
   it('is sent for review, approved with a signature, which supersedes the version it amends, then amended again', async () => {
-    const gateway = withSeed([], { developmentSignatures: true, now: () => new Date('2026-11-14T10:00:00Z') });
+    const gateway = withSeed([], { developmentSignatures: true, now: () => new Date('2027-01-14T10:00:00Z') });
     await gateway.commit(ben, 'PROT-3', ls('SendProtocolForReview'));
     const approved = await gateway.commit(ben, 'PROT-3', ls('ApproveProtocol'), {}, { typedName: 'Ben Okafor' });
     expect(approved.signature).toMatchObject({ signerName: 'Ben Okafor', meaning: 'Approval: I approve this protocol version for use in the study.', development: true });

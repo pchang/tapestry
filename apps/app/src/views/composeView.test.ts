@@ -117,7 +117,7 @@ describe('Review and sign (design system spec 5.1)', () => {
     archetype: { archetype: 'urn:Sign', label: 'Review and sign' }, steps: [],
     object: { ...object, identifier: 'SUB-1', typeLabel: 'Submission' },
     inputs: [{ name: 'approver', label: 'Approver', kind: 'person', choices: [{ value: 'urn:dev', label: 'Dev Raman' }], default: 'urn:dev' }],
-    signature: { signer: 'urn:dev', signerName: 'Dev Raman', meaning: 'Approval: I approve this report.', development: true },
+    signature: { signer: 'urn:dev', signerName: 'Dev Raman', meaning: 'Approval: I approve this report.', statement: 'Approval: I approve this report.', development: true },
   };
   const finalStep = (v: ReturnType<typeof buildSignView>) => (v.root.children![0].children!.find((c) => c.props?.id === 'sign')!.props!.footer as { isNextDisabled: boolean });
 
@@ -142,8 +142,20 @@ describe('Review and sign (design system spec 5.1)', () => {
     expect(JSON.stringify(buildSignView({ ...submit, signature: { ...submit.signature!, development: false } }, { status: 'ready', preview }, {}))).not.toContain('Development signature');
   });
 
+  it('shows the practice’s own wording beside the meaning, and the practice and version it is signed under', () => {
+    const plain = JSON.stringify(buildSignView(submit, { status: 'ready', preview }, {}));
+    expect(plain).not.toContain('You affirm');
+    expect(plain).not.toContain('Signing practice');
+    const practice = { practice: 'urn:n', label: 'Notary', version: 'urn:n1', number: '1.0', pinned: false };
+    const worded = buildSignView({ ...submit, signature: { ...submit.signature!, statement: 'I read it.', practice } }, { status: 'ready', preview }, {});
+    expect(validateView(worded).errors).toEqual([]);
+    for (const shown of ['Approval: I approve this report.', 'You affirm', 'I read it.', 'Notary, version 1.0']) expect(JSON.stringify(worded)).toContain(shown);
+    const pinned = buildSignView({ ...submit, signature: { ...submit.signature!, practice: { ...practice, pinned: true } } }, { status: 'ready', preview }, {});
+    expect(JSON.stringify(pinned)).toContain('Notary, version 1.0, pinned');
+  });
+
   it('says who signed after the commit', () => {
-    const json = JSON.stringify(successNotice(submit, { commit: 'urn:c', ...preview, signature: { signerName: 'Dev Raman', signedAt: 'x', meaning: 'm', development: true } }));
+    const json = JSON.stringify(successNotice(submit, { commit: 'urn:c', ...preview, signature: { signerName: 'Dev Raman', signedAt: 'x', meaning: 'm', statement: 'm', development: true } }));
     expect(json).toContain('Signed by: Dev Raman (development signature, not valid)');
   });
 });

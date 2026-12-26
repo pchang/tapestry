@@ -27,6 +27,8 @@ function world(...turtle: string[]): Store {
 }
 const running = (store: Store, method = SUBMIT, today = TODAY) => practiceFor(store, method, today);
 
+const further = (role: string, order: number) => `ls:ProtocolApproval-1.0 p:furtherSigner ls:another . ls:another a p:FurtherSigner ; p:order ${order} ; p:signerRole ${role} ; p:signerMeaning "Witness: I saw this." .`;
+
 describe('the practice a signed method runs under', () => {
   it('is the world’s, in its latest approved version', () => {
     expect(practiceErrors(world())).toEqual([]);
@@ -40,7 +42,7 @@ describe('the practice a signed method runs under', () => {
     const store = world(OURS, version('ls:Ours', '1.0'), 'ls:Submit p:usesPractice ls:Ours .');
     expect(practiceErrors(store)).toEqual([]);
     expect(running(store)).toMatchObject({ label: 'Our notary' });
-    expect(running(store, `${NS.ls}ApproveProtocol`)).toMatchObject({ label: 'Notary' });
+    expect(running(store, `${NS.ls}SignExperiment`)).toMatchObject({ label: 'Notary' });
   });
 
   it('stays at a pinned version, the method’s pin before the world’s', () => {
@@ -50,7 +52,7 @@ describe('the practice a signed method runs under', () => {
     expect(running(byWorld)).toMatchObject({ number: '1.0', pinned: true });
     const byMethod = world(versions, `${WORLD} p:pinsPractice p:Notary-1.0 .`, 'ls:Submit p:pinsPractice p:Notary-1.1 .');
     expect(running(byMethod)).toMatchObject({ number: '1.1', pinned: true });
-    expect(running(byMethod, `${NS.ls}ApproveProtocol`)).toMatchObject({ number: '1.0', pinned: true });
+    expect(running(byMethod, `${NS.ls}SignExperiment`)).toMatchObject({ number: '1.0', pinned: true });
   });
 
   it('is refused, never dropped to the floor alone, when no version may run today', () => {
@@ -79,6 +81,14 @@ describe('a practice the platform cannot run as written is refused', () => {
   it.each([
     ['a part of the procedure not built or not known', [version('p:Notary', '1.1', '2027-01-01', '; p:signers 2')], 'Notary 1.1 declares signers, which the platform does not run'],
     ['the same, said on the practice', ['p:Notary p:signers 2 .'], 'Notary declares signers, which the platform does not run'],
+    ['a further signer in two roles', ['ls:ProtocolApproval-1.0-scientist p:signerRole ls:MedicalWriter .'], 'Protocol approval 1.0: each further signer gives one place in the order, one role and one meaning'],
+    ['a further signer whose role may not sign or decline', [further('ls:MedicalWriter', 2)], 'Protocol approval 1.0: Medical Writer may not run Sign on a signing request'],
+    ['a further signer who is an agent', [further('ls:ExternalCROAgent', 2)], 'Protocol approval 1.0: External CRO agent is a role for agents, who never sign'],
+    ['two further signers in one place', [further('ls:ClinicalScientist', 1)], 'Protocol approval 1.0 gives two signers the same place in the order'],
+    ['a limit on waiting with nobody to wait for', ['p:Notary-1.0 p:waitsAtMost 30 .'], 'Notary 1.0 limits how long a change waits, but names no further signer to wait for'],
+    ['a limit that is not a number of days', ['ls:ProtocolApproval-1.0 p:waitsAtMost 0 .'], 'Protocol approval 1.0: how long a change waits is one whole number of days'],
+    ['several signers on a method that runs in the background', ['ls:ApproveProtocol p:runsInBackground true .'], 'Approve protocol runs in the background, so it cannot wait for several signers yet'],
+    ['several signers where whoever starts it may not withdraw it', ['ls:Submit p:usesPractice ls:ProtocolApproval .'], 'Submit needs several signers, but Drug Safety Physician may not run Withdraw on a signing request'],
     ['a signed method with no meaning', ['ls:Triage p:requiresSignature true .'], 'Triage needs a signature but does not say what signing means'],
     ['a class the platform runs no practice for', ['ls:Courier a p:Practice ; rdfs:label "Courier" ; rdfs:comment "Passing work on." ; p:servesClass p:HandingOver .'], 'Courier is not a practice for signing, the only kind the platform runs yet'],
     ['signing without being only for signed steps', ['ls:Loose a p:Practice ; rdfs:label "Loose" ; rdfs:comment "Any." ; p:servesClass p:Vouching .'], 'Loose is not a practice for signing, the only kind the platform runs yet'],

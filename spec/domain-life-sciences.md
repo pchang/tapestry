@@ -1,6 +1,6 @@
 # Domain Spec: Life Sciences Thread
 
-Version 0.60. December 26, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.90.
+Version 0.61. December 26, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.91.
 
 This spec applies the abstract platform pattern to three related life sciences domains. It defines the domains, their object types, the links between them, the personas, the journeys the platform must support and the regulatory obligations it must meet. It is the first domain applied under section 6 of the platform spec.
 
@@ -123,7 +123,7 @@ Covers a clinical trial from design to locked data.
 | Unblind patient | Patient | Justification | Study is blinded, arm is hidden, and rule 2 allows it | Arm visibility: revealed, for this patient only. Logged with its justification |
 | Lock study | Study | None | Status closed, no open Data Queries | Status: locked |
 | Send protocol for review | Protocol | None | Status is draft, and no study concept's scenario uses it (rule D1, section 3.7) | Status: in review |
-| Approve protocol | Protocol | Electronic signature (approval) | Status is in review | Status: approved. The version it amends: superseded. Moves the studies the amended version governs to this version |
+| Approve protocol | Protocol | Two electronic signatures (approval): a Clinical Data Manager, then a Clinical Scientist | Status is in review | Status: approved. The version it amends: superseded. Moves the studies the amended version governs to this version |
 | Amend protocol | Protocol | What the amendment changes | Status is approved, and no amendment of it is in progress | Creates a Protocol in draft that amends this one, with the summary |
 
 ### 3.4 Design and Plan
@@ -512,7 +512,7 @@ These are the domain's canonical roles (platform spec section 3.3). Each Can and
 | Drug Safety Physician | Safety and Regulatory | Protect patients and meet reporting deadlines | Triage, assess, flag and merge cases, run detection and evaluate, confirm and refute signals, request unblinding, prepare submissions and approve those they did not prepare | Change clinical data. Release batches |
 | Portfolio Strategist | Clinical Development and Scientific Innovation | Fund the assets and indications most likely to reach patients | Explore opportunities and development options, from discovery's compounds | See patient-level clinical data |
 | Program Leader | Clinical Development | Take one asset to submission | Shape the target product profile, development options and study concepts of a program or opportunity | See unblinded arms |
-| Clinical Scientist | Clinical Development | A design that answers the right question for the program | Explore study concepts and study scenarios, shape objectives, criteria and assessments, amend protocol versions | See unblinded arms |
+| Clinical Scientist | Clinical Development | A design that answers the right question for the program | Explore study concepts and study scenarios, shape objectives, criteria and assessments, amend protocol versions, and sign their approval second | See unblinded arms |
 | Biostatistician | Clinical Development | A design that answers its question reliably and efficiently | Define estimands and the assumptions of trial simulations | See unblinded arms |
 | Medical Writer | Clinical Development | One coherent, approvable protocol | Confirm contributions, write the narrative, send protocol versions for review | See unblinded arms |
 | Clinical Operations Lead | Clinical Development and Partners (the platform's own domain) | A plan that delivers on time and on budget, with service providers overseen | Build study budgets and site selections, run and compare trial simulations; approve, suspend, resume and retire outside agents; make, widen and end assignments of organizations and people to studies and sites | See unblinded arms. Approve an agent they registered |
@@ -701,13 +701,16 @@ Cover a study and Cover a site are Choose an object; no method in this domain ne
 
 **Run for many objects.** Free text and links describe one object, so every such input is marked as about each object (platform spec 5.4) and a batch of its method runs one after another: a note to safety, a reason, a justification, a question, an answer or a summary is given for each object in turn. The exceptions are a simulation's model type and analogs' target property, settings that hold for every compound. Choices, such as seriousness or causality, and people are shared, so Triage or Assess runs together. Reporting two adverse events to safety therefore goes through each event in turn for its note.
 
-The three signed methods carry these meanings (platform spec section 3.4, Electronic signatures), and are signed under the platform's reference practice for signing, the notary (platform spec section 3.3, The notary practice), which the world names. It runs its latest approved version; nothing is pinned yet:
+The three signed methods carry these meanings (platform spec section 3.4, Electronic signatures), and are signed under the platform's reference practice for signing, the notary (platform spec section 3.3, The notary practice), which the world names. It runs its latest approved version; nothing is pinned yet. Approve protocol uses a variant of it, Protocol approval, with a second signer:
 
 | Method | Meaning of the signature |
 |---|---|
 | Sign experiment | Authorship: I performed this experiment, and its record is complete and accurate. |
-| Approve protocol | Approval: I approve this protocol version for use in the study. |
+| Approve protocol, the Clinical Data Manager who runs it | Approval: I approve this protocol version for use in the study. |
+| Approve protocol, a Clinical Scientist, second | Approval: I approve the scientific design of this protocol version. |
 | Submit | Approval: I approve this report for submission to the regulatory authority. |
+
+A protocol version stays in review until both have signed. Changing it, or anything specified in it, voids the signatures given (platform spec section 3.3, The notary practice). The Clinical Data Manager may withdraw the request, and the Clinical Scientist may decline it with a reason.
 
 ---
 
@@ -1247,3 +1250,4 @@ Patients, visits, data records, data queries, adverse events, safety cases and m
 | 0.58 | 2026-12-23 | Problem classes (section 6; platform spec 0.85): each method's steps, as the answer key, and the marks the ontology needs for them: Randomize, Unblind patient, Lock study and Submit irreversible; the judgments of seriousness, expectedness, causality, severity and a CAPA's outcome the person's; nine reasons; and the three verifications and Release batch attested. Not yet built. |
 | 0.59 | 2026-12-24 | Problem classes (section 6; platform spec 0.87): the ontology carries the marks, a reason as `p:isReason`, and five methods are marked as handing over (`p:handsOver`): Report to safety, Send protocol for review, Send for review, Start investigation and Assign CAPA. Four rows corrected to what the rules give: Run trial simulation's rates are its skill's proposal, Flag duplicate produces a draft to judge, Consent's record is a value, and Record adverse event's account is Missing facts by rule, Hard to put in fields only where a model sees it so. |
 | 0.60 | 2026-12-26 | Signed methods run under the platform's notary practice (section 6; platform spec 0.90). Approve protocol's meaning added to the table, which had left it out. |
+| 0.61 | 2026-12-26 | Approve protocol needs two signatures, a Clinical Data Manager's and then a Clinical Scientist's, under a variant of the notary practice, Protocol approval (section 6; platform spec 0.91). |

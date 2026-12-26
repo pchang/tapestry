@@ -154,6 +154,28 @@ describe('Review and sign (design system spec 5.1)', () => {
     expect(JSON.stringify(pinned)).toContain('Notary, version 1.0, pinned');
   });
 
+  it('says who has signed and who signs after, where several people sign', () => {
+    const first = buildSignView({ ...submit, signature: { ...submit.signature!, signsAfter: [{ roleLabel: 'Clinical Scientist', meaning: 'Approval: Sound.' }] } }, { status: 'ready', preview }, {});
+    expect(validateView(first).errors).toEqual([]);
+    for (const shown of ['Signs after you', 'Clinical Scientist', 'Nothing changes until the last of them has signed.']) expect(JSON.stringify(first)).toContain(shown);
+    expect(JSON.stringify(first)).not.toContain('Signed already');
+    const last = buildSignView({ ...submit, signature: { ...submit.signature!, signedAlready: [{ signerName: 'Ben Okafor', signedAt: '2027-01-11T09:00:00Z', meaning: 'Approval: Mine.' }] } }, { status: 'ready', preview }, {});
+    expect(validateView(last).errors).toEqual([]);
+    expect(JSON.stringify(last)).toMatch(/Signed already.*Ben Okafor, /);
+    expect(JSON.stringify(last)).not.toContain('Nothing changes until');
+  });
+
+  it('says a signature that leaves the change waiting changed nothing, and what the last one did', () => {
+    const signature = { signerName: 'Dev Raman', signedAt: 'x', meaning: 'm', statement: 'm', development: true };
+    const none = { changes: [], created: [], pending: [], pendingDescriptions: [], background: [] };
+    const waits = successNotice(submit, { commit: 'urn:c', ...none, signature, awaiting: { request: 'urn:r', identifier: 'SigningRequest-1', roleLabel: 'Clinical Scientist' } });
+    expect(waits.props).toMatchObject({ variant: 'info', title: 'Signed. SigningRequest-1 waits for the Clinical Scientist to sign' });
+    expect(JSON.stringify(waits)).toContain('Nothing has changed yet.');
+    const done = successNotice(submit, { commit: 'urn:c', ...preview, signature, completed: { request: 'urn:r', identifier: 'SigningRequest-1', object: 'urn:o', objectIdentifier: 'PROT-3', signedBy: ['Ben Okafor', 'Dev Raman'] } });
+    expect(done.props).toMatchObject({ variant: 'success', title: 'SigningRequest-1 signed by everyone, and the change to PROT-3 is made' });
+    expect(JSON.stringify(done)).toContain('Signed by: Ben Okafor, Dev Raman (development signatures, not valid)');
+  });
+
   it('says who signed after the commit', () => {
     const json = JSON.stringify(successNotice(submit, { commit: 'urn:c', ...preview, signature: { signerName: 'Dev Raman', signedAt: 'x', meaning: 'm', statement: 'm', development: true } }));
     expect(json).toContain('Signed by: Dev Raman (development signature, not valid)');

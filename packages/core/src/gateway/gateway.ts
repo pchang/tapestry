@@ -15,7 +15,8 @@ import { type Placement, type StepModel } from './stepChoice';
 import { titleOf } from '../ontology/titles';
 import { conformanceProblems, methodsFor, validateData, validatorFor, type MethodOption } from '../ontology/methods';
 import { accessibleTypes, checkAccess, permissionErrors, variantProblems } from '../ontology/access';
-import { checkPractices, practiceFor, statementOf, type PracticeInForce } from '../ontology/practices';
+import { checkPractices, furtherSigners, practiceFor, practiceVersion, statementOf, waitsAtMost, type PracticeInForce } from '../ontology/practices';
+import { fingerprintOf, signaturesOn, signingRequest, waitingRequests, type SigningRequest } from './signing';
 import {
   changedPermissions,
   meaningOf,
@@ -197,6 +198,8 @@ export interface ObjectView extends ObjectSummary {
   webAddresses?: Record<string, string[]>;
   /** On an outside agent's own page (spec 3.4, Outside agents, Audit): what it committed and proposed, and what it read, newest first. */
   activity?: AgentActivity;
+  /** On a signing request: what it is on, who has signed and who has not (spec 3.3, The notary practice). */
+  signing?: SigningView;
   /** True when the object holds a world description, so it offers Preview (spec 3.4, Many worlds). The description is not among its properties. */
   offersPreview?: boolean;
 }
@@ -302,8 +305,25 @@ export interface SignatureRequest {
   statement: string;
   /** The practice the step runs under, where the world has one (spec 3.3, Practices). */
   practice?: PracticeInForce;
+  /** Who has signed the change already, where it waits in a signing request (spec 3.3, The notary practice). */
+  signedAlready?: { signerName: string; signedAt: string; meaning: string }[];
+  /** Who signs after this signer, in order. Nothing changes until the last of them has signed. */
+  signsAfter?: { roleLabel: string; meaning: string }[];
   /** True while signing is by typed name in development mode: not a valid electronic signature. */
   development: boolean;
+}
+
+/** What a signing request shows beyond its own record (spec 3.3, The notary practice): what it is on, and its signers in order. */
+export interface SigningView {
+  on: ObjectSummary;
+  practice: PracticeInForce;
+  /** What the first signer gave for each of the method's inputs, as people read it. */
+  inputs: { label: string; value: string }[];
+  /** Everyone who has signed, then, while it waits, everyone still to sign. */
+  signers: { meaning: string; roleLabel?: string; signerName?: string; signedAt?: string }[];
+  /** While it waits: whole days since the first signature, and the most its practice allows, if any. */
+  waitingDays?: number;
+  atMostDays?: number;
 }
 
 /** A signature given at commit: in development mode, the signer's full name, typed. */
@@ -418,6 +438,10 @@ export interface CommitResult {
   impact?: StructureImpact;
   /** For an agent where the method only proposes (spec 3.4, Outside agents): the proposal made, for its accountable person. */
   proposedTo?: { proposal: string; identifier: string; accountablePerson: string; accountablePersonName: string };
+  /** For a signature that leaves the change waiting for another signer (spec 3.3, The notary practice): the request it waits in. */
+  awaiting?: { request: string; identifier: string; roleLabel: string };
+  /** For the last signature on a signing request: the request, what the change was made to, and everyone who signed. */
+  completed?: { request: string; identifier: string; object: string; objectIdentifier: string; signedBy: string[] };
   /** For a person confirming an agent's proposal: the proposal the commit confirmed. */
   confirmed?: { proposal: string; identifier: string; agent: string };
   /** The skill's proposal the inputs started from, with the inputs kept as proposed and those changed (spec 3.3, Skills). */
@@ -1129,6 +1153,7 @@ export class Gateway {
     const reason = `${why[0].toUpperCase()}${why.slice(1)}`;
     this.set(work, agent, `${NS.p}agentStatus`, namedNode(`${NS.p}AgentStatus-paused`), changes);
     this.set(work, agent, `${NS.p}statusReason`, literal(reason), changes);
+    await this.voidSignings(work, changes);
     work.dataset = defaultGraphDataset(work.store);
     const problems = await validateData(work, this.shapesValidator());
     if (problems.length) {
@@ -1218,7 +1243,7 @@ export class Gateway {
 
   /** Whether an object lies within the principal's scope, where every holding applies; outside it, only unscoped ones do. */
   private inScope(principal: Principal, object: string): boolean {
-    return !this.scope(principal)?.outside.has(object);
+    return !this.scope(principal).outside.has(object);
   }
 
   /**
@@ -1289,15 +1314,19 @@ export class Gateway {
   /**
    * Scope (spec 3.3): for a principal holding a scoped role, the roots of its assignments in force today, its own or its
    * organization's; the objects outside them, where only its unscoped holdings apply; and of those, the ones no unscoped
-   * holding reaches, which do not exist for it. Undefined when no holding is scoped.
+   * holding reaches, which do not exist for it. Nor does a signing request on an object the principal may not see.
    */
-  private scope(principal: Principal): { roots: Set<string>; outside: Set<string>; hidden: Set<string> } | undefined {
+  private scope(principal: Principal): { roots: Set<string>; outside: Set<string>; hidden: Set<string> } {
     const effective = this.effective(principal);
-    if (!effective.holdings.some((h) => h.scoped)) return undefined;
     const today = this.today();
     const key = `${this.commitCount} ${today}`;
     const cached = this.scopeCache.get(principal.person);
     if (cached?.key === key) return cached;
+    if (!effective.holdings.some((h) => h.scoped)) {
+      const value = { key, roots: new Set<string>(), outside: new Set<string>(), hidden: new Set(this.unseenRequests(principal, new Set(), new Set())) };
+      this.scopeCache.set(principal.person, value);
+      return value;
+    }
     const roots = new Set(this.q(`SELECT DISTINCT ?root WHERE { ?a a p:Assignment ; p:assignee ?who ; p:inScope ?root ; p:assignedFrom ?from .
         FILTER(?who = <${principal.person}> || EXISTS { <${principal.person}> (p:memberOf|p:operatedBy) ?who })
         FILTER(?from <= "${today}"^^xsd:date) OPTIONAL { ?a p:assignedUntil ?until } FILTER(!BOUND(?until) || ?until >= "${today}"^^xsd:date) }`).map((r) => r.root));
@@ -1314,20 +1343,29 @@ export class Gateway {
     for (const { type, path } of this.q(`SELECT ?type ?path WHERE { ?type a p:ObjectType ; p:scopePath ?path }`)) {
       for (const { o } of this.q(`SELECT ?o WHERE { ?o a <${type}> FILTER NOT EXISTS { ?o ${this.pathSparql(path)} ?root ${within} } }`)) out(o, type);
     }
+    for (const r of this.unseenRequests(principal, outside, hidden)) hidden.add(r);
     const value = { key, roots, outside, hidden };
     this.scopeCache.set(principal.person, value);
     return value;
   }
 
+  /** The signing requests on objects the principal may not see (spec 3.3, The notary practice, Who sees it). */
+  private unseenRequests(principal: Principal, outside: Set<string>, hidden: Set<string>): string[] {
+    const effective = this.effective(principal);
+    return this.q(`SELECT ?r ?target ?type WHERE { ?r a p:SigningRequest ; p:signingTarget ?target . ?target a ?type . ?type a p:ObjectType }`)
+      .filter((x) => hidden.has(x.target) || !effective.reaches(x.type, !outside.has(x.target)))
+      .map((x) => x.r);
+  }
+
   /** Whether the object exists for the principal: inside its scope, when it is scoped (spec 3.3, Out of scope is invisible). */
   private visible(principal: Principal, object: string): boolean {
-    return !this.scope(principal)?.hidden.has(object);
+    return !this.scope(principal).hidden.has(object);
   }
 
   /** A SPARQL filter that leaves out the objects outside the principal's scope, bound to the variable given. */
   private scopeFilter(principal: Principal, variable: string): string {
-    const hidden = this.scope(principal)?.hidden;
-    return hidden?.size ? `FILTER(${variable} NOT IN (${[...hidden].map((o) => `<${o}>`).join(', ')}))` : '';
+    const { hidden } = this.scope(principal);
+    return hidden.size ? `FILTER(${variable} NOT IN (${[...hidden].map((o) => `<${o}>`).join(', ')}))` : '';
   }
 
   /** An object the principal may know exists: in its scope, and, for an agent, of a type it reads. Otherwise not found. */
@@ -1849,7 +1887,7 @@ export class Gateway {
           OPTIONAL { ?prop rdfs:label ?own } OPTIONAL { ?shape (sh:targetClass|p:describes) <${summary.type}> ; sh:property ?ps . ?ps sh:path ?prop ; sh:name ?named }
           BIND(COALESCE(?own, ?named) AS ?label) FILTER(BOUND(?label))
           OPTIONAL { ?value skos:prefLabel ?valueLabel } OPTIONAL { ?value a p:Person ; rdfs:label ?valueLabel } OPTIONAL { ?value p:identifier ?valueLabel } OPTIONAL { ?value p:order ?order }
-          FILTER (NOT EXISTS { ?prop a p:Relationship } || EXISTS { ?value a p:Person }) FILTER NOT EXISTS { ?prop a p:StateDimension } FILTER(?prop NOT IN (p:identifier, p:worldDescription)) } ORDER BY ?label ?order ?value`)) {
+          FILTER (NOT EXISTS { ?prop a p:Relationship } || EXISTS { ?value a p:Person }) FILTER NOT EXISTS { ?prop a p:StateDimension } FILTER(?prop NOT IN (p:identifier, p:worldDescription, p:signature, p:inputValue)) } ORDER BY ?label ?order ?value`)) {
       if (hidden.has(r.prop)) continue;
       // A logo reads as what it is, not its text; the preview shows it (spec 3.1, Looks).
       const value = r.prop === `${NS.p}logo` ? logoLabel(r.value) : (r.valueLabel ?? r.value);
@@ -1881,6 +1919,7 @@ export class Gateway {
       ...(Object.keys(byOutsideAgents).length ? { byOutsideAgents } : {}),
       ...(Object.keys(webAddresses).length ? { webAddresses } : {}),
       ...(this.isAgent(object) ? { activity: this.activityOf(object) } : {}),
+      ...(summary.type === `${NS.p}SigningRequest` ? { signing: this.signingView(object) } : {}),
       ...(ask(this.graph.store, `ASK { { <${object}> p:worldDescription ?d } UNION { <${summary.type}> p:describedAlong ?along . <${object}> ?along ?held . ?held p:worldDescription ?d } }`) ? { offersPreview: true } : {}),
     };
   }
@@ -2999,6 +3038,7 @@ export class Gateway {
     );
     if (type === `${NS.p}Holding`) this.grantStatus(work, created, changes);
     this.learnFromVariants(work, changes);
+    await this.voidSignings(work, changes);
     work.dataset = defaultGraphDataset(work.store);
     const problems = await validateData(work);
     if (problems.length) throw new GatewayError(400, problems);
@@ -3625,6 +3665,7 @@ export class Gateway {
     }
     if (!changes.length) throw new GatewayError(400, ['Nothing has changed']);
     this.learnFromVariants(work, changes);
+    await this.voidSignings(work, changes);
     work.dataset = defaultGraphDataset(work.store);
     const problems = await validateData(work);
     if (problems.length) throw new GatewayError(400, problems);
@@ -3660,10 +3701,12 @@ export class Gateway {
   }
 
   /** Records a planned, validated change as a commit: journal first, then the live graph (spec 3.4, steps 6 and 7). */
-  private commitPlanned(principal: Principal, object: string, method: string, work: Graph, changes: Change[], created: string[]): CommitResult {
+  private commitPlanned(principal: Principal, object: string, method: string, work: Graph, changes: Change[], created: string[], signed?: { by: string[]; bind: (commit: string) => oxigraph.Quad[] }): CommitResult {
     const at = this.now();
     const commit = `${this.dataNamespace}commit/${this.commitCount + 1}`;
-    const record = this.record(commit, principal, object, method, new Map(), changes, created, [], at, undefined, undefined, undefined, work);
+    const record = this.record(commit, principal, object, method, new Map(), changes, created, [], at, undefined, undefined, signed?.by, work);
+    if (signed) record.push(...signed.bind(commit));
+    record.push(...this.signingNotices(work, changes, at));
     const removed = changes.filter((c) => c.oldValue).map((c) => quad(namedNode(c.subject), namedNode(c.property), c.oldValue!, defaultGraph()));
     const added = [...changes.filter((c) => c.newValue).map((c) => quad(namedNode(c.subject), namedNode(c.property), c.newValue!, defaultGraph())), ...record];
     this.options.journal?.append('commit', at, removed, added);
@@ -3818,7 +3861,7 @@ export class Gateway {
    * Commit steps 1 to 5 (spec 3.4) on a working copy: role, inputs, preconditions, effects and validation.
    * Throws with the reasons at the first failure. Nothing reaches the live graph.
    */
-  private async plan(principal: Principal, idOrIri: string, method: string, inputs: Record<string, string>, draftText?: string, others: string[] = [], also?: (work: Graph, changes: Change[]) => void) {
+  private async plan(principal: Principal, idOrIri: string, method: string, inputs: Record<string, string>, draftText?: string, others: string[] = [], also?: (work: Graph, changes: Change[]) => void, completing?: string) {
     this.authorize(principal);
     const object = this.resolveFor(principal, idOrIri);
     const { type } = this.typeOf(object);
@@ -3839,8 +3882,8 @@ export class Gateway {
     // own scope (spec 3.3, Many hats).
     if ([object, ...others].some((o) => !this.capacities(principal, method, o).length)) throw new GatewayError(403, ['Your role cannot run this method']);
     if (this.isAgent(principal) && this.autonomyFor(principal, method) === 'never') throw new GatewayError(403, ['Agents never run this method']);
-    if (this.isAgent(principal) && this.signatureRequest(principal, method)) throw new GatewayError(403, ['Only a person can sign. Agents never sign.']);
-    const notOwner = this.ownerBlocks(principal, object, method);
+    if (this.isAgent(principal) && ask(this.graph.store, `ASK { <${method}> p:requiresSignature true }`)) throw new GatewayError(403, ['Only a person can sign. Agents never sign.']);
+    const notOwner = this.ownerBlocks(principal, object, method, completing);
     if (notOwner.length) throw new GatewayError(403, notOwner);
 
     // 2. Every input is present, of the right kind, and meets its constraints.
@@ -3919,6 +3962,8 @@ export class Gateway {
 
     // Suggestions from the variants people hold are brought up to date in the same commit (spec 3.3, Learning from variants).
     this.learnFromVariants(work, changes, this.changesStructure(method));
+    // A change to what a waiting signing request signs voids it, in the same commit (spec 3.3, The notary practice).
+    await this.voidSignings(work, changes);
 
     // 5. Validate the changed copy against every shape. Any violation discards it. A change to the structure brings its
     // own shapes, so it is validated against them; any other commit, against the shapes compiled once.
@@ -3944,6 +3989,20 @@ export class Gateway {
         pending: planned.pending,
         pendingDescriptions: this.describe_(planned.pending),
         background: analysisDescriptions(this.graph.store, c.method),
+      };
+      freeStore(planned.work.store);
+      return result;
+    }
+    // Signing a request previews the change it holds, as the person who started it makes it (spec 3.3, The notary practice).
+    if (this.givesSignature(method)) {
+      const r = await this.requestToSign(principal, idOrIri, method);
+      const planned = await this.plan({ person: r.startedBy }, r.target, r.method, this.givenOn(r), undefined, [], this.completes(r), r.request);
+      const result = {
+        changes: this.shownChanges(r.method, planned.changes, planned.work).filter((c) => !this.ofRequest(r, c)).map((c) => this.changeView(c, planned.work)),
+        created: planned.created,
+        pending: planned.pending,
+        pendingDescriptions: this.describe_(planned.pending),
+        background: [],
       };
       freeStore(planned.work.store);
       return result;
@@ -3981,6 +4040,13 @@ export class Gateway {
       const result = await this.runCommitPlanned(principal, c.target, c.method, c.inputs, undefined, undefined, [], undefined, c.confirming, c.proposal);
       return { ...result, confirmed: { proposal: c.proposal, identifier: c.identifier, agent: c.agent } };
     }
+    if (this.givesSignature(method)) return this.signRequest(principal, idOrIri, method, given);
+    // Where the practice names more signers, the change waits for them (spec 3.3, The notary practice).
+    const practice = ask(this.graph.store, `ASK { <${method}> p:requiresSignature true }`) ? this.practiceOf(method) : undefined;
+    if (practice && !('refused' in practice) && furtherSigners(this.graph.store, practice.version).length) {
+      if (draftGiven || proposalGiven || others.length) throw new GatewayError(400, ['A change that several people sign cannot start from a draft, a proposal or a set of objects yet']);
+      return this.startSigning(principal, idOrIri, method, inputs, practice, given);
+    }
     return this.runCommitPlanned(principal, idOrIri, method, inputs, given, draftGiven, others, proposalGiven);
   }
 
@@ -3995,10 +4061,12 @@ export class Gateway {
     proposalGiven?: string,
     also?: (work: Graph, changes: Change[]) => void,
     agentProposal?: string,
+    /** The signing request this commit completes: its signatures are the commit's, given already. */
+    completing?: string,
   ): Promise<CommitResult> {
     const accepted = draftGiven ? this.checkDraft(principal, this.resolveFor(principal, idOrIri), method, draftGiven) : undefined;
-    const { object, resolvedInputs, work, at, changes, created, pending, refusals, publications } = await this.plan(principal, idOrIri, method, inputs, accepted?.text, others, also);
-    const signature = this.checkSignature(principal, method, given);
+    const { object, resolvedInputs, work, at, changes, created, pending, refusals, publications } = await this.plan(principal, idOrIri, method, inputs, accepted?.text, others, also, completing);
+    const signature = completing ? undefined : this.checkSignature(principal, method, given, object);
     // Publishing (spec 3.4, Publishing a world): the commit is checked; only now is the package written to the repository,
     // and only once the repository has the commit does the record take it, before the commit is recorded and saved.
     if (publications.length) {
@@ -4030,6 +4098,11 @@ export class Gateway {
     for (const other of others) record.push(quad(namedNode(commit), namedNode(`${NS.p}alongWith`), namedNode(other), namedNode(commit)));
     // A confirmed agent proposal: the commit is the person's, recorded as proposed by the agent.
     if (agentProposal) record.push(quad(namedNode(commit), namedNode(`${NS.p}proposedByAgent`), namedNode(agentProposal), namedNode(commit)));
+    // The last signature on a signing request: every signature given on it is bound to this commit.
+    if (completing) {
+      record.push(...this.bindSignatures(work, completing, commit, true), quad(namedNode(commit), namedNode(`${NS.p}completesSigning`), namedNode(completing), namedNode(commit)));
+    }
+    record.push(...this.signingNotices(work, changes, at));
     const removed = changes.filter((c) => c.oldValue).map((c) => quad(namedNode(c.subject), namedNode(c.property), c.oldValue!, defaultGraph()));
     const added = [...changes.filter((c) => c.newValue).map((c) => quad(namedNode(c.subject), namedNode(c.property), c.newValue!, defaultGraph())), ...record];
     // A background method's commit also starts its run, in the same entry (spec 3.4, Background runs).
@@ -4275,8 +4348,8 @@ export class Gateway {
   }
 
   /** Why the principal may not approve or reject this change set (spec 3.7): only an owner of every part, never its drafter alone, never an agent. */
-  private ownerBlocks(principal: Principal, object: string, method: string): string[] {
-    const who = this.whoBlocks(principal, object, method);
+  private ownerBlocks(principal: Principal, object: string, method: string, completing?: string): string[] {
+    const who = this.whoBlocks(principal, object, method, completing);
     if (who.length) return who;
     if (!ask(this.graph.store, `ASK { <${method}> p:approvedByOwners true }`)) return [];
     if (this.isAgent(principal)) return ['Agents never approve or reject a change to the structure'];
@@ -4306,7 +4379,7 @@ export class Gateway {
    * its path, such as an agent's accountable person deciding its proposal, and never the one it names, such as the person
    * who registered an agent approving it.
    */
-  private whoBlocks(principal: Principal, object: string, method: string): string[] {
+  private whoBlocks(principal: Principal, object: string, method: string, completing?: string): string[] {
     const label = (iri: string) => this.q(`SELECT ?l WHERE { <${iri}> rdfs:label ?l }`)[0]?.l ?? iri;
     const task = this.taskWords(method, object);
     const blocks: string[] = [];
@@ -4320,14 +4393,283 @@ export class Gateway {
     }
     // A signed method's actor is the signer (spec 3.4): when it must be someone other than a person the object names, such
     // as a submission's preparer approving it (separation of duties), that person cannot run it at all.
-    if (ask(this.graph.store, `ASK { <${method}> p:requiresSignature true }`)) {
-      const practice = this.practiceOf(method);
+    if (ask(this.graph.store, `ASK { <${method}> p:requiresSignature true }`) && !this.givesSignature(method)) {
+      // A request keeps the practice version it started under, so completing one never asks which runs today.
+      const practice = completing ? undefined : this.practiceOf(method);
       if (practice && 'refused' in practice) blocks.push(practice.refused);
       for (const { property, propertyLabel } of this.q(`SELECT DISTINCT ?property ?propertyLabel WHERE { <${method}> p:input ?i . ?i p:isActor true ; p:distinctFrom ?property . ?property rdfs:label ?propertyLabel }`)) {
         if (ask(this.graph.store, `ASK { <${object}> <${property}> <${principal.person}> }`)) blocks.push(`${propertyLabel[0].toUpperCase()}${propertyLabel.slice(1)} you, so someone else must ${task.onIt}`);
       }
+      // One request at a time for a method on an object (spec 3.3, The notary practice).
+      for (const waiting of waitingRequests(this.graph.store, { method, target: object }).filter((r) => r !== completing)) {
+        const r = signingRequest(this.graph.store, waiting);
+        blocks.push(`Waiting in ${r.identifier} for ${this.aRole(r.role!)} to sign`);
+      }
+    }
+    if (ask(this.graph.store, `ASK { <${method}> p:byNextSigner true }`)) blocks.push(...this.signerBlocks(principal, object, method, task));
+    return blocks;
+  }
+
+  // ---------------------------------------------------------------- several signers (spec 3.3, The notary practice)
+
+  /** A role as a sentence names one person who holds it, such as "a Clinical Scientist". */
+  private aRole(role: string): string {
+    const label = this.q(`SELECT ?l WHERE { <${role}> rdfs:label ?l }`)[0]?.l ?? role;
+    return `${/^[aeiou]/i.test(label) ? 'an' : 'a'} ${label}`;
+  }
+
+  private givesSignature(method: string): boolean {
+    return ask(this.graph.store, `ASK { <${method}> p:effect/a p:GiveSignature }`);
+  }
+
+  /** Whole days a request has waited. */
+  private daysWaited(r: SigningRequest): number {
+    return Math.floor((this.now().getTime() - Date.parse(r.since)) / 86_400_000);
+  }
+
+  /** Why the principal is not the next signer of a request. Empty when they are, or when it no longer waits, which its precondition says. */
+  private signerBlocks(principal: Principal, request: string, method: string, task: { onIt: string; onThis: string }): string[] {
+    const r = signingRequest(this.graph.store, request);
+    if (!r.waiting) return [];
+    const blocks: string[] = [];
+    if (!this.roles(principal).includes(r.role!)) blocks.push(`Only ${this.aRole(r.role!)} may ${task.onThis}`);
+    if (signaturesOn(this.graph.store, request).some((x) => x.signer === principal.person)) blocks.push(`You have already signed it, so someone else must ${task.onIt}`);
+    // Separation of duties on the object holds for every signer, as for the first.
+    for (const { property, propertyLabel } of this.q(`SELECT DISTINCT ?property ?propertyLabel WHERE { { <${r.method}> p:notBy ?property } UNION { <${r.method}> p:input ?i . ?i p:isActor true ; p:distinctFrom ?property } ?property rdfs:label ?propertyLabel }`)) {
+      if (ask(this.graph.store, `ASK { <${r.target}> <${property}> <${principal.person}> }`)) blocks.push(`${this.identifierOf(r.target)}: ${propertyLabel} you, so someone else must ${task.onIt}`);
+    }
+    const limit = this.givesSignature(method) ? waitsAtMost(this.graph.store, r.version) : undefined;
+    if (limit !== undefined && this.now().getTime() - Date.parse(r.since) > limit * 86_400_000) {
+      blocks.push(`It has waited longer than the ${limit} ${limit === 1 ? 'day' : 'days'} its practice allows, so it can no longer be signed. ${r.startedByName} may withdraw it and start again`);
     }
     return blocks;
+  }
+
+  /** The inputs the first signer gave, as they gave them. */
+  private givenOn(r: SigningRequest): Record<string, string> {
+    return Object.fromEntries(r.inputs.map((i) => [i.name, i.value]));
+  }
+
+  /** Whether a change is to the request itself or one of its signatures, rather than what it commits. */
+  private ofRequest(r: SigningRequest, c: Change): boolean {
+    return c.subject === r.request || c.subject.startsWith(`${r.request}/`);
+  }
+
+  /**
+   * The request the principal may sign now: theirs to sign, on an object they may see, unchanged since it was signed, and
+   * with every earlier signer still holding the role they signed in. What the change needs is checked again as it is planned.
+   */
+  private async requestToSign(principal: Principal, idOrIri: string, method: string): Promise<SigningRequest> {
+    const request = this.resolveFor(principal, idOrIri);
+    const own = await this.plan(principal, request, method, {});
+    freeStore(own.work.store);
+    const r = signingRequest(this.graph.store, request);
+    if ((await fingerprintOf(this.graph.store, r)) !== r.fingerprint) {
+      throw new GatewayError(400, [`${this.identifierOf(r.target)} has changed since it was signed, so the signatures no longer count. ${r.startedByName} may withdraw the request and start again`]);
+    }
+    // The commit is the first signer's, so they must still be able to make it; the reasons are said as theirs, not the signer's.
+    const starter: Principal = { person: r.startedBy };
+    const kept = this.capacities(starter, r.method, r.target).length ? this.ownerBlocks(starter, r.target, r.method, r.request) : ['they no longer hold a role that may run it'];
+    if (kept.length) {
+      const label = this.q(`SELECT ?l WHERE { <${r.method}> rdfs:label ?l }`)[0].l;
+      throw new GatewayError(400, [`${r.startedByName} started this and can no longer run ${label} on ${this.identifierOf(r.target)}: ${kept.join('; ')}. Decline it, so it can be started again`]);
+    }
+    const signers = furtherSigners(this.graph.store, r.version);
+    signaturesOn(this.graph.store, request).slice(1).forEach((x, i) => {
+      if (!this.roles({ person: x.signer }).includes(signers[i].role)) throw new GatewayError(400, [`${x.signerName} signed as ${this.aRole(signers[i].role)} and no longer holds that role. ${r.startedByName} may withdraw the request and start again`]);
+    });
+    return r;
+  }
+
+  /** What the last signature changes on the request itself, in the commit it makes. */
+  private completes(r: SigningRequest) {
+    return (work: Graph, changes: Change[]) => {
+      this.set(work, r.request, `${NS.p}signingStatus`, namedNode(`${NS.p}SigningStatus-signed`), changes);
+      this.set(work, r.request, `${NS.p}waitsForRole`, undefined, changes);
+      this.set(work, r.request, `${NS.p}committedIn`, namedNode(`${this.dataNamespace}commit/${this.commitCount + 1}`), changes);
+    };
+  }
+
+  /** Adds a signature to a request, with the fingerprint of what it signs. */
+  private addSignature(work: Graph, request: string, principal: Principal, place: number, signature: SignatureRequest, fingerprint: string, at: Date, changes: Change[]) {
+    const node = `${request}/signature/${place}`;
+    const add = (property: string, value: Term) => this.set(work, node, property, value, changes, false);
+    this.set(work, request, `${NS.p}signature`, namedNode(node), changes, false);
+    add(RDF_TYPE, namedNode(`${NS.p}Signature`));
+    add(`${NS.p}order`, literal(String(place), namedNode(`${NS.xsd}integer`)));
+    add(`${NS.p}signedBy`, namedNode(signature.signer));
+    add(`${NS.p}signedAt`, xsdDateTime(at));
+    add(`${NS.p}meaning`, literal(signature.meaning));
+    add(`${NS.p}statement`, literal(signature.statement));
+    add(`${NS.p}signedFingerprint`, literal(fingerprint));
+    if (principal.account) add(`${NS.p}signedInAs`, literal(principal.account));
+    if (signature.development) add(`${NS.p}isDevelopmentSignature`, literal('true', namedNode(`${NS.xsd}boolean`)));
+  }
+
+  /** A commit's own record of a request's signatures, all of them or the latest, with the practice version they are under. */
+  private bindSignatures(work: Graph, request: string, commit: string, all: boolean): oxigraph.Quad[] {
+    const g = namedNode(commit);
+    const given = signaturesOn(work.store, request);
+    return [
+      quad(g, namedNode(`${NS.p}ranUnder`), namedNode(signingRequest(work.store, request).version), g),
+      ...(all ? given : given.slice(-1)).flatMap((x) => [
+        quad(g, namedNode(`${NS.p}signature`), namedNode(x.signature), g),
+        ...(work.store.match(namedNode(x.signature), null, null, defaultGraph()) as oxigraph.Quad[]).map((q) => quad(q.subject, q.predicate, q.object, g)),
+      ]),
+    ];
+  }
+
+  /**
+   * The first of several signatures: the method is checked as a commit is and signed, then waits in a signing request for
+   * the practice's next signer. Nothing it would change changes.
+   */
+  private async startSigning(principal: Principal, idOrIri: string, method: string, inputs: Record<string, string>, practice: PracticeInForce, given?: SignatureGiven): Promise<CommitResult> {
+    const planned = await this.plan(principal, idOrIri, method, inputs);
+    const target = planned.object;
+    // What the change touches that exists already is part of what is signed, as are the objects its inputs name.
+    const touched = [...planned.changes.map((c) => c.subject), ...[...planned.resolvedInputs.values()].filter((v) => v.termType === 'NamedNode').map((v) => v.value)];
+    const also = [...new Set(touched)].filter((o) => o !== target && this.isObjectNode(o) && !ask(this.graph.store, `ASK { <${o}> a p:SigningRequest }`));
+    freeStore(planned.work.store);
+    const signature = this.checkSignature(principal, method, given, target)!;
+    const at = this.now();
+    const inputIris = new Map(this.inputs(method).map((i) => [i.name, i.input]));
+    const signedInputs = Object.entries(inputs).map(([name, value]) => ({ input: inputIris.get(name)!, value }));
+    const fingerprint = await fingerprintOf(this.graph.store, { method, target, inputs: signedInputs, also });
+
+    const work: Graph = { store: this.workingCopy(), dataset: this.graph.dataset };
+    const changes: Change[] = [];
+    const request = this.mint(work, `${NS.p}SigningRequest`, changes);
+    const set = (property: string, value: Term) => this.set(work, request, `${NS.p}${property}`, value, changes, false);
+    const [next] = furtherSigners(this.graph.store, practice.version);
+    set('signingStatus', namedNode(`${NS.p}SigningStatus-waiting`));
+    set('signingMethod', namedNode(method));
+    set('signingTarget', namedNode(target));
+    set('startedBy', namedNode(principal.person));
+    set('waitingSince', xsdDateTime(at));
+    set('signedUnder', namedNode(practice.version));
+    set('waitsForRole', namedNode(next.role));
+    set('signedFingerprint', literal(fingerprint));
+    for (const o of also) set('alsoSigned', namedNode(o));
+    signedInputs.forEach(({ input, value }, i) => {
+      const iv = `${request}/input/${i + 1}`;
+      set('inputValue', namedNode(iv));
+      this.set(work, iv, RDF_TYPE, namedNode(`${NS.p}InputValue`), changes, false);
+      this.set(work, iv, `${NS.p}forInput`, namedNode(input), changes, false);
+      this.set(work, iv, `${NS.rdf}value`, literal(value), changes, false);
+    });
+    this.addSignature(work, request, principal, 1, signature, fingerprint, at, changes);
+    const result = await this.commitSigned(principal, request, `${NS.p}Create`, work, changes, [request], this.capacities(principal, method, target));
+    return { ...result, signature: this.signatureGiven(signature, at), awaiting: { request, identifier: this.identifierOf(request), roleLabel: next.roleLabel } };
+  }
+
+  /** A later signature: recorded on the request, which goes on to the next signer; or the last, which commits the change as its first signer's. */
+  private async signRequest(principal: Principal, idOrIri: string, method: string, given?: SignatureGiven): Promise<CommitResult> {
+    const r = await this.requestToSign(principal, idOrIri, method);
+    const signature = this.checkSignature(principal, method, given, r.request)!;
+    const starter: Principal = { person: r.startedBy };
+    const place = signaturesOn(this.graph.store, r.request).length + 1;
+    const next = furtherSigners(this.graph.store, r.version)[place - 1];
+    const at = this.now();
+    if (!next) {
+      const complete = this.completes(r);
+      const result = await this.runCommitPlanned(starter, r.target, r.method, this.givenOn(r), undefined, undefined, [], undefined, (work, changes) => {
+        this.addSignature(work, r.request, principal, place, signature, r.fingerprint, at, changes);
+        complete(work, changes);
+      }, undefined, r.request);
+      return {
+        ...result,
+        changes: result.changes.filter((c) => c.subject !== r.request && !c.subject.startsWith(`${r.request}/`)),
+        signature: this.signatureGiven(signature, at),
+        completed: { request: r.request, identifier: r.identifier, object: r.target, objectIdentifier: this.identifierOf(r.target), signedBy: signaturesOn(this.graph.store, r.request).map((x) => x.signerName) },
+      };
+    }
+    // The change is planned as the first signer's, so nobody signs what could no longer be committed.
+    const planned = await this.plan(starter, r.target, r.method, this.givenOn(r), undefined, [], this.completes(r), r.request);
+    freeStore(planned.work.store);
+    const work: Graph = { store: this.workingCopy(), dataset: this.graph.dataset };
+    const changes: Change[] = [];
+    this.addSignature(work, r.request, principal, place, signature, r.fingerprint, at, changes);
+    this.set(work, r.request, `${NS.p}waitsForRole`, namedNode(next.role), changes);
+    const result = await this.commitSigned(principal, r.request, method, work, changes, [], this.capacities(principal, method, r.request));
+    return { ...result, signature: this.signatureGiven(signature, at), awaiting: { request: r.request, identifier: r.identifier, roleLabel: next.roleLabel } };
+  }
+
+  /** Validates and records a change to a signing request, with the signature just given bound to its commit. */
+  private async commitSigned(principal: Principal, request: string, method: string, work: Graph, changes: Change[], created: string[], by: string[]): Promise<CommitResult> {
+    work.dataset = defaultGraphDataset(work.store);
+    const problems = await validateData(work, this.shapesValidator());
+    if (problems.length) {
+      freeStore(work.store);
+      throw new GatewayError(400, problems);
+    }
+    const result = this.commitPlanned(principal, request, method, work, changes, created, { by, bind: (commit) => this.bindSignatures(work, request, commit, false) });
+    freeStore(work.store);
+    // What a person reads is the signature and what it waits for, which the result says; the request's own record is on its page.
+    return { ...result, changes: [] };
+  }
+
+  private signatureGiven(s: SignatureRequest, at: Date): NonNullable<CommitResult['signature']> {
+    return { signerName: s.signerName, signedAt: at.toISOString(), meaning: s.meaning, statement: s.statement, ...(s.practice ? { practice: s.practice } : {}), development: s.development };
+  }
+
+  /** Voids each waiting request whose signed objects a commit changes, in that commit (spec 3.3, The notary practice). */
+  private async voidSignings(work: Graph, changes: Change[]): Promise<void> {
+    if (!changes.length) return;
+    for (const request of waitingRequests(work.store)) {
+      const r = signingRequest(work.store, request);
+      if ((await fingerprintOf(work.store, r)) === r.fingerprint) continue;
+      this.set(work, request, `${NS.p}signingStatus`, namedNode(`${NS.p}SigningStatus-voided`), changes);
+      this.set(work, request, `${NS.p}waitsForRole`, undefined, changes);
+    }
+  }
+
+  /** Tells the person who started a signing request that it was signed, declined or voided: part of the entry that ended it. */
+  private signingNotices(work: Graph, changes: Change[], at: Date): oxigraph.Quad[] {
+    const quads: oxigraph.Quad[] = [];
+    for (const c of changes) {
+      if (c.property !== `${NS.p}signingStatus` || !c.newValue) continue;
+      const how = c.newValue.value.slice(`${NS.p}SigningStatus-`.length);
+      if (!['signed', 'declined', 'voided'].includes(how)) continue;
+      const r = signingRequest(work.store, c.subject);
+      const label = this.q(`SELECT ?l WHERE { <${r.method}> rdfs:label ?l }`)[0].l;
+      const on = this.q(`SELECT ?id WHERE { <${r.target}> p:identifier ?id }`, work)[0]?.id ?? r.target;
+      const declined = this.q(`SELECT ?name ?why WHERE { <${r.request}> p:declinedBy/rdfs:label ?name ; p:whyDeclined ?why }`, work)[0];
+      const [title, message] =
+        how === 'signed' ? [`${label} signed by everyone`, `${signaturesOn(work.store, r.request).map((x) => x.signerName).join(' and ')} signed ${r.identifier}, so the change to ${on} is committed.`]
+        : how === 'declined' ? [`${label} declined`, `${declined.name} declined to sign ${r.identifier} for ${on}: ${declined.why}`]
+        : [`${label} needs signing again`, `${on} changed after it was signed, so the signatures in ${r.identifier} no longer count. Run it again to start again.`];
+      const n = namedNode(`${this.dataNamespace}notification/${++this.notificationCount}`);
+      const add = (property: string, o: Term) => quads.push(quad(n, namedNode(property), o as oxigraph.Quad['object'], n));
+      add(RDF_TYPE, namedNode(`${NS.p}Notification`));
+      add(`${NS.p}recipient`, namedNode(r.startedBy));
+      add(`${NS.p}target`, namedNode(r.target));
+      add(`${NS.p}title`, literal(title));
+      add(`${NS.p}message`, literal(message));
+      add(`${NS.prov}generatedAtTime`, xsdDateTime(at));
+      if (how !== 'signed') {
+        add(`${NS.p}isWarning`, literal('true', namedNode(`${NS.xsd}boolean`)));
+        add(`${NS.p}clearedBy`, namedNode(r.method));
+      }
+    }
+    return quads;
+  }
+
+  /** What a signing request's page shows (spec 3.3, The notary practice). */
+  private signingView(request: string): SigningView {
+    const r = signingRequest(this.graph.store, request);
+    const given = signaturesOn(this.graph.store, request);
+    const signers = furtherSigners(this.graph.store, r.version);
+    const limit = waitsAtMost(this.graph.store, r.version);
+    return {
+      on: this.summary(r.target),
+      practice: practiceVersion(this.graph.store, r.version, false),
+      inputs: r.inputs.map(({ label, value }) => ({ label, value: this.q(`SELECT ?l WHERE { ?v skos:prefLabel|rdfs:label|p:identifier ?l FILTER(STR(?v) = ${JSON.stringify(value)}) } LIMIT 1`)[0]?.l ?? value })),
+      signers: [
+        ...given.map((x, i) => ({ meaning: x.meaning, signerName: x.signerName, signedAt: x.signedAt, ...(i ? { roleLabel: signers[i - 1].roleLabel } : {}) })),
+        ...(r.waiting ? signers.slice(given.length - 1).map(({ meaning, roleLabel }) => ({ meaning, roleLabel })) : []),
+      ],
+      ...(r.waiting ? { waitingDays: this.daysWaited(r), ...(limit === undefined ? {} : { atMostDays: limit }) } : {}),
+    };
   }
 
   /**
@@ -5715,15 +6057,31 @@ export class Gateway {
     });
   }
 
-  /** What signing a method means, and who would sign: undefined when the method needs no signature. */
-  private signatureRequest(principal: Principal, method: string): SignatureRequest | undefined {
+  /** What signing a method on an object means, and who would sign: undefined when the method needs no signature. */
+  private signatureRequest(principal: Principal, method: string, object: string): SignatureRequest | undefined {
+    const signerName = this.q(`SELECT ?n WHERE { <${principal.person}> rdfs:label ?n }`)[0]?.n ?? principal.person;
+    const signed = (meaning: string, practice?: PracticeInForce) => ({
+      signer: principal.person, signerName, meaning, statement: statementOf(this.graph.store, practice?.version, meaning),
+      ...(practice ? { practice } : {}), development: Boolean(this.options.developmentSignatures),
+    });
+    const after = (list: { roleLabel: string; meaning: string }[]) => (list.length ? { signsAfter: list.map(({ roleLabel, meaning }) => ({ roleLabel, meaning })) } : {});
+    // A later signer's meaning is their own, from the practice version the request started under (spec 3.3, The notary practice).
+    if (this.givesSignature(method)) {
+      const r = signingRequest(this.graph.store, object);
+      if (!r.waiting) throw new GatewayError(400, ['The signing request has already ended']);
+      const given = signaturesOn(this.graph.store, object);
+      const [own, ...rest] = furtherSigners(this.graph.store, r.version).slice(given.length - 1);
+      return {
+        ...signed(own.meaning, practiceVersion(this.graph.store, r.version, false)),
+        signedAlready: given.map(({ signerName: name, signedAt, meaning }) => ({ signerName: name, signedAt, meaning })),
+        ...after(rest),
+      };
+    }
     const meaning = this.q(`SELECT ?m WHERE { <${method}> p:requiresSignature true ; p:signatureMeaning ?m }`)[0]?.m;
     if (!meaning) return undefined;
-    const signerName = this.q(`SELECT ?n WHERE { <${principal.person}> rdfs:label ?n }`)[0]?.n ?? principal.person;
     const practice = this.practiceOf(method);
     if (practice && 'refused' in practice) throw new GatewayError(403, [practice.refused]);
-    const statement = statementOf(this.graph.store, practice?.version, meaning);
-    return { signer: principal.person, signerName, meaning, statement, ...(practice ? { practice } : {}), development: Boolean(this.options.developmentSignatures) };
+    return { ...signed(meaning, practice), ...after(practice ? furtherSigners(this.graph.store, practice.version) : []) };
   }
 
   /** The practice a signed method runs under today, or why it cannot (spec 3.3, Practices). */
@@ -5732,8 +6090,8 @@ export class Gateway {
   }
 
   /** Electronic signatures (spec 3.4): the principal signs, never an agent, and only as development mode allows. */
-  private checkSignature(principal: Principal, method: string, given?: SignatureGiven): SignatureRequest | undefined {
-    const request = this.signatureRequest(principal, method);
+  private checkSignature(principal: Principal, method: string, given: SignatureGiven | undefined, object: string): SignatureRequest | undefined {
+    const request = this.signatureRequest(principal, method, object);
     if (!request) return undefined;
     if (this.isAgent(principal)) throw new GatewayError(403, ['Only a person can sign. Agents never sign.']);
     if (!this.options.developmentSignatures) throw new GatewayError(403, ['Signing needs an identity provider, and none is connected yet.']);
@@ -5855,7 +6213,7 @@ export class Gateway {
 
   async compose(principal: Principal, idOrIri: string, method: string): Promise<MethodComposition> {
     this.authorize(principal);
-    if (this.isAgent(principal) && this.signatureRequest(principal, method)) throw new GatewayError(403, ['Only a person can sign. Agents never sign.']);
+    if (this.isAgent(principal) && ask(this.graph.store, `ASK { <${method}> p:requiresSignature true }`)) throw new GatewayError(403, ['Only a person can sign. Agents never sign.']);
     const object = this.resolveFor(principal, idOrIri);
     const { type } = this.typeOf(object);
     if (!this.canRead(principal, type)) throw new GatewayError(403, ['Your role cannot read this object']);
@@ -5865,7 +6223,7 @@ export class Gateway {
     if (ask(this.graph.store, `ASK { <${method}> p:onSet true }`)) throw new GatewayError(400, ['This method acts on a set of objects chosen together']);
 
     const validator = validatorFor(this.graph);
-    const signature = this.signatureRequest(principal, method);
+    const signature = this.signatureRequest(principal, method, object);
     const inputs = await Promise.all(this.inputs(method).map(async (input): Promise<ComposedInput> => {
       const base = {
         name: input.name,
@@ -6324,6 +6682,7 @@ export class Gateway {
     }
     this.progress.set(run, 1);
 
+    await this.voidSignings(work, changes);
     work.dataset = defaultGraphDataset(work.store);
     const problems = await validateData(work);
     if (problems.length) throw new GatewayError(400, problems);
@@ -6373,6 +6732,7 @@ export class Gateway {
       }
     }
     for (const { subject, property, value } of result.sets) this.set(work, subject, property, value, changes);
+    await this.voidSignings(work, changes);
     this.progress.set(run, 1);
     work.dataset = defaultGraphDataset(work.store);
     const problems = await validateData(work);
@@ -6400,6 +6760,7 @@ export class Gateway {
       added.push(
         ...outcome.changes.filter((c) => c.newValue).map((c) => quad(namedNode(c.subject), namedNode(c.property), c.newValue!, defaultGraph())),
         ...this.record(commit, worker, object, method, new Map(), outcome.changes, outcome.created, [], at, undefined, starter.person, capacities),
+        ...this.signingNotices(outcome.work, outcome.changes, at),
         quad(g, namedNode(`${NS.p}resultCommit`), namedNode(commit), g),
       );
     }

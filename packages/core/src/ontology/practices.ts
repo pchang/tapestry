@@ -1,4 +1,5 @@
 import type * as oxigraph from 'oxigraph';
+import { accessibleTypes } from './access';
 import { ask, NS, select } from './ontology';
 import { CLASS, ruleSlots } from './problemClasses';
 
@@ -14,7 +15,8 @@ const SIGNED_CLASSES: string[] = [CLASS.vouching, CLASS.noReturn];
 
 /** What each part of a practice may hold: for a version, its declaration, its guidance and the parts of the procedure the platform runs. */
 const PRACTICE_TERMS = [`${NS.rdf}type`, `${NS.rdfs}label`, `${NS.rdfs}comment`, ...['servesClass', 'whenSigned', 'adaptsPractice'].map((t) => `${NS.p}${t}`)];
-const VERSION_TERMS = [`${NS.rdf}type`, ...['versionOfPractice', 'practiceVersion', 'owner', 'approvedOn', 'guidance', 'wording'].map((t) => `${NS.p}${t}`)];
+const VERSION_TERMS = [`${NS.rdf}type`, ...['versionOfPractice', 'practiceVersion', 'owner', 'approvedOn', 'guidance', 'wording', 'furtherSigner', 'waitsAtMost'].map((t) => `${NS.p}${t}`)];
+const SIGNER_TERMS = [`${NS.rdf}type`, ...['order', 'signerRole', 'signerMeaning'].map((t) => `${NS.p}${t}`)];
 const WORDING_TERMS = [`${NS.rdf}type`, `${NS.p}forMeaning`, `${NS.p}wordingText`];
 
 /** The practice a signed method runs under today. */
@@ -25,6 +27,13 @@ export interface PracticeInForce {
   version: string;
   number: string;
   pinned: boolean;
+}
+
+/** A signer after the first (spec 3.3, The notary practice): the role they hold and what their signature means. */
+export interface FurtherSigner {
+  role: string;
+  roleLabel: string;
+  meaning: string;
 }
 
 const local = (iri: string) => iri.slice(Math.max(iri.lastIndexOf('#'), iri.lastIndexOf('/')) + 1);
@@ -93,11 +102,54 @@ export function statementOf(store: oxigraph.Store, version: string | undefined, 
   return wordings.get(meaning) ?? (meaning.includes(':') ? wordings.get(meaning.split(':')[0].trim()) : undefined) ?? meaning;
 }
 
+/** A practice version as a commit under it names it. */
+export function practiceVersion(store: oxigraph.Store, version: string, pinned: boolean): PracticeInForce {
+  const r = select(store, `SELECT ?practice ?number WHERE { <${version}> p:versionOfPractice ?practice ; p:practiceVersion ?number }`)[0];
+  return { practice: r.practice, label: labelOf(store, r.practice), version, number: r.number, pinned };
+}
+
+/** The signers a version names after the person who runs the method, in the order they sign. */
+export function furtherSigners(store: oxigraph.Store, version: string): FurtherSigner[] {
+  return select(store, `SELECT ?role ?meaning WHERE { <${version}> p:furtherSigner ?s . ?s p:order ?order ; p:signerRole ?role ; p:signerMeaning ?meaning } ORDER BY ?order`).map((r) => ({
+    role: r.role,
+    roleLabel: labelOf(store, r.role),
+    meaning: r.meaning,
+  }));
+}
+
+/** How many days a version lets a change wait for its signatures, or undefined for no limit. */
+export function waitsAtMost(store: oxigraph.Store, version: string): number | undefined {
+  const days = values(store, version, 'waitsAtMost')[0];
+  return days === undefined ? undefined : Number(days);
+}
+
 /** Everything a part of a practice says beyond what it may hold. */
 const notRun = (store: oxigraph.Store, at: string, subject: string, terms: string[]) =>
   select(store, `SELECT DISTINCT ?term WHERE { <${subject}> ?term ?v } ORDER BY ?term`)
     .filter(({ term }) => !terms.includes(term))
     .map(({ term }) => `${at} declares ${local(term)}, which the platform does not run`);
+
+/** Why a role cannot do its part with signing requests: read them, and run the methods it needs on them. */
+function cannotUse(store: oxigraph.Store, role: string, methods: string[]): string[] {
+  const label = labelOf(store, role);
+  return [
+    ...(accessibleTypes(store, role).has(`${NS.p}SigningRequest`) ? [] : [`${label} may not read a signing request`]),
+    ...methods.filter((m) => !ask(store, `ASK { <${role}> p:mayRun p:${m} }`)).map((m) => `${label} may not run ${labelOf(store, `${NS.p}${m}`)} on a signing request`),
+  ];
+}
+
+/** Why a method cannot have several signers yet: its commit rests on more than its inputs, which a signing request does not hold. */
+function cannotWait(store: oxigraph.Store, method: string): string[] {
+  const kinds: [string, string][] = [
+    [`<${method}> p:onSet true`, 'acts on a set of objects'],
+    [`<${method}> p:runsInBackground true`, 'runs in the background'],
+    [`<${method}> p:effect/a p:Publication`, 'publishes'],
+    [`<${method}> p:effect/a p:Drafting`, 'has its draft written by a model'],
+    [`<${method}> p:input/p:takesFile true`, 'takes a file'],
+    [`?skill p:serves <${method}>`, 'is served by a skill'],
+  ];
+  return kinds.filter(([pattern]) => ask(store, `ASK { ${pattern} }`)).map(([, why]) => why);
+}
 
 /** What is wrong with one version, against what the platform defines and runs. */
 function versionProblems(store: oxigraph.Store, practice: string, { version, number }: VersionRow): string[] {
@@ -120,6 +172,25 @@ function versionProblems(store: oxigraph.Store, practice: string, { version, num
     if (worded.has(meanings[0])) problems.push(`${at} words ${meanings[0]} twice`);
     worded.add(meanings[0]);
   }
+  const signers = values(store, version, 'furtherSigner');
+  const places = new Set<string>();
+  for (const signer of signers) {
+    problems.push(...notRun(store, at, signer, SIGNER_TERMS));
+    const [orders, roles, meanings] = [values(store, signer, 'order'), values(store, signer, 'signerRole'), values(store, signer, 'signerMeaning')];
+    if (orders.length !== 1 || !/^[1-9]\d*$/.test(orders[0]) || roles.length !== 1 || meanings.length !== 1 || !meanings[0].trim()) {
+      problems.push(`${at}: each further signer gives one place in the order, one role and one meaning`);
+      continue;
+    }
+    if (places.has(orders[0])) problems.push(`${at} gives two signers the same place in the order`);
+    places.add(orders[0]);
+    const [role] = roles;
+    if (!ask(store, `ASK { <${role}> a p:Role }`)) problems.push(`${at}: a signer's role, ${local(role)}, is not a role`);
+    else if (ask(store, `ASK { <${role}> p:forAgents true }`)) problems.push(`${at}: ${labelOf(store, role)} is a role for agents, who never sign`);
+    else problems.push(...cannotUse(store, role, ['SignRequest', 'DeclineToSign']).map((why) => `${at}: ${why}`));
+  }
+  const limits = values(store, version, 'waitsAtMost');
+  if (limits.length > 1 || limits.some((d) => !/^[1-9]\d*$/.test(d))) problems.push(`${at}: how long a change waits is one whole number of days`);
+  if (limits.length && !signers.length) problems.push(`${at} limits how long a change waits, but names no further signer to wait for`);
   return problems;
 }
 
@@ -152,8 +223,9 @@ export function practiceErrors(store: oxigraph.Store): string[] {
   for (const { v } of select(store, `SELECT ?v WHERE { ?v a p:PracticeVersion FILTER NOT EXISTS { ?v p:versionOfPractice ?p ; p:practiceVersion ?n . ?p a p:Practice } } ORDER BY ?v`))
     problems.push(`${local(v)} is a version of no practice, or has no number`);
 
-  // The floor (spec 3.4, Electronic signatures): a signature with no meaning binds nothing, and would be left out.
-  for (const { m } of select(store, `SELECT ?m WHERE { ?m p:requiresSignature true FILTER NOT EXISTS { ?m p:signatureMeaning ?x FILTER(REGEX(?x, "[^ ]")) } } ORDER BY ?m`))
+  // The floor (spec 3.4, Electronic signatures): a signature on a request takes its meaning from the practice; any other with no
+  // meaning binds nothing, and would be left out.
+  for (const { m } of select(store, `SELECT ?m WHERE { ?m p:requiresSignature true FILTER NOT EXISTS { ?m p:signatureMeaning ?x FILTER(REGEX(?x, "[^ ]")) } FILTER NOT EXISTS { ?m p:effect/a p:GiveSignature } } ORDER BY ?m`))
     problems.push(`${labelOf(store, m)} needs a signature but does not say what signing means`);
 
   // Naming one: the world at most one for a class, a method the world's or a variant of it.
@@ -184,6 +256,15 @@ export function practiceErrors(store: oxigraph.Store): string[] {
     const pins = values(store, m, 'pinsPractice');
     if (pins.length > 1) problems.push(`${label} pins more than one version`);
     for (const pin of pins) if (!practice || !ask(store, `ASK { <${pin}> p:versionOfPractice <${practice}> }`)) problems.push(`${label} pins ${local(pin)}, which is not a version of the practice it uses`);
+  }
+
+  // Several signers (spec 3.3, The notary practice): only where the change can wait, and where whoever starts it can withdraw it.
+  for (const { m } of select(store, `SELECT ?m WHERE { ?m p:requiresSignature true ; p:signatureMeaning ?x } ORDER BY ?m`)) {
+    const practice = values(store, m, 'usesPractice')[0] ?? worldPractice(store, commitClass(store, m));
+    if (!practice || !versionsOf(store, practice).some((v) => values(store, v.version, 'furtherSigner').length)) continue;
+    for (const why of cannotWait(store, m)) problems.push(`${labelOf(store, m)} ${why}, so it cannot wait for several signers yet`);
+    for (const { role } of select(store, `SELECT ?role WHERE { ?role p:mayRun <${m}> } ORDER BY ?role`))
+      for (const why of cannotUse(store, role, ['WithdrawSigning'])) problems.push(`${labelOf(store, m)} needs several signers, but ${why}`);
   }
 
   const worldPins = ofWorld(store, 'pinsPractice');

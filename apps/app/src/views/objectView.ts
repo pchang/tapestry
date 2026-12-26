@@ -59,6 +59,24 @@ const heading = (label: string): ViewNode => ({ component: 'Title', props: { lab
 /** A section of the overview: its heading, then what it holds, close together (design system spec 4.5). */
 const part = (title: string, body: ViewNode): ViewNode => group([heading(title), body]);
 
+/**
+ * A signing request's signers in order (design system spec 4.4; platform spec 3.3, The notary practice): who signed, when
+ * and what it means, then the roles still to sign; how long it has waited; what it is on and what was given.
+ */
+function signatures(s: NonNullable<ObjectView['signing']>): ViewNode {
+  const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`;
+  return dl([
+    ['On', [opens(s.on.iri, `${s.on.identifier} · ${s.on.title}`)]],
+    ...s.inputs.map(({ label, value }): [string, ViewNode[]] => [label, [text(value)]]),
+    ...s.signers.map((x, i): [string, ViewNode[]] => [
+      `Signature ${i + 1}`,
+      [{ component: 'Flex', props: { direction: { default: 'column' }, gap: { default: 'gapNone' } }, children: [text(x.signerName ? `${x.signerName}, ${when(x.signedAt!)}` : `Waiting for the ${x.roleLabel}`), quietId(x.meaning)] }],
+    ]),
+    ...(s.waitingDays === undefined ? [] : [['Waiting', [text(`${days(s.waitingDays)}${s.atMostDays === undefined ? '' : `, of at most ${s.atMostDays}`}`)]] as [string, ViewNode[]]]),
+    ['Signing practice', [text(`${s.practice.label}, version ${s.practice.number}`)]],
+  ]);
+}
+
 function overview(view: ObjectView, today: Date): ViewNode {
   const parts: ViewNode[] = [];
   const properties = Object.entries(view.properties).sort(([a], [b]) => a.localeCompare(b));
@@ -72,6 +90,7 @@ function overview(view: ObjectView, today: Date): ViewNode {
   };
   const value = (k: string, v: string): ViewNode[] =>
     view.byOutsideAgents?.[k] ? [{ component: 'Flex', props: { direction: { default: 'column' }, gap: { default: 'gapNone' } }, children: [shown(k, v), quietId(`Written by ${view.byOutsideAgents[k]}`)] }] : [shown(k, v)];
+  if (view.signing) parts.push(part('Signatures', signatures(view.signing)));
   parts.push(part('Details', properties.length ? dl(properties.map(([k, v]) => [sentenceCase(k), value(k, v)])) : text('No details recorded.')));
 
   const linked = view.links.filter((end) => !isTab(end));

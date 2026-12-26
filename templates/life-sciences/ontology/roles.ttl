@@ -38,7 +38,7 @@ ls:ClinicalDataManager a p:Role ;
   rdfs:label "Clinical Data Manager" ;
   rdfs:comment "Gets clean data to study lock." ;
   p:mayRun ls:RaiseQuery, ls:CloseQuery, ls:Requery, ls:ReportToSafety, ls:ReconcileAdverseEvent, ls:LockStudy,
-    ls:SendProtocolForReview, ls:ApproveProtocol, ls:AmendProtocol ;
+    ls:SendProtocolForReview, ls:ApproveProtocol, ls:AmendProtocol, p:WithdrawSigning ;
   p:mayAccessAllTypes true ;
   # Personal health data, the minimum necessary (domain spec section 6, Access): verifying and querying the data,
   # reporting events to safety and reconciling them with their cases, and acting on observations.
@@ -136,7 +136,7 @@ ls:ClinicalScientist a p:Role ;
   p:worksIn ls:ClinicalDevelopment ;
   rdfs:label "Clinical Scientist" ;
   rdfs:comment "Shapes a design that answers the right question for the program: concepts, scenarios, objectives, criteria and assessments." ;
-  p:mayRun ls:AmendProtocol, ls:RunTrialSimulation, ls:CompareStudyScenarios ;
+  p:mayRun ls:AmendProtocol, ls:RunTrialSimulation, ls:CompareStudyScenarios, p:SignRequest, p:DeclineToSign ;
   p:mayAccessAllTypes true .
 
 ls:Biostatistician a p:Role ;

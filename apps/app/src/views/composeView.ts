@@ -971,25 +971,32 @@ export function buildSignView(composition: MethodComposition, state: PreviewStat
   review.push(previewSection(composition, state));
   const why = whySection(choice);
   if (why.length) review.push(why);
+  // Where several people sign (platform spec 3.3, The notary practice): who has, with when, and who does after this signer.
+  const already = signature.signedAlready ?? [];
+  const after = signature.signsAfter ?? [];
+  const names = (lines: string[]): ViewNode => ({ component: 'Flex', props: { direction: { default: 'column' }, gap: { default: 'gapNone' } }, children: lines.map((l) => text(l)) });
   const sign: ViewNode[][] = [
     [
       {
         component: 'DescriptionList',
         props: { isCompact: true },
         children: [
+          ...(already.length ? [['Signed already', names(already.map((x) => `${x.signerName}, ${signedAt(x.signedAt)}`))] as const] : []),
           ['Signer', signature.signerName],
           ['Meaning of this signature', signature.meaning],
           ...(signature.statement === signature.meaning ? [] : [['You affirm', signature.statement]]),
           ['Date and time', 'Recorded when you sign'],
+          ...(after.length ? [['Signs after you', names(after.map((x) => x.roleLabel))] as const] : []),
           ...(signature.practice ? [['Signing practice', `${signature.practice.label}, version ${signature.practice.number}${signature.practice.pinned ? ', pinned' : ''}`]] : []),
         ].map(([term, value]) => ({
           component: 'DescriptionListGroup',
           children: [
-            { component: 'DescriptionListTerm', props: { label: term } },
-            { component: 'DescriptionListDescription', children: [text(value)] },
+            { component: 'DescriptionListTerm', props: { label: term as string } },
+            { component: 'DescriptionListDescription', children: [typeof value === 'string' ? text(value) : (value as ViewNode)] },
           ],
         })),
       },
+      ...(after.length ? [text('Nothing changes until the last of them has signed.')] : []),
     ],
   ];
   if (signature.development) {
@@ -1063,17 +1070,32 @@ export function buildRefusedView(reasons: string[]): ViewSpec {
   };
 }
 
+/** Who signed the commit: the one signer, or everyone whose signature a completed signing request holds. */
+function signedBy(result: CommitResult): { term: string; value: string }[] {
+  if (!result.signature) return [];
+  const names = result.completed?.signedBy ?? [result.signature.signerName];
+  return [{ term: 'Signed by', value: `${names.join(', ')}${result.signature.development ? ` (development ${names.length > 1 ? 'signatures' : 'signature'}, not valid)` : ''}` }];
+}
+
+const signedAt = (at: string) => new Date(at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+
 /** The success message after a commit (design system spec 5.1, step 6). */
 export function successNotice(composition: MethodComposition, result: CommitResult): ViewNode {
   if (result.run) return runNotice(result.run);
+  // The change waits for another signer (platform spec 3.3, The notary practice): information, as nothing has changed yet.
+  if (result.awaiting) {
+    return {
+      component: 'Alert',
+      props: { variant: 'info', title: `Signed. ${result.awaiting.identifier} waits for the ${result.awaiting.roleLabel} to sign`, isInline: true, component: 'p' },
+      children: [text('Nothing has changed yet. The change is made when the last person signs.'), ...signedBy(result).map((l) => text(`${l.term}: ${l.value}`))],
+    };
+  }
   // Long text, such as an accepted narrative, is shortened here: the object holds it whole.
   const lines = changeLines(composition, result).map((l) => (l.value.length > 160 ? { ...l, value: `${l.value.slice(0, 157).trimEnd()}…` } : l));
   if (result.fromDraft) {
     lines.push({ term: 'From a generated draft', value: `written by ${result.fromDraft.model}, ${result.fromDraft.edited ? 'edited before it was accepted' : 'accepted as written'}` });
   }
-  if (result.signature) {
-    lines.push({ term: 'Signed by', value: `${result.signature.signerName}${result.signature.development ? ' (development signature, not valid)' : ''}` });
-  }
+  lines.push(...signedBy(result));
   // Part of the method was refused, and what came after it did not run (platform spec 3.1, Effect): a warning, with why.
   const refused = result.refusals ?? [];
   return {
@@ -1081,7 +1103,9 @@ export function successNotice(composition: MethodComposition, result: CommitResu
     // Above the page's main heading, so its title is a paragraph, not a heading.
     props: {
       variant: refused.length ? 'warning' : 'success',
-      title: refused.length ? `${composition.label} done on ${composition.object.identifier}, but it stopped short` : `${composition.label} done on ${composition.object.identifier}`,
+      title: result.completed
+        ? `${result.completed.identifier} signed by everyone, and the change to ${result.completed.objectIdentifier} is made`
+        : `${composition.label} done on ${composition.object.identifier}${refused.length ? ', but it stopped short' : ''}`,
       isInline: true,
       component: 'p',
     },

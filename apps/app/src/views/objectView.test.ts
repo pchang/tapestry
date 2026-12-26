@@ -22,6 +22,19 @@ function find(node: ViewNode, test: (n: ViewNode) => boolean): ViewNode[] {
 const tabsOf = (root: ViewNode) => find(root, (n) => n.component === 'Tab').map((t) => t.props as { eventKey: string; label: string; count?: number });
 
 describe('the object panel (design system spec 4.4)', () => {
+  it('shows a signing request’s signers in order, how long it has waited, and links to what it is on', async () => {
+    let now = new Date('2027-01-11T09:00:00Z');
+    const gateway = withSeed([], { developmentSignatures: true, now: () => now });
+    await gateway.commit(ben, 'PROT-3', `${NS.ls}SendProtocolForReview`);
+    const { awaiting } = await gateway.commit(ben, 'PROT-3', `${NS.ls}ApproveProtocol`, {}, { typedName: 'Ben Okafor' });
+    now = new Date('2027-01-13T09:00:00Z');
+    const view = buildObjectView(gateway.read(ben, awaiting!.request), {});
+    expect(validateView(view).errors).toEqual([]);
+    const json = JSON.stringify(view);
+    expect(json).toMatch(/"Signatures".*PROT-3 · VELOCITY-2 protocol, version 3\.0.*Signature 1.*Ben Okafor, .*Signature 2.*Waiting for the Clinical Scientist.*2 days.*Protocol approval, version 1\.0/);
+    expect(json).toContain(`"opens":"${NS.d}PROT-3"`);
+  });
+
   it('heads a study with its identity and state, then tabs for its overview, patients, formulations and sites, patients first', async () => {
     const gateway = withSeed();
     const study = gateway.read(ben, 'ST-01');

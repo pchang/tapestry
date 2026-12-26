@@ -10,6 +10,7 @@ vi.setConfig({ testTimeout: 30_000 });
 
 const ls = (n: string) => `${NS.ls}${n}`;
 const ben = { person: `${NS.d}person-ben` };
+const nadia = { person: `${NS.d}person-nadia` };
 
 describe('a protocol, from the ontology alone', () => {
   it('reads with its relationships both ways: the studies it governs and the versions around it', () => {
@@ -23,11 +24,14 @@ describe('a protocol, from the ontology alone', () => {
     expect(end('is amended by')?.objects.map((o) => o.identifier)).toEqual(['PROT-3']);
   });
 
-  it('is sent for review, approved with a signature, which supersedes the version it amends, then amended again', async () => {
+  it('is sent for review, approved with two signatures, which supersedes the version it amends, then amended again', async () => {
     const gateway = withSeed([], { developmentSignatures: true, now: () => new Date('2027-01-14T10:00:00Z') });
     await gateway.commit(ben, 'PROT-3', ls('SendProtocolForReview'));
-    const approved = await gateway.commit(ben, 'PROT-3', ls('ApproveProtocol'), {}, { typedName: 'Ben Okafor' });
-    expect(approved.signature).toMatchObject({ signerName: 'Ben Okafor', meaning: 'Approval: I approve this protocol version for use in the study.', development: true });
+    // Two people approve it (domain spec 6): data management first, then the science.
+    const first = await gateway.commit(ben, 'PROT-3', ls('ApproveProtocol'), {}, { typedName: 'Ben Okafor' });
+    expect(first.signature).toMatchObject({ signerName: 'Ben Okafor', meaning: 'Approval: I approve this protocol version for use in the study.', development: true });
+    expect(gateway.read(ben, 'PROT-3').state).toEqual({ Status: 'in review' });
+    const approved = await gateway.commit(nadia, first.awaiting!.identifier, `${NS.p}SignRequest`, {}, { typedName: 'Nadia Haddad' });
     expect(approved.pendingDescriptions).toEqual(['Moves the studies the amended version governs to this version.']);
     expect(gateway.read(ben, 'PROT-3').state).toEqual({ Status: 'approved' });
     expect(gateway.read(ben, 'PROT-2').state).toEqual({ Status: 'superseded' });

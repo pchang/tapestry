@@ -844,8 +844,7 @@ p:signatureMeaning a rdf:Property ;
 
 p:signature a rdf:Property ;
   rdfs:label "signature" ;
-  rdfs:comment "The signature a commit carries." ;
-  rdfs:domain p:Commit ;
+  rdfs:comment "A signature a commit carries, or one given so far on a signing request." ;
   rdfs:range p:Signature .
 
 p:signedBy a rdf:Property ;
@@ -1486,6 +1485,148 @@ p:ranUnder a rdf:Property ;
   rdfs:comment "The practice version a commit was carried out under." ;
   rdfs:domain p:Commit ;
   rdfs:range p:PracticeVersion .
+
+# Several signers (platform spec 3.3, The notary practice): the later signers a version names, and the request a change waits in.
+
+p:FurtherSigner a rdfs:Class ;
+  rdfs:label "further signer" ;
+  rdfs:comment "One signer after the person who runs the method: their place in the order, the role they hold and what their signature means." .
+
+p:furtherSigner a rdf:Property ;
+  rdfs:label "further signer" ;
+  rdfs:comment "A signer after the first, who is the person who runs the method. They sign in order, each a different person." ;
+  rdfs:domain p:PracticeVersion ;
+  rdfs:range p:FurtherSigner .
+
+p:signerRole a rdf:Property ;
+  rdfs:label "signer role" ;
+  rdfs:comment "The role a further signer holds. They need not be able to run the method themselves." ;
+  rdfs:domain p:FurtherSigner ;
+  rdfs:range p:Role .
+
+p:signerMeaning a rdf:Property ;
+  rdfs:label "signer meaning" ;
+  rdfs:comment "What a further signer's signature means, such as approval or witnessing." ;
+  rdfs:domain p:FurtherSigner ;
+  rdfs:range xsd:string .
+
+p:waitsAtMost a rdf:Property ;
+  rdfs:label "waits at most" ;
+  rdfs:comment "How many days a change may wait for its signatures, checked when someone next signs. Without one, it waits without limit." ;
+  rdfs:domain p:PracticeVersion ;
+  rdfs:range xsd:integer .
+
+p:Signing a p:Domain ;
+  rdfs:label "Signing" ;
+  rdfs:comment "The platform's own domain for changes waiting for more than one signature (platform spec 3.3, The notary practice)." .
+
+p:SigningRequest a p:ObjectType, rdfs:Class ;
+  rdfs:label "Signing Request" ;
+  p:pluralLabel "Signing Requests" ;
+  rdfs:comment "A change waiting for its signatures: the method, the object, the inputs and the signatures given so far. Nothing on the object changes until the last signer signs." ;
+  p:inDomain p:Signing ;
+  p:onlyThroughMethods true ;
+  p:titleTemplate "{p:signingMethod} on {p:signingTarget}" .
+
+p:signingStatus a p:StateDimension, rdf:Property ;
+  rdfs:label "Status" ;
+  rdfs:comment "Whether a change is waiting for signatures, or how the wait ended." ;
+  p:dimensionOf p:SigningRequest ;
+  p:valuesFrom p:SigningStatus ;
+  p:order 1 .
+
+p:SigningStatus a skos:ConceptScheme ;
+  skos:prefLabel "Signing status" ;
+  skos:definition "Where a signing request is: waiting until its last signature commits the change, or until it is declined, withdrawn or voided." .
+p:SigningStatus-waiting a skos:Concept ; skos:inScheme p:SigningStatus ; skos:prefLabel "waiting" ; p:order 1 .
+p:SigningStatus-signed a skos:Concept ; skos:inScheme p:SigningStatus ; skos:prefLabel "signed" ; p:order 2 ;
+  skos:definition "Everyone has signed, and the change is committed." .
+p:SigningStatus-declined a skos:Concept ; skos:inScheme p:SigningStatus ; skos:prefLabel "declined" ; p:order 3 ; p:exit true ; p:exitFrom p:SigningStatus-waiting ;
+  skos:definition "A signer declined, with a reason. Nothing changed." .
+p:SigningStatus-withdrawn a skos:Concept ; skos:inScheme p:SigningStatus ; skos:prefLabel "withdrawn" ; p:order 4 ; p:exit true ; p:exitFrom p:SigningStatus-waiting ;
+  skos:definition "The person who started it withdrew it. Nothing changed." .
+p:SigningStatus-voided a skos:Concept ; skos:inScheme p:SigningStatus ; skos:prefLabel "voided" ; p:order 5 ; p:exit true ; p:exitFrom p:SigningStatus-waiting ;
+  skos:definition "What was signed has changed since, so the signatures no longer count. The method is run again to start again." .
+
+p:signingMethod a p:Relationship, rdf:Property ; rdfs:label "commits" ; p:inverseLabel "waits for signatures in" ; p:order 138 ;
+  rdfs:comment "The method the last signature commits." .
+p:signingTarget a rdf:Property ; rdfs:label "on" ; rdfs:comment "The object the method runs on." .
+p:startedBy a rdf:Property ; rdfs:label "started by" ; rdfs:comment "The person who ran the method and signed first. The commit is theirs, and they may withdraw the request." .
+p:waitingSince a rdf:Property ; rdfs:comment "When the first signature was given, from which the days waited are counted." ; rdfs:range xsd:dateTime .
+p:signedUnder a rdf:Property ; rdfs:comment "The practice version the request started under, which it keeps until it ends." ; rdfs:range p:PracticeVersion .
+p:waitsForRole a p:Relationship, rdf:Property ; rdfs:label "waits for" ; p:inverseLabel "is waited for by" ; p:order 139 ;
+  rdfs:comment "The role of the next signer, while the request waits." .
+p:alsoSigned a rdf:Property ; rdfs:comment "An object, besides the one the method runs on and what it contains, that the change touches, and so is part of what is signed." .
+p:signedFingerprint a rdf:Property ; rdfs:comment "The SHA-256 fingerprint of what is signed: the method, its inputs, and every object it covers as it stood. On a signing request and on each signature." ; rdfs:range xsd:string .
+p:declinedBy a rdf:Property ; rdfs:label "declined by" ; p:setOnlyByMethods true ; rdfs:comment "The signer who declined." .
+p:whyDeclined a rdf:Property ; rdfs:label "why declined" ; p:setOnlyByMethods true ; rdfs:comment "Why the signer declined." ; rdfs:range xsd:string .
+p:committedIn a rdf:Property ; rdfs:comment "The commit the last signature made." ; rdfs:range p:Commit .
+p:completesSigning a rdf:Property ; rdfs:label "completes signing" ; rdfs:comment "On a commit: the signing request whose last signature made it." ; rdfs:domain p:Commit ; rdfs:range p:SigningRequest .
+
+p:byNextSigner a rdf:Property ;
+  rdfs:label "by the next signer" ;
+  rdfs:comment "True when only the next signer of a signing request may run the method: a person who holds the role it waits for, has not signed it, and is not kept from it by separation of duties." ;
+  rdfs:domain p:Method ;
+  rdfs:range xsd:boolean .
+
+p:Shape-SigningRequest a sh:NodeShape ; sh:targetClass p:SigningRequest ;
+  sh:property p:Shape-SigningRequest-status, p:Shape-SigningRequest-method, p:Shape-SigningRequest-target, p:Shape-SigningRequest-by, p:Shape-SigningRequest-since, p:Shape-SigningRequest-role, p:Shape-SigningRequest-print, p:Shape-SigningRequest-signature, p:Shape-SigningRequest-declinedBy, p:Shape-SigningRequest-reason .
+p:Shape-SigningRequest-status a sh:PropertyShape ; sh:path p:signingStatus ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "Status" ;
+  sh:in ( p:SigningStatus-waiting p:SigningStatus-signed p:SigningStatus-declined p:SigningStatus-withdrawn p:SigningStatus-voided ) .
+p:Shape-SigningRequest-method a sh:PropertyShape ; sh:path p:signingMethod ; sh:class p:Method ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "commits" .
+p:Shape-SigningRequest-target a sh:PropertyShape ; sh:path p:signingTarget ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "on" .
+p:Shape-SigningRequest-by a sh:PropertyShape ; sh:path p:startedBy ; sh:class p:Person ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "started by" .
+p:Shape-SigningRequest-since a sh:PropertyShape ; sh:path p:waitingSince ; sh:datatype xsd:dateTime ; sh:minCount 1 ; sh:maxCount 1 .
+p:Shape-SigningRequest-role a sh:PropertyShape ; sh:path p:waitsForRole ; sh:class p:Role ; sh:maxCount 1 ; sh:name "waits for" .
+p:Shape-SigningRequest-print a sh:PropertyShape ; sh:path p:signedFingerprint ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 .
+p:Shape-SigningRequest-signature a sh:PropertyShape ; sh:path p:signature ; sh:class p:Signature ; sh:minCount 1 ; sh:name "signature" .
+p:Shape-SigningRequest-declinedBy a sh:PropertyShape ; sh:path p:declinedBy ; sh:class p:Person ; sh:maxCount 1 ; sh:name "declined by" .
+p:Shape-SigningRequest-reason a sh:PropertyShape ; sh:path p:whyDeclined ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:name "why declined" .
+
+p:Shape-SigningRequest-isWaiting a sh:NodeShape ; rdfs:label "The request is waiting for a signature" ;
+  sh:property [ sh:path p:signingStatus ; sh:hasValue p:SigningStatus-waiting ; sh:message "The signing request has already ended" ] .
+
+p:GiveSignature a rdfs:Class ;
+  rdfs:label "give a signature" ;
+  rdfs:comment "Adds the principal's signature to a signing request. The last one commits the method the request holds, as the person who started it, in the same transaction." ;
+  rdfs:subClassOf p:Effect .
+
+p:SignRequest-effect1 a p:GiveSignature .
+p:SignRequest a p:Method ;
+  rdfs:label "Sign" ;
+  rdfs:comment "Signs the change that is waiting, as its next signer. What your signature means comes from the practice the request runs under. The last signature commits the change." ;
+  p:appliesTo p:SigningRequest ;
+  p:requiresSignature true ;
+  p:byNextSigner true ;
+  p:agentAutonomy p:Never ;
+  p:precondition p:Shape-SigningRequest-isWaiting ;
+  p:effect p:SignRequest-effect1 .
+
+p:DeclineToSign-reason a p:Input ; p:inputName "reason" ; rdfs:label "Why" ; p:order 1 ; p:datatype xsd:string ; p:isReason true ; p:recordedAs p:whyDeclined .
+p:DeclineToSign-effect1 a p:StateChange ; p:dimension p:signingStatus ; p:value p:SigningStatus-declined ; p:recordsActorAs p:declinedBy .
+p:DeclineToSign-effect2 a p:Unlink ; p:linkedBy p:waitsForRole .
+p:DeclineToSign a p:Method ;
+  rdfs:label "Decline to sign" ;
+  rdfs:comment "Ends the signing request with a reason. Nothing it would have changed changes." ;
+  p:appliesTo p:SigningRequest ;
+  p:byNextSigner true ;
+  p:onDemand true ;
+  p:agentAutonomy p:Never ;
+  p:input p:DeclineToSign-reason ;
+  p:precondition p:Shape-SigningRequest-isWaiting ;
+  p:effect p:DeclineToSign-effect1, p:DeclineToSign-effect2 .
+
+p:WithdrawSigning-effect1 a p:StateChange ; p:dimension p:signingStatus ; p:value p:SigningStatus-withdrawn .
+p:WithdrawSigning-effect2 a p:Unlink ; p:linkedBy p:waitsForRole .
+p:WithdrawSigning a p:Method ;
+  rdfs:label "Withdraw" ;
+  rdfs:comment "Ends a signing request you started. Nothing it would have changed changes." ;
+  p:appliesTo p:SigningRequest ;
+  p:onlyBy p:startedBy ;
+  p:onDemand true ;
+  p:agentAutonomy p:Never ;
+  p:precondition p:Shape-SigningRequest-isWaiting ;
+  p:effect p:WithdrawSigning-effect1, p:WithdrawSigning-effect2 .
 
 # The notary (platform spec 3.3, The notary practice): the platform's reference practice for signing.
 

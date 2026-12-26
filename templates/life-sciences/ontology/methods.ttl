@@ -387,7 +387,36 @@ ls:ApproveProtocol a p:Method ;
   p:effect ls:ApproveProtocol-effect2 ;
   p:effect ls:ApproveProtocol-effect3 ;
   p:requiresSignature true ;
-  p:signatureMeaning "Approval: I approve this protocol version for use in the study." .
+  p:signatureMeaning "Approval: I approve this protocol version for use in the study." ;
+  p:usesPractice ls:ProtocolApproval .
+
+# A protocol version is approved by two people (domain spec section 6): whoever runs the method, then a Clinical Scientist.
+ls:ProtocolApproval a p:Practice ;
+  rdfs:label "Protocol approval" ;
+  rdfs:comment "Getting a protocol version approved by two people, data management first and then the science. It applies when a person approves a protocol." ;
+  p:adaptsPractice p:Notary ;
+  p:servesClass p:Vouching, p:PointOfNoReturn ;
+  p:whenSigned true .
+
+ls:ProtocolApproval-1.0 a p:PracticeVersion ;
+  p:versionOfPractice ls:ProtocolApproval ;
+  p:practiceVersion "1.0" ;
+  p:owner p:StructureSteward ;
+  p:approvedOn "2026-12-26"^^xsd:date ;
+  p:furtherSigner ls:ProtocolApproval-1.0-scientist ;
+  p:guidance """Help each person decide whether to sign. The signature is theirs, and so is the decision.
+
+- Before they sign, say in plain words what their own signature means, what it will change, and who else signs.
+- Tell the first signer that nothing changes until the second has signed, and that changing the protocol meanwhile voids both signatures.
+- Point to anything in the protocol version that they have not seen yet.
+- Answer their questions from the record, and say so when it does not hold the answer. Never urge a signature, and never treat a question as reluctance to overcome.
+- Never sign, and never suggest that someone sign for another person.
+- When the second signer does not agree, say that they may decline with a reason, which the first signer will read.""" .
+
+ls:ProtocolApproval-1.0-scientist a p:FurtherSigner ;
+  p:order 1 ;
+  p:signerRole ls:ClinicalScientist ;
+  p:signerMeaning "Approval: I approve the scientific design of this protocol version." .
 
 ls:AmendProtocol-summary a p:Input ;
   p:inputName "summary" ;

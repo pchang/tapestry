@@ -37,6 +37,8 @@ interface ProcessesContext {
   report: (notice: ViewNode, commits?: string[]) => void;
   /** The outcome of the last process to finish, for the view to show, with the next steps it opened once found. */
   notice?: ViewNode;
+  /** Puts the outcome away, with its next steps, once the person has read it. */
+  dismissNotice: () => void;
   /** A next step offered with the outcome, so choosing it opens its method wherever its object is listed. */
   nextStep: (object: string, method: string) => NextStepView | undefined;
   /** Goes up each time a process finishes, so views load again. */
@@ -122,7 +124,8 @@ export function ProcessProvider({ children }: { children: ReactNode }) {
     (object: string, method: string) => (nextSteps && nextSteps !== 'finding' ? nextSteps.steps.find((s) => s.object.iri === object && s.method === method) : undefined),
     [nextSteps],
   );
-  const shown = useMemo(() => notice && withNextSteps(notice, nextSteps), [notice, nextSteps]);
+  const shown = useMemo<ViewNode | undefined>(() => notice && { ...withNextSteps(notice, nextSteps), intent: 'dismiss' }, [notice, nextSteps]);
+  const dismissNotice = useCallback(() => setNotice(undefined), [setNotice]);
 
   // Runs keep going while their process waits in the dock: follow them so the dock shows how they are doing.
   const dockedRuns = state.docked.filter((p) => p.run && p.progress.status === undefined).map((p) => `${p.id} ${p.run}`).join('|');
@@ -155,8 +158,8 @@ export function ProcessProvider({ children }: { children: ReactNode }) {
   }, [client, principal, dockedRuns]);
 
   const value = useMemo(
-    () => ({ front: state.front, docked: state.docked, open, minimize, restore, close, finish, update, report, notice: shown, nextStep, changes }),
-    [state, open, minimize, restore, close, finish, update, report, shown, nextStep, changes],
+    () => ({ front: state.front, docked: state.docked, open, minimize, restore, close, finish, update, report, notice: shown, dismissNotice, nextStep, changes }),
+    [state, open, minimize, restore, close, finish, update, report, shown, dismissNotice, nextStep, changes],
   );
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

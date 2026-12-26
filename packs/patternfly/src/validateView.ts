@@ -47,6 +47,7 @@ function checkNode(node: ViewNode, at: string): string[] {
   if (node.anchor && entry.id !== 'Title') errors.push(`${at} only a Title marks a place on the page`);
   if (node.jumpsTo && entry.id !== 'Button') errors.push(`${at} only a Button jumps to a place on the page`);
   if (node.visits !== undefined && entry.id !== 'Button') errors.push(`${at} only a Button visits a web address`);
+  if ((node.intent === 'dismiss') !== (entry.id === 'Alert' && node.intent !== undefined)) errors.push(`${at} an Alert is dismissed, and nothing else is`);
   if (node.asks && entry.id !== 'Button') errors.push(`${at} only a Button asks about an object`);
   if (node.selects && entry.id !== 'Card' && entry.id !== 'Tr') errors.push(`${at} only a Card or a table row chooses an object`);
   if (node.batch && entry.id !== 'Button' && entry.id !== 'DropdownItem') errors.push(`${at} only a Button or a DropdownItem runs a batch action`);

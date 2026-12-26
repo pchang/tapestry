@@ -2867,7 +2867,8 @@
       "accessibility": [
         "Variant is shown by an icon as well as color (rule 4)",
         "Announced to screen readers",
-        "Its title is a heading at the right level for where it appears, or a paragraph above the page's main heading"
+        "Its title is a heading at the right level for where it appears, or a paragraph above the page's main heading",
+        "With the dismiss intent, its close button is named for it, such as \"Close: Triage done on SC-004\""
       ],
       "examples": [
         {
@@ -2876,6 +2877,7 @@
             "variant": "success",
             "title": "Triage done on SC-004"
           },
+          "intent": "dismiss",
           "children": [
             {
               "component": "Content",

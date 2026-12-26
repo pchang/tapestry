@@ -98,6 +98,17 @@ export function useObjectList(listed: ObjectSummary[]) {
     }
     if (intent === 'select-all') setSelected(new Set(listed.map((o) => o.iri)));
     if (intent === 'clear-selection') setSelected(new Set());
+    if (intent === 'dismiss') {
+      // Its close button goes with it, so focus moves to the heading of where the person is, never back to the page's start:
+      // once the view is drawn without the outcome, as that draws the heading anew.
+      const region = document.activeElement?.closest('.app-object-panel, .app-object-drawer__content');
+      processes.dismissNotice();
+      setTimeout(() => {
+        const heading = region?.querySelector<HTMLElement>('h1, h2');
+        heading?.setAttribute('tabindex', '-1');
+        heading?.focus({ preventScroll: true });
+      }, 0);
+    }
   };
   const onField = (field: string, value: string) => {
     if (field !== LIST_MODE_FIELD) return false;

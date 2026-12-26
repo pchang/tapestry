@@ -5,6 +5,7 @@ import { catalog, componentsById, type ViewNode, type ViewSpec } from './catalog
 import { icons } from './icons';
 import { library } from './library';
 import { ViewRenderer } from './Renderer';
+import { validateView } from './validateView';
 
 const view = (root: ViewNode): ViewSpec => ({ pattern: 'card-view', because: 'test', root });
 
@@ -124,6 +125,19 @@ describe('ViewRenderer', () => {
     await userEvent.click(screen.getByLabelText('non-serious'));
     await userEvent.type(screen.getByLabelText('Reason'), '!');
     expect(changes).toEqual([['seriousness', 'urn:non'], ['reason', 'Deviation!']]);
+  });
+
+  it('gives an Alert a close button only when it can be dismissed, and dismisses nothing else', async () => {
+    const intents: string[] = [];
+    const alert = { component: 'Alert', props: { variant: 'success', title: 'Triage done on SC-004' } };
+    const { unmount } = render(<ViewRenderer view={view(alert)} />);
+    expect(screen.queryByRole('button')).toBeNull();
+    unmount();
+    render(<ViewRenderer view={view({ ...alert, intent: 'dismiss' })} host={{ onIntent: (i) => intents.push(i) }} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Close: Triage done on SC-004' }));
+    expect(intents).toEqual(['dismiss']);
+    expect(validateView(view({ component: 'Button', props: { label: 'Close' }, intent: 'dismiss' })).valid).toBe(false);
+    expect(validateView(view({ ...alert, intent: 'submit' })).valid).toBe(false);
   });
 
   it('gives buttons their intent, and cancels a Modal on Escape', async () => {

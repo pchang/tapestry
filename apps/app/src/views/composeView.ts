@@ -979,7 +979,9 @@ export function buildSignView(composition: MethodComposition, state: PreviewStat
         children: [
           ['Signer', signature.signerName],
           ['Meaning of this signature', signature.meaning],
+          ...(signature.statement === signature.meaning ? [] : [['You affirm', signature.statement]]),
           ['Date and time', 'Recorded when you sign'],
+          ...(signature.practice ? [['Signing practice', `${signature.practice.label}, version ${signature.practice.number}${signature.practice.pinned ? ', pinned' : ''}`]] : []),
         ].map(([term, value]) => ({
           component: 'DescriptionListGroup',
           children: [

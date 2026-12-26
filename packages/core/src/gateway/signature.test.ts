@@ -2,6 +2,7 @@
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { namedNode } from 'oxigraph';
 import { describe, expect, it, vi } from 'vitest';
 import { NS, select } from '../ontology/ontology';
 import { openGateway, withSeed } from '../test/lifeSciences';
@@ -29,18 +30,20 @@ describe('electronic signatures', () => {
       signer: dev.person,
       signerName: 'Dev Raman',
       meaning: 'Approval: I approve this report for submission to the regulatory authority.',
+      statement: 'Approval: I approve this report for submission to the regulatory authority.',
+      practice: { practice: `${NS.p}Notary`, label: 'Notary', version: `${NS.p}Notary-1.0`, number: '1.0', pinned: false },
       development: true,
     });
     expect(submit.inputs[0]).toMatchObject({ name: 'approver', kind: 'person', default: dev.person, choices: [{ value: dev.person, label: 'Dev Raman' }] });
   });
 
-  it('records the signature with the commit: signer, time and meaning', async () => {
-    const gateway = await inReview({ developmentSignatures: true, now: () => new Date('2026-11-11T09:30:00Z') });
+  it('records the signature with the commit: signer, time, meaning, statement and practice', async () => {
+    const gateway = await inReview({ developmentSignatures: true, now: () => new Date('2027-01-11T09:30:00Z') });
     const result = await gateway.commit(dev, 'SUB-1', ls('Submit'), { approver: dev.person }, { typedName: '  dev   raman ' });
-    expect(result.signature).toEqual({ signerName: 'Dev Raman', signedAt: '2026-11-11T09:30:00.000Z', meaning: expect.stringMatching(/^Approval:/), development: true });
+    expect(result.signature).toEqual({ signerName: 'Dev Raman', signedAt: '2027-01-11T09:30:00.000Z', meaning: expect.stringMatching(/^Approval:/), statement: result.signature!.meaning, practice: expect.objectContaining({ number: '1.0' }), development: true });
     const store = (gateway as unknown as { graph: { store: Parameters<typeof select>[0] } }).graph.store;
-    const recorded = select(store, `SELECT ?by ?at ?dev WHERE { GRAPH <${result.commit}> { <${result.commit}> p:signature ?s . ?s p:signedBy ?by ; p:signedAt ?at ; p:isDevelopmentSignature ?dev } }`);
-    expect(recorded).toEqual([{ by: dev.person, at: '2026-11-11T09:30:00Z', dev: 'true' }]);
+    const recorded = select(store, `SELECT ?by ?at ?dev ?said ?under WHERE { GRAPH <${result.commit}> { <${result.commit}> p:signature ?s ; p:ranUnder ?under . ?s p:statement ?said ; p:signedBy ?by ; p:signedAt ?at ; p:isDevelopmentSignature ?dev } }`);
+    expect(recorded).toEqual([{ by: dev.person, at: '2027-01-11T09:30:00Z', dev: 'true', said: result.signature!.meaning, under: `${NS.p}Notary-1.0` }]);
   });
 
   it('refuses a commit without a signature, or with someone else’s name', async () => {
@@ -81,6 +84,45 @@ describe('electronic signatures', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+// The notary practice (platform spec 3.3).
+describe('signing under a practice', () => {
+  const PREFIX = `@prefix p: <${NS.p}> . @prefix ls: <${NS.ls}> . @prefix rdfs: <${NS.rdfs}> . @prefix xsd: <${NS.xsd}> .\n`;
+  const ours = `${PREFIX}
+    ls:Ours a p:Practice ; rdfs:label "Our notary" ; rdfs:comment "Signing here." ; p:adaptsPractice p:Notary ; p:servesClass p:Vouching, p:PointOfNoReturn ; p:whenSigned true .
+    ls:Ours-1.0 a p:PracticeVersion ; p:versionOfPractice ls:Ours ; p:practiceVersion "1.0" ; p:owner ls:QualityLead ; p:approvedOn "2026-12-26"^^xsd:date ; p:guidance "Help them decide." ; p:wording ls:Ours-approval .
+    ls:Ours-approval a p:StatementWording ; p:forMeaning "Approval" ; p:wordingText "I have read this report and I approve it." .
+    ls:Submit p:usesPractice ls:Ours .`;
+
+  it('records the statement the variant words beside the meaning, never in its place', async () => {
+    const gateway = withSeed([ours], { developmentSignatures: true });
+    await gateway.commit(chloe, 'SUB-1', ls('SendForReview'), { reviewer: dev.person });
+    const result = await gateway.commit(dev, 'SUB-1', ls('Submit'), { approver: dev.person }, { typedName: 'Dev Raman' });
+    expect(result.signature).toMatchObject({ meaning: expect.stringMatching(/^Approval:/), statement: 'I have read this report and I approve it.', practice: { label: 'Our notary' } });
+  });
+
+  it('blocks the method, and never signs on the floor alone, while no version is approved', async () => {
+    const gateway = await inReview({ developmentSignatures: true, now: () => new Date('2026-12-25T10:00:00Z') });
+    const reasons = ['The signing practice Notary has no approved version yet, so this cannot be signed'];
+    expect((await gateway.methods(dev, 'SUB-1')).find((m) => m.label === 'Submit')).toMatchObject({ available: false, blocks: reasons });
+    await expect(gateway.compose(dev, 'SUB-1', ls('Submit'))).rejects.toMatchObject({ reasons });
+    await expect(gateway.commit(dev, 'SUB-1', ls('Submit'), { approver: dev.person }, { typedName: 'Dev Raman' })).rejects.toMatchObject({ reasons });
+  });
+
+  it('does not open a world whose practice asks for what the platform cannot run', () => {
+    expect(() => withSeed([`${PREFIX} p:Notary-1.0 p:signers 2 .`])).toThrow('Notary 1.0 declares signers, which the platform does not run');
+  });
+
+  it('signs on the floor alone, recording no practice, where the world names none', async () => {
+    const gateway = withSeed([], { developmentSignatures: true });
+    const store = (gateway as unknown as { graph: { store: { match: (...a: unknown[]) => unknown[]; delete: (q: unknown) => void } } }).graph.store;
+    for (const q of store.match(null, namedNode(`${NS.p}usesPractice`), null)) store.delete(q);
+    await gateway.commit(chloe, 'SUB-1', ls('SendForReview'), { reviewer: dev.person });
+    const result = await gateway.commit(dev, 'SUB-1', ls('Submit'), { approver: dev.person }, { typedName: 'Dev Raman' });
+    expect(result.signature).not.toHaveProperty('practice');
+    expect(result.signature!.statement).toBe(result.signature!.meaning);
   });
 });
 

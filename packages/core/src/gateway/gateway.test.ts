@@ -155,13 +155,14 @@ describe('reads', () => {
 
 describe('J1 through the gateway: from trial adverse event to expedited report', () => {
   it('runs end to end, with the unblinding edge case and separation of duties', async () => {
-    const gateway = withSeed([], { now: fixedClock, developmentSignatures: true });
+    // A day after the signing practice was approved (platform spec 3.3, Practices).
+    const gateway = withSeed([], { now: () => new Date('2027-01-09T10:00:00Z'), developmentSignatures: true });
 
     // Clinical Data Manager: report the serious event to safety.
     const reported = await gateway.commit(ben, 'AE-003', ls('ReportToSafety'), { note: 'Seen at the week 4 visit.' });
     expect(reported.created).toHaveLength(1);
     const caseId = gateway.read(chloe, reported.created[0]).identifier;
-    expect(gateway.read(chloe, caseId)).toMatchObject({ state: { Workflow: 'received', Causality: 'unassessed' }, properties: { 'received on': '2026-11-09', 'note from the reporter': 'Seen at the week 4 visit.' } });
+    expect(gateway.read(chloe, caseId)).toMatchObject({ state: { Workflow: 'received', Causality: 'unassessed' }, properties: { 'received on': '2027-01-09', 'note from the reporter': 'Seen at the week 4 visit.' } });
     expect(gateway.read(ben, 'AE-003').state.Reporting).toBe('reported to safety');
 
     // Drug Safety Physician: unblinding is blocked until the case is triaged as serious and unexpected.
@@ -181,7 +182,7 @@ describe('J1 through the gateway: from trial adverse event to expedited report',
     await gateway.commit(chloe, caseId, ls('Assess'), { causality: lst('SafetyCaseCausality-probable') });
     const prepared = await gateway.commit(chloe, caseId, ls('PrepareExpeditedReport'));
     const submission = prepared.created[0];
-    expect(gateway.read(chloe, submission)).toMatchObject({ state: { Status: 'draft', Deadline: 'on track' }, properties: { 'due on': '2026-11-24', 'prepared by': 'Chloé Martin' } });
+    expect(gateway.read(chloe, submission)).toMatchObject({ state: { Status: 'draft', Deadline: 'on track' }, properties: { 'due on': '2027-01-24', 'prepared by': 'Chloé Martin' } });
 
     // Rule 5: the preparer cannot approve; a second physician can.
     await gateway.commit(chloe, submission, ls('SendForReview'), { reviewer: person('dev') });

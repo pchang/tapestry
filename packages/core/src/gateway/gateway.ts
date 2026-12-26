@@ -15,6 +15,7 @@ import { type Placement, type StepModel } from './stepChoice';
 import { titleOf } from '../ontology/titles';
 import { conformanceProblems, methodsFor, validateData, validatorFor, type MethodOption } from '../ontology/methods';
 import { accessibleTypes, checkAccess, permissionErrors, variantProblems } from '../ontology/access';
+import { checkPractices, practiceFor, statementOf, type PracticeInForce } from '../ontology/practices';
 import {
   changedPermissions,
   meaningOf,
@@ -297,6 +298,10 @@ export interface SignatureRequest {
   signer: string;
   signerName: string;
   meaning: string;
+  /** The words the signer affirms: the practice's wording for the meaning, or the meaning itself (spec 3.3, The notary practice). */
+  statement: string;
+  /** The practice the step runs under, where the world has one (spec 3.3, Practices). */
+  practice?: PracticeInForce;
   /** True while signing is by typed name in development mode: not a valid electronic signature. */
   development: boolean;
 }
@@ -402,7 +407,7 @@ export interface CommitResult {
   /** What each pending effect will do, in words, in the same order. */
   pendingDescriptions: string[];
   /** The signature bound to the commit, when the method requires one. */
-  signature?: { signerName: string; signedAt: string; meaning: string; development: boolean };
+  signature?: { signerName: string; signedAt: string; meaning: string; statement: string; practice?: PracticeInForce; development: boolean };
   /** What the method's background run will do, in words. Empty unless the method runs in the background. */
   background: string[];
   /** The background run the commit started, for a method that runs in the background. */
@@ -998,6 +1003,8 @@ export class Gateway {
     this.conversationCount = Number(this.q(`SELECT (COUNT(?x) AS ?n) WHERE { GRAPH ?x { ?x a p:Conversation } }`)[0].n);
     // An ontology whose grants depend on ones the role lacks is refused before anyone reads it (spec 3.3).
     checkAccess(graph.store);
+    // A practice the platform cannot run as it is written is refused, never run in part (spec 3.3, Refused, never skipped).
+    checkPractices(graph.store);
     this.identifyStructure();
     // A run that had not ended when the gateway stopped starts again (spec 3.4, Background runs).
     for (const { run } of this.q(`SELECT ?run WHERE { GRAPH ?run { ?run a p:Run ; p:runStatus ?s ; prov:startedAtTime ?at FILTER(?s IN (p:RunStatus-queued, p:RunStatus-running)) } } ORDER BY ?at STRLEN(STR(?run)) ?run`)) {
@@ -4081,7 +4088,7 @@ export class Gateway {
       created,
       pending,
       pendingDescriptions: this.describe_(pending),
-      ...(signature ? { signature: { signerName: signature.signerName, signedAt: at.toISOString(), meaning: signature.meaning, development: signature.development } } : {}),
+      ...(signature ? { signature: { signerName: signature.signerName, signedAt: at.toISOString(), meaning: signature.meaning, statement: signature.statement, ...(signature.practice ? { practice: signature.practice } : {}), development: signature.development } } : {}),
       background: analysisDescriptions(this.graph.store, method),
       ...(run ? { run: this.runView(run) } : {}),
       ...(accepted ? { fromDraft: { draft: accepted.draft, model: accepted.model, edited: accepted.edited } } : {}),
@@ -4314,6 +4321,8 @@ export class Gateway {
     // A signed method's actor is the signer (spec 3.4): when it must be someone other than a person the object names, such
     // as a submission's preparer approving it (separation of duties), that person cannot run it at all.
     if (ask(this.graph.store, `ASK { <${method}> p:requiresSignature true }`)) {
+      const practice = this.practiceOf(method);
+      if (practice && 'refused' in practice) blocks.push(practice.refused);
       for (const { property, propertyLabel } of this.q(`SELECT DISTINCT ?property ?propertyLabel WHERE { <${method}> p:input ?i . ?i p:isActor true ; p:distinctFrom ?property . ?property rdfs:label ?propertyLabel }`)) {
         if (ask(this.graph.store, `ASK { <${object}> <${property}> <${principal.person}> }`)) blocks.push(`${propertyLabel[0].toUpperCase()}${propertyLabel.slice(1)} you, so someone else must ${task.onIt}`);
       }
@@ -5711,7 +5720,15 @@ export class Gateway {
     const meaning = this.q(`SELECT ?m WHERE { <${method}> p:requiresSignature true ; p:signatureMeaning ?m }`)[0]?.m;
     if (!meaning) return undefined;
     const signerName = this.q(`SELECT ?n WHERE { <${principal.person}> rdfs:label ?n }`)[0]?.n ?? principal.person;
-    return { signer: principal.person, signerName, meaning, development: Boolean(this.options.developmentSignatures) };
+    const practice = this.practiceOf(method);
+    if (practice && 'refused' in practice) throw new GatewayError(403, [practice.refused]);
+    const statement = statementOf(this.graph.store, practice?.version, meaning);
+    return { signer: principal.person, signerName, meaning, statement, ...(practice ? { practice } : {}), development: Boolean(this.options.developmentSignatures) };
+  }
+
+  /** The practice a signed method runs under today, or why it cannot (spec 3.3, Practices). */
+  private practiceOf(method: string) {
+    return practiceFor(this.graph.store, method, this.now().toISOString().slice(0, 10));
   }
 
   /** Electronic signatures (spec 3.4): the principal signs, never an agent, and only as development mode allows. */
@@ -6208,6 +6225,8 @@ export class Gateway {
       add(sig, `${NS.p}signedBy`, namedNode(signature.signer));
       add(sig, `${NS.p}signedAt`, literal(at.toISOString(), namedNode(`${NS.xsd}dateTime`)));
       add(sig, `${NS.p}meaning`, literal(signature.meaning));
+      add(sig, `${NS.p}statement`, literal(signature.statement));
+      if (signature.practice) add(id, `${NS.p}ranUnder`, namedNode(signature.practice.version));
       if (signature.development) add(sig, `${NS.p}isDevelopmentSignature`, literal('true', namedNode(`${NS.xsd}boolean`)));
     }
     return quads;

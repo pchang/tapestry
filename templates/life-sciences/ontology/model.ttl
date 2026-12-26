@@ -15,6 +15,8 @@
   dcterms:title "Life sciences model" ;
   p:namespace "https://w3id.org/pablo-platform/life-sciences#"^^xsd:anyURI ;
   p:stateNamespace "https://w3id.org/pablo-platform/life-sciences/term#"^^xsd:anyURI ;
+  # Signed methods run under the platform's reference practice for signing (platform spec 3.3, The notary practice).
+  p:usesPractice p:Notary ;
   # The world's own look (platform spec 3.1, Namespace; domain spec section 1): Medidata's brand, with its approved wordmark
   # and the white copy of it for dark mode, as supplied. Checked as the world opens.
   p:productName "Medidata LS&H Ecosystem" ;

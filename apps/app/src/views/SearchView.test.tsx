@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import axe from 'axe-core';
 import { describe, expect, it, vi } from 'vitest';
 import type { AskResult, GatewayClient } from '../data/client';
@@ -47,6 +47,8 @@ describe('the search page', () => {
     let answer!: (r: AskResult) => void;
     const { container } = page(() => new Promise((resolve) => (answer = resolve)));
     expect(await screen.findByText('Working on “which serious events are not reported?”…', undefined, { timeout: 5000 })).toBeInTheDocument();
+    // The page shows that before the effect that asks the question has run, so wait for the question to be asked.
+    await waitFor(() => expect(answer).toBeDefined(), { timeout: 5000 });
     answer({
       question: 'which serious events are not reported?',
       answer: { status: 'answered', text: 'One: AE-003. It waits for you to report it.', cited: [ae], model: 'claude-opus-5-5', lookedAt: 2 },

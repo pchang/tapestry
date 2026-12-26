@@ -1,3 +1,4 @@
+import { parse, type Quad, type Store } from 'oxigraph';
 import { describe, expect, it } from 'vitest';
 import { loadLifeSciences } from '../test/lifeSciences';
 import { NS } from './ontology';
@@ -14,8 +15,17 @@ const version = (practice: string, number: string, approved = '2027-01-01', more
   `${practice}-${number} a p:PracticeVersion ; p:versionOfPractice ${practice} ; p:practiceVersion "${number}" ; p:owner p:StructureSteward ; p:guidance "Help them decide." ${approved ? `; p:approvedOn "${approved}"^^xsd:date` : ''} ${more} .\n`;
 /** The sponsor's own variant of the notary. */
 const OURS = 'ls:Ours a p:Practice ; rdfs:label "Our notary" ; rdfs:comment "Signing here." ; p:adaptsPractice p:Notary ; p:servesClass p:Vouching, p:PointOfNoReturn ; p:whenSigned true .\n';
-const world = (...turtle: string[]) => loadLifeSciences([PREFIX + turtle.join('\n')]).store;
-const running = (store: ReturnType<typeof world>, method = SUBMIT, today = TODAY) => practiceFor(store, method, today);
+// Loading the ontology takes seconds on a slow machine, so one store is loaded for every test. Making a world removes what
+// the last one added, so a test finishes with one world before it makes the next.
+const { store } = loadLifeSciences();
+let added: Quad[] = [];
+function world(...turtle: string[]): Store {
+  for (const q of added) store.delete(q);
+  added = parse(PREFIX + turtle.join('\n'), { format: 'text/turtle' }).filter((q) => !store.has(q));
+  for (const q of added) store.add(q);
+  return store;
+}
+const running = (store: Store, method = SUBMIT, today = TODAY) => practiceFor(store, method, today);
 
 describe('the practice a signed method runs under', () => {
   it('is the world’s, in its latest approved version', () => {
@@ -51,10 +61,10 @@ describe('the practice a signed method runs under', () => {
 });
 
 describe('the statement', () => {
-  const worded = world(OURS, version('ls:Ours', '1.0', '2027-01-01', '; p:wording ls:W1, ls:W2'),
-    'ls:W1 a p:StatementWording ; p:forMeaning "Approval" ; p:wordingText "I reviewed it and approve it." .',
-    'ls:W2 a p:StatementWording ; p:forMeaning "Approval: Go." ; p:wordingText "Go ahead." .');
   it('is the wording for the meaning in full, then for its kind, then the meaning itself', () => {
+    const worded = world(OURS, version('ls:Ours', '1.0', '2027-01-01', '; p:wording ls:W1, ls:W2'),
+      'ls:W1 a p:StatementWording ; p:forMeaning "Approval" ; p:wordingText "I reviewed it and approve it." .',
+      'ls:W2 a p:StatementWording ; p:forMeaning "Approval: Go." ; p:wordingText "Go ahead." .');
     expect(practiceErrors(worded)).toEqual([]);
     const words = (meaning: string) => statementOf(worded, `${NS.ls}Ours-1.0`, meaning);
     expect(words('Approval: Go.')).toBe('Go ahead.');

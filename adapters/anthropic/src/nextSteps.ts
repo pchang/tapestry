@@ -1,4 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { ModelFailure } from '@pablo/core/gateway/modelFailure';
+import { explained } from './failure';
 import { DEFAULT_DRAFTING_MODEL } from './drafter';
 import { NEXT_STEPS_TOOL, parseNextSteps, type ModelNextSteps, type NextStepModel, type NextStepRequest } from '@pablo/core/gateway/nextSteps';
 
@@ -40,7 +42,7 @@ export class AnthropicNextStepModel implements NextStepModel {
     const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: 'user', content: task }];
     let reminded = false;
     for (let step = 0; step < maxSteps; step++) {
-      const response = await this.client.beta.messages.create({
+      const response = await explained(this.client.beta.messages.create({
         model: this.model,
         max_tokens: 8000,
         // The outcome is already shown and the steps follow it: low effort keeps them prompt.
@@ -50,10 +52,10 @@ export class AnthropicNextStepModel implements NextStepModel {
         system: [{ type: 'text', text: SYSTEM, cache_control: { type: 'ephemeral' } }],
         tools,
         messages,
-      });
+      }));
       // A refused or cut-off turn may hold a partial tool call: never run it.
-      if (response.stop_reason === 'refusal') throw new Error('The model declined to choose next steps');
-      if (response.stop_reason === 'max_tokens') throw new Error('The next steps were cut off');
+      if (response.stop_reason === 'refusal') throw new ModelFailure('The model declined to choose next steps.');
+      if (response.stop_reason === 'max_tokens') throw new ModelFailure('The next steps were cut off.');
       messages.push({ role: 'assistant', content: response.content });
       if (response.stop_reason === 'pause_turn') continue;
 
@@ -76,7 +78,7 @@ export class AnthropicNextStepModel implements NextStepModel {
         }
       }
       if (!uses.length) {
-        if (reminded) throw new Error('The model gave no next steps');
+        if (reminded) throw new ModelFailure('The model gave no next steps.');
         reminded = true;
         messages.push({ role: 'user', content: 'Finish by calling give_next_steps.' });
         continue;
@@ -89,7 +91,7 @@ export class AnthropicNextStepModel implements NextStepModel {
       );
       messages.push({ role: 'user', content: results });
     }
-    throw new Error('Choosing next steps needed more steps than it may take');
+    throw new ModelFailure('Choosing next steps needed more steps than it may take.');
   }
 }
 

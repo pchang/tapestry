@@ -35,7 +35,7 @@ describe('the Claude drafter', () => {
     const gateway = withSeed([], { drafter: new AnthropicDrafter({ apiKey: 'sk-ant-not-a-real-key' }) });
     const refusal = await rejected(gateway.draft(chloe, 'SC-003', NARRATIVE));
     expect(refusal.status).toBe(502);
-    expect(refusal.reasons).toEqual(['The drafting model refused the deployment’s credential. Nothing was recorded.']);
+    expect(refusal.reasons).toEqual(['Claude rejected the API key. It may be mistyped, incomplete or revoked. Nothing was recorded.']);
   });
 
   const key = process.env.PABLO_ANTHROPIC_API_KEY;

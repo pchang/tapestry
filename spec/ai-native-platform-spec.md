@@ -1,6 +1,6 @@
 # Ontology-Driven AI Platform: Prompt Specification
 
-Version 0.91. December 26, 2026. Author: Paul Chang.
+Version 0.92. December 27, 2026. Author: Paul Chang.
 
 This is a living prompt. It drives the development of the platform. The spec leads and the code follows: every change starts here and is then built. When the platform falls short, the gap is closed in the spec first, then in the code. The spec is the asset.
 
@@ -373,6 +373,12 @@ A database server can later hold the current state for larger data or several ga
 - **The draft is recorded before it is shown.** The record holds the method, the object, who asked and the holdings that allowed it, the model that wrote it as the provider reports it, SHA-256 fingerprints of the instructions and of the records given, the objects given, the time and the text. A draft changes nothing on the object.
 - **A person decides.** Accepting commits the method with the draft's text or the person's edit of it. The commit records which draft it came from and whether it was edited, and the person who accepted it is accountable for the text. Discarding records that the draft was discarded. A draft is decided once. Agents may ask for drafts; only a person accepts or discards one.
 - **Failures.** When the model declines or cannot be reached, the reasons are returned and nothing is recorded.
+
+**When a model fails.** Wherever a connected model is used, to draft, answer, search, propose, talk something through, choose next steps or place steps, a failure is told to the person with its cause, not only that it happened:
+
+- **Said by the adapter.** The model adapter turns its provider's failure into sentences a person can act on: the credential was rejected, the account has a billing problem, the credential may not do this, the model is not offered to it, requests are limited, the provider is overloaded or could not be reached, or the model declined. It decides by the provider's status or code, never by matching its wording, and may quote the provider's message where the status alone does not say enough.
+- **Beside what happened instead.** The cause follows the line that says what the gateway did in its place, such as "The model could not answer, so the question was searched." What the gateway falls back to does not change.
+- **Never a secret.** The cause never holds a credential, a record or a stack trace. A failure the adapter cannot explain is told without a cause, and is in the gateway's log.
 
 **Structure changes.** A change set (section 3.7) is applied by a commit like any other: Apply runs commit steps 1 to 6 with one more effect, which carries out its operations and their migration on the working copy, so the whole graph is validated against the changed structure before anything is saved. The commit records the change set, the ontology's version before and after, and every value the migration moved. A connected model may draft a change set as the principal, from the structure they may read; drafting changes nothing but the draft.
 
@@ -962,3 +968,4 @@ To resolve in future versions of this spec.
 | 0.89 | 2026-12-25 | Who chooses, built (sections 3.4 and 5.4): Choose steps gives a run's steps, each with why and who chose them. A model places only the inputs the ontology does not mark, and only by the moves listed, none of which lets a method run without the person; anything else falls back to the rules. A pin to the rules (`p:stepsPinnedToRules`) on the world, a domain or a method. One option is no choice: a pick only one qualifies for is taken and named. |
 | 0.90 | 2026-12-26 | The notary practice, first part built (section 3.3): a practice has versions, each approved whole and never edited; a world names one for a class and a method a variant of it; the latest approved runs unless pinned; every practice is checked as the world opens and refused, never skipped, when it fails. The statement a signer affirms, recorded beside the meaning (section 3.4, Electronic signatures; Compose a method). Decided for the parts to come: a change waiting for signatures is a signing request, an object of its own, without a time limit unless the practice sets one; the commit is the first signer's, who runs the method; and a regime's regulations are declared by a domain's template. Three open questions replace two. |
 | 0.91 | 2026-12-26 | Several signers, built (section 3.3, The notary practice): a version names its later signers in order, each by role with a meaning of their own; the change waits as a signing request until the last signature commits it as the first signer's. What is signed is defined, fingerprinted and recorded with each signature, and any change to it voids the request in the same commit. Declining with a reason, withdrawing, and a limit on waiting. Everyone is checked again at each signature, not only the last. Methods whose commit rests on more than their inputs are refused several signers, with an open question. |
+| 0.92 | 2026-12-27 | When a model fails (section 3.4): the person is told the cause, in the adapter's words, beside what the gateway did instead, wherever a connected model is used. |

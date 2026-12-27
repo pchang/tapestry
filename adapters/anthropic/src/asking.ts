@@ -1,4 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { ModelFailure } from '@pablo/core/gateway/modelFailure';
+import { explained } from './failure';
 import { DEFAULT_DRAFTING_MODEL } from './drafter';
 import { ASKING_PROPOSAL_TOOL, QUESTION_TOOL, parseAskingReply, type AskingModel, type AskingReply, type AskingRequest } from '@pablo/core/gateway/asking';
 
@@ -74,7 +76,7 @@ export class AnthropicAskingModel implements AskingModel {
     const messages: Anthropic.Beta.BetaMessageParam[] = [askingMessage(request)];
     let reminded = false;
     for (let step = 0; step < 3; step++) {
-      const response = await this.client.beta.messages.create({
+      const response = await explained(this.client.beta.messages.create({
         model: this.model,
         // A world description in its fixed form can be long.
         max_tokens: 16000,
@@ -85,16 +87,16 @@ export class AnthropicAskingModel implements AskingModel {
         system: [{ type: 'text', text: SYSTEM, cache_control: { type: 'ephemeral' } }],
         tools,
         messages,
-      });
+      }));
       // A refused or cut-off turn may hold a partial tool call: never use it.
-      if (response.stop_reason === 'refusal') throw new Error('The model declined to carry on the conversation');
-      if (response.stop_reason === 'max_tokens') throw new Error('The turn was cut off');
+      if (response.stop_reason === 'refusal') throw new ModelFailure('The model declined to carry on the conversation.');
+      if (response.stop_reason === 'max_tokens') throw new ModelFailure('The turn was cut off.');
       messages.push({ role: 'assistant', content: response.content });
       if (response.stop_reason === 'pause_turn') continue;
 
       const uses = response.content.filter((b): b is Anthropic.Beta.BetaToolUseBlock => b.type === 'tool_use');
       if (!uses.length) {
-        if (reminded) throw new Error('The model neither asked nor proposed');
+        if (reminded) throw new ModelFailure('The model neither asked nor proposed.');
         reminded = true;
         messages.push({ role: 'user', content: 'Call ask_question or give_proposal.' });
         continue;
@@ -114,7 +116,7 @@ export class AnthropicAskingModel implements AskingModel {
         });
       }
     }
-    throw new Error('The model gave no usable turn');
+    throw new ModelFailure('The model gave no usable turn.');
   }
 }
 

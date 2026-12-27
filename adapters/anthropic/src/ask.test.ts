@@ -117,7 +117,7 @@ describe('AnthropicAskModel', () => {
       const gateway = withSeed([], { askModel: new AnthropicAskModel({ apiKey: 'k', baseURL: api.baseURL }) });
       const before = gateway.reads().length;
       const result = await gateway.ask(ben, 'serious adverse events');
-      expect(result.searched).toBe('The model could not answer, so the question was searched.');
+      expect(result.searched).toBe('The model could not answer, so the question was searched. The model declined to answer.');
       expect(gateway.reads().length).toBe(before);
     } finally {
       api.close();

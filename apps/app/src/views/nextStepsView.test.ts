@@ -40,6 +40,13 @@ describe('next steps in the outcome', () => {
     expect(JSON.stringify(shown)).not.toContain('Suggested by AI');
   });
 
+  it('say under the steps why a connected model did not choose them', () => {
+    const reason = 'The model could not choose next steps, so they come in To do order. Claude rejected the API key.';
+    const shown = withNextSteps(notice, { steps: [step], handedOn: [], chosenBy: 'ontology', reason });
+    valid(shown);
+    expect(labels(shown)).toEqual(['Workflow: received → triaged', 'Next steps', 'Assess SC-004', 'Workflow is now triaged', reason]);
+  });
+
   it('mark steps a model chose with the AI cue, naming the model', () => {
     const shown = withNextSteps(notice, { steps: [{ ...step, why: 'Serious and unexpected: causality decides the report.' }], handedOn: [], chosenBy: 'model', model: 'fake-model-1' });
     valid(shown);

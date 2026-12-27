@@ -1,4 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { ModelFailure } from '@pablo/core/gateway/modelFailure';
+import { explained } from './failure';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { z } from 'zod';
 import { DEFAULT_DRAFTING_MODEL } from './drafter';
@@ -53,17 +55,17 @@ export class AnthropicSearchModel implements SearchModel {
       relationships: request.relationships,
       identifiers: request.identifiers,
     };
-    const response = await this.client.messages.parse({
+    const response = await explained(this.client.messages.parse({
       model: this.model,
       max_tokens: 4000,
       // Understanding a short request needs little thought, and the person is waiting.
       output_config: { effort: 'low', format: zodOutputFormat(PLAN) },
       system: INSTRUCTIONS,
       messages: [{ role: 'user', content: `<vocabulary>\n${JSON.stringify(vocabulary)}\n</vocabulary>\n<request>\n${request.query}\n</request>` }],
-    });
-    if (response.stop_reason === 'refusal') throw new Error('The model declined to understand the request');
+    }));
+    if (response.stop_reason === 'refusal') throw new ModelFailure('The model declined to understand the request.');
     const plan = response.parsed_output;
-    if (!plan) throw new Error('The model did not return a search plan');
+    if (!plan) throw new ModelFailure('The model did not return a search plan.');
     return {
       types: plan.types.map((id) => typeIds.get(id)).filter((iri): iri is string => Boolean(iri)),
       states: plan.states.map((id) => stateIds.get(id)).filter((iri): iri is string => Boolean(iri)),

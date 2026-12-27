@@ -201,6 +201,11 @@ describe('the search page (design system spec 4.1, Search)', () => {
     const byModel = JSON.stringify(buildSearchView({ ...result, understoodBy: { model: 'claude-opus-5-5' }, interpretation: { ...result.interpretation, mine: true } }));
     expect(byModel).toContain('Understood by claude-opus-5-5');
     expect(byModel).toContain('"label":"Yours","color":"blue"');
+    // A connected model that failed says why, once: not again under a question that was searched because it failed.
+    const failed = { ...result, understoodBy: { ontology: true as const, reason: 'Claude rejected the API key.' } };
+    expect(validateView(buildSearchView(failed)).errors).toEqual([]);
+    expect(JSON.stringify(buildSearchView(failed))).toContain('"label":"Claude rejected the API key."');
+    expect(JSON.stringify(buildSearchView(failed, { searched: 'Why.' }))).not.toContain('Claude rejected the API key.');
   });
 
   it('suggests how to search when nothing matches, and says when only the best are shown', () => {

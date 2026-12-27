@@ -590,7 +590,9 @@ export function buildSearchView(
       group([
         header('Search', `${count} for “${result.query}”${shown}`),
         // A question searched rather than answered says so, quietly (design system spec 4.1, Search).
-        group([...(options.searched ? [text(options.searched, 'small')] : []), text('model' in result.understoodBy ? `Understood by ${result.understoodBy.model}` : 'Understood from the ontology', 'small'), ...(chips.length ? [flexOf(chips)] : [])]),
+        group([...(options.searched ? [text(options.searched, 'small')] : []), text('model' in result.understoodBy ? `Understood by ${result.understoodBy.model}` : 'Understood from the ontology', 'small'),
+          // Why no model did, unless the line above already says why one failed.
+          ...(!options.searched && 'reason' in result.understoodBy && result.understoodBy.reason ? [text(result.understoodBy.reason, 'small')] : []), ...(chips.length ? [flexOf(chips)] : [])]),
       ], 'gapMd'),
       ...(result.total === 0 ? [text('Try fewer words, a type such as “queries”, a state such as “open”, or an identifier such as SC-003.')] : []),
       ...objectList(entries, options.controls ?? NO_CONTROLS, 'Search results'),

@@ -3,6 +3,7 @@ import { analysisDescriptions, analysisOf, backgroundBlocks, planDisproportional
 import { CONNECTED_MODELS } from '../ontology/models';
 import { templateProperties, titlePrefixes } from '../ontology/titles';
 import { DraftingError, sha256, type Drafter } from './drafting';
+import { withCause } from './modelFailure';
 import { containsWords, interpret, normalize, type Interpretation, type SearchModel, type SearchPlan } from './search';
 import { PROPOSAL_TOOL, type SkillModel } from './skills';
 import { ASKING_LIMITS, GIVEN_LIMITS, isQuestion, type AskingInputSpec, type AskingModel, type AskingRequest, type AskingTurn } from './asking';
@@ -455,8 +456,8 @@ export interface SearchResult {
   results: { object: ObjectSummary; matched: string[] }[];
   /** How many objects matched, of which results holds the best. */
   total: number;
-  /** Who understood the query: the connected model, by its name, or the ontology reading (spec 5.2). */
-  understoodBy: { model: string } | { ontology: true };
+  /** Who understood the query: the connected model, by its name, or the ontology reading (spec 5.2), and why when a connected model failed. */
+  understoodBy: { model: string } | { ontology: true; reason?: string };
 }
 
 /** An answer to a question (spec 5.2, Asking a question), or the search it fell back to, and why. */
@@ -2002,6 +2003,7 @@ export class Gateway {
         understoodBy = { model: model.model };
       } catch (error) {
         console.warn('The search model could not understand the query; reading it against the ontology instead.', error instanceof Error ? error.message : error);
+        understoodBy = { ontology: true, reason: withCause('The model could not understand the search.', error) };
       }
     }
     return this.match(principal, query, interpretation, understoodBy, limit, readable);
@@ -2146,7 +2148,7 @@ export class Gateway {
       return { question, answer: { status: answer.status, text: answer.text, cited, model: answer.model, lookedAt: seen.size } };
     } catch (error) {
       console.warn('The ask model could not answer; searching the question instead.', error instanceof Error ? error.message : error);
-      return searched('The model could not answer, so the question was searched.');
+      return searched(withCause('The model could not answer, so the question was searched.', error));
     }
   }
 
@@ -2306,7 +2308,7 @@ export class Gateway {
       return { steps, handedOn: handed, chosenBy: 'model', model: chosen.model };
     } catch (error) {
       console.warn('The next step model could not choose; offering next steps in To do order instead.', error instanceof Error ? error.message : error);
-      return byOntology('The model could not choose next steps, so they come in To do order.');
+      return byOntology(withCause('The model could not choose next steps, so they come in To do order.', error));
     }
   }
 
@@ -5033,13 +5035,13 @@ export class Gateway {
     for (const skill of this.skillsFor(principal, method)) {
       const model = this.options.skillModel;
       let made: MadeProposal | undefined;
-      let fellBack: string | undefined;
+      let failure: { error: unknown } | undefined;
       if (model) {
         try {
           made = await this.proposeWithModel(principal, skill, method, objects, model);
         } catch (error) {
           console.warn(`The skill model could not run ${skill.label}.`, error instanceof Error ? error.message : error);
-          fellBack = 'The model could not propose, so the reference procedure ran instead.';
+          failure = { error };
         }
       }
       if (!made && skill.procedure) {
@@ -5048,10 +5050,10 @@ export class Gateway {
           result.notRun.push({ skill: skill.skill, label: skill.label, reason: outcome.reason });
           continue;
         }
-        made = { ...outcome, ranBy: { procedure: skill.procedureLabel! }, ...(fellBack ? { fellBack } : {}) };
+        made = { ...outcome, ranBy: { procedure: skill.procedureLabel! }, ...(failure ? { fellBack: withCause('The model could not propose, so the reference procedure ran instead.', failure.error) } : {}) };
       }
       if (!made) {
-        result.notRun.push({ skill: skill.skill, label: skill.label, reason: fellBack ? 'The model could not propose, and this skill has no reference procedure.' : 'No model is connected, and this skill has no reference procedure.' });
+        result.notRun.push({ skill: skill.skill, label: skill.label, reason: failure ? withCause('The model could not propose, and this skill has no reference procedure.', failure.error) : 'No model is connected, and this skill has no reference procedure.' });
         continue;
       }
       result.proposals.push(await this.recordProposal(principal, skill, method, objects, made));
@@ -5697,7 +5699,7 @@ export class Gateway {
         reply = await model.next({ instructions: skill.instructions, method: `${methodLabel.l}${methodLabel.c ? `: ${methodLabel.c}` : ''}`, inputs, records, turns, ...(problems ? { problems } : {}), mustPropose, ...extra });
       } catch (error) {
         console.warn(`The asking model could not carry on ${skill.label}.`, error instanceof Error ? error.message : error);
-        throw new GatewayError(502, ['The model could not carry on the conversation. What you said is kept; try again.']);
+        throw new GatewayError(502, [withCause('The model could not carry on the conversation. What you said is kept; try again.', error)]);
       }
       if (isQuestion(reply)) {
         if (mustPropose) {
@@ -5936,6 +5938,7 @@ export class Gateway {
     try {
       reply = await this.options.drafter!.draft({ instructions: drafting.instructions, records });
     } catch (error) {
+      console.warn('The drafting model could not draft.', error instanceof Error ? error.message : error);
       if (error instanceof DraftingError) throw new GatewayError(502, error.reasons);
       throw error;
     }
@@ -6207,7 +6210,7 @@ export class Gateway {
       return { steps: assemble(this.graph.store, slots), chosenBy: 'model', model: chosen.model, taken };
     } catch (error) {
       console.warn('The step model could not place the steps; the rules decide instead.', error instanceof Error ? error.message : error);
-      return byRules('rules', 'The model could not choose the steps, so the rules did.');
+      return byRules('rules', withCause('The model could not choose the steps, so the rules did.', error));
     }
   }
 

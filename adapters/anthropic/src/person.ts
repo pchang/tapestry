@@ -1,4 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { ModelFailure } from '@pablo/core/gateway/modelFailure';
+import { explained } from './failure';
 import { DEFAULT_DRAFTING_MODEL } from './drafter';
 import type { PersonModel, PersonRequest } from '@pablo/core/gateway/evaluation';
 
@@ -40,8 +42,8 @@ export class AnthropicPersonModel implements PersonModel {
   }
 
   async answer(request: PersonRequest): Promise<string> {
-    if (request.turns.at(-1)?.speaker !== 'skill') throw new Error('There is no question to answer');
-    const response = await this.client.beta.messages.create({
+    if (request.turns.at(-1)?.speaker !== 'skill') throw new ModelFailure('There is no question to answer.');
+    const response = await explained(this.client.beta.messages.create({
       model: this.model,
       max_tokens: 2000,
       output_config: { effort: 'low' },
@@ -49,11 +51,11 @@ export class AnthropicPersonModel implements PersonModel {
       fallbacks: 'default',
       system: [{ type: 'text', text: SYSTEM, cache_control: { type: 'ephemeral' } }],
       messages: [{ role: 'user', content: personTask(request) }],
-    });
-    if (response.stop_reason === 'refusal') throw new Error('The model declined to stand in for the person');
-    if (response.stop_reason === 'max_tokens') throw new Error('The answer was cut off');
+    }));
+    if (response.stop_reason === 'refusal') throw new ModelFailure('The model declined to stand in for the person.');
+    if (response.stop_reason === 'max_tokens') throw new ModelFailure('The answer was cut off.');
     const text = response.content.filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === 'text').map((b) => b.text).join('').trim();
-    if (!text) throw new Error('The model gave no answer');
+    if (!text) throw new ModelFailure('The model gave no answer.');
     return text;
   }
 }

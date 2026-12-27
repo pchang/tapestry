@@ -49,7 +49,7 @@ function nextSteps(state: NextStepsResult): ViewNode {
       text(step.why, 'small'),
     ],
   }));
-  return { component: 'Flex', props: { direction: { default: 'column' }, gap: { default: 'gapSm' } }, children: [heading, ...steps] };
+  return { component: 'Flex', props: { direction: { default: 'column' }, gap: { default: 'gapSm' } }, children: [heading, ...steps, ...(state.reason ? [text(state.reason, 'small')] : [])] };
 }
 
 /** Who holds a piece of work, in words: the people the change named, else the roles that may do it. */

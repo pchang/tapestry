@@ -1,4 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { ModelFailure } from '@pablo/core/gateway/modelFailure';
+import { explained } from './failure';
 import { DEFAULT_DRAFTING_MODEL } from './drafter';
 import { ANSWER_TOOL, parseAnswer, type AskModel, type AskRequest, type ModelAnswer } from '@pablo/core/gateway/ask';
 
@@ -45,7 +47,7 @@ export class AnthropicAskModel implements AskModel {
     ]);
     let reminded = false;
     for (let step = 0; step < maxSteps; step++) {
-      const response = await this.client.beta.messages.create({
+      const response = await explained(this.client.beta.messages.create({
         model: this.model,
         max_tokens: 16000,
         // A person is waiting: medium effort, stated explicitly.
@@ -57,10 +59,10 @@ export class AnthropicAskModel implements AskModel {
         system: [{ type: 'text', text: INSTRUCTIONS, cache_control: { type: 'ephemeral' } }],
         tools,
         messages,
-      });
+      }));
       // A refused or cut-off turn may hold a partial tool call: never run it.
-      if (response.stop_reason === 'refusal') throw new Error('The model declined to answer');
-      if (response.stop_reason === 'max_tokens') throw new Error('The answer was cut off');
+      if (response.stop_reason === 'refusal') throw new ModelFailure('The model declined to answer.');
+      if (response.stop_reason === 'max_tokens') throw new ModelFailure('The answer was cut off.');
       messages.push({ role: 'assistant', content: response.content });
       if (response.stop_reason === 'pause_turn') continue;
 
@@ -90,7 +92,7 @@ export class AnthropicAskModel implements AskModel {
           .join('')
           .trim();
         if (reminded) {
-          if (!text) throw new Error('The model gave no answer');
+          if (!text) throw new ModelFailure('The model gave no answer.');
           return { status: 'answered', text, cited: [], model: response.model };
         }
         reminded = true;

@@ -239,11 +239,12 @@ function SelectMenu({ node, host }: { node: ViewNode; host: RenderHost }) {
         <MenuToggle
           ref={ref}
           variant="plainText"
-          aria-label={props.count ? `${props['aria-label']}, ${props.count} chosen` : props['aria-label']}
+          // With values chosen it is named by what it shows, such as Filter 2 chosen, so voice control finds it by those words.
+          {...(props.count ? {} : { 'aria-label': props['aria-label'] })}
           isExpanded={isOpen}
           onClick={() => setOpen((open) => !open)}
           {...(props.icon === 'filter' ? { icon: <FilterIcon /> } : {})}
-          {...(props.count ? { badge: <Badge isRead>{props.count}</Badge> } : {})}
+          {...(props.count ? { badge: <Badge isRead screenReaderText="chosen">{props.count}</Badge> } : {})}
         >
           {props.label}
         </MenuToggle>

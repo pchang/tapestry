@@ -17,7 +17,7 @@ describe('Select', () => {
   it('adds and takes away values in its field, stays open while choosing, and does not offer a value nothing has', async () => {
     const onField = vi.fn();
     render(<ViewRenderer view={view(select)} host={{ values: { f: 'open' }, onField }} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Filter these queries, 1 chosen' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Filter\s*1\s*chosen$/ }));
     await userEvent.click(await screen.findByRole('checkbox', { name: /closed/ }));
     expect(onField).toHaveBeenLastCalledWith('f', 'open closed');
     await userEvent.click(screen.getByRole('checkbox', { name: /open/ }));

@@ -61,7 +61,7 @@ test('Filter offers what the listed objects have, narrows by it, and shows what 
   await bar(page).getByRole('button', { name: 'Select', exact: true }).click();
   await bar(page).getByRole('checkbox', { name: 'Select all' }).click();
   await expect(bar(page).getByText('3 selected')).toBeVisible();
-  await expect(bar(page).getByRole('button', { name: /^Filter these/ })).toHaveCount(0);
+  await expect(bar(page).getByRole('button', { name: /^Filter/ })).toHaveCount(0);
   await bar(page).getByRole('button', { name: 'Stop selecting' }).click();
   await main(page).getByRole('button', { name: 'Clear all' }).click();
   await expect(cards(page)).toHaveCount(total);

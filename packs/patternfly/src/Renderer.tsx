@@ -1,4 +1,4 @@
-import { Checkbox, DropdownList, FileUpload, FileUploadHelperText, FormHelperText, HelperText, HelperTextItem, Icon, MenuToggle, MenuToggleCheckbox, TabTitleText, type MenuToggleElement } from '@patternfly/react-core';
+import { AlertActionCloseButton, Checkbox, DropdownList, FileUpload, FileUploadHelperText, FormHelperText, HelperText, HelperTextItem, Icon, MenuToggle, MenuToggleCheckbox, TabTitleText, type MenuToggleElement } from '@patternfly/react-core';
 import { InnerScrollContainer } from '@patternfly/react-table';
 import CheckCircleIcon from '@patternfly/react-icons/dist/esm/icons/check-circle-icon';
 import EllipsisHIcon from '@patternfly/react-icons/dist/esm/icons/ellipsis-h-icon';
@@ -728,7 +728,10 @@ function Node({ node, host, ref }: { node: ViewNode; host: RenderHost; ref?: Ref
     props.isChecked = host.values?.[field] === value;
     props.onChange = () => host.onField?.(field, value);
   }
-  if (node.intent) {
+  // An Alert that can be put away has PatternFly's close button, named for the Alert (design system spec 5.1, After every commit).
+  if (entry.id === 'Alert' && node.intent === 'dismiss') {
+    props.actionClose = <AlertActionCloseButton aria-label={`Close: ${props.title as string}`} onClose={() => host.onIntent?.('dismiss')} />;
+  } else if (node.intent) {
     const intent = node.intent;
     props.onClick = () => host.onIntent?.(intent);
   }

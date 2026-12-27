@@ -279,8 +279,17 @@ html body .pf-v6-c-toolbar__item .pf-v6-c-button {
 }
 
 /*
- * On phones the Settings and Profile menus open as a sheet under the masthead, the same margin from both screen edges, and a
- * long one, such as the list of people, scrolls. The popper's inline position is overridden: it has no room to be anchored.
+ * The Settings and Profile menus never run past the window: a long one, such as the list of people, scrolls inside itself,
+ * and at its end the page behind stays where it is (design system spec 4.5, Each area scrolls by itself).
+ */
+html body .pf-v6-c-menu.app-header-menu {
+  max-block-size: calc(100dvh - var(--pf-t--global--spacer--3xl) - var(--pf-t--global--spacer--xl));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/*
+ * On phones the Settings and Profile menus open as a sheet under the masthead, the same margin from both screen edges. The popper's inline position is overridden: it has no room to be anchored.
  */
 @media (max-width: 575px) {
   html body .pf-v6-c-menu.app-header-menu {
@@ -290,8 +299,6 @@ html body .pf-v6-c-toolbar__item .pf-v6-c-button {
     transform: none !important;
     width: auto !important;
     max-width: none !important;
-    max-block-size: calc(100dvh - var(--pf-t--global--spacer--3xl) - var(--pf-t--global--spacer--xl));
-    overflow-y: auto;
   }
 }
 
@@ -343,8 +350,15 @@ html body .pf-v6-c-description-list__description {
 /*
  * Drawers, the page's for Notifications and the object panel's, clip rather than hide what overflows their main area:
  * hidden can still be scrolled, and focus moving into the object panel as it slid in moved them sideways, leaving the page
- * beneath cut off at its start once the panel closed. Their content scrolls inside them, so nothing is lost.
+ * beneath cut off at its start once the panel closed. Clipping alone would let the main area grow to its content's height
+ * and the whole drawer scroll as one, so it is held to the drawer's height: the content and the panel each scroll inside
+ * themselves, the one under the pointer, and the other stays where it is, even once the end is reached.
  */
 .app-page .pf-v6-c-drawer__main {
+  min-block-size: 0;
   overflow: clip;
+}
+.app-page .pf-v6-c-drawer__main > .pf-v6-c-drawer__content,
+.app-page .pf-v6-c-drawer__main > .pf-v6-c-drawer__panel {
+  overscroll-behavior: contain;
 }

@@ -16,6 +16,8 @@ test('choose study scenarios together, compare them side by side, and select one
   const panel = page.locator('.app-object-panel');
   await panel.getByRole('tab', { name: /^Study Concepts/ }).click();
   await panel.getByText(/^VELOCITY-3: Phase III/).first().click();
+  // The program slides out as the study slides in, with a list bar of its own until it has gone.
+  await expect(panel.locator('.app-object-layer--leaving')).toHaveCount(0);
   await panel.getByRole('tab', { name: /^Study Scenarios 3/ }).click();
 
   const card = (name: string) => panel.locator('.pf-v6-c-card').filter({ hasText: name });

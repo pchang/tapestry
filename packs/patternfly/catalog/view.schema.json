@@ -94,9 +94,10 @@
             "minimize",
             "select",
             "select-all",
-            "clear-selection"
+            "clear-selection",
+            "dismiss"
           ],
-          "description": "A button's role in an interaction: submit commits, cancel closes without changing anything, edit makes generated text editable, discard records a draft as discarded, and minimize sets the process aside in the dock. Select starts or ends select mode on an object list, select-all chooses every object listed, and clear-selection chooses none."
+          "description": "A button's role in an interaction: submit commits, cancel closes without changing anything, edit makes generated text editable, discard records a draft as discarded, and minimize sets the process aside in the dock. Select starts or ends select mode on an object list, select-all chooses every object listed, and clear-selection chooses none. Dismiss, only on an Alert, gives it a close button that puts it away."
         },
         "opens": {
           "type": "string",

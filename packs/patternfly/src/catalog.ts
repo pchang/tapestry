@@ -24,8 +24,8 @@ export interface CatalogComponent {
   overlay?: boolean;
 }
 
-/** A button's role in an interaction (design system spec 5.2). */
-export type Intent = 'submit' | 'cancel' | 'edit' | 'discard' | 'minimize' | 'select' | 'select-all' | 'clear-selection';
+/** A button's role in an interaction, or, on an Alert, dismiss: a close button puts it away (design system spec 5.2). */
+export type Intent = 'submit' | 'cancel' | 'edit' | 'discard' | 'minimize' | 'select' | 'select-all' | 'clear-selection' | 'dismiss';
 
 export interface ViewNode {
   component: string;

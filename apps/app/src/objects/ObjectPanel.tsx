@@ -16,7 +16,7 @@ import AngleDownIcon from '@patternfly/react-icons/dist/esm/icons/angle-down-ico
 import CompressIcon from '@patternfly/react-icons/dist/esm/icons/compress-icon';
 import ExpandIcon from '@patternfly/react-icons/dist/esm/icons/expand-icon';
 import { useChat } from '../chat/ChatProvider';
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { ViewSpec } from '@pablo/pack-patternfly/catalog';
 import { RefusedError, type MethodOption, type ObjectSummary, type ObjectView } from '../data/client';
 import { useNotifications } from '../notifications/NotificationsProvider';
@@ -79,6 +79,11 @@ function PanelInner() {
   const [tabs, setTabs] = useState<Record<string, string>>({});
   const [leaving, setLeaving] = useState<{ object: string; view: ViewSpec; direction: 'in' | 'back' }>();
   const last = useRef(current);
+  // The panel scrolls by itself, so each object it shows starts at its top, whatever the last one was scrolled to.
+  const head = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    head.current?.closest('.app-object-panel')?.scrollTo?.({ top: 0 });
+  }, [current]);
   useEffect(() => {
     if (last.current === current) return;
     const outgoing = last.current;
@@ -99,7 +104,7 @@ function PanelInner() {
   return (
     <>
       <DrawerHead className="app-object-panel__head">
-        <div>
+        <div ref={head}>
           {previous && (
             <Tooltip content={backTo ? `Back to ${backTo}` : 'Back'}>
               <Button variant="plain" icon={<ArrowLeftIcon />} aria-label={backTo ? `Back to ${backTo}` : 'Back'} onClick={panel.back} />

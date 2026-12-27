@@ -1,6 +1,6 @@
 # Design System Spec
 
-Version 1.19. December 26, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.91, sections 3.6, 3.7, 5.1, 5.4 and 7.
+Version 1.20. December 26, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.91, sections 3.6, 3.7, 5.1, 5.4 and 7.
 
 This spec chooses the design system for the platform and defines how agents read it. It is platform-level and domain-free.
 
@@ -292,6 +292,7 @@ On phones, from 320px:
 - **Radio buttons stack**, one to a row, rather than wrapping raggedly side by side.
 - **The masthead keeps the page's 16px gutter**, so its menu button lines up with the content below, and the product name has the room to wrap onto two lines without being cut.
 - **Menus keep an even margin** to the screen's edge on both sides.
+- **Each area scrolls by itself.** Scrolling moves what is under the pointer and nothing else: the page, the object panel over it, the notification drawer, the chat, or an open Settings or Profile menu. An area that has reached its end stops there and never moves the one behind it. A menu is never taller than the window; a long one scrolls inside itself. Each object the panel shows starts at its top.
 - **No page scrolls sideways.** Wide content, such as a table, scrolls inside its own container.
 - The object panel's top bar is a thin band, with the object starting directly beneath it.
 
@@ -455,6 +456,8 @@ An operation broken into steps (platform spec 5.4, Breaking an operation down) d
 
 **After every commit**, a success Alert says what changed, and the person returns to where they came from, with the object updated and its next tasks, if any, shown. When part of the method was refused and the effects after it did not run, such as a recombination that does not combine (platform spec 3.1, Effect), the Alert is a warning, titled that the method was done but stopped short, with each reason under it, so the person sees what to settle before running it again.
 
+**Putting it away.** The Alert has a close button at its end, so the person can put it away once they have read it, wherever it shows: on the page, in the object panel, or both at once. It never closes by itself, as its next steps are there to choose. Closing it takes its next steps with it, which stay on To do, and moves focus to the heading of where the person is. Only an outcome closes this way: an Alert that says why something cannot run stays while that is so.
+
 **Next steps** (platform spec 5.4, Next steps) come in that same Alert, so they are offered where the person is, never on a page of their own:
 
 - The Alert appears at once with what changed. Below it, while next steps are found, a small Spinner reads "Finding next steps". The Alert never waits for them.
@@ -565,7 +568,7 @@ The Compose agent emits a view spec: a tree of catalog components. Nothing else 
 - `action` names an ontology method. The gateway checks it again on commit.
 - `because` records why a node is there. It powers "why am I seeing this" (platform spec 5.4).
 - `field` binds a form control to one input of the method being composed, by the input's name. The renderer keeps the value; the view spec never holds it.
-- `intent` gives a button its role in an interaction: `submit` commits, `cancel` closes without changing anything, `edit` makes generated text editable, `discard` records a draft as discarded, and `minimize` sets the process aside in the dock.
+- `intent` gives a button its role in an interaction: `submit` commits, `cancel` closes without changing anything, `edit` makes generated text editable, `discard` records a draft as discarded, and `minimize` sets the process aside in the dock. On an Alert, `dismiss` gives it a close button that puts it away (5.1, After every commit); nothing else takes it, and an Alert takes no other.
 - A selectable Card with a `field` and a `value` works as one of a set of radio buttons: choosing it sets the field to its value.
 - A Checkbox with a `field` and a `value` is one of a set: its field holds the chosen values separated by spaces, and checking or clearing it adds or removes its value.
 - `fills` gives a Button a field and a value: pressing it puts the value in the field, as Use #XXXXXX does under a refused brand color (5.1, A variation's form).
@@ -739,3 +742,4 @@ A page at `#/catalog` shows the whole catalog so people can review it on any dev
 | 1.17 | 2026-12-25 | Two uses built (5.1, Uses a problem class adds): Why you're asked this, a collapsed section at the end of a dialog listing each step with why and who chose them, the rules, a pin or a model marked Suggested by AI; and One option taken, a pick filled with the only one that qualifies, said in its helper text. |
 | 1.18 | 2026-12-26 | Review and sign (5.1): the Sign step shows the statement the signer affirms where the practice words it, and the signing practice with its version. Platform spec 0.90. |
 | 1.19 | 2026-12-26 | Several signers (platform spec 0.91): Review and sign says who has signed and who signs after; the notice after a signature that leaves the change waiting; and the Signatures of a signing request's page. |
+| 1.20 | 2026-12-26 | The outcome's Alert can be put away with a close button (5.1, After every commit), the view spec's `dismiss` intent on an Alert (5.2). Each area scrolls by itself (4.5): the page and the object panel no longer scroll together, and the Settings and Profile menus scroll inside themselves at every width. |

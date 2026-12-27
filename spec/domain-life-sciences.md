@@ -1,6 +1,6 @@
 # Domain Spec: Life Sciences Thread
 
-Version 0.61. December 26, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.91.
+Version 0.62. December 27, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.93.
 
 This spec applies the abstract platform pattern to three related life sciences domains. It defines the domains, their object types, the links between them, the personas, the journeys the platform must support and the regulatory obligations it must meet. It is the first domain applied under section 6 of the platform spec.
 
@@ -637,6 +637,8 @@ The metrics each persona watches on Home (platform spec 5.1, Home), declared in 
 These make To do work for this domain (platform spec section 5.1).
 
 - **On-demand methods**, which a person chooses to run rather than work waiting: Run trial simulation, Compare study scenarios, Amend protocol, Run simulation, Generate analogs, Invalidate result, Quarantine batch, Open quality event, Record data, Record adverse event, Raise query, Cover a study, Cover a site, Unblind patient, Flag duplicate, Generate narrative, Run signal detection.
+- **Main actions**, each carrying its object's work on: Register, Promote to candidate, Sign experiment, Release batch, Consent, Randomize, Complete visit, Verify data record, Verify adverse event, Reconcile adverse event, Report to safety, Send protocol for review, Approve protocol, Answer query, Close query, Lock study, Triage, Assess, Merge duplicate, Prepare expedited report, Close case, Send for review, Submit, Evaluate signal, Start investigation, Assign CAPA, Close quality event, Start CAPA, Record CAPA outcome.
+- **Tasks that are not main actions**, since they are the exception or a judgment the platform must not lean on: Record missed visit, Re-query, Confirm signal, Refute signal.
 - **Urgent values:** high deviation risk (high), elevated deviation risk (medium), a serious adverse event or case (high), a critical quality event (high), a major quality event (medium), a submission due soon (high) or overdue (highest).
 - **Deadlines:** a submission's due date, and the date a visit is scheduled for.
 
@@ -1251,3 +1253,4 @@ Patients, visits, data records, data queries, adverse events, safety cases and m
 | 0.59 | 2026-12-24 | Problem classes (section 6; platform spec 0.87): the ontology carries the marks, a reason as `p:isReason`, and five methods are marked as handing over (`p:handsOver`): Report to safety, Send protocol for review, Send for review, Start investigation and Assign CAPA. Four rows corrected to what the rules give: Run trial simulation's rates are its skill's proposal, Flag duplicate produces a draft to judge, Consent's record is a value, and Record adverse event's account is Missing facts by rule, Hard to put in fields only where a model sees it so. |
 | 0.60 | 2026-12-26 | Signed methods run under the platform's notary practice (section 6; platform spec 0.90). Approve protocol's meaning added to the table, which had left it out. |
 | 0.61 | 2026-12-26 | Approve protocol needs two signatures, a Clinical Data Manager's and then a Clinical Scientist's, under a variant of the notary practice, Protocol approval (section 6; platform spec 0.91). |
+| 0.62 | 2026-12-27 | To do settings name the main actions (platform spec 0.93), and the tasks that are not: Record missed visit, Re-query, Confirm signal and Refute signal. |

@@ -8,7 +8,7 @@ const object = { iri: 'urn:x', identifier: 'SUB-1', type: 'urn:t', typeLabel: 'S
 const chloe = { name: 'Chloé Martin', roles: 'Drug Safety Physician' };
 const ben = { name: 'Ben Okafor', roles: 'Clinical Data Manager' };
 const items: ToDoItem[] = [
-  { object, tasks: [{ method: 'urn:m', label: 'Send for review', archetype: { archetype: 'urn:a', label: 'Fill in' } }], actions: [], urgency: 0, deadline: '2026-11-17' },
+  { object, tasks: [{ method: 'urn:m', label: 'Send for review', archetype: { archetype: 'urn:a', label: 'Fill in' }, mainAction: true }], actions: [], urgency: 0, deadline: '2026-11-17' },
   { object: { ...object, identifier: 'B-002', typeLabel: 'Batch', state: { Quality: 'pending' } }, tasks: [], actions: [{ method: 'urn:q', label: 'Quarantine batch', archetype: { archetype: 'urn:a', label: 'Fill in' } }], urgency: 3 },
 ];
 

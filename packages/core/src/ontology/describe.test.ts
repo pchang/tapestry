@@ -85,6 +85,10 @@ describe('a compiled world', () => {
     const graph = loadOntology([ontology]);
     const onDemand = select(graph.store, `SELECT ?m WHERE { ?m p:appliesTo <${CLAIMS}Claim> ; p:onDemand true } ORDER BY ?m`).map((r) => r.m.slice(CLAIMS.length));
     expect(onDemand).toEqual(['DenyClaim', 'ReopenClaim']);
+    // Every task is a main action, and nothing else is.
+    const others = select(graph.store, `SELECT ?m WHERE { ?m p:appliesTo ?t FILTER(STRSTARTS(STR(?m), "${CLAIMS}")) FILTER NOT EXISTS { ?m p:onDemand true } FILTER NOT EXISTS { ?m p:mainAction true } }`);
+    expect(others).toEqual([]);
+    expect(select(graph.store, `SELECT ?m WHERE { ?m p:onDemand true ; p:mainAction true }`)).toEqual([]);
   });
 });
 

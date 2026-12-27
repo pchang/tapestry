@@ -100,19 +100,31 @@ export function card(object: ObjectSummary, body: ViewNode[][], heading: 'h2' | 
   };
 }
 
-type Runnable = { method: string; label: string; archetype: { label: string } };
+type Runnable = { method: string; label: string; archetype: { label: string }; onDemand?: boolean; mainAction?: boolean };
+
+/**
+ * An object's methods as buttons (design system spec 4.3, One primary method): its one open main action first and
+ * primary, then the other tasks waiting, then the on-demand ones, all secondary. With no main action open, or more than
+ * one, all are secondary: nothing is picked by its name or place. Those whose pattern is not built have no button.
+ */
+export function methodButtons<T extends Runnable>(methods: T[]): { method: T; variant: 'primary' | 'secondary' }[] {
+  const built = methods.filter((m) => BUILT_ARCHETYPES.has(m.archetype.label));
+  const open = methods.filter((m) => m.mainAction && !m.onDemand);
+  const main = open.length === 1 ? open[0] : undefined;
+  const rank = (m: T) => (m === main ? 0 : m.onDemand ? 2 : 1);
+  return built.sort((a, b) => rank(a) - rank(b)).map((method) => ({ method, variant: method === main ? 'primary' : 'secondary' }));
+}
 
 /**
  * Methods as buttons named for them when their archetype's pattern is built; otherwise as text. Given the object to ask
  * about, its Ask button comes last in the row of buttons, or alone when there are none: the anticipated methods first, then
  * the free-text way forward (design system spec 4.1, Ask about this).
  */
-export function runnable(methods: Runnable[], object: string, firstIsPrimary: boolean, ask?: ObjectSummary): ViewNode[][] {
-  const built = methods.filter((t) => BUILT_ARCHETYPES.has(t.archetype.label));
+export function runnable(methods: Runnable[], object: string, ask?: ObjectSummary): ViewNode[][] {
   const notYet = methods.filter((t) => !BUILT_ARCHETYPES.has(t.archetype.label));
-  const buttons: ViewNode[] = built.map((t, i) => ({
+  const buttons: ViewNode[] = methodButtons(methods).map(({ method: t, variant }) => ({
     component: 'Button',
-    props: { label: t.label, variant: i === 0 && firstIsPrimary ? 'primary' : 'secondary', size: 'sm' },
+    props: { label: t.label, variant, size: 'sm' },
     action: { method: t.method, target: object },
   }));
   const rows: ViewNode[][] = [];
@@ -223,9 +235,8 @@ export interface ListEntry {
   status: ViewNode[];
   /** Said before its methods on a card, such as "Waiting for you:". */
   intro?: string;
-  /** The methods available now, the one to raise first. */
+  /** The methods available now. */
   methods: Runnable[];
-  firstIsPrimary: boolean;
   /** More about the object, such as why a search matched it. */
   detail?: string;
 }
@@ -348,7 +359,7 @@ function entryCard(entry: ListEntry, heading: 'h2' | 'h3', showType: boolean): V
   );
   if (entry.detail) body.push([text(entry.detail, 'small')]);
   if (entry.methods.length) body.push([text(entry.intro ?? 'You can:', 'small')]);
-  body.push(...runnable(entry.methods, entry.object.iri, entry.firstIsPrimary, entry.object));
+  body.push(...runnable(entry.methods, entry.object.iri, entry.object));
   return card(entry.object, body, heading, { showType });
 }
 
@@ -370,15 +381,14 @@ const td = (column: string, children: ViewNode[] = []): ViewNode => ({ component
 /** A row's actions: one method raised, the rest in a … menu (design system spec 4.3), then Ask about this last (4.1). */
 function rowActions(entry: ListEntry): ViewNode[] {
   const o = entry.object;
-  const built = entry.methods.filter((m) => BUILT_ARCHETYPES.has(m.archetype.label));
-  const [raised, ...rest] = built;
+  const [raised, ...rest] = methodButtons(entry.methods);
   const methods: ViewNode[] = [];
-  if (raised) methods.push({ component: 'Button', props: { label: raised.label, variant: entry.firstIsPrimary ? 'primary' : 'secondary', size: 'sm' }, action: { method: raised.method, target: o.iri } });
+  if (raised) methods.push({ component: 'Button', props: { label: raised.method.label, variant: raised.variant, size: 'sm' }, action: { method: raised.method.method, target: o.iri } });
   if (rest.length) {
     methods.push({
       component: 'Dropdown',
       props: { 'aria-label': `More actions for ${o.identifier}` },
-      children: rest.map((m) => ({ component: 'DropdownItem', props: { label: m.label }, action: { method: m.method, target: o.iri } })),
+      children: rest.map(({ method: m }) => ({ component: 'DropdownItem', props: { label: m.label }, action: { method: m.method, target: o.iri } })),
     });
   }
   // The anticipated methods first, then the free-text way forward at the right end of the column, lined up down the list.
@@ -467,7 +477,7 @@ export function todoEntries(items: ToDoItem[], runs: RunView[], today: Date): Li
     if (item.urgency >= 3) status.push({ component: 'Label', props: { label: 'Urgent', status: 'danger' } });
     status.push(...runLabels(item.object, runs));
     const waiting = item.tasks.length ? item.tasks : item.actions;
-    return { object: item.object, status, intro: item.tasks.length ? 'Waiting for you:' : 'You can:', methods: waiting, firstIsPrimary: item.tasks.length > 0 };
+    return { object: item.object, status, intro: item.tasks.length ? 'Waiting for you:' : 'You can:', methods: waiting };
   });
 }
 
@@ -519,16 +529,12 @@ export function buildTodoView(
  * A type's objects (design system spec 4.3). Each card offers the methods the person can run on it now, which is how
  * on-demand methods are reached, and shows runs in progress.
  */
-/** Methods with the work waiting first, then actions a person chooses to take, so a row raises a task (design system spec 4.3). */
-const tasksFirst = (methods: MethodOption[]) => [...methods.filter((m) => !m.onDemand), ...methods.filter((m) => m.onDemand)];
-
-/** Objects as list entries: runs as status, and the methods available now, tasks first. */
+/** Objects as list entries: runs as status, and the methods available now. */
 export function objectEntries(objects: ObjectSummary[], options: { methods?: Map<string, MethodOption[]>; runs?: RunView[] } = {}): ListEntry[] {
   return objects.map((o) => ({
     object: o,
     status: runLabels(o, options.runs ?? []),
-    methods: tasksFirst((options.methods?.get(o.iri) ?? []).filter((m) => m.available)),
-    firstIsPrimary: false,
+    methods: (options.methods?.get(o.iri) ?? []).filter((m) => m.available),
   }));
 }
 
@@ -574,8 +580,7 @@ export function buildSearchView(
   const entries: ListEntry[] = result.results.map(({ object: o, matched }) => ({
     object: o,
     status: runLabels(o, options.runs ?? []),
-    methods: tasksFirst((options.methods?.get(o.iri) ?? []).filter((m) => m.available)),
-    firstIsPrimary: false,
+    methods: (options.methods?.get(o.iri) ?? []).filter((m) => m.available),
     ...(matched.length ? { detail: `Matched: ${matched.join(' · ')}` } : {}),
   }));
   const chips = understood(result);
@@ -634,8 +639,7 @@ export function buildAnswerView(
   const entries: ListEntry[] = answer.cited.map((o) => ({
     object: o,
     status: runLabels(o, options.runs ?? []),
-    methods: tasksFirst((options.methods?.get(o.iri) ?? []).filter((m) => m.available)),
-    firstIsPrimary: false,
+    methods: (options.methods?.get(o.iri) ?? []).filter((m) => m.available),
   }));
   return {
     pattern: 'card-view',

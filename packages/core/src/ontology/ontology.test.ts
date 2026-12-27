@@ -240,6 +240,18 @@ describe('agrees with the domain spec', () => {
     expect(marked).toEqual(listed);
   });
 
+  it('marks exactly the main actions the To do section lists, and names every other task as not one', () => {
+    const lines = spec.split('### To do')[1].split('\n');
+    const listed = (start: string) => lines.find((l) => l.startsWith(start))!.split(': ')[1].replace(/\.$/, '').split(', ').sort();
+    const tasks = q(`SELECT ?l ?main WHERE { ?m a p:Method ; rdfs:label ?l FILTER(STRSTARTS(STR(?m), STR(ls:))) FILTER NOT EXISTS { ?m p:onDemand true } FILTER NOT EXISTS { ?m p:onSet true } OPTIONAL { ?m p:mainAction ?main } }`);
+    expect(tasks.filter((r) => r.main === 'true').map((r) => r.l).sort()).toEqual(listed('- **Main actions**'));
+    expect(tasks.filter((r) => r.main !== 'true').map((r) => r.l).sort()).toEqual(listed('- **Tasks that are not main actions**'));
+  });
+
+  it('never marks an on-demand method as a main action', () => {
+    expect(q(`SELECT ?m WHERE { ?m p:onDemand true ; p:mainAction true }`)).toEqual([]);
+  });
+
   it('gives each role the work domains of its Works mainly in column', () => {
     for (const [persona, works] of tableRows('## 6. Personas').filter((r) => r[0] !== 'Persona')) {
       const domains = q(`SELECT ?l WHERE { ?r rdfs:label "${persona}" ; p:worksIn/rdfs:label ?l }`).map((r) => r.l).sort();

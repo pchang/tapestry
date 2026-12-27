@@ -245,7 +245,7 @@ export function buildObjectView(
   const available = (options.methods ?? []).filter((m) => m.available);
   // The methods the person can run now, then Edit when they may edit it, then Ask about this last, as on a card
   // (platform spec 5.3; design system spec 4.1 and 4.4).
-  const actions = runnable(available, view.iri, false, view);
+  const actions = runnable(available, view.iri, view);
   const edit: ViewNode = { component: 'Button', props: { label: 'Edit', variant: 'secondary', size: 'sm' }, edits: view.iri };
   // Preview, for an object holding a world description: opens its preview world in a new tab (design system spec 4.4).
   const building = Boolean(options.preview?.building);

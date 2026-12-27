@@ -263,9 +263,9 @@ export interface HomeView {
 export interface ToDoItem {
   object: ObjectSummary;
   /** Tasks the principal can run now. Empty for an urgent object with only on-demand methods available. */
-  tasks: { method: string; label: string; archetype: Archetype }[];
+  tasks: { method: string; label: string; archetype: Archetype; mainAction?: boolean }[];
   /** On-demand methods available now, shown for urgent objects. */
-  actions: { method: string; label: string; archetype: Archetype }[];
+  actions: { method: string; label: string; archetype: Archetype; onDemand?: boolean }[];
   /** Highest urgency of the object's state values; 0 when none is urgent. */
   urgency: number;
   /** Earliest deadline, as an ISO date. */
@@ -1582,10 +1582,10 @@ export class Gateway {
     this.authorize(principal);
     const effective = this.effective(principal);
     // Methods some holding may run on a type it reaches; whether one applies to each object is checked per object below.
-    const methods = this.q(`SELECT DISTINCT ?method ?label ?type ?onDemand WHERE {
+    const methods = this.q(`SELECT DISTINCT ?method ?label ?type ?onDemand ?mainAction WHERE {
         ?method a p:Method ; p:appliesTo ?type ; rdfs:label ?label .
         FILTER NOT EXISTS { ?method p:onSet true }
-        OPTIONAL { ?method p:onDemand ?onDemand } } ORDER BY ?label`).filter((m) => effective.running(m.method, m.type).length);
+        OPTIONAL { ?method p:onDemand ?onDemand } OPTIONAL { ?method p:mainAction ?mainAction } } ORDER BY ?label`).filter((m) => effective.running(m.method, m.type).length);
     const preconditions = new Map<string, string[]>();
     for (const { method } of methods) preconditions.set(method, this.q(`SELECT ?pre WHERE { <${method}> p:precondition ?pre }`).map((r) => r.pre));
     const validator = validatorFor(this.graph);
@@ -1603,7 +1603,9 @@ export class Gateway {
           if (this.unavailable(m.method).length) continue;
           if (this.ownerBlocks(principal, o, m.method).length) continue;
           if ((await conformanceProblems(this.graph, o, preconditions.get(m.method)!, validator)).length) continue;
-          (isTask ? tasks : actions).push({ method: m.method, label: m.label, archetype: archetypeOf(this.graph.store, m.method) });
+          const option = { method: m.method, label: m.label, archetype: archetypeOf(this.graph.store, m.method) };
+          if (isTask) tasks.push({ ...option, ...(m.mainAction === 'true' ? { mainAction: true } : {}) });
+          else actions.push({ ...option, onDemand: true });
         }
         if (!tasks.length && !(urgency >= 3 && actions.length)) continue;
         const deadline = this.deadlineOf(o);

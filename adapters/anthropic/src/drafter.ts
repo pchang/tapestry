@@ -1,4 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { ModelFailure } from '@pablo/core/gateway/modelFailure';
+import { explain } from './failure';
 import { DraftingError, type Drafter, type DraftReply, type DraftRequest } from '@pablo/core/gateway/drafting';
 
 /**
@@ -48,7 +50,9 @@ export class AnthropicDrafter implements Drafter {
         messages: [{ role: 'user', content: `<records>\n${records}\n</records>` }],
       });
     } catch (error) {
-      throw new DraftingError([explain(error)]);
+      const failure = explain(error);
+      if (failure instanceof ModelFailure) throw new DraftingError([`${failure.reason} Nothing was recorded.`]);
+      throw error;
     }
 
     if (response.stop_reason === 'refusal') {
@@ -65,17 +69,6 @@ export class AnthropicDrafter implements Drafter {
     if (!text) throw new DraftingError(['The model returned no text. Nothing was recorded.']);
     return { text, model: response.model };
   }
-}
-
-/** A failure the person can act on, from the most specific error to the least. */
-function explain(error: unknown): string {
-  if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {
-    return 'The drafting model refused the deployment’s credential. Nothing was recorded.';
-  }
-  if (error instanceof Anthropic.RateLimitError) return 'The drafting model is busy. Try again in a minute. Nothing was recorded.';
-  if (error instanceof Anthropic.APIConnectionError) return 'The drafting model could not be reached. Nothing was recorded.';
-  if (error instanceof Anthropic.APIError) return `The drafting model failed (${error.status ?? 'no status'}). Nothing was recorded.`;
-  return 'The drafting model failed. Nothing was recorded.';
 }
 
 /**

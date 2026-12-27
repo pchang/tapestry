@@ -1,4 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { ModelFailure } from '@pablo/core/gateway/modelFailure';
+import { explained } from './failure';
 import { DEFAULT_DRAFTING_MODEL } from './drafter';
 import { parsePlacements, PLACE_STEPS_TOOL, type ModelStepChoice, type StepChoiceRequest, type StepModel } from '@pablo/core/gateway/stepChoice';
 
@@ -41,7 +43,7 @@ export class AnthropicStepModel implements StepModel {
     ].join('\n');
     const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: 'user', content: task }];
     for (let attempt = 0; attempt < 2; attempt++) {
-      const response = await this.client.beta.messages.create({
+      const response = await explained(this.client.beta.messages.create({
         model: this.model,
         max_tokens: 4000,
         // The dialog is waiting: low effort keeps the steps prompt.
@@ -52,12 +54,12 @@ export class AnthropicStepModel implements StepModel {
         tools: [{ name: PLACE_STEPS_TOOL.name, description: PLACE_STEPS_TOOL.description, input_schema: PLACE_STEPS_TOOL.input_schema, strict: true }],
         tool_choice: { type: 'tool', name: PLACE_STEPS_TOOL.name },
         messages,
-      });
+      }));
       // A refused or cut-off turn may hold a partial tool call: never use it.
-      if (response.stop_reason === 'refusal') throw new Error('The model declined to place the steps');
-      if (response.stop_reason === 'max_tokens') throw new Error('The placements were cut off');
+      if (response.stop_reason === 'refusal') throw new ModelFailure('The model declined to place the steps.');
+      if (response.stop_reason === 'max_tokens') throw new ModelFailure('The placements were cut off.');
       const use = response.content.find((b): b is Anthropic.Beta.BetaToolUseBlock => b.type === 'tool_use' && b.name === PLACE_STEPS_TOOL.name);
-      if (!use) throw new Error('The model gave no placements');
+      if (!use) throw new ModelFailure('The model gave no placements.');
       try {
         return { ...parsePlacements(use.input), model: response.model };
       } catch (error) {
@@ -68,7 +70,7 @@ export class AnthropicStepModel implements StepModel {
         });
       }
     }
-    throw new Error('The model gave no placements the gateway could read');
+    throw new ModelFailure('The model gave no placements the gateway could read.');
   }
 }
 

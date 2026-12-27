@@ -1,4 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { ModelFailure } from '@pablo/core/gateway/modelFailure';
+import { explained } from './failure';
 import { DEFAULT_DRAFTING_MODEL } from './drafter';
 import { PROPOSAL_TOOL, parseProposal, type ModelProposal, type SkillModel, type SkillRequest } from '@pablo/core/gateway/skills';
 
@@ -42,7 +44,7 @@ export class AnthropicSkillModel implements SkillModel {
     const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: 'user', content: task }];
     let reminded = false;
     for (let step = 0; step < maxSteps; step++) {
-      const response = await this.client.beta.messages.create({
+      const response = await explained(this.client.beta.messages.create({
         model: this.model,
         max_tokens: 16000,
         // A person is waiting with the dialog open: medium effort, stated explicitly.
@@ -52,10 +54,10 @@ export class AnthropicSkillModel implements SkillModel {
         system: [{ type: 'text', text: SYSTEM, cache_control: { type: 'ephemeral' } }],
         tools,
         messages,
-      });
+      }));
       // A refused or cut-off turn may hold a partial tool call: never run it.
-      if (response.stop_reason === 'refusal') throw new Error('The model declined to propose');
-      if (response.stop_reason === 'max_tokens') throw new Error('The proposal was cut off');
+      if (response.stop_reason === 'refusal') throw new ModelFailure('The model declined to propose.');
+      if (response.stop_reason === 'max_tokens') throw new ModelFailure('The proposal was cut off.');
       messages.push({ role: 'assistant', content: response.content });
       if (response.stop_reason === 'pause_turn') continue;
 
@@ -78,7 +80,7 @@ export class AnthropicSkillModel implements SkillModel {
         }
       }
       if (!uses.length) {
-        if (reminded) throw new Error('The model gave no proposal');
+        if (reminded) throw new ModelFailure('The model gave no proposal.');
         reminded = true;
         messages.push({ role: 'user', content: 'Finish by calling give_proposal with your proposal.' });
         continue;
@@ -91,7 +93,7 @@ export class AnthropicSkillModel implements SkillModel {
       );
       messages.push({ role: 'user', content: results });
     }
-    throw new Error('The skill needed more steps than it may take');
+    throw new ModelFailure('The skill needed more steps than it may take.');
   }
 }
 

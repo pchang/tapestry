@@ -984,7 +984,8 @@ class Compiler {
     if (md.signature !== undefined) lines.push(`${P('requiresSignature')} true`, `${P('signatureMeaning')} ${lit(md.signature)}`);
     const notBy = (md.notBy ?? []).map((x) => m.on.recorded.get(x)).filter((x): x is string => Boolean(x));
     if (notBy.length) lines.push(`${P('notBy')} ${notBy.map(ref).join(', ')}`);
-    if (!this.isTask(m)) lines.push(`${P('onDemand')} true`);
+    // A task moves its object's work on, so it is a main action (platform spec 5.1, To do).
+    lines.push(`${P(this.isTask(m) ? 'mainAction' : 'onDemand')} true`);
     out.push(`${ref(m.iri)} a ${P('Method')} ;\n  ${lines.join(' ;\n  ')} .`);
     return out;
   }

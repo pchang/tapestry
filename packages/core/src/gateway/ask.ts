@@ -40,6 +40,17 @@ export function checkAbout(about: unknown): string[] {
   return about.filter((a): a is string => typeof a === 'string' && Boolean(a.trim())).slice(0, MAX_ABOUT);
 }
 
+/** How many objects a list a question is asked within may hold (spec 5.2, Within a list). */
+export const MAX_WITHIN = 500;
+/** A question within a list of up to this many words is read against the ontology first. */
+export const SHORT_TERM_WORDS = 3;
+
+/** Keeps the list a question is asked within, or that is described, to identifiers; anything else is dropped. */
+export function checkWithin(objects: unknown): string[] {
+  if (!Array.isArray(objects)) return [];
+  return objects.filter((o): o is string => typeof o === 'string' && Boolean(o.trim()));
+}
+
 /** Keeps earlier turns to their shape and limits, the latest ones last; anything else is dropped. */
 export function checkTurns(turns: unknown): AskTurn[] {
   if (!Array.isArray(turns)) return [];
@@ -55,6 +66,11 @@ export interface AskRequest {
   earlier: AskTurn[];
   /** The records of the objects the question is asked about, read for the person just now (spec 5.2, About an object). */
   about?: string[];
+  /**
+   * The list the question is asked within (spec 5.2, Within a list): each object's identifier, type, title and state. The
+   * answer is which of them fit, by the identifiers it cites; the gateway drops any other.
+   */
+  within?: string[];
   /** Who is asking, today's date, and the vocabulary they may read: never a record. Records come only through the tools. */
   context: string;
   toolbox: AskToolbox;

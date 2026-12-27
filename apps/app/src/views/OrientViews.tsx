@@ -8,6 +8,7 @@ import { useObjectPanel } from '../objects/ObjectPanelProvider';
 import { usePrincipal } from '../principal/PrincipalProvider';
 import { useProcesses } from '../processes/ProcessProvider';
 import { ViewRenderer } from '@pablo/pack-patternfly/renderer';
+import { useNarrowing } from './useNarrowing';
 import { BatchDialog } from './BatchDialog';
 import { SetDialog } from './SetDialog';
 import { ObjectFormDialog, type FormTarget } from './ObjectFormDialog';
@@ -29,9 +30,12 @@ function loadListMode(): ListMode {
 
 /**
  * How an object list is shown and what is chosen in it (design system spec 4.3), and batch actions on the chosen
- * objects. Objects no longer listed are no longer chosen.
+ * objects. Objects no longer listed are no longer chosen. `scope` names the list: what narrows it is cleared for another.
  */
-export function useObjectList(listed: ObjectSummary[]) {
+export function useObjectList(all: ObjectSummary[], scope: string) {
+  // What the list is narrowed to is what can be chosen and acted on (design system spec 4.3, Narrowing the list).
+  const narrow = useNarrowing(all, scope);
+  const listed = narrow.visible;
   const processes = useProcesses();
   const [mode, setMode] = useState<ListMode>(loadListMode);
   const [selecting, setSelecting] = useState(false);
@@ -69,8 +73,8 @@ export function useObjectList(listed: ObjectSummary[]) {
 
   // Cards with something chosen are in select mode, so the choice shows; Done ends it and clears the choice.
   const controls: ListControls = useMemo(
-    () => ({ mode, selecting: mode === 'cards' && (selecting || selected.size > 0), selected, setActions }),
-    [mode, selecting, selected, setActions],
+    () => ({ mode, selecting: mode === 'cards' && (selecting || selected.size > 0), selected, setActions, narrowing: narrow.narrowing }),
+    [mode, selecting, selected, setActions, narrow.narrowing],
   );
   const host: RenderHost = {
     selection: {
@@ -98,6 +102,8 @@ export function useObjectList(listed: ObjectSummary[]) {
     }
     if (intent === 'select-all') setSelected(new Set(listed.map((o) => o.iri)));
     if (intent === 'clear-selection') setSelected(new Set());
+    if (intent === 'ask-list') void narrow.ask();
+    if (intent === 'clear-narrowing') narrow.clear();
     if (intent === 'dismiss') {
       // Its close button goes with it, so focus moves to the heading of where the person is, never back to the page's start:
       // once the view is drawn without the outcome, as that draws the heading anew.
@@ -111,6 +117,7 @@ export function useObjectList(listed: ObjectSummary[]) {
     }
   };
   const onField = (field: string, value: string) => {
+    if (narrow.onField(field, value)) return true;
     if (field !== LIST_MODE_FIELD) return false;
     setMode(value as ListMode);
     try {
@@ -147,7 +154,7 @@ export function useObjectList(listed: ObjectSummary[]) {
       onDone={done}
     />
   );
-  return { controls, host, onIntent, onField, dialog: (<>{dialog}{formDialog}</>), values: { [LIST_MODE_FIELD]: mode } };
+  return { controls, host, onIntent, onField, dialog: (<>{dialog}{formDialog}<div className="pf-v6-screen-reader" role="status">{narrow.said}</div></>), values: { [LIST_MODE_FIELD]: mode, ...narrow.values } };
 }
 
 const NONE: ObjectSummary[] = [];
@@ -236,7 +243,7 @@ export function TodoView() {
 
   const today = useMemo(() => new Date(), [items]);
   const shown = useMemo(() => (items ?? []).filter((i) => matchesFilter(i, filter, today)).map((i) => i.object), [items, filter, today]);
-  const list = useObjectList(shown);
+  const list = useObjectList(shown, `todo ${filter}`);
   const view = items ? buildTodoView(items, { name, roles: rolesLabel }, processes.notice, runs, { filter, today, controls: list.controls, ...(home ? { home } : {}) }) : loadingView;
   return (
     <>
@@ -291,7 +298,7 @@ export function MetricView({ metric }: { metric: string }) {
     };
   }, [client, principal, metric, processes.changes, changes]);
 
-  const list = useObjectList(loaded?.objects ?? NONE);
+  const list = useObjectList(loaded?.objects ?? NONE, `metric ${metric}`);
   const view: ViewSpec = refused
     ? {
         pattern: 'card-view',
@@ -348,7 +355,7 @@ export function TypeView({ type }: { type: string }) {
     };
   }, [client, principal, type, processes.changes, changes]);
 
-  const list = useObjectList(loaded?.objects ?? NONE);
+  const list = useObjectList(loaded?.objects ?? NONE, `type ${type}`);
   // New, when the person may create objects of the type (platform spec 5.3).
   const create = loaded?.create;
   const view = loaded
@@ -396,7 +403,7 @@ export function SearchView({ query }: { query: string }) {
     };
   }, [client, principal, query, processes.changes, changes]);
 
-  const list = useObjectList(loaded?.objects ?? NONE);
+  const list = useObjectList(loaded?.objects ?? NONE, `search ${query}`);
   const options = { methods: loaded?.methods, runs, notice: processes.notice, controls: list.controls };
   const result = loaded?.result;
   const view = !result

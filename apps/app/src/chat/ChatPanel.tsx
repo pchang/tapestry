@@ -20,7 +20,7 @@ import { useObjectPanel } from '../objects/ObjectPanelProvider';
 import { usePrincipal } from '../principal/PrincipalProvider';
 import { routeHref } from '../routing';
 import { useProcesses } from '../processes/ProcessProvider';
-import { BUILT_ARCHETYPES } from '../views/composeView';
+import { methodButtons } from '../views/orientView';
 import { nameOf, useChat, type ChatAbout, type ChatTurn } from './ChatProvider';
 import './ChatPanel.css';
 
@@ -98,7 +98,7 @@ export function ChatPanel() {
    */
   const aboutCard = ({ object, methods }: ChatAbout, one = true) => {
     // About several, the cards are dense: no methods, which the list's batch actions run, and no state (design system spec 4.1, About the chosen).
-    const runnable = one ? methods.filter((m) => m.available && BUILT_ARCHETYPES.has(m.archetype.label)) : [];
+    const runnable = one ? methodButtons(methods.filter((m) => m.available)) : [];
     return (
       <Card key={object.iri} className="app-chat__about" isCompact>
         <CardHeader>
@@ -126,10 +126,10 @@ export function ChatPanel() {
               <>
                 <Content component="small">You can:</Content>
                 <Flex gap={{ default: 'gapSm' }}>
-                  {runnable.map((m) => (
+                  {runnable.map(({ method: m, variant }) => (
                     <FlexItem key={m.method}>
                       <Button
-                        variant="secondary"
+                        variant={variant}
                         size="sm"
                         onClick={() => {
                           processes.open({ object: object.iri, objectIdentifier: object.identifier, method: m.method, label: m.label, archetype: m.archetype.label });

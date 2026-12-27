@@ -3,7 +3,7 @@ import type { ViewNode } from '@pablo/pack-patternfly/catalog';
 import { validateView } from '@pablo/pack-patternfly/validateView';
 import type { CommitResult, MethodComposition, MethodOption, ObjectSummary } from '../data/client';
 import { batchModeOf, batchNotice, buildBatchView, buildSequentialBatchView, countOf, inputsFor, isComplete, type ObjectPreview } from './batchView';
-import { askAboutChosen, buildTypeView, commonMethods, type ListControls, type ListEntry } from './orientView';
+import { askAboutChosen, buildTypeView, commonMethods, type ListControls, type ListEntry, methodButtons } from './orientView';
 
 // Object lists in cards or a list, the list bar, and batch actions (design system spec 4.3; platform spec 5.4).
 
@@ -109,7 +109,7 @@ describe('the list bar (design system spec 4.3)', () => {
   });
 
   it('works out the common methods from what each chosen object has available now', () => {
-    const entries: ListEntry[] = cases.map((o) => ({ object: o, status: [], methods: methods.get(o.iri)!, firstIsPrimary: false }));
+    const entries: ListEntry[] = cases.map((o) => ({ object: o, status: [], methods: methods.get(o.iri)! }));
     expect(commonMethods(entries, new Set()).map((m) => m.label)).toEqual([]);
     expect(commonMethods(entries, new Set(['urn:SC-6'])).map((m) => m.label)).toEqual(['Assess']);
   });
@@ -196,6 +196,18 @@ describe('the list view (design system spec 4.3)', () => {
     const actions = find(row, (n) => n.component === 'Td' && (n.props as { isActionCell?: boolean }).isActionCell === true)[0];
     expect(labelsOf(find(actions, (n) => n.component === 'Button'))).toEqual(['Triage', 'Ask about SC-4']);
     expect(find(actions, (n) => n.component === 'DropdownItem').map((n) => (n.props as { label: string }).label)).toEqual(['Flag duplicate']);
+  });
+
+  it('fills the one open main action, first, and no other; with none, or several, it fills none', () => {
+    const main = (name: string, label: string, archetype?: string) => ({ ...option(name, label, archetype), mainAction: true });
+    const shown = (methods: MethodOption[]) => methodButtons(methods).map((b) => `${b.method.label}: ${b.variant}`);
+    // Not the first by name: Dismiss comes before Make it the default, but only the second carries the work on.
+    expect(shown([option('D', 'Dismiss'), main('M', 'Make it the default')])).toEqual(['Make it the default: primary', 'Dismiss: secondary']);
+    expect(shown([option('D', 'Dismiss')])).toEqual(['Dismiss: secondary']);
+    expect(shown([main('A', 'Assess'), main('C', 'Close')])).toEqual(['Assess: secondary', 'Close: secondary']);
+    expect(shown([{ ...option('F', 'Flag'), onDemand: true }, option('R', 'Re-query'), main('T', 'Triage')])).toEqual(['Triage: primary', 'Re-query: secondary', 'Flag: secondary']);
+    // A main action whose pattern is not built still counts as open, so another is not emphasized as if it were the only one.
+    expect(shown([main('A', 'Assess'), main('P', 'Plan', 'Not a pattern')])).toEqual(['Assess: secondary']);
   });
 
   it('has no … menu for an object with one method', () => {

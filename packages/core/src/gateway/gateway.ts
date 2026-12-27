@@ -3,12 +3,13 @@ import { analysisDescriptions, analysisOf, backgroundBlocks, planDisproportional
 import { CONNECTED_MODELS } from '../ontology/models';
 import { templateProperties, titlePrefixes } from '../ontology/titles';
 import { DraftingError, sha256, type Drafter } from './drafting';
+import { withCause } from './modelFailure';
 import { containsWords, interpret, normalize, type Interpretation, type SearchModel, type SearchPlan } from './search';
 import { PROPOSAL_TOOL, type SkillModel } from './skills';
 import { ASKING_LIMITS, GIVEN_LIMITS, isQuestion, type AskingInputSpec, type AskingModel, type AskingRequest, type AskingTurn } from './asking';
 import { citedPage, citedWords, findPart, keepSources, partsOf } from '../ontology/parts';
 import { MAX_NEXT_STEPS, NEXT_STEPS_TOOL, type NextStepCandidate, type NextStepModel } from './nextSteps';
-import { ANSWER_TOOL, DRAFT_CHANGE_TOOL, checkTurns, MAX_ABOUT, type AnswerStatus, type AskModel, type AskTool, type AskToolOutput, type AskTurn } from './ask';
+import { ANSWER_TOOL, DRAFT_CHANGE_TOOL, checkTurns, MAX_ABOUT, MAX_WITHIN, SHORT_TERM_WORDS, type AnswerStatus, type AskModel, type AskTool, type AskToolOutput, type AskTurn } from './ask';
 import { archetypeOf, type Archetype } from '../ontology/archetypes';
 import { assemble, CLASS, problemClasses, ruleSlots, slotOf, stepsOf, type ProblemClass, type Step } from '../ontology/problemClasses';
 import { type Placement, type StepModel } from './stepChoice';
@@ -129,6 +130,16 @@ export interface ObjectSummary {
   /** Where the object is in its type's lifecycle: the type's first state dimension (spec 5.1). */
   lifecycle?: { dimension: string; stage: string; position: number; stages: string[] };
 }
+
+/** An attribute a list can be narrowed by (spec 5.2, Narrowing a list): its values among the listed objects, in the ontology's order. */
+export interface ListAttribute {
+  key: string;
+  label: string;
+  values: { value: string; label: string }[];
+  /** The values each listed object has, by its IRI. An object with none has NO_VALUE. */
+  held: Record<string, string[]>;
+}
+export const NO_VALUE = 'none';
 
 /**
  * One end of a relationship, as seen from an object of a type (spec 3.1 and 5.1, Within an object): the relationship read
@@ -262,9 +273,9 @@ export interface HomeView {
 export interface ToDoItem {
   object: ObjectSummary;
   /** Tasks the principal can run now. Empty for an urgent object with only on-demand methods available. */
-  tasks: { method: string; label: string; archetype: Archetype }[];
+  tasks: { method: string; label: string; archetype: Archetype; mainAction?: boolean }[];
   /** On-demand methods available now, shown for urgent objects. */
-  actions: { method: string; label: string; archetype: Archetype }[];
+  actions: { method: string; label: string; archetype: Archetype; onDemand?: boolean }[];
   /** Highest urgency of the object's state values; 0 when none is urgent. */
   urgency: number;
   /** Earliest deadline, as an ISO date. */
@@ -455,8 +466,8 @@ export interface SearchResult {
   results: { object: ObjectSummary; matched: string[] }[];
   /** How many objects matched, of which results holds the best. */
   total: number;
-  /** Who understood the query: the connected model, by its name, or the ontology reading (spec 5.2). */
-  understoodBy: { model: string } | { ontology: true };
+  /** Who understood the query: the connected model, by its name, or the ontology reading (spec 5.2), and why when a connected model failed. */
+  understoodBy: { model: string } | { ontology: true; reason?: string };
 }
 
 /** An answer to a question (spec 5.2, Asking a question), or the search it fell back to, and why. */
@@ -1581,10 +1592,10 @@ export class Gateway {
     this.authorize(principal);
     const effective = this.effective(principal);
     // Methods some holding may run on a type it reaches; whether one applies to each object is checked per object below.
-    const methods = this.q(`SELECT DISTINCT ?method ?label ?type ?onDemand WHERE {
+    const methods = this.q(`SELECT DISTINCT ?method ?label ?type ?onDemand ?mainAction WHERE {
         ?method a p:Method ; p:appliesTo ?type ; rdfs:label ?label .
         FILTER NOT EXISTS { ?method p:onSet true }
-        OPTIONAL { ?method p:onDemand ?onDemand } } ORDER BY ?label`).filter((m) => effective.running(m.method, m.type).length);
+        OPTIONAL { ?method p:onDemand ?onDemand } OPTIONAL { ?method p:mainAction ?mainAction } } ORDER BY ?label`).filter((m) => effective.running(m.method, m.type).length);
     const preconditions = new Map<string, string[]>();
     for (const { method } of methods) preconditions.set(method, this.q(`SELECT ?pre WHERE { <${method}> p:precondition ?pre }`).map((r) => r.pre));
     const validator = validatorFor(this.graph);
@@ -1602,7 +1613,9 @@ export class Gateway {
           if (this.unavailable(m.method).length) continue;
           if (this.ownerBlocks(principal, o, m.method).length) continue;
           if ((await conformanceProblems(this.graph, o, preconditions.get(m.method)!, validator)).length) continue;
-          (isTask ? tasks : actions).push({ method: m.method, label: m.label, archetype: archetypeOf(this.graph.store, m.method) });
+          const option = { method: m.method, label: m.label, archetype: archetypeOf(this.graph.store, m.method) };
+          if (isTask) tasks.push({ ...option, ...(m.mainAction === 'true' ? { mainAction: true } : {}) });
+          else actions.push({ ...option, onDemand: true });
         }
         if (!tasks.length && !(urgency >= 3 && actions.length)) continue;
         const deadline = this.deadlineOf(o);
@@ -1954,8 +1967,10 @@ export class Gateway {
    * Search (spec 5.2): the query read against the ontology, then applied to what the principal may read. A result whose
    * personal data matched the query is a read of it, and is audited as one.
    */
-  async search(principal: Principal, query: string, options: { limit?: number; understand?: 'model' | 'ontology' } = {}): Promise<SearchResult> {
-    const limit = options.limit ?? 50;
+  async search(principal: Principal, query: string, options: { limit?: number; understand?: 'model' | 'ontology'; within?: string[] } = {}): Promise<SearchResult> {
+    // Within a list, every listed object that matches is a result (spec 5.2, Within a list).
+    const within = options.within && new Set(options.within);
+    const limit = options.limit ?? within?.size ?? 50;
     this.authorize(principal);
     const hidden = this.hidden(principal);
     // The structure's own objects (spec 3.7) are searched only by those who work in it, such as the Structure Steward, so a
@@ -2002,9 +2017,15 @@ export class Gateway {
         understoodBy = { model: model.model };
       } catch (error) {
         console.warn('The search model could not understand the query; reading it against the ontology instead.', error instanceof Error ? error.message : error);
+        understoodBy = { ontology: true, reason: withCause('The model could not understand the search.', error) };
       }
     }
-    return this.match(principal, query, interpretation, understoodBy, limit, readable);
+    // An identifier outside the list, such as a site's in a list of patients, means the listed objects linked to it.
+    if (within && !interpretation.types.length && interpretation.identifiers.length && !interpretation.identifiers.some((i) => within.has(i.iri))) {
+      const listed = new Set([...within].map((o) => this.typeOf(o).type));
+      interpretation = { ...interpretation, types: types.filter((t) => listed.has(t.type)).map((t) => ({ type: t.type, label: t.label })) };
+    }
+    return this.match(principal, query, interpretation, understoodBy, limit, readable, within);
   }
 
   /** Applies an understood query to what the principal may read (spec 5.2): the core of search, shared with Ask. */
@@ -2015,6 +2036,7 @@ export class Gateway {
     understoodBy: SearchResult['understoodBy'],
     limit: number,
     readable: Set<string>,
+    within?: ReadonlySet<string>,
   ): Promise<SearchResult> {
     const empty = { query, interpretation, results: [], total: 0, understoodBy };
     const understood = interpretation.types.length + interpretation.states.length + interpretation.identifiers.length + interpretation.words.length + (interpretation.mine ? 1 : 0);
@@ -2036,7 +2058,7 @@ export class Gateway {
       candidates = wanted.flatMap((type) => this.q(`SELECT ?o WHERE { ?o a <${type}> }`).map((r) => ({ iri: r.o, score: interpretation.words.length ? 20 : 50, matched: [] })));
     }
     const seen = new Set<string>();
-    candidates = candidates.filter((c) => !seen.has(c.iri) && seen.add(c.iri) && this.visible(principal, c.iri));
+    candidates = candidates.filter((c) => !seen.has(c.iri) && seen.add(c.iri) && (!within || within.has(c.iri)) && this.visible(principal, c.iri));
 
     // Mine: work waiting for the principal on To do, or objects that name them in a person property (spec 5.2).
     if (interpretation.mine) {
@@ -2111,7 +2133,7 @@ export class Gateway {
    * gateway tools run as the principal. The answer cites only objects the model read here. Without a model, or when it
    * fails or declines, the question is searched, and the result says why.
    */
-  async ask(principal: Principal, question: string, earlier: AskTurn[] = [], about: string[] = []): Promise<AskResult> {
+  async ask(principal: Principal, question: string, earlier: AskTurn[] = [], about: string[] = [], within: string[] = []): Promise<AskResult> {
     this.authorize(principal);
     // The objects the question is asked from (spec 5.2, About an object): each must be one the principal may read.
     const objects = [...new Set(about)].slice(0, MAX_ABOUT).map((id) => {
@@ -2119,15 +2141,23 @@ export class Gateway {
       if (!this.canRead(principal, this.typeOf(object).type)) throw new GatewayError(403, [`You may not read ${id}`]);
       return this.summary(object);
     });
+    // The list the question is asked within (spec 5.2, Within a list): the answer is which of its objects fit, and no other.
+    const list = this.listed(principal, within);
+    const inList = list.length ? new Set(list.map((o) => o.iri)) : undefined;
+    // A short term is read against the ontology first; when that finds something, it is the answer, without a model.
+    if (inList && normalize(question) && normalize(question).split(/\s+/).length <= SHORT_TERM_WORDS) {
+      const search = await this.search(principal, question, { understand: 'ontology', within: [...inList] });
+      if (search.total) return { question, search };
+    }
     const model = this.options.askModel;
     // Without a model, a question about objects shows those objects; any other question is searched.
     const searchFor = objects.length ? objects.map((o) => o.identifier).join(' ') : question;
-    const searched = async (reason?: string): Promise<AskResult> => ({ question, search: await this.search(principal, searchFor), ...(reason ? { searched: reason } : {}) });
+    const searched = async (reason?: string): Promise<AskResult> => ({ question, search: await this.search(principal, searchFor, inList ? { within: [...inList] } : {}), ...(reason ? { searched: reason } : {}) });
     if (!normalize(question)) return searched();
     if (!model) return searched(objects.length ? 'No model is connected to answer questions, so here is what you asked about.' : 'No model is connected to answer questions, so the question was searched.');
 
     // What the model met through the tools in this question: only these may be cited.
-    const seen = new Map<string, string>();
+    const seen = new Map<string, string>(list.map((o) => [normalize(o.identifier), o.iri]));
     const toolbox = {
       // A person who may create change sets may also have one drafted from their words (spec 3.7, Drafted in words).
       tools: [...ASK_TOOLS, ...(this.effective(principal).creating(`${NS.p}ChangeSet`).length > 0 ? [DRAFT_CHANGE_TOOL] : []), ANSWER_TOOL],
@@ -2137,17 +2167,94 @@ export class Gateway {
       // The objects asked about are read now, as the principal and audited, and may be cited like anything read.
       const records = [];
       for (const o of objects) records.push((await this.runAskTool(principal, 'read_object', { identifier: o.identifier }, seen)).content);
-      const answer = await model.answer({ question, earlier: checkTurns(earlier), about: records, context: this.askContext(principal), toolbox, maxSteps: Gateway.ASK_STEPS });
+      const answer = await model.answer({ question, earlier: checkTurns(earlier), about: records, ...(list.length ? { within: list.map((o) => JSON.stringify({ identifier: o.identifier, type: o.typeLabel, title: o.title, state: o.state })) } : {}), context: this.askContext(principal), toolbox, maxSteps: Gateway.ASK_STEPS });
       const cited: ObjectSummary[] = [];
       for (const identifier of answer.cited) {
         const iri = seen.get(normalize(identifier));
-        if (iri && !cited.some((c) => c.iri === iri)) cited.push(this.summary(iri));
+        if (iri && (!inList || inList.has(iri)) && !cited.some((c) => c.iri === iri)) cited.push(this.summary(iri));
       }
       return { question, answer: { status: answer.status, text: answer.text, cited, model: answer.model, lookedAt: seen.size } };
     } catch (error) {
       console.warn('The ask model could not answer; searching the question instead.', error instanceof Error ? error.message : error);
-      return searched('The model could not answer, so the question was searched.');
+      return searched(withCause('The model could not answer, so the question was searched.', error));
     }
+  }
+
+  /** The objects of a list the principal gave, each one they may read, or the request is refused. */
+  private listed(principal: Principal, objects: string[]): ObjectSummary[] {
+    const given = [...new Set(objects)];
+    if (given.length > MAX_WITHIN) throw new GatewayError(400, [`A list may hold up to ${MAX_WITHIN} objects`]);
+    const list = given.map((id) => {
+      const object = this.resolveFor(principal, id);
+      if (!this.canRead(principal, this.typeOf(object).type)) throw new GatewayError(403, [`You may not read ${id}`]);
+      return this.summary(object);
+    });
+    this.recordAgentReads(principal, list.map((o) => o.iri));
+    return list;
+  }
+
+  /**
+   * Describe a list (spec 5.2, Narrowing a list): the attributes its objects can be narrowed by, derived from the ontology
+   * and what the principal may read of each. Only useful ones: the objects differ in it, and two or more share a value.
+   */
+  describeList(principal: Principal, objects: string[]): ListAttribute[] {
+    this.authorize(principal);
+    const list = this.listed(principal, objects);
+    const found = new Map<string, { label: string; values: Map<string, string>; held: Record<string, string[]> }>();
+    const add = (key: string, label: string, object: string, value: string, valueLabel: string) => {
+      const attribute = found.get(key) ?? { label, values: new Map<string, string>(), held: {} };
+      found.set(key, attribute);
+      attribute.values.set(value, valueLabel);
+      if (!(attribute.held[object] ??= []).includes(value)) attribute.held[object].push(value);
+    };
+    // Values in the ontology's order, by attribute, for those that have one.
+    const ordered = new Map<string, string[]>();
+    const types = [...new Set(list.map((o) => o.type))];
+    if (types.length > 1) for (const o of list) add('type', 'Type', o.iri, o.type, o.pluralLabel);
+    // State dimensions, each type's lifecycle first. Dimensions of one name are one attribute, as they are one column in a table.
+    for (const type of types) {
+      const rows = this.q(`SELECT ?label ?value WHERE { ?d p:dimensionOf <${type}> ; rdfs:label ?label ; p:valuesFrom ?scheme . ?v skos:inScheme ?scheme ; skos:prefLabel ?value
+          OPTIONAL { ?d p:order ?dimensionOrder } OPTIONAL { ?v p:order ?order } } ORDER BY ?dimensionOrder ?label ?order ?value`);
+      const labels = [...new Set(rows.map((r) => r.label))];
+      for (const label of labels) {
+        const key = `state:${label}`;
+        ordered.set(key, [...new Set([...(ordered.get(key) ?? []), ...rows.filter((r) => r.label === label).map((r) => r.value)])]);
+        for (const o of list) if (o.type === type && o.state[label]) add(key, label, o.iri, o.state[label], o.state[label]);
+      }
+    }
+    for (const o of list) {
+      const view = this.view(principal, o.iri);
+      // Coded values and people, only of properties the principal may read on this object.
+      for (const r of this.q(`SELECT ?prop ?label ?value ?valueLabel WHERE { <${o.iri}> ?prop ?value . ?prop rdfs:label ?label .
+          { ?value a skos:Concept ; skos:prefLabel ?valueLabel } UNION { ?value a p:Person ; rdfs:label ?valueLabel }
+          FILTER NOT EXISTS { ?prop a p:StateDimension } } ORDER BY ?label ?valueLabel`)) {
+        if (r.label in view.properties) add(`property:${r.prop}`, r.label, o.iri, r.value, r.valueLabel);
+      }
+      for (const end of view.links) {
+        if (end.one) for (const other of end.objects) add(`link:${end.direction}:${end.relationship}:${end.type}`, types.includes(end.type) ? end.label : `${end.typeLabel}\u0000${end.label}`, o.iri, other.iri, `${other.identifier} · ${other.title}`);
+      }
+    }
+    const useful = [...found].filter(([, a]) => {
+      const without = list.filter((o) => !a.held[o.iri]).length;
+      const counts = [...a.values.keys()].map((v) => Object.values(a.held).filter((h) => h.includes(v)).length);
+      return counts.length + (without ? 1 : 0) > 1 && Math.max(...counts) > 1;
+    });
+    // A relationship end is named for the type it reaches, and by the relationship too where two reach the same type; one
+    // that reaches a type in the list is named by the relationship alone.
+    const reaching = useful.map(([, a]) => a.label.split('\u0000')[0]);
+    return useful.map(([key, a]) => {
+      const [name, relationship] = a.label.split('\u0000');
+      const order = ordered.get(key);
+      const values = [...a.values].map(([value, label]) => ({ value, label }));
+      values.sort((x, y) => (order ? order.indexOf(x.value) - order.indexOf(y.value) : x.label.localeCompare(y.label, undefined, { numeric: true })));
+      const without = list.filter((o) => !a.held[o.iri]);
+      return {
+        key,
+        label: relationship && reaching.filter((r) => r === name).length > 1 ? `${name} (${relationship})` : name[0].toUpperCase() + name.slice(1),
+        values: [...values, ...(without.length ? [{ value: NO_VALUE, label: 'None' }] : [])],
+        held: { ...a.held, ...Object.fromEntries(without.map((o) => [o.iri, [NO_VALUE]])) },
+      };
+    });
   }
 
   // ---------------------------------------------------------------- next steps (spec 5.4)
@@ -2306,7 +2413,7 @@ export class Gateway {
       return { steps, handedOn: handed, chosenBy: 'model', model: chosen.model };
     } catch (error) {
       console.warn('The next step model could not choose; offering next steps in To do order instead.', error instanceof Error ? error.message : error);
-      return byOntology('The model could not choose next steps, so they come in To do order.');
+      return byOntology(withCause('The model could not choose next steps, so they come in To do order.', error));
     }
   }
 
@@ -5033,13 +5140,13 @@ export class Gateway {
     for (const skill of this.skillsFor(principal, method)) {
       const model = this.options.skillModel;
       let made: MadeProposal | undefined;
-      let fellBack: string | undefined;
+      let failure: { error: unknown } | undefined;
       if (model) {
         try {
           made = await this.proposeWithModel(principal, skill, method, objects, model);
         } catch (error) {
           console.warn(`The skill model could not run ${skill.label}.`, error instanceof Error ? error.message : error);
-          fellBack = 'The model could not propose, so the reference procedure ran instead.';
+          failure = { error };
         }
       }
       if (!made && skill.procedure) {
@@ -5048,10 +5155,10 @@ export class Gateway {
           result.notRun.push({ skill: skill.skill, label: skill.label, reason: outcome.reason });
           continue;
         }
-        made = { ...outcome, ranBy: { procedure: skill.procedureLabel! }, ...(fellBack ? { fellBack } : {}) };
+        made = { ...outcome, ranBy: { procedure: skill.procedureLabel! }, ...(failure ? { fellBack: withCause('The model could not propose, so the reference procedure ran instead.', failure.error) } : {}) };
       }
       if (!made) {
-        result.notRun.push({ skill: skill.skill, label: skill.label, reason: fellBack ? 'The model could not propose, and this skill has no reference procedure.' : 'No model is connected, and this skill has no reference procedure.' });
+        result.notRun.push({ skill: skill.skill, label: skill.label, reason: failure ? withCause('The model could not propose, and this skill has no reference procedure.', failure.error) : 'No model is connected, and this skill has no reference procedure.' });
         continue;
       }
       result.proposals.push(await this.recordProposal(principal, skill, method, objects, made));
@@ -5697,7 +5804,7 @@ export class Gateway {
         reply = await model.next({ instructions: skill.instructions, method: `${methodLabel.l}${methodLabel.c ? `: ${methodLabel.c}` : ''}`, inputs, records, turns, ...(problems ? { problems } : {}), mustPropose, ...extra });
       } catch (error) {
         console.warn(`The asking model could not carry on ${skill.label}.`, error instanceof Error ? error.message : error);
-        throw new GatewayError(502, ['The model could not carry on the conversation. What you said is kept; try again.']);
+        throw new GatewayError(502, [withCause('The model could not carry on the conversation. What you said is kept; try again.', error)]);
       }
       if (isQuestion(reply)) {
         if (mustPropose) {
@@ -5936,6 +6043,7 @@ export class Gateway {
     try {
       reply = await this.options.drafter!.draft({ instructions: drafting.instructions, records });
     } catch (error) {
+      console.warn('The drafting model could not draft.', error instanceof Error ? error.message : error);
       if (error instanceof DraftingError) throw new GatewayError(502, error.reasons);
       throw error;
     }
@@ -6207,7 +6315,7 @@ export class Gateway {
       return { steps: assemble(this.graph.store, slots), chosenBy: 'model', model: chosen.model, taken };
     } catch (error) {
       console.warn('The step model could not place the steps; the rules decide instead.', error instanceof Error ? error.message : error);
-      return byRules('rules', 'The model could not choose the steps, so the rules did.');
+      return byRules('rules', withCause('The model could not choose the steps, so the rules did.', error));
     }
   }
 

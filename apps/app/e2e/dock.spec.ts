@@ -78,9 +78,13 @@ test('the dock collapses to a slim bar to stay out of the way, stays collapsed a
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   const open = (await dock(page).boundingBox())!.height;
 
+  // At the foot of the page, the chevron points the way the dock will move: down while it is open, up once it is collapsed.
+  const turned = () => dock(page).locator('.pf-v6-c-expandable-section__toggle-icon').evaluate((el) => Math.sign(new DOMMatrix(getComputedStyle(el).transform).a));
+  await expect.poll(turned).toBe(1);
   // Collapsed, only the heading shows, on a slim bar.
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect.poll(turned).toBe(-1);
   await expect(dock(page).getByRole('button', { name: 'Triage SC-004', exact: true })).toBeHidden();
   const slim = (await dock(page).boundingBox())!.height;
   expect(slim).toBeLessThan(open / 2);

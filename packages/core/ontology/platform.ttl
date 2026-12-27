@@ -742,6 +742,12 @@ p:onDemand a rdf:Property ;
   rdfs:domain p:Method ;
   rdfs:range xsd:boolean .
 
+p:mainAction a rdf:Property ;
+  rdfs:label "main action" ;
+  rdfs:comment "True when the method is a task that carries its object's work on, rather than setting it aside or sending it back. When exactly one is open to a person on an object, it is emphasized (platform spec 5.1, To do). Never on an on-demand method." ;
+  rdfs:domain p:Method ;
+  rdfs:range xsd:boolean .
+
 p:urgency a rdf:Property ;
   rdfs:label "urgency" ;
   rdfs:comment "How urgent an object in this state is, from 2 (medium) upward. Orders To do; 3 or more makes an object urgent." ;
@@ -1596,6 +1602,7 @@ p:SignRequest a p:Method ;
   rdfs:label "Sign" ;
   rdfs:comment "Signs the change that is waiting, as its next signer. What your signature means comes from the practice the request runs under. The last signature commits the change." ;
   p:appliesTo p:SigningRequest ;
+  p:mainAction true ;
   p:requiresSignature true ;
   p:byNextSigner true ;
   p:agentAutonomy p:Never ;
@@ -2407,6 +2414,7 @@ p:ProposeChangeSet a p:Method ;
   rdfs:label "Propose" ;
   rdfs:comment "Sends a draft change set to the owners of what it touches, for approval." ;
   p:appliesTo p:ChangeSet ;
+  p:mainAction true ;
   p:precondition p:Shape-ChangeSet-isDraft ;
   p:effect p:ProposeChangeSet-effect1 .
 
@@ -2414,6 +2422,7 @@ p:ApproveChangeSet a p:Method ;
   rdfs:label "Approve" ;
   rdfs:comment "Approves a proposed change set, as an owner of every part it touches." ;
   p:appliesTo p:ChangeSet ;
+  p:mainAction true ;
   p:approvedByOwners true ;
   p:precondition p:Shape-ChangeSet-isProposed ;
   p:effect p:ApproveChangeSet-effect1 .
@@ -2439,6 +2448,7 @@ p:ApplyChangeSet a p:Method ;
   rdfs:label "Apply" ;
   rdfs:comment "Applies an approved change set: its operations and their migration, in one transaction, as a new version of the ontology." ;
   p:appliesTo p:ChangeSet ;
+  p:mainAction true ;
   p:precondition p:Shape-ChangeSet-isApproved ;
   p:effect p:ApplyChangeSet-effect1, p:ApplyChangeSet-effect2 .
 
@@ -3069,6 +3079,7 @@ p:ApproveAgent a p:Method ;
   rdfs:label "Approve" ;
   rdfs:comment "Approves a registered agent, so it may act. Nobody approves an agent they registered." ;
   p:appliesTo p:Agent ;
+  p:mainAction true ;
   p:notBy p:registeredBy ;
   p:agentAutonomy p:Never ;
   p:precondition p:Shape-Agent-isRegistered ;
@@ -3103,6 +3114,7 @@ p:ResumeAgent a p:Method ;
   rdfs:label "Resume" ;
   rdfs:comment "Lets a paused or suspended agent act again, once the cause is understood." ;
   p:appliesTo p:Agent ;
+  p:mainAction true ;
   p:agentAutonomy p:Never ;
   p:precondition p:Shape-Agent-isStopped ;
   p:effect p:ResumeAgent-effect1 .
@@ -3131,6 +3143,7 @@ p:ConfirmAgentProposal a p:Method ;
   rdfs:label "Confirm" ;
   rdfs:comment "Commits the method the agent proposed, as you, with its inputs, checked again. The commit is yours, recorded as proposed by the agent." ;
   p:appliesTo p:AgentProposal ;
+  p:mainAction true ;
   p:onlyBy ( p:proposingAgent p:accountablePerson ) ;
   p:agentAutonomy p:Never ;
   p:precondition p:Shape-AgentProposal-isPending ;
@@ -3247,6 +3260,7 @@ p:ApproveHolding a p:Method ;
   rdfs:label "Approve" ;
   rdfs:comment "Approves a grant that widens a person's access to personal data, as a second Access Steward, so it is in force from its first day; a holding it replaces ends. Nobody approves a grant they made, or one of their own." ;
   p:appliesTo p:Holding ;
+  p:mainAction true ;
   p:notBy p:grantedBy, p:holder ;
   p:agentAutonomy p:Never ;
   p:precondition p:Shape-Holding-isProposed ;
@@ -3395,6 +3409,7 @@ p:MakeDefault a p:Method ;
   rdfs:label "Make it the default" ;
   rdfs:comment "Accepts the suggestion, with why: drafts a change set that makes the variant's permissions the role's defaults and proposes it, for the role's owner to approve and apply. Nobody's access changes when it is applied." ;
   p:appliesTo p:AccessSuggestion ;
+  p:mainAction true ;
   p:agentAutonomy p:Never ;
   p:input p:MakeDefault-reason ;
   p:precondition p:Shape-AccessSuggestion-isOpen, p:Shape-AccessSuggestion-isDefaultKind ;
@@ -3518,6 +3533,7 @@ p:EnterPermissions a p:Method ;
   rdfs:label "Enter permissions" ;
   rdfs:comment "Enters the permissions the person needs, starting from reaching every type that holds no personal data, and matches them to the closest roles: proposes holdings that grant exactly them, or says which role was closest when none is close enough." ;
   p:appliesTo p:RoleMatch ;
+  p:mainAction true ;
   p:agentAutonomy p:Never ;
   p:input p:EnterPermissions-permissions ;
   p:precondition p:Shape-RoleMatch-notMatched ;
@@ -3531,6 +3547,7 @@ p:GrantProposal a p:Method ;
   rdfs:label "Grant" ;
   rdfs:comment "Grants the proposed role or variant to the person, from a day, with why, as a new holding. It is in force at once unless it widens the person's access to personal data; then it waits for a second Access Steward. Nobody grants their own." ;
   p:appliesTo p:ProposedHolding ;
+  p:mainAction true ;
   p:agentAutonomy p:Never ;
   p:input p:GrantProposal-from, p:GrantProposal-reason ;
   p:precondition p:Shape-ProposedHolding-isProposed ;

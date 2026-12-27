@@ -167,7 +167,8 @@
       },
       "purpose": "Shows a short category or status.",
       "useWhen": [
-        "Showing an object's state or category"
+        "Showing an object's state or category",
+        "With a field: a value chosen in a filter, which can be taken away"
       ],
       "avoidWhen": [
         "Long text",
@@ -216,6 +217,11 @@
           "isCompact": {
             "type": "boolean",
             "description": "Smaller size"
+          },
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "description": "With a field: the value this label stands for, which its close button takes out of the field"
           }
         },
         "required": [
@@ -225,7 +231,8 @@
       "children": null,
       "responsive": "Fixed size. Several labels wrap onto new lines.",
       "accessibility": [
-        "Status is shown with status, which adds an icon, never color alone (rule 4)"
+        "Status is shown with status, which adds an icon, never color alone (rule 4)",
+        "With a field: its close button is named for what it takes away"
       ],
       "examples": [
         {
@@ -241,6 +248,14 @@
             "label": "Phase II",
             "color": "blue"
           }
+        },
+        {
+          "component": "Label",
+          "props": {
+            "label": "Status: open",
+            "value": "status=open"
+          },
+          "field": "listFilter"
         }
       ]
     },
@@ -2206,7 +2221,8 @@
       },
       "purpose": "Multi-line text entry.",
       "useWhen": [
-        "A text input of a method"
+        "A text input of a method",
+        "With opensFrom, in a list bar: a word or a question asked of the list"
       ],
       "avoidWhen": [
         "Short identifiers"
@@ -2227,6 +2243,20 @@
           "autoResize": {
             "type": "boolean",
             "description": "Grows with its text, so long text such as a narrative can be read and edited whole"
+          },
+          "opensFrom": {
+            "enum": [
+              "ask"
+            ],
+            "description": "At rest only the Ask speech bubbles, named by aria-label; chosen, it opens in place into a field of a fixed width that looks like a search field, prompts with aria-label, and grows downward over what is below it (design system 4.3, Ask about these)"
+          },
+          "isBusy": {
+            "type": "boolean",
+            "description": "With opensFrom: what was asked is being worked on, so a spinner stands in place of Send"
+          },
+          "opensWith": {
+            "type": "string",
+            "description": "With opensFrom: the text it opens with, such as a question that found nothing, to be put another way"
           }
         },
         "required": [
@@ -2236,7 +2266,8 @@
       "children": null,
       "responsive": "Fills the width of its form group and grows vertically.",
       "accessibility": [
-        "Named by its form group's label and aria-label"
+        "Named by its form group's label and aria-label",
+        "With opensFrom: the icon says whether its field is open; Enter sends, Shift and Enter starts a new line, and Escape closes it and returns focus to the icon"
       ],
       "examples": [
         {
@@ -2245,6 +2276,15 @@
             "aria-label": "Rationale"
           },
           "field": "rationale"
+        },
+        {
+          "component": "TextArea",
+          "props": {
+            "aria-label": "Ask about these safety cases",
+            "opensFrom": "ask"
+          },
+          "field": "listAsk",
+          "intent": "ask-list"
         }
       ]
     },
@@ -5862,6 +5902,234 @@
               "props": {
                 "label": "Close query"
               }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Select",
+      "level": "molecule",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "Select"
+      },
+      "purpose": "PatternFly's checkbox select: any number of values, in named groups, chosen in a menu behind one button.",
+      "useWhen": [
+        "The list bar's Filter (design system 4.3, Narrowing the list)"
+      ],
+      "avoidWhen": [
+        "Choosing one value in a form: use FormSelect",
+        "Running an action: use Dropdown"
+      ],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "label",
+          "aria-label"
+        ],
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The button's visible text"
+          },
+          "aria-label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "What the menu chooses, such as Filter these safety cases"
+          },
+          "icon": {
+            "enum": [
+              "filter"
+            ],
+            "description": "The button's icon"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many values are chosen, shown as a badge when more than none"
+          }
+        }
+      },
+      "children": {
+        "accepts": [
+          "SelectGroup"
+        ],
+        "minItems": 1
+      },
+      "responsive": "The menu opens toward the space available and scrolls within itself when long.",
+      "accessibility": [
+        "The button says whether its menu is open and how many values are chosen",
+        "Arrow keys move through the values, Space or Enter chooses, and Escape closes the menu; it stays open while choosing"
+      ],
+      "examples": [
+        {
+          "component": "Select",
+          "props": {
+            "label": "Filter",
+            "aria-label": "Filter these data queries",
+            "icon": "filter",
+            "count": 1
+          },
+          "children": [
+            {
+              "component": "SelectGroup",
+              "props": {
+                "label": "Status"
+              },
+              "children": [
+                {
+                  "component": "SelectOption",
+                  "props": {
+                    "label": "open",
+                    "value": "status=open",
+                    "count": 3
+                  },
+                  "field": "listFilter"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SelectGroup",
+      "level": "molecule",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "SelectGroup"
+      },
+      "purpose": "The values of one attribute in a Select, headed by its name.",
+      "useWhen": [
+        "Every attribute in a Select"
+      ],
+      "avoidWhen": [],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "label"
+        ],
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The attribute's name"
+          }
+        }
+      },
+      "children": {
+        "accepts": [
+          "SelectOption"
+        ],
+        "minItems": 1
+      },
+      "responsive": "As wide as its menu.",
+      "accessibility": [
+        "A group named by its label"
+      ],
+      "examples": [
+        {
+          "component": "Select",
+          "props": {
+            "label": "Filter",
+            "aria-label": "Filter these data queries",
+            "icon": "filter",
+            "count": 1
+          },
+          "children": [
+            {
+              "component": "SelectGroup",
+              "props": {
+                "label": "Status"
+              },
+              "children": [
+                {
+                  "component": "SelectOption",
+                  "props": {
+                    "label": "open",
+                    "value": "status=open",
+                    "count": 3
+                  },
+                  "field": "listFilter"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SelectOption",
+      "level": "molecule",
+      "import": {
+        "package": "@patternfly/react-core",
+        "export": "SelectOption"
+      },
+      "purpose": "One value in a Select, with a checkbox and how many it would leave.",
+      "useWhen": [
+        "Every value in a SelectGroup"
+      ],
+      "avoidWhen": [],
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "label",
+          "value"
+        ],
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Visible text"
+          },
+          "value": {
+            "type": "string",
+            "pattern": "^\\S+$",
+            "description": "The value it adds to its field when chosen; the field holds the chosen values separated by spaces"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many listed objects have it. With none, it can be chosen only to take it away"
+          }
+        }
+      },
+      "children": null,
+      "responsive": "Wraps in narrow menus.",
+      "accessibility": [
+        "A checkbox item named by its text and count"
+      ],
+      "examples": [
+        {
+          "component": "Select",
+          "props": {
+            "label": "Filter",
+            "aria-label": "Filter these data queries",
+            "icon": "filter",
+            "count": 1
+          },
+          "children": [
+            {
+              "component": "SelectGroup",
+              "props": {
+                "label": "Status"
+              },
+              "children": [
+                {
+                  "component": "SelectOption",
+                  "props": {
+                    "label": "open",
+                    "value": "status=open",
+                    "count": 3
+                  },
+                  "field": "listFilter"
+                }
+              ]
             }
           ]
         }

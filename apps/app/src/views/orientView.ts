@@ -7,6 +7,7 @@ import { MAX_ABOUT } from '@pablo/core/gateway/ask';
 import { homeSections, keepingUp } from './homeView';
 import { greeting } from './greeting';
 import { counted } from './words';
+import { chosenValues, filterGroups, isNarrowed, LIST_ASK_FIELD, LIST_ASKED_FIELD, LIST_FILTER_FIELD, narrowed, pluralOf, shownOf, type Narrowing } from './narrowing';
 import { BUILT_ARCHETYPES } from './composeView';
 
 /**
@@ -226,6 +227,8 @@ export interface ListControls {
   setActions?: { method: string; label: string }[];
   /** New or Add at the bar's end, when the person may create the listed type (platform spec 5.3; design system spec 4.3). */
   create?: { type: string; typeLabel: string; within?: string; verb: 'New' | 'Add' };
+  /** What the list can be narrowed by, and is (platform spec 5.2; design system spec 4.3, Narrowing the list). */
+  narrowing?: Narrowing;
 }
 export const NO_CONTROLS: ListControls = { mode: 'cards', selecting: false, selected: new Set() };
 
@@ -265,11 +268,53 @@ const barLink = (label: string, intent: 'select'): ViewNode => ({ component: 'Bu
 /** Batch actions shown as buttons; the rest go in a … menu. */
 const SHOWN_BATCH_ACTIONS = 3;
 
+/** Filter, assembled from the listed objects, and Ask about these (design system spec 4.3, Narrowing the list). */
+function narrowingControls(listed: ObjectSummary[], n: Narrowing | undefined): ViewNode[] {
+  if (!n) return [];
+  const plural = pluralOf(listed);
+  const groups = filterGroups(listed, n);
+  return [
+    ...(groups.length
+      ? [
+          barItem({
+            component: 'Select',
+            props: { label: 'Filter', 'aria-label': `Filter these ${plural}`, icon: 'filter', count: chosenValues(n).length },
+            children: groups.map((g) => ({
+              component: 'SelectGroup',
+              props: { label: g.label },
+              children: g.values.map((v) => ({ component: 'SelectOption', props: { label: v.label, value: v.token, count: v.count }, field: LIST_FILTER_FIELD })),
+            })),
+          }),
+        ]
+      : []),
+    ...(n.askable ? [barItem({ component: 'TextArea', props: { 'aria-label': `Ask about these ${plural}`, opensFrom: 'ask', isBusy: n.asking, ...(n.asked && !n.asked.found ? { opensWith: n.asked.question } : {}) }, field: LIST_ASK_FIELD, intent: 'ask-list' })] : []),
+  ];
+}
+
+/** What the list is narrowed by, under the bar: how many are shown, what narrows it, each taken away on its own, and what was said. */
+function narrowedBy(shown: number, listed: ObjectSummary[], n: Narrowing | undefined): ViewNode[] {
+  if (!n) return [];
+  const label = (words: string, value: string, field: string): ViewNode => ({ component: 'Label', props: { label: words, value, isCompact: true }, field });
+  const said = n.asked ? [...n.asked.said.map((line) => text(line)), ...(n.asked.by ? [text(n.asked.by, 'small')] : [])] : [];
+  const by: ViewNode[] = isNarrowed(n) || n.asked
+    ? [
+        flexOf([
+          ...(isNarrowed(n) ? [text(shownOf(shown, listed), 'small')] : []),
+          ...chosenValues(n).map((v) => label(v.label, v.token, LIST_FILTER_FIELD)),
+          ...(n.asked ? [label(`“${n.asked.question}”`, 'asked', LIST_ASKED_FIELD)] : []),
+          { component: 'Button', props: { label: 'Clear all', variant: 'link', isInline: true, size: 'sm' }, intent: 'clear-narrowing' },
+        ]),
+      ]
+    : [];
+  const none = shown ? [] : [text(`None of these ${pluralOf(listed)} has all of that. Take something away to see more.`)];
+  return by.length || said.length ? [group([...by, ...said, ...none])] : [];
+}
+
 /**
  * The list bar (design system spec 4.3), after Gmail's: the selection control at its start, the chosen objects' actions
  * beside it while any are chosen, and the view toggle at its end.
  */
-function listBar(entries: ListEntry[], controls: ListControls): ViewNode {
+function listBar(entries: ListEntry[], controls: ListControls, listed: ObjectSummary[]): ViewNode {
   const total = entries.length;
   const chosen = entries.filter((e) => controls.selected.has(e.object.iri)).length;
   const start: ViewNode[] = [];
@@ -326,6 +371,8 @@ function listBar(entries: ListEntry[], controls: ListControls): ViewNode {
       children: [
         // While objects are chosen the bar is for acting on them; creating another waits until the choice is cleared (spec 4.3).
         ...(controls.create && !chosen ? [barItem(createButton(controls.create))] : []),
+        // Filter and Ask about these, directly before the toggle; they too step aside while objects are chosen.
+        ...(chosen ? [] : narrowingControls(listed, controls.narrowing)),
         barItem({
           component: 'ToggleGroup',
           props: { 'aria-label': 'Show objects as', isCompact: true },
@@ -457,12 +504,17 @@ function objectTable(entries: ListEntry[], name: string): ViewNode {
 export function objectList(entries: ListEntry[], controls: ListControls, name: string, heading: 'h2' | 'h3' = 'h2'): ViewNode[] {
   // An empty list still offers New, so the first object of a type can be made (platform spec 5.3).
   if (!entries.length) return controls.create ? [{ component: 'Flex', props: { gap: { default: 'gapSm' } }, children: [createButton(controls.create)] }] : [];
+  const listed = entries.map((e) => e.object);
+  const { narrowing } = controls;
+  const staying = new Set(narrowed(listed, narrowing).map((o) => o.iri));
+  // An object the list was asked for says why it was found (design system spec 4.3, Narrowing the list).
+  const shown = entries.filter((e) => staying.has(e.object.iri)).map((e) => (narrowing?.asked?.matched[e.object.iri] ? { ...e, detail: narrowing.asked.matched[e.object.iri] } : e));
   // The type's name is shown, as a link, only when the list holds more than one type.
   const objects: ViewNode =
     // Every card names its type above its title, as an indicator of what kind of object it is (design system spec 4.3).
-    controls.mode === 'list' ? objectTable(entries, name) : gallery(entries.map((e) => entryCard(e, heading, true)));
+    controls.mode === 'list' ? objectTable(shown, name) : gallery(shown.map((e) => entryCard(e, heading, true)));
   // The bar and the objects share one parent, so the sticky bar stays in view all the way down the list.
-  return [group([listBar(entries, controls), objects], 'gapMd')];
+  return [group([listBar(shown, controls, listed), ...narrowedBy(shown.length, listed, narrowing), ...(shown.length ? [objects] : [])], 'gapMd')];
 }
 
 /** To do's items as list entries: deadline, urgency and runs as status, and the tasks waiting, else the actions. */

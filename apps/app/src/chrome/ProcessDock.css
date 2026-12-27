@@ -15,6 +15,18 @@
   padding-block-start: var(--pf-t--global--spacer--lg);
 }
 
+/*
+ * The dock is at the foot of the page, so its chevron points the way it will move (design system spec 4.1): down while it is
+ * open, up while it is collapsed. PatternFly turns the chevron for content that opens downward, the other way about.
+ */
+.app-process-dock__section.pf-v6-c-expandable-section {
+  --pf-v6-c-expandable-section__toggle-icon--Rotate: 180deg;
+}
+
+.app-process-dock__section.pf-v6-c-expandable-section.pf-m-expanded {
+  --pf-v6-c-expandable-section__toggle-icon--Rotate: 0deg;
+}
+
 /* Collapsed, a slim bar: only the heading, with the small spacer above and below it. */
 .app-process-dock--collapsed .app-process-dock__section > .pf-v6-c-expandable-section__toggle {
   padding-block: var(--pf-t--global--spacer--sm);

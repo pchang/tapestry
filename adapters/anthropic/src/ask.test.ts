@@ -88,6 +88,18 @@ describe('AnthropicAskModel', () => {
     }
   });
 
+  it('gives Claude the list a question is asked within, as data before the question', async () => {
+    const api = await standIn([message([{ type: 'tool_use', id: 't1', name: 'give_answer', input: { status: 'answered', text: 'One.', cited: ['AE-003'] } }], 'tool_use')]);
+    try {
+      const result = await withSeed([], { askModel: new AnthropicAskModel({ apiKey: 'k', baseURL: api.baseURL }) }).ask(ben, 'the ones that needed a hospital stay', [], [], ['AE-001', 'AE-003']);
+      const first = (api.requests[0].body.messages as { content: string }[])[0].content;
+      expect(first).toMatch(/<\/context>\n<list>\n\{"identifier":"AE-001"[^\n]*\n\{"identifier":"AE-003"[^\n]*\n<\/list>\n<question>/);
+      expect(result.answer!.cited.map((c) => c.identifier)).toEqual(['AE-003']);
+    } finally {
+      api.close();
+    }
+  });
+
   it('gives Claude the objects asked about with the context', async () => {
     const api = await standIn([message([{ type: 'tool_use', id: 't1', name: 'give_answer', input: { status: 'answered', text: 'It waits.', cited: ['AE-003'] } }], 'tool_use')]);
     try {

@@ -5,7 +5,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { extname, join, normalize as normalizePath, sep } from 'node:path';
 import { NS } from '../ontology/ontology';
 import { Gateway, GatewayError, type Principal } from './gateway';
-import { checkAbout, checkTurns } from './ask';
+import { checkAbout, checkTurns, checkWithin } from './ask';
 import { GIVEN_LIMITS } from './asking';
 import type { SignIn } from './auth';
 import { AgentTokens } from './agentTokens';
@@ -23,7 +23,8 @@ import { LookError } from '../design/look';
  *   GET  /api/todo                           objects with work waiting for the principal
  *   GET  /api/objects?type=Batch             find objects, optionally &<dimension>=<value>
  *   GET  /api/search?q=list+my+queries      search: who understood the query and how, and what it found; &understand=ontology skips the model
- *   POST /api/ask                            ask a question; body { "question": "...", "earlier": [{ "question", "answer" }], "about": ["AE-003"] }: an answer with the objects it cites, or the search it fell back to
+ *   POST /api/ask                            ask a question; body { "question": "...", "earlier": [{ "question", "answer" }], "about": ["AE-003"], "within": ["AE-001", "AE-002"] }: an answer with the objects it cites, or the search it fell back to
+ *   POST /api/list-attributes                what a list of objects can be narrowed by; body { "objects": ["AE-001", "AE-002"] }
  *   GET  /api/objects/:id                    read an object
  *   GET  /api/objects/:id/methods            offer methods
  *   GET  /api/objects/:id/methods/:method    compose a method: its inputs, choices, defaults and archetype
@@ -326,8 +327,12 @@ async function serveWorld(gateway: Gateway, options: HttpOptions, parts: string[
         return send(res, 200, gateway.find(principal, gateway.term(type), state));
       }
       case 'POST ask': {
-        const { question, earlier, about } = (await body(req)) as { question?: unknown; earlier?: unknown; about?: unknown };
-        return send(res, 200, await gateway.ask(principal, typeof question === 'string' ? question : '', checkTurns(earlier), checkAbout(about)));
+        const { question, earlier, about, within } = (await body(req)) as { question?: unknown; earlier?: unknown; about?: unknown; within?: unknown };
+        return send(res, 200, await gateway.ask(principal, typeof question === 'string' ? question : '', checkTurns(earlier), checkAbout(about), checkWithin(within)));
+      }
+      case 'POST list-attributes': {
+        const { objects } = (await body(req)) as { objects?: unknown };
+        return send(res, 200, gateway.describeList(principal, checkWithin(objects)));
       }
       case 'POST next-steps': {
         const { commits } = (await body(req)) as { commits?: unknown };

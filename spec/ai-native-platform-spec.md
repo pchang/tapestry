@@ -1,6 +1,6 @@
 # Ontology-Driven AI Platform: Prompt Specification
 
-Version 0.93. December 27, 2026. Author: Paul Chang.
+Version 0.94. December 27, 2026. Author: Paul Chang.
 
 This is a living prompt. It drives the development of the platform. The spec leads and the code follows: every change starts here and is then built. When the platform falls short, the gap is closed in the spec first, then in the code. The spec is the asset.
 
@@ -298,7 +298,7 @@ A skill serves one method. A **practice** serves a problem class (section 5.4, P
 
 #### Gateway contract
 
-Every request carries a **principal**: the person or agent making it, who acts with every role they hold (section 3.3, Many hats). The gateway answers seventeen kinds of request.
+Every request carries a **principal**: the person or agent making it, who acts with every role they hold (section 3.3, Many hats). The gateway answers eighteen kinds of request.
 
 | Request | Answer |
 |---|---|
@@ -316,6 +316,7 @@ Every request carries a **principal**: the person or agent making it, who acts w
 | Notifications | The principal's notifications, newest first, with which are unread; and marking them read. Each is Done, when the work ended as it should, or Needs you, when it came back to the person, with the methods that clear it where the platform knows them, such as Resume for a paused agent (section 5.4) |
 | Search | Objects the principal may read that a text query finds, best first, with how the query was understood and why each object matched (section 5.2) |
 | Ask | A connected model answers a question, in a conversation, from what the principal may read, citing the objects the answer rests on; without one, the question is searched (section 5.2) |
+| Describe a list | The attributes a list of objects can be narrowed by, and which each object has, as the principal may read them (section 5.2, Narrowing a list) |
 | Drafts | A connected model writes a method's draft from what the principal may read, recorded and marked as generated; or a draft is discarded |
 | Propose with skills | The approved skills that serve a method on an object or a set, each run as the principal, with a connected model or by its reference procedure, and recorded before it is shown (section 3.3, Skills) |
 | Talk it through | Starts or carries on the conversation of a method's asking skill on an object, for the principal: the skill's next question with why it is asked, or, once it has enough, its proposal, checked and recorded; or the conversation is discarded (section 3.3, Skills, Asking) |
@@ -593,7 +594,14 @@ Every object opens on its own, from wherever it appears: a card, a link, a searc
 - **Bounded.** A question may take a limited number of steps; one that needs more is answered as unanswerable in its steps, never cut off silently. The answer says which model answered and how many objects it looked at.
 - **Shown with its objects.** The answer comes first, then the objects it cites as an object list, each actionable as any other.
 - **About an object.** A person can ask from an object, or several, so the question needs no description of them. The gateway reads each as the principal, with the same permissions and audit as any read, and gives the records to the model with the question, as data. The model may cite them, and reads anything else through its tools. An object the principal may not read is refused, not left out quietly. Without a model, the objects themselves are the result.
+- **Within a list.** A person can ask of a list of objects, to find the ones they mean: a word or two, or a sentence such as "the ones waiting on a site". The answer is which of the listed objects fit, and never an object outside the list. A short term, up to three words, is read against the ontology first, and when it finds something that is the answer, at once and without a model. Otherwise the connected model is given the list, each object's identifier, type, title and state as the principal may read them, as data, and reads further through its tools; the gateway keeps only identifiers in the list. Without a model, or when it fails, the list is searched, and the answer says so. A listed object the principal may not read is refused.
 - **In a conversation.** Questions are asked in a conversation, and the earlier turns, each question with the answer's text, go with the next question, so a follow-up such as "and which of those are overdue?" is understood. The earlier turns are what was said, not records: the model reads again through its tools before it answers, and cites only what it read for this question. A conversation belongs to one principal and is never shown to another. A person may hold several, each about an object or about nothing in particular, and return to any of them; until retention is decided, they last for the session only (section 9).
+
+**Narrowing a list.** Any list of objects can be narrowed by the attributes its own objects have. They are derived from the ontology and the listed objects, never configured for a type:
+
+- **What counts as an attribute:** the type, when the list holds several; each state dimension; each property whose values are coded or are people; and each relationship end that holds at most one object, such as the study a patient is in.
+- **Only useful ones are offered.** An attribute is offered when the listed objects differ in it and at least two of them share a value. Its values are those the objects have, in the ontology's order, and "None" when some have none.
+- **As the principal may read.** A property hidden from the principal, or an object they may not read, is never offered as an attribute or a value.
 
 ### 5.3 Method Engine
 - Offers only methods valid for the object's current state and the person's context.
@@ -971,3 +979,4 @@ To resolve in future versions of this spec.
 | 0.91 | 2026-12-26 | Several signers, built (section 3.3, The notary practice): a version names its later signers in order, each by role with a meaning of their own; the change waits as a signing request until the last signature commits it as the first signer's. What is signed is defined, fingerprinted and recorded with each signature, and any change to it voids the request in the same commit. Declining with a reason, withdrawing, and a limit on waiting. Everyone is checked again at each signature, not only the last. Methods whose commit rests on more than their inputs are refused several signers, with an open question. |
 | 0.92 | 2026-12-27 | When a model fails (section 3.4): the person is told the cause, in the adapter's words, beside what the gateway did instead, wherever a connected model is used. |
 | 0.93 | 2026-12-27 | The main action (section 5.1, To do): the ontology marks the task that carries an object's work on, `p:mainAction`; when exactly one is open to the person it is emphasized wherever the object's methods are shown, and otherwise none is. A task compiled from a description is a main action (section 3.1). |
+| 0.94 | 2026-12-27 | Lists (section 5.2): asking within a list finds the listed objects that fit, by the ontology for a short term and otherwise by the connected model, never one outside the list; and any list can be narrowed by the attributes its objects have, derived from the ontology and what the person may read. The gateway gains an eighteenth request, Describe a list (section 3.4). |

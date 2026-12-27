@@ -182,7 +182,7 @@ function ObjectContent({
   const runs = useActiveRuns([object, processes.changes, changes]);
   // The open tab's objects are an object list like any other: cards or a list, selection and batch actions (design system spec 4.4).
   const listed = useMemo(() => loaded?.view.links.find((end) => endKey(end) === tab)?.objects ?? NONE, [loaded, tab]);
-  const list = useObjectList(listed);
+  const list = useObjectList(listed, `${object} ${tab ?? ''}`);
   const openMethod = useOpenMethod((target, method) => {
     if (!loaded) return undefined;
     const option = (target === loaded.view.iri ? loaded.methods : loaded.related.get(target))?.find((m) => m.method === method);

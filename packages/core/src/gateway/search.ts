@@ -58,7 +58,7 @@ const MINE = new Set(['my', 'mine', 'me', 'i', "i'm", 'myself']);
 export const normalize = (text: string) => text.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
 
 /** Small words that carry no meaning in a search, such as "for" in "cases for P-101". */
-const FILLER = new Set(['a', 'an', 'the', 'for', 'of', 'on', 'in', 'with', 'to', 'by', 'at', 'and', 'all', 'show', 'me', 'find', 'list']);
+const FILLER = new Set(['a', 'an', 'the', 'for', 'of', 'on', 'in', 'with', 'to', 'by', 'at', 'and', 'all', 'show', 'me', 'find', 'list', 'these', 'those', 'that', 'which', 'ones', 'are', 'is']);
 
 /** A word's plain forms, so "cases" finds "case" and "queries" finds "query". */
 function forms(word: string): string[] {

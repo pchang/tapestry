@@ -68,6 +68,11 @@
   box-shadow: none;
 }
 
+/* What starts the bar and what ends it share one center line, whatever their heights. */
+.pf-v6-c-toolbar.pf-m-sticky .pf-v6-c-toolbar__content-section {
+  align-items: center;
+}
+
 /* The marker the renderer watches to tell when the bar sticks: just above it, taking no room. */
 .app-sticky-marker {
   block-size: 0;
@@ -137,4 +142,94 @@ html.app-look-frame-root,
 .app-web-address .pf-v6-c-button__text {
   overflow-wrap: anywhere;
   white-space: normal;
+}
+
+/*
+ * The field that opens from the Ask icon in a list bar (design system spec 4.3, Ask about these). It keeps one line's room
+ * in the bar, a fixed width, and its box grows downward out of it, over the list, so nothing below ever moves.
+ */
+.app-ask-field {
+  position: relative;
+  inline-size: 20rem;
+  max-inline-size: 100%;
+  block-size: calc(var(--pf-t--global--font--size--body--default) * var(--pf-t--global--font--line-height--body) + var(--pf-t--global--spacer--sm) * 2);
+  /* Centered on the row and never taller than it, so opening moves nothing. */
+  margin-block: calc(var(--pf-t--global--spacer--sm) * -1);
+}
+
+.app-ask-field__box {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: var(--pf-t--global--z-index--md);
+  /* Uncovered from the icon, at the bar's end, toward its start. It has its full width at once, so its text never wraps on the way. */
+  animation: app-ask-field-open var(--pf-t--global--motion--duration--slide-in--default) var(--pf-t--global--motion--timing-function--decelerate);
+}
+
+/* The bar lines its items up by their text; the field's is in a box of its own, so it is centered instead. */
+.pf-v6-c-toolbar__item:has(> .app-ask-field) {
+  align-self: center;
+}
+
+/* One edge, as a search field has: the ring is on the field itself. */
+.app-ask-field__box .pf-v6-c-form-control:focus-within {
+  outline: var(--pf-t--global--border--width--strong) solid var(--pf-t--global--border--color--brand--default);
+  outline-offset: -1px;
+}
+
+.app-ask-field__box textarea:focus-visible {
+  outline: none;
+}
+
+.app-ask-field__box textarea {
+  display: block;
+  max-block-size: calc(var(--pf-t--global--font--size--body--default) * var(--pf-t--global--font--line-height--body) * 8 + var(--pf-t--global--spacer--sm) * 2);
+  overflow-y: auto;
+  padding-inline-end: calc(var(--pf-t--global--spacer--lg) * 2);
+}
+
+/* One line at rest, whatever the list is called. */
+.app-ask-field__box textarea::placeholder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Send stays with the last line, where the person is typing. */
+.app-ask-field__send {
+  position: absolute;
+  inset-block-end: var(--pf-t--global--spacer--xs);
+  inset-inline-end: var(--pf-t--global--spacer--sm);
+}
+
+/* On phones it keeps only the icon's room and opens over what is before it, so the bar stays on one line beside the view toggle. */
+@media (max-width: 575px) {
+  .app-ask-field {
+    inline-size: calc(var(--pf-t--global--spacer--lg) * 1.5);
+  }
+
+  .app-ask-field__box {
+    inset-inline-start: auto;
+    inline-size: 17rem;
+  }
+}
+
+@keyframes app-ask-field-open {
+  from {
+    clip-path: inset(0 0 0 calc(100% - var(--pf-t--global--spacer--lg) * 2));
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-ask-field__box {
+    animation: none;
+  }
+}
+
+/* How many a filter's value would leave, quieter than its name (design system spec 4.3, Narrowing the list). */
+.app-option-count {
+  color: var(--pf-t--global--text--color--subtle);
 }

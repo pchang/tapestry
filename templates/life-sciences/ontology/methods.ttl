@@ -81,6 +81,7 @@ ls:Register a p:Method ;
   rdfs:label "Register" ;
   rdfs:comment "Registers a synthesized compound." ;
   p:appliesTo ls:Compound ;
+  p:mainAction true ;
   p:precondition lss:Register-pre ;
   p:effect ls:Register-effect1 .
 
@@ -100,6 +101,7 @@ ls:PromoteToCandidate a p:Method ;
   rdfs:label "Promote to candidate" ;
   rdfs:comment "Promotes a tested compound to development candidate." ;
   p:appliesTo ls:Compound ;
+  p:mainAction true ;
   p:input ls:PromoteToCandidate-rationale ;
   p:precondition lss:PromoteToCandidate-pre, lss:PromoteToCandidate-pre-validResult ;
   p:effect ls:PromoteToCandidate-effect1 .
@@ -118,6 +120,7 @@ ls:SignExperiment a p:Method ;
   rdfs:label "Sign experiment" ;
   rdfs:comment "Signs a completed notebook experiment." ;
   p:appliesTo ls:Experiment ;
+  p:mainAction true ;
   p:input ls:SignExperiment-signer ;
   p:precondition lss:SignExperiment-pre ;
   p:effect ls:SignExperiment-effect1 ;
@@ -166,6 +169,7 @@ ls:ReleaseBatch a p:Method ;
   rdfs:label "Release batch" ;
   rdfs:comment "Releases a completed batch for use." ;
   p:appliesTo ls:Batch ;
+  p:mainAction true ;
   p:input ls:ReleaseBatch-reviewer ;
   p:precondition lss:ReleaseBatch-pre, lss:ReleaseBatch-pre-noOpenQualityEvent ;
   p:effect ls:ReleaseBatch-effect1 ;
@@ -207,6 +211,7 @@ ls:Consent a p:Method ;
   rdfs:label "Consent" ;
   rdfs:comment "Records a screened patient's informed consent." ;
   p:appliesTo ls:Patient ;
+  p:mainAction true ;
   p:input ls:Consent-eConsentRecord ;
   p:precondition lss:Consent-pre ;
   p:effect ls:Consent-effect1 .
@@ -227,6 +232,7 @@ ls:Randomize a p:Method ;
   rdfs:label "Randomize" ;
   rdfs:comment "Randomizes a consented patient to a study arm." ;
   p:appliesTo ls:Patient ;
+  p:mainAction true ;
   p:precondition lss:Randomize-pre, lss:Randomize-pre-studyEnrolling ;
   p:effect ls:Randomize-effect1 ;
   p:effect ls:Randomize-effect2 ;
@@ -241,6 +247,7 @@ ls:CompleteVisit a p:Method ;
   rdfs:label "Complete visit" ;
   rdfs:comment "Records that a scheduled visit took place." ;
   p:appliesTo ls:Visit ;
+  p:mainAction true ;
   p:precondition lss:CompleteVisit-pre ;
   p:effect ls:CompleteVisit-effect1 .
 
@@ -337,6 +344,7 @@ ls:VerifyDataRecord a p:Method ;
   rdfs:label "Verify data record" ;
   rdfs:comment "Confirms a data record against its source document (source data verification)." ;
   p:appliesTo ls:DataRecord ;
+  p:mainAction true ;
   p:precondition lss:VerifyDataRecord-pre, lss:VerifyDataRecord-pre-noOpenQuery ;
   p:effect ls:VerifyDataRecord-effect1 ;
   p:governedBy ls:DataIntegrity .
@@ -350,6 +358,7 @@ ls:VerifyAdverseEvent a p:Method ;
   rdfs:label "Verify adverse event" ;
   rdfs:comment "Confirms an adverse event against its source documents (source data verification)." ;
   p:appliesTo ls:AdverseEvent ;
+  p:mainAction true ;
   p:precondition lss:VerifyAdverseEvent-pre ;
   p:effect ls:VerifyAdverseEvent-effect1 ;
   p:governedBy ls:DataIntegrity .
@@ -363,6 +372,7 @@ ls:SendProtocolForReview a p:Method ;
   rdfs:label "Send protocol for review" ;
   rdfs:comment "Sends a draft protocol version for review." ;
   p:appliesTo ls:Protocol ;
+  p:mainAction true ;
   p:precondition lss:SendProtocolForReview-pre, lss:SendProtocolForReview-pre-notExploration ;
   p:effect ls:SendProtocolForReview-effect1 .
 
@@ -382,6 +392,7 @@ ls:ApproveProtocol a p:Method ;
   rdfs:label "Approve protocol" ;
   rdfs:comment "Approves a reviewed protocol version, which supersedes the version it amends." ;
   p:appliesTo ls:Protocol ;
+  p:mainAction true ;
   p:precondition lss:ApproveProtocol-pre ;
   p:effect ls:ApproveProtocol-effect1 ;
   p:effect ls:ApproveProtocol-effect2 ;
@@ -478,6 +489,7 @@ ls:AnswerQuery a p:Method ;
   rdfs:label "Answer query" ;
   rdfs:comment "Answers an open query." ;
   p:appliesTo ls:DataQuery ;
+  p:mainAction true ;
   p:input ls:AnswerQuery-answer ;
   p:precondition lss:AnswerQuery-pre ;
   p:effect ls:AnswerQuery-effect1 .
@@ -490,6 +502,7 @@ ls:CloseQuery a p:Method ;
   rdfs:label "Close query" ;
   rdfs:comment "Closes an answered query." ;
   p:appliesTo ls:DataQuery ;
+  p:mainAction true ;
   p:precondition lss:CloseQuery-pre ;
   p:effect ls:CloseQuery-effect1 .
 
@@ -522,6 +535,7 @@ ls:ReconcileAdverseEvent a p:Method ;
   rdfs:label "Reconcile adverse event" ;
   rdfs:comment "Confirms that a reported event and its safety case agree: seriousness, dates and outcome (SAE reconciliation)." ;
   p:appliesTo ls:AdverseEvent ;
+  p:mainAction true ;
   p:precondition lss:ReconcileAdverseEvent-pre, lss:ReconcileAdverseEvent-pre-hasCase ;
   p:effect ls:ReconcileAdverseEvent-effect1 .
 
@@ -549,6 +563,7 @@ ls:ReportToSafety a p:Method ;
   rdfs:label "Report to safety" ;
   rdfs:comment "Sends an adverse event to safety as a new safety case, with a note for the safety team." ;
   p:appliesTo ls:AdverseEvent ;
+  p:mainAction true ;
   p:input ls:ReportToSafety-note ;
   p:precondition lss:ReportToSafety-pre ;
   p:effect ls:ReportToSafety-effect1 ;
@@ -586,6 +601,7 @@ ls:LockStudy a p:Method ;
   rdfs:label "Lock study" ;
   rdfs:comment "Locks a closed study's data." ;
   p:appliesTo ls:Study ;
+  p:mainAction true ;
   p:precondition lss:LockStudy-pre, lss:LockStudy-pre-noOpenQueries ;
   p:effect ls:LockStudy-effect1 .
 
@@ -619,6 +635,7 @@ ls:Triage a p:Method ;
   rdfs:label "Triage" ;
   rdfs:comment "Triages a received case: sets seriousness and expectedness." ;
   p:appliesTo ls:SafetyCase ;
+  p:mainAction true ;
   p:input ls:Triage-seriousness ;
   p:input ls:Triage-expectedness ;
   p:precondition lss:Triage-pre ;
@@ -668,6 +685,7 @@ ls:Assess a p:Method ;
   rdfs:label "Assess" ;
   rdfs:comment "Assesses causality for a triaged case." ;
   p:appliesTo ls:SafetyCase ;
+  p:mainAction true ;
   p:input ls:Assess-causality ;
   p:precondition lss:Assess-pre ;
   p:effect ls:Assess-effect1 ;
@@ -708,6 +726,7 @@ ls:MergeDuplicate a p:Method ;
   rdfs:label "Merge duplicate" ;
   rdfs:comment "Merges this case into a case it duplicates." ;
   p:appliesTo ls:SafetyCase ;
+  p:mainAction true ;
   p:input ls:MergeDuplicate-targetCase ;
   p:precondition lss:MergeDuplicate-pre-linkedDuplicate ;
   p:effect ls:MergeDuplicate-effect1 ;
@@ -727,6 +746,7 @@ ls:PrepareExpeditedReport a p:Method ;
   rdfs:label "Prepare expedited report" ;
   rdfs:comment "Prepares the expedited report a serious, unexpected, related case needs." ;
   p:appliesTo ls:SafetyCase ;
+  p:mainAction true ;
   p:precondition lss:PrepareExpeditedReport-pre, lss:PrepareExpeditedReport-pre-noSubmission ;
   p:effect ls:PrepareExpeditedReport-effect1 ;
   p:governedBy ls:ExpeditedReporting .
@@ -739,6 +759,7 @@ ls:CloseCase a p:Method ;
   rdfs:label "Close case" ;
   rdfs:comment "Closes a reported case, or an assessed case that needs no expedited report." ;
   p:appliesTo ls:SafetyCase ;
+  p:mainAction true ;
   p:precondition lss:CloseCase-pre-reportedOrNotRequired ;
   p:effect ls:CloseCase-effect1 ;
   p:governedBy ls:ExpeditedReporting .
@@ -758,6 +779,7 @@ ls:SendForReview a p:Method ;
   rdfs:label "Send for review" ;
   rdfs:comment "Sends a draft submission for review." ;
   p:appliesTo ls:Submission ;
+  p:mainAction true ;
   p:input ls:SendForReview-reviewer ;
   p:precondition lss:SendForReview-pre ;
   p:effect ls:SendForReview-effect1 .
@@ -783,6 +805,7 @@ ls:Submit a p:Method ;
   rdfs:label "Submit" ;
   rdfs:comment "Approves and submits a reviewed submission." ;
   p:appliesTo ls:Submission ;
+  p:mainAction true ;
   p:input ls:Submit-approver ;
   p:precondition lss:Submit-pre ;
   p:effect ls:Submit-effect1 ;
@@ -824,6 +847,7 @@ ls:EvaluateSignal a p:Method ;
   rdfs:label "Evaluate signal" ;
   rdfs:comment "Starts evaluating a detected signal." ;
   p:appliesTo ls:Signal ;
+  p:mainAction true ;
   p:precondition lss:EvaluateSignal-pre ;
   p:effect ls:EvaluateSignal-effect1 .
 
@@ -916,6 +940,7 @@ ls:StartInvestigation a p:Method ;
   rdfs:label "Start investigation" ;
   rdfs:comment "Starts investigating an open quality event." ;
   p:appliesTo ls:QualityEvent ;
+  p:mainAction true ;
   p:input ls:StartInvestigation-investigator ;
   p:precondition lss:StartInvestigation-pre ;
   p:effect ls:StartInvestigation-effect1 .
@@ -948,6 +973,7 @@ ls:AssignCAPA a p:Method ;
   rdfs:label "Assign CAPA" ;
   rdfs:comment "Assigns a corrective and preventive action." ;
   p:appliesTo ls:QualityEvent ;
+  p:mainAction true ;
   p:input ls:AssignCAPA-owner ;
   p:input ls:AssignCAPA-action ;
   p:precondition lss:AssignCAPA-pre ;
@@ -962,6 +988,7 @@ ls:StartCAPA a p:Method ;
   rdfs:label "Start CAPA" ;
   rdfs:comment "Starts work on a planned CAPA." ;
   p:appliesTo ls:CAPA ;
+  p:mainAction true ;
   p:precondition lss:StartCAPA-pre ;
   p:effect ls:StartCAPA-effect1 .
 
@@ -995,6 +1022,7 @@ ls:RecordCAPAOutcome a p:Method ;
   rdfs:label "Record CAPA outcome" ;
   rdfs:comment "Records whether a CAPA worked." ;
   p:appliesTo ls:CAPA ;
+  p:mainAction true ;
   p:input ls:RecordCAPAOutcome-outcome ;
   p:input ls:RecordCAPAOutcome-evidence ;
   p:precondition lss:RecordCAPAOutcome-pre ;
@@ -1009,6 +1037,7 @@ ls:CloseQualityEvent a p:Method ;
   rdfs:label "Close quality event" ;
   rdfs:comment "Closes a quality event whose CAPA worked." ;
   p:appliesTo ls:QualityEvent ;
+  p:mainAction true ;
   p:precondition lss:CloseQualityEvent-pre, lss:CloseQualityEvent-pre-effectiveCapa ;
   p:effect ls:CloseQualityEvent-effect1 .
 

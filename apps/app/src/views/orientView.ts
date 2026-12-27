@@ -7,6 +7,7 @@ import { MAX_ABOUT } from '@pablo/core/gateway/ask';
 import { homeSections, keepingUp } from './homeView';
 import { greeting } from './greeting';
 import { counted } from './words';
+import { chosenValues, filterGroups, isNarrowed, LIST_ASK_FIELD, LIST_ASKED_FIELD, LIST_FILTER_FIELD, narrowed, pluralOf, shownOf, type Narrowing } from './narrowing';
 import { BUILT_ARCHETYPES } from './composeView';
 
 /**
@@ -100,19 +101,31 @@ export function card(object: ObjectSummary, body: ViewNode[][], heading: 'h2' | 
   };
 }
 
-type Runnable = { method: string; label: string; archetype: { label: string } };
+type Runnable = { method: string; label: string; archetype: { label: string }; onDemand?: boolean; mainAction?: boolean };
+
+/**
+ * An object's methods as buttons (design system spec 4.3, One primary method): its one open main action first and
+ * primary, then the other tasks waiting, then the on-demand ones, all secondary. With no main action open, or more than
+ * one, all are secondary: nothing is picked by its name or place. Those whose pattern is not built have no button.
+ */
+export function methodButtons<T extends Runnable>(methods: T[]): { method: T; variant: 'primary' | 'secondary' }[] {
+  const built = methods.filter((m) => BUILT_ARCHETYPES.has(m.archetype.label));
+  const open = methods.filter((m) => m.mainAction && !m.onDemand);
+  const main = open.length === 1 ? open[0] : undefined;
+  const rank = (m: T) => (m === main ? 0 : m.onDemand ? 2 : 1);
+  return built.sort((a, b) => rank(a) - rank(b)).map((method) => ({ method, variant: method === main ? 'primary' : 'secondary' }));
+}
 
 /**
  * Methods as buttons named for them when their archetype's pattern is built; otherwise as text. Given the object to ask
  * about, its Ask button comes last in the row of buttons, or alone when there are none: the anticipated methods first, then
  * the free-text way forward (design system spec 4.1, Ask about this).
  */
-export function runnable(methods: Runnable[], object: string, firstIsPrimary: boolean, ask?: ObjectSummary): ViewNode[][] {
-  const built = methods.filter((t) => BUILT_ARCHETYPES.has(t.archetype.label));
+export function runnable(methods: Runnable[], object: string, ask?: ObjectSummary): ViewNode[][] {
   const notYet = methods.filter((t) => !BUILT_ARCHETYPES.has(t.archetype.label));
-  const buttons: ViewNode[] = built.map((t, i) => ({
+  const buttons: ViewNode[] = methodButtons(methods).map(({ method: t, variant }) => ({
     component: 'Button',
-    props: { label: t.label, variant: i === 0 && firstIsPrimary ? 'primary' : 'secondary', size: 'sm' },
+    props: { label: t.label, variant, size: 'sm' },
     action: { method: t.method, target: object },
   }));
   const rows: ViewNode[][] = [];
@@ -214,6 +227,8 @@ export interface ListControls {
   setActions?: { method: string; label: string }[];
   /** New or Add at the bar's end, when the person may create the listed type (platform spec 5.3; design system spec 4.3). */
   create?: { type: string; typeLabel: string; within?: string; verb: 'New' | 'Add' };
+  /** What the list can be narrowed by, and is (platform spec 5.2; design system spec 4.3, Narrowing the list). */
+  narrowing?: Narrowing;
 }
 export const NO_CONTROLS: ListControls = { mode: 'cards', selecting: false, selected: new Set() };
 
@@ -223,9 +238,8 @@ export interface ListEntry {
   status: ViewNode[];
   /** Said before its methods on a card, such as "Waiting for you:". */
   intro?: string;
-  /** The methods available now, the one to raise first. */
+  /** The methods available now. */
   methods: Runnable[];
-  firstIsPrimary: boolean;
   /** More about the object, such as why a search matched it. */
   detail?: string;
 }
@@ -254,11 +268,53 @@ const barLink = (label: string, intent: 'select'): ViewNode => ({ component: 'Bu
 /** Batch actions shown as buttons; the rest go in a … menu. */
 const SHOWN_BATCH_ACTIONS = 3;
 
+/** Filter, assembled from the listed objects, and Ask about these (design system spec 4.3, Narrowing the list). */
+function narrowingControls(listed: ObjectSummary[], n: Narrowing | undefined): ViewNode[] {
+  if (!n) return [];
+  const plural = pluralOf(listed);
+  const groups = filterGroups(listed, n);
+  return [
+    ...(groups.length
+      ? [
+          barItem({
+            component: 'Select',
+            props: { label: 'Filter', 'aria-label': `Filter these ${plural}`, icon: 'filter', count: chosenValues(n).length },
+            children: groups.map((g) => ({
+              component: 'SelectGroup',
+              props: { label: g.label },
+              children: g.values.map((v) => ({ component: 'SelectOption', props: { label: v.label, value: v.token, count: v.count }, field: LIST_FILTER_FIELD })),
+            })),
+          }),
+        ]
+      : []),
+    ...(n.askable ? [barItem({ component: 'TextArea', props: { 'aria-label': `Ask about these ${plural}`, opensFrom: 'ask', isBusy: n.asking, ...(n.asked && !n.asked.found ? { opensWith: n.asked.question } : {}) }, field: LIST_ASK_FIELD, intent: 'ask-list' })] : []),
+  ];
+}
+
+/** What the list is narrowed by, under the bar: how many are shown, what narrows it, each taken away on its own, and what was said. */
+function narrowedBy(shown: number, listed: ObjectSummary[], n: Narrowing | undefined): ViewNode[] {
+  if (!n) return [];
+  const label = (words: string, value: string, field: string): ViewNode => ({ component: 'Label', props: { label: words, value, isCompact: true }, field });
+  const said = n.asked ? [...n.asked.said.map((line) => text(line)), ...(n.asked.by ? [text(n.asked.by, 'small')] : [])] : [];
+  const by: ViewNode[] = isNarrowed(n) || n.asked
+    ? [
+        flexOf([
+          ...(isNarrowed(n) ? [text(shownOf(shown, listed), 'small')] : []),
+          ...chosenValues(n).map((v) => label(v.label, v.token, LIST_FILTER_FIELD)),
+          ...(n.asked ? [label(`“${n.asked.question}”`, 'asked', LIST_ASKED_FIELD)] : []),
+          { component: 'Button', props: { label: 'Clear all', variant: 'link', isInline: true, size: 'sm' }, intent: 'clear-narrowing' },
+        ]),
+      ]
+    : [];
+  const none = shown ? [] : [text(`None of these ${pluralOf(listed)} has all of that. Take something away to see more.`)];
+  return by.length || said.length ? [group([...by, ...said, ...none])] : [];
+}
+
 /**
  * The list bar (design system spec 4.3), after Gmail's: the selection control at its start, the chosen objects' actions
  * beside it while any are chosen, and the view toggle at its end.
  */
-function listBar(entries: ListEntry[], controls: ListControls): ViewNode {
+function listBar(entries: ListEntry[], controls: ListControls, listed: ObjectSummary[]): ViewNode {
   const total = entries.length;
   const chosen = entries.filter((e) => controls.selected.has(e.object.iri)).length;
   const start: ViewNode[] = [];
@@ -315,6 +371,8 @@ function listBar(entries: ListEntry[], controls: ListControls): ViewNode {
       children: [
         // While objects are chosen the bar is for acting on them; creating another waits until the choice is cleared (spec 4.3).
         ...(controls.create && !chosen ? [barItem(createButton(controls.create))] : []),
+        // Filter and Ask about these, directly before the toggle; they too step aside while objects are chosen.
+        ...(chosen ? [] : narrowingControls(listed, controls.narrowing)),
         barItem({
           component: 'ToggleGroup',
           props: { 'aria-label': 'Show objects as', isCompact: true },
@@ -348,7 +406,7 @@ function entryCard(entry: ListEntry, heading: 'h2' | 'h3', showType: boolean): V
   );
   if (entry.detail) body.push([text(entry.detail, 'small')]);
   if (entry.methods.length) body.push([text(entry.intro ?? 'You can:', 'small')]);
-  body.push(...runnable(entry.methods, entry.object.iri, entry.firstIsPrimary, entry.object));
+  body.push(...runnable(entry.methods, entry.object.iri, entry.object));
   return card(entry.object, body, heading, { showType });
 }
 
@@ -370,15 +428,14 @@ const td = (column: string, children: ViewNode[] = []): ViewNode => ({ component
 /** A row's actions: one method raised, the rest in a … menu (design system spec 4.3), then Ask about this last (4.1). */
 function rowActions(entry: ListEntry): ViewNode[] {
   const o = entry.object;
-  const built = entry.methods.filter((m) => BUILT_ARCHETYPES.has(m.archetype.label));
-  const [raised, ...rest] = built;
+  const [raised, ...rest] = methodButtons(entry.methods);
   const methods: ViewNode[] = [];
-  if (raised) methods.push({ component: 'Button', props: { label: raised.label, variant: entry.firstIsPrimary ? 'primary' : 'secondary', size: 'sm' }, action: { method: raised.method, target: o.iri } });
+  if (raised) methods.push({ component: 'Button', props: { label: raised.method.label, variant: raised.variant, size: 'sm' }, action: { method: raised.method.method, target: o.iri } });
   if (rest.length) {
     methods.push({
       component: 'Dropdown',
       props: { 'aria-label': `More actions for ${o.identifier}` },
-      children: rest.map((m) => ({ component: 'DropdownItem', props: { label: m.label }, action: { method: m.method, target: o.iri } })),
+      children: rest.map(({ method: m }) => ({ component: 'DropdownItem', props: { label: m.label }, action: { method: m.method, target: o.iri } })),
     });
   }
   // The anticipated methods first, then the free-text way forward at the right end of the column, lined up down the list.
@@ -447,12 +504,17 @@ function objectTable(entries: ListEntry[], name: string): ViewNode {
 export function objectList(entries: ListEntry[], controls: ListControls, name: string, heading: 'h2' | 'h3' = 'h2'): ViewNode[] {
   // An empty list still offers New, so the first object of a type can be made (platform spec 5.3).
   if (!entries.length) return controls.create ? [{ component: 'Flex', props: { gap: { default: 'gapSm' } }, children: [createButton(controls.create)] }] : [];
+  const listed = entries.map((e) => e.object);
+  const { narrowing } = controls;
+  const staying = new Set(narrowed(listed, narrowing).map((o) => o.iri));
+  // An object the list was asked for says why it was found (design system spec 4.3, Narrowing the list).
+  const shown = entries.filter((e) => staying.has(e.object.iri)).map((e) => (narrowing?.asked?.matched[e.object.iri] ? { ...e, detail: narrowing.asked.matched[e.object.iri] } : e));
   // The type's name is shown, as a link, only when the list holds more than one type.
   const objects: ViewNode =
     // Every card names its type above its title, as an indicator of what kind of object it is (design system spec 4.3).
-    controls.mode === 'list' ? objectTable(entries, name) : gallery(entries.map((e) => entryCard(e, heading, true)));
+    controls.mode === 'list' ? objectTable(shown, name) : gallery(shown.map((e) => entryCard(e, heading, true)));
   // The bar and the objects share one parent, so the sticky bar stays in view all the way down the list.
-  return [group([listBar(entries, controls), objects], 'gapMd')];
+  return [group([listBar(shown, controls, listed), ...narrowedBy(shown.length, listed, narrowing), ...(shown.length ? [objects] : [])], 'gapMd')];
 }
 
 /** To do's items as list entries: deadline, urgency and runs as status, and the tasks waiting, else the actions. */
@@ -467,7 +529,7 @@ export function todoEntries(items: ToDoItem[], runs: RunView[], today: Date): Li
     if (item.urgency >= 3) status.push({ component: 'Label', props: { label: 'Urgent', status: 'danger' } });
     status.push(...runLabels(item.object, runs));
     const waiting = item.tasks.length ? item.tasks : item.actions;
-    return { object: item.object, status, intro: item.tasks.length ? 'Waiting for you:' : 'You can:', methods: waiting, firstIsPrimary: item.tasks.length > 0 };
+    return { object: item.object, status, intro: item.tasks.length ? 'Waiting for you:' : 'You can:', methods: waiting };
   });
 }
 
@@ -519,16 +581,12 @@ export function buildTodoView(
  * A type's objects (design system spec 4.3). Each card offers the methods the person can run on it now, which is how
  * on-demand methods are reached, and shows runs in progress.
  */
-/** Methods with the work waiting first, then actions a person chooses to take, so a row raises a task (design system spec 4.3). */
-const tasksFirst = (methods: MethodOption[]) => [...methods.filter((m) => !m.onDemand), ...methods.filter((m) => m.onDemand)];
-
-/** Objects as list entries: runs as status, and the methods available now, tasks first. */
+/** Objects as list entries: runs as status, and the methods available now. */
 export function objectEntries(objects: ObjectSummary[], options: { methods?: Map<string, MethodOption[]>; runs?: RunView[] } = {}): ListEntry[] {
   return objects.map((o) => ({
     object: o,
     status: runLabels(o, options.runs ?? []),
-    methods: tasksFirst((options.methods?.get(o.iri) ?? []).filter((m) => m.available)),
-    firstIsPrimary: false,
+    methods: (options.methods?.get(o.iri) ?? []).filter((m) => m.available),
   }));
 }
 
@@ -574,8 +632,7 @@ export function buildSearchView(
   const entries: ListEntry[] = result.results.map(({ object: o, matched }) => ({
     object: o,
     status: runLabels(o, options.runs ?? []),
-    methods: tasksFirst((options.methods?.get(o.iri) ?? []).filter((m) => m.available)),
-    firstIsPrimary: false,
+    methods: (options.methods?.get(o.iri) ?? []).filter((m) => m.available),
     ...(matched.length ? { detail: `Matched: ${matched.join(' · ')}` } : {}),
   }));
   const chips = understood(result);
@@ -590,7 +647,9 @@ export function buildSearchView(
       group([
         header('Search', `${count} for “${result.query}”${shown}`),
         // A question searched rather than answered says so, quietly (design system spec 4.1, Search).
-        group([...(options.searched ? [text(options.searched, 'small')] : []), text('model' in result.understoodBy ? `Understood by ${result.understoodBy.model}` : 'Understood from the ontology', 'small'), ...(chips.length ? [flexOf(chips)] : [])]),
+        group([...(options.searched ? [text(options.searched, 'small')] : []), text('model' in result.understoodBy ? `Understood by ${result.understoodBy.model}` : 'Understood from the ontology', 'small'),
+          // Why no model did, unless the line above already says why one failed.
+          ...(!options.searched && 'reason' in result.understoodBy && result.understoodBy.reason ? [text(result.understoodBy.reason, 'small')] : []), ...(chips.length ? [flexOf(chips)] : [])]),
       ], 'gapMd'),
       ...(result.total === 0 ? [text('Try fewer words, a type such as “queries”, a state such as “open”, or an identifier such as SC-003.')] : []),
       ...objectList(entries, options.controls ?? NO_CONTROLS, 'Search results'),
@@ -632,8 +691,7 @@ export function buildAnswerView(
   const entries: ListEntry[] = answer.cited.map((o) => ({
     object: o,
     status: runLabels(o, options.runs ?? []),
-    methods: tasksFirst((options.methods?.get(o.iri) ?? []).filter((m) => m.available)),
-    firstIsPrimary: false,
+    methods: (options.methods?.get(o.iri) ?? []).filter((m) => m.available),
   }));
   return {
     pattern: 'card-view',

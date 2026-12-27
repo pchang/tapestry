@@ -231,7 +231,8 @@ describe('search understood by a connected model (platform spec 5.2)', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const r = await g.search(cdm, 'open queries');
     warn.mockRestore();
-    expect(r.understoodBy).toEqual({ ontology: true });
+    // A failure the adapter did not explain is told without a cause; its own words stay in the log (platform spec 3.4).
+    expect(r.understoodBy).toEqual({ ontology: true, reason: 'The model could not understand the search.' });
     expect(r.results.map((x) => x.object.identifier)).toEqual(['Q-01', 'Q-02', 'Q-03']);
   });
 

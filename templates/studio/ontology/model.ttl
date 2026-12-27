@@ -360,6 +360,7 @@ s:ShapeDomainModel a p:Method ;
   rdfs:label "Shape the domain model" ;
   rdfs:comment "Describe one area of work: write it out, upload a document, or talk it through with the guide. Accepting its proposal adds a new version." ;
   p:appliesTo s:DomainModel ;
+  p:mainAction true ;
   p:input s:ShapeDomainModel-description ;
   p:effect s:ShapeDomainModel-effect1, s:ShapeDomainModel-effect2, s:ShapeDomainModel-effect3 .
 
@@ -372,6 +373,7 @@ s:AcceptDomainModel a p:Method ;
   rdfs:label "Accept the domain model" ;
   rdfs:comment "Settles on the current version as what the team means to build on, so world models may choose it." ;
   p:appliesTo s:DomainModel ;
+  p:mainAction true ;
   p:precondition ssh:AcceptDomainModel-pre ;
   p:effect s:AcceptDomainModel-effect1 .
 
@@ -401,6 +403,7 @@ s:ShapeJoins a p:Method ;
   rdfs:label "Shape the joins" ;
   rdfs:comment "Say how the areas meet: what is the same thing in both, what crosses from one to another, and who works across. Accepting its proposal adds a new version." ;
   p:appliesTo s:WorldModel ;
+  p:mainAction true ;
   p:input s:ShapeJoins-joins ;
   p:effect s:ShapeJoins-effect1, s:ShapeJoins-effect2, s:ShapeJoins-effect3 .
 
@@ -454,6 +457,7 @@ s:AcceptWorldModel a p:Method ;
   rdfs:label "Accept the world model" ;
   rdfs:comment "Settles on the current version as the world the team means to build on, so projects may use it." ;
   p:appliesTo s:WorldModel ;
+  p:mainAction true ;
   p:precondition ssh:AcceptWorldModel-pre ;
   p:effect s:AcceptWorldModel-effect1 .
 
@@ -557,6 +561,7 @@ s:Publish a p:Method ;
   rdfs:label "Publish" ;
   rdfs:comment "Builds the project's world package in its look and commits it to the deployment's publishing repository, in the project's own folder." ;
   p:appliesTo s:Project ;
+  p:mainAction true ;
   p:input s:Publish-why ;
   p:effect s:Publish-effect1, s:Publish-effect2 .
 

@@ -52,11 +52,6 @@ html:root {
   --pf-v6-c-toolbar--m-sticky--PaddingBlockEnd: var(--pf-t--global--spacer--xs);
 }
 
-/* In the object panel, the bar takes the panel's own surface, which is lighter than the content area in dark mode. */
-.app-page .pf-v6-c-drawer__panel .pf-v6-c-toolbar.pf-m-sticky {
-  --pf-v6-c-toolbar--m-sticky--BackgroundColor: var(--pf-v6-c-drawer__panel--BackgroundColor);
-}
-
 .app-page .pf-v6-c-page__main-container {
   border-width: 0;
 }
@@ -111,11 +106,14 @@ html body .pf-v6-c-card:not(.pf-m-plain) {
 }
 
 /*
- * Dialogs, menus and popovers float over the page as glass too. The object panel stays opaque: it is read at length and
- * lies over the list, whose text would show through it. It takes the glass's edge.
+ * Dialogs, menus, popovers and drawer panels, such as the object panel, float over the page as glass too. A panel is glass
+ * of the content area's own surface, so cards stand on it as they do on the page. It is read at length, so its blur is
+ * twice as wide: what lies behind tints it but forms no shapes behind the text.
  */
 html body .pf-v6-c-drawer__panel {
   --pf-v6-c-drawer__panel--BorderColor: var(--app-glass--edge);
+  --pf-v6-c-drawer__panel--BackgroundColor: var(--app-glass--content);
+  backdrop-filter: blur(var(--pf-t--global--spacer--xl)) saturate(160%);
 }
 html body .pf-v6-c-modal-box {
   --pf-v6-c-modal-box--BackgroundColor: var(--app-glass--floating);

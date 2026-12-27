@@ -1,9 +1,12 @@
-import { AlertActionCloseButton, Checkbox, DropdownList, FileUpload, FileUploadHelperText, FormHelperText, HelperText, HelperTextItem, Icon, MenuToggle, MenuToggleCheckbox, TabTitleText, type MenuToggleElement } from '@patternfly/react-core';
+import { AlertActionCloseButton, Badge, Checkbox, DropdownList, FileUpload, FileUploadHelperText, FormHelperText, HelperText, HelperTextItem, Icon, MenuToggle, MenuToggleCheckbox, SelectList, TabTitleText, type MenuToggleElement } from '@patternfly/react-core';
 import { InnerScrollContainer } from '@patternfly/react-table';
 import CheckCircleIcon from '@patternfly/react-icons/dist/esm/icons/check-circle-icon';
+import CommentsIcon from '@patternfly/react-icons/dist/esm/icons/comments-icon';
 import EllipsisHIcon from '@patternfly/react-icons/dist/esm/icons/ellipsis-h-icon';
+import FilterIcon from '@patternfly/react-icons/dist/esm/icons/filter-icon';
 import OutlinedCircleIcon from '@patternfly/react-icons/dist/esm/icons/outlined-circle-icon';
-import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type MouseEvent, type ReactNode, type Ref } from 'react';
+import PaperPlaneIcon from '@patternfly/react-icons/dist/esm/icons/paper-plane-icon';
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type Ref } from 'react';
 import { componentsById, type Intent, type ViewNode, type ViewSpec } from './catalog';
 import { createPortal } from 'react-dom';
 import { isWebAddress, validateView } from './validateView';
@@ -216,6 +219,158 @@ function ActionsMenu({ node, host }: { node: ViewNode; host: RenderHost }) {
   );
 }
 
+/** The values a field holds, for the controls that share one: separated by spaces. */
+const valuesOf = (host: RenderHost, field: string) => (host.values?.[field] ?? '').split(' ').filter(Boolean);
+
+/** A checkbox select (catalog Select): values in named groups behind one button, open while the person chooses. */
+function SelectMenu({ node, host }: { node: ViewNode; host: RenderHost }) {
+  const [isOpen, setOpen] = useState(false);
+  const { Select, SelectGroup, SelectOption } = library;
+  const props = node.props as { label: string; 'aria-label': string; icon?: 'filter'; count?: number };
+  return (
+    <Select
+      role="menu"
+      isOpen={isOpen}
+      onOpenChange={(open: boolean) => setOpen(open)}
+      isScrollable
+      maxMenuHeight="24rem"
+      popperProps={{ position: 'center', maxWidth: 'min(24rem, 90vw)' }}
+      toggle={(ref: Ref<MenuToggleElement>) => (
+        <MenuToggle
+          ref={ref}
+          variant="plainText"
+          // With values chosen it is named by what it shows, such as Filter 2 chosen, so voice control finds it by those words.
+          {...(props.count ? {} : { 'aria-label': props['aria-label'] })}
+          isExpanded={isOpen}
+          onClick={() => setOpen((open) => !open)}
+          {...(props.icon === 'filter' ? { icon: <FilterIcon /> } : {})}
+          {...(props.count ? { badge: <Badge isRead screenReaderText="chosen">{props.count}</Badge> } : {})}
+        >
+          {props.label}
+        </MenuToggle>
+      )}
+    >
+      {(node.children ?? []).map((group, i) => (
+        <SelectGroup key={i} labelHeadingLevel="h3" label={(group.props as { label: string }).label}>
+          <SelectList aria-label={(group.props as { label: string }).label}>
+            {(group.children ?? []).map((option) => {
+              const { label, value, count } = option.props as { label: string; value: string; count?: number };
+              const chosen = option.field ? valuesOf(host, option.field) : [];
+              const isSelected = chosen.includes(value);
+              return (
+                <SelectOption
+                  key={value}
+                  hasCheckbox
+                  value={value}
+                  isSelected={isSelected}
+                  isDisabled={count === 0 && !isSelected}
+                  onClick={() => option.field && host.onField?.(option.field, (isSelected ? chosen.filter((v) => v !== value) : [...chosen, value]).join(' '))}
+                >
+                  {label}
+                  {count !== undefined && <span className="app-option-count"> ({count})</span>}
+                </SelectOption>
+              );
+            })}
+          </SelectList>
+        </SelectGroup>
+      ))}
+    </Select>
+  );
+}
+
+/**
+ * A field that opens from the Ask icon (catalog TextArea `opensFrom`; design system spec 4.3, Ask about these). It opens in
+ * place, one line high like a search field, and grows downward over what is below it, never pushing it.
+ */
+function AskField({ node, host }: { node: ViewNode; host: RenderHost }) {
+  const { Button, Spinner, TextArea, Tooltip } = library;
+  const { 'aria-label': name, isBusy, opensWith } = node.props as { 'aria-label': string; isBusy?: boolean; opensWith?: string };
+  const open = () => {
+    setOpen(true);
+    if (opensWith) host.onField?.(field, opensWith);
+  };
+  const field = node.field ?? '';
+  const value = host.values?.[field] ?? '';
+  const [isOpen, setOpen] = useState(false);
+  const icon = useRef<HTMLButtonElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
+  // Focus goes back to the icon once it is drawn again.
+  const refocus = useRef(false);
+  const close = (returnFocus: boolean) => {
+    refocus.current = returnFocus;
+    setOpen(false);
+    if (value) host.onField?.(field, '');
+  };
+  useEffect(() => {
+    if (isOpen) input.current?.focus();
+    else if (refocus.current) {
+      refocus.current = false;
+      icon.current?.focus();
+    }
+  }, [isOpen]);
+  // As tall as its text; the stylesheet stops it at eight lines, where it scrolls.
+  useLayoutEffect(() => {
+    const el = input.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [value, isOpen]);
+  // Asked and answered: the host has emptied the field, so it folds back into its icon.
+  const asked = useRef(false);
+  useEffect(() => {
+    if (isBusy) asked.current = true;
+    else if (asked.current) {
+      asked.current = false;
+      if (!value && isOpen) close(frame.current?.contains(document.activeElement) ?? false);
+    }
+  });
+  const send = () => {
+    if (value.trim() && !isBusy && node.intent) host.onIntent?.(node.intent);
+  };
+  if (!isOpen) {
+    return (
+      <Tooltip content={name} aria="none">
+        <Button ref={icon} variant="plain" className="app-ask" aria-label={name} aria-expanded={false} icon={<CommentsIcon />} onClick={open} />
+      </Tooltip>
+    );
+  }
+  return (
+    <div
+      ref={frame}
+      className="app-ask-field"
+      onBlur={(event) => {
+        if (!value.trim() && !isBusy && !event.currentTarget.contains(event.relatedTarget)) close(false);
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') return;
+        event.stopPropagation();
+        close(true);
+      }}
+    >
+      <div className="app-ask-field__box">
+        <TextArea
+          ref={input}
+          rows={1}
+          resizeOrientation="none"
+          aria-label={name}
+          placeholder={name}
+          value={value}
+          onChange={(_event: unknown, text: string) => host.onField?.(field, text)}
+          onKeyDown={(event: KeyboardEvent) => {
+            if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
+            event.preventDefault();
+            send();
+          }}
+        />
+        <div className="app-ask-field__send">
+          {isBusy ? <Spinner size="md" aria-valuetext="Looking through the list" /> : <Button variant="plain" size="sm" aria-label="Send" isDisabled={!value.trim()} icon={<PaperPlaneIcon />} onClick={send} />}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** The object the Card being drawn opens, so its title can be the card's button. */
 const OpensContext = createContext<string | undefined>(undefined);
 /** The address of the page a card shows, such as a metric's objects, for its title's link (design system spec 4.3, Home). */
@@ -283,6 +438,14 @@ function ShowingCard({ node, host }: { node: ViewNode; host: RenderHost }) {
   );
 }
 
+/** What an element scrolls in: its nearest ancestor that scrolls, or the page. */
+function scrollerOf(el: Element): Element | null {
+  for (let at = el.parentElement; at && at !== document.body; at = at.parentElement) {
+    if (/auto|scroll/.test(getComputedStyle(at).overflowY)) return at;
+  }
+  return null;
+}
+
 /**
  * A sticky Toolbar, such as an object list's bar (design system spec 4.3), shows its shadow only once the list has
  * scrolled under it. A marker just above the bar leaves view as the bar sticks; until then the bar has no shadow.
@@ -295,10 +458,9 @@ function StickyToolbar({ node, host }: { node: ViewNode; host: RenderHost }) {
     const el = marker.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver(([entry]) => {
-      // Out of view above the bar means the bar has stuck; out of view below it means the list is not yet in view.
-      const bar = el.nextElementSibling;
-      setStuck(!entry.isIntersecting && bar !== null && entry.boundingClientRect.top < bar.getBoundingClientRect().top);
-    });
+      // Below the view counts as in it, however far, so the marker is out of view only above it: the bar has stuck.
+      setStuck(!entry.isIntersecting);
+    }, { root: scrollerOf(el), rootMargin: '0px 0px 1000000px 0px' });
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
@@ -666,6 +828,8 @@ function Node({ node, host, ref }: { node: ViewNode; host: RenderHost; ref?: Ref
   if (entry.id === 'Table') return <ObjectTable node={node} host={host} />;
   if (entry.id === 'Tr') return <TableRow node={node} host={host} />;
   if (entry.id === 'Dropdown') return <ActionsMenu node={node} host={host} />;
+  if (entry.id === 'Select') return <SelectMenu node={node} host={host} />;
+  if (entry.id === 'TextArea' && (node.props as { opensFrom?: string } | undefined)?.opensFrom) return <AskField node={node} host={host} />;
   if (entry.id === 'Tabs') return <BoundTabs node={node} host={host} />;
   if (entry.id === 'Toolbar' && (node.props as { isSticky?: boolean } | undefined)?.isSticky) return <StickyToolbar node={node} host={host} />;
   const { label, name, ...props } = (node.props ?? {}) as Record<string, unknown>;
@@ -717,10 +881,17 @@ function Node({ node, host, ref }: { node: ViewNode; host: RenderHost; ref?: Ref
   // A Checkbox bound to a field is one of a set: the field holds the chosen values separated by spaces (design system spec 5.2).
   if (field && entry.id === 'Checkbox') {
     const value = props.value as string;
-    const chosen = (host.values?.[field] ?? '').split(' ').filter(Boolean);
+    const chosen = valuesOf(host, field);
     props.isChecked = chosen.includes(value);
     props.onChange = (_event: unknown, checked: boolean) =>
       host.onField?.(field, (checked ? [...chosen.filter((v) => v !== value), value] : chosen.filter((v) => v !== value)).join(' '));
+    delete props.value;
+  }
+  // A Label bound to a field stands for one of its values, which its close button takes away (catalog Label `value`).
+  if (field && entry.id === 'Label') {
+    const value = props.value as string;
+    props.onClose = () => host.onField?.(field, valuesOf(host, field).filter((v) => v !== value).join(' '));
+    props.closeBtnAriaLabel = `Remove ${label as string}`;
     delete props.value;
   }
   if (field && entry.id === 'Radio') {

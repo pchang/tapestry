@@ -13,15 +13,47 @@
   block-size: 100%;
 }
 
-/* The top bar: Back at the start, Expand and Close at the end. It is a thin band, and the object starts right beneath it. */
-.app-object-panel__head .pf-v6-c-drawer__head {
-  align-items: center;
+/*
+ * The top bar: Back at the start, Expand and Close at the end. It is a thin band locked to the panel's top, as glass, and
+ * the object scrolls beneath it. Its height is named, so what sticks or scrolls into view in the panel stops below it.
+ */
+.app-object-panel {
+  --app-object-panel__head--BlockSize: calc(var(--pf-t--global--spacer--lg) * 2);
+  /* No room above the bar, where the object would show as it scrolls. */
+  --pf-v6-c-drawer__panel--PaddingBlockStart: 0;
+  scroll-padding-block-start: calc(var(--app-object-panel__head--BlockSize) + var(--pf-t--global--spacer--3xl));
 }
 .pf-v6-c-drawer__head.app-object-panel__head {
-  padding-block-end: 0;
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--pf-t--global--z-index--md);
+  flex-shrink: 0;
+  align-items: center;
+  box-sizing: border-box;
+  block-size: var(--app-object-panel__head--BlockSize);
+  padding-block: 0;
+  /* Nearly opaque: glass on glass blurs little, and what scrolls beneath must not compete with the buttons. */
+  background-color: color-mix(in srgb, var(--app-content--BackgroundColor) 95%, transparent);
+  backdrop-filter: var(--app-glass--BackdropFilter);
+}
+.app-object-panel__head .pf-v6-c-drawer__actions {
+  align-self: center;
+  margin-block-start: 0;
 }
 .app-object-panel__body {
-  padding-block-start: var(--pf-t--global--spacer--sm);
+  padding-block-start: var(--pf-t--global--spacer--xs);
+}
+/* A list bar in the panel sticks beneath the top bar; its marker is raised as far, so it leaves view as the bar sticks. */
+.app-object-panel .pf-v6-c-toolbar.pf-m-sticky {
+  inset-block-start: var(--app-object-panel__head--BlockSize);
+}
+.app-object-panel .pf-v6-c-toolbar.pf-m-sticky:not(.app-is-stuck) {
+  --pf-v6-c-toolbar--m-sticky--BackgroundColor: transparent;
+  backdrop-filter: none;
+}
+.app-object-panel .app-sticky-marker {
+  position: relative;
+  inset-block-start: calc(-1 * var(--app-object-panel__head--BlockSize));
 }
 
 /* A tab's content starts a gutter below the tabs. */
@@ -35,11 +67,10 @@
   overflow-x: clip;
 }
 
-/* Each object has the panel's surface, and the one moving in passes over the one moving out. */
+/* The one moving in passes over the one moving out, which fades as it goes: both are clear, on the panel's glass. */
 .app-object-layer {
   position: relative;
   z-index: 1;
-  background-color: var(--pf-t--global--background--color--floating--default);
 }
 
 .app-object-layer--leaving {
@@ -79,12 +110,20 @@
 }
 
 @keyframes app-object-out-to-start {
+  50%,
+  to {
+    opacity: 0;
+  }
   to {
     transform: translateX(-100%);
   }
 }
 
 @keyframes app-object-out-to-end {
+  50%,
+  to {
+    opacity: 0;
+  }
   to {
     transform: translateX(100%);
   }

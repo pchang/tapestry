@@ -25,6 +25,8 @@ export interface MethodOption {
   steps?: ProblemClass[];
   /** True for an action a person chooses to take, not work waiting, such as running an analysis (platform spec 5.1). */
   onDemand?: boolean;
+  /** True for a task that carries its object's work on (platform spec 5.1, To do, The main action). */
+  mainAction?: boolean;
   /**
    * Needs you (platform spec 5.4, Preconditions are a step): each reason a precondition gives, with the methods that
    * clear it where the ontology says so. Absent when no precondition blocks it.
@@ -88,6 +90,7 @@ export async function methodsFor(graph: Graph, object: string, mayRun?: (method:
     blocks.push(...unmet);
     const needs = unmet.map((reason) => ({ reason, clearedBy: clearedBy(graph.store, object, method, reason) }));
     const onDemand = ask(graph.store, `ASK { <${method}> p:onDemand true }`);
+    const mainAction = !onDemand && ask(graph.store, `ASK { <${method}> p:mainAction true }`);
     options.push({
       method,
       label,
@@ -96,6 +99,7 @@ export async function methodsFor(graph: Graph, object: string, mayRun?: (method:
       archetype: archetypeOf(graph.store, method),
       steps: stepsOf(graph.store, method),
       ...(onDemand ? { onDemand } : {}),
+      ...(mainAction ? { mainAction } : {}),
       ...(needs.length ? { needs } : {}),
     });
   }

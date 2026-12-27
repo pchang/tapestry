@@ -1,6 +1,6 @@
 # Design System Spec
 
-Version 1.24. December 27, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.94, sections 3.6, 3.7, 5.1, 5.4 and 7.
+Version 1.25. December 27, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.95, sections 3.6, 3.7, 5.1, 5.4 and 7.
 
 This spec chooses the design system for the platform and defines how agents read it. It is platform-level and domain-free.
 
@@ -217,6 +217,14 @@ To do, the list of a type's objects and the search page are object lists (patter
   - A batch is not set aside in the dock.
 - **Ask about the chosen.** Last among the actions for what is chosen, after the set and batch actions and their … menu, the Ask speech bubbles, named "Ask about the" and how many, such as "Ask about the 3 selected". Anticipation first: the set and batch actions are what the platform anticipates, so they come first, and Ask is the free-text way forward for the chosen objects when none of them fits, including when no action applies to all of them. It opens the chat on a conversation about them (4.1, About the chosen).
 
+**Summary of a list** (platform spec 5.2, Summary of a list) sits between the list's title and count and its list bar, on a type's page, a metric's page, a one-type search and an object's tab. It scrolls away with the page; the list bar below it is what sticks.
+
+- **One row of up to four figures** on a card, side by side from lg up, two to a row from md up and one on phones, each with its name and drawn by Figures (5.1). It is lower than a row of the list's cards, so the objects are still in view beneath it.
+- **It can be put away.** Its heading, "Summary", is an Expandable section toggle. The choice is kept on the device and applies to every list. On phones it starts collapsed.
+- **Each part is a button.** A stage, a value or a count narrows the list as Filter does, and shows as chosen in both places and as a label under the bar. Choosing it again takes it away. An amount is only read.
+- **It follows the list.** Narrowed, its heading says of how many, such as "Summary of 3 of 26 safety cases". Figures change in place and the row keeps its height, so the list does not jump. A value no longer in the list stays, at zero, while the narrowing lasts.
+- **It looks unlike a briefing,** which speaks to the person about one object: it has no verdict, health or advice.
+
 **Home** (platform spec 5.1, Home) is each person's homepage, in this order under the greeting: Your world, then Where things stand, then Your work with the To do summary and list. Every section is drawn the same way for every role; only the ontology's metrics and the person's types differ.
 
 - **Your world.** Under the heading "Your world", one tile per metric the person's roles watch, in a gallery: two to a row on phones, four from md up. Each tile is a card with the metric's name, its count large, "of" the type's total in small text beneath when that helps, and its health as a status label with its icon: On track (success), Watch (warning) or At risk (danger). An information-only metric has no label. Status colors are never used for anything else on Home, and the label's word always goes with its color, so health is never told by color alone. When the metric counts any objects, the whole tile is clickable and opens them on a page of their own, with its title as the link, so it can be reached by keyboard and opened in a new tab; a tile that counts nothing is not clickable. The page shows a "Back to Home" link with a left arrow above the heading, which returns to Home however the person came, even from a bookmark or a shared address; then the metric's name as the page's heading, its description and its health under it, then the objects as an object list (4.3). The link stands at the top of the page even when the metric cannot be shown. The page has an address of its own, so it can be bookmarked and shared.
@@ -251,7 +259,16 @@ Every object opens in a side panel (platform spec 5.1, Within an object). It is 
 
   An exit replaces the stages after the one it left from, so a refuted signal reads detected, under evaluation, refuted. The stepper is vertical below md, where five stages side by side would not fit, and horizontal from md up. Colour is never the only signal: every step has its stage in text, and the current one says Now.
 - **Tabs** (pattern `object`) under the header: Overview, then one tab per relationship end that holds many objects, each with its count, contained objects first. On phones the tabs scroll sideways.
-  - **Overview.** The properties as a description list. A value an outside agent wrote says so after it, in small, subtle text, such as "Written by Northbridge query agent", so a person weighs it as an outside claim (platform spec 3.4, Outside agents, Exposure). A web address is a link to it, the address itself as its text with an external link icon after it, as in a line of text (Button, link, inline), and it opens in a new tab, which assistive technology is told as well as the eye, so the platform is never left behind; an address too long for its column breaks anywhere rather than running past it. Only an http or https address is a link (view spec `visits`): any other reads as text, so a stored value never runs as script. Then Linked, the ends that hold at most one object, each named by the type at its other end, such as Study, or by its relationship when two reach the same type or it reaches the object's own type, such as "Duplicate of", with a link to the object or None. Then the type, its domain and the last change: the method, who ran it and when.
+  - **Overview.** The briefing, below, then Details: the properties as a description list. A value an outside agent wrote says so after it, in small, subtle text, such as "Written by Northbridge query agent", so a person weighs it as an outside claim (platform spec 3.4, Outside agents, Exposure). A web address is a link to it, the address itself as its text with an external link icon after it, as in a line of text (Button, link, inline), and it opens in a new tab, which assistive technology is told as well as the eye, so the platform is never left behind; an address too long for its column breaks anywhere rather than running past it. Only an http or https address is a link (view spec `visits`): any other reads as text, so a stored value never runs as script. Then Linked, the ends that hold at most one object, each named by the type at its other end, such as Study, or by its relationship when two reach the same type or it reaches the object's own type, such as "Duplicate of", with a link to the object or None. Then the type, its domain and the last change: the method, who ran it and when.
+  - **The briefing** (platform spec 3.3, Briefings) opens the Overview, before its details. It is one column of tiers, each a section (4.5), from general to specific, and drawn the same way for every type and role:
+    1. **Verdict.** One line, larger than body text: its health as a status label, as on Home, then the sentence. A sentence a model wrote is marked as generated, as a draft is, and takes the place of the rules' sentence without moving what is below it.
+    2. **Your move.** The work waiting inside the object, grouped by method, such as "Close query · 3", each opening those objects as a list; then what others hold, in one quiet line with who holds it. The object's own methods stay in the header and are not repeated here.
+    3. **Vital signs.** Up to four tiles, as Home's Your world draws them, two to a row on phones and four from md up.
+    4. **Shape.** Up to three figures, each under its question as a heading, such as "Where is the unverified data?", drawn by Figures (5.1). One to a row on phones, two from lg up.
+    5. **Specifics.** The few objects behind it as a compact list, each opening in the panel, with a link to the rest, such as "See all 14".
+    - Then **Details**: the properties, Linked and About, as below.
+    - **Why this overview,** a quiet link at its foot, says which briefing it is, its version, for which role, and what each figure counts.
+    - The header, journey and tabs show at once. The briefing's place shows a spinner only if it is slow. If it cannot be read, a plain Alert says so and the details follow.
   - **Each other tab** says what the relationship means from here, such as "This study enrolls these patients.", then lists the objects as an object list like any other (4.3): the list bar, with selection, batch actions and the choice of cards or a list, then the objects, each with the methods the person can run on it. Or it says there are none yet.
   - **Activity**, last, on an outside agent's own page only (platform spec 3.4, Outside agents, Audit): what it committed and proposed, newest first, each with the method, the object, when, and the reason it gave; then what it read, newest first, each with the object and when. Each is a compact table, under a heading that gives its total, and shows the latest fifty. The tab's count is the commits and proposals.
 
@@ -335,6 +352,25 @@ Patterns are chosen by rules, not by free generation. The rules read the core lo
 | Compose | The pattern of the method's interaction archetype, in the table below | The archetype (platform spec 5.4) |
 | Commit | Preview as a Description list of before and after, then an Alert with the outcome | Whether the change is reversible |
 | Continue | Next steps in the outcome's Alert: link buttons named for the method and the object, each with why (After every commit, below) | What the change opened to the person |
+
+#### Figures
+
+A figure's display is chosen by what it shows, never by a briefing, a model or a type. These rules serve briefings, summaries of lists and Home.
+
+| What it shows | Display |
+|---|---|
+| One count or amount | A stat tile: its name, the figure large, and its health when it has one |
+| A share of a whole, or progress to a target | A thin bar filled to its share with the target at its end, and both figures in words, such as "10 of 240" |
+| Parts in an order, such as lifecycle stages | One segmented bar, its stages as text beneath, as Home's Where things stand |
+| Parts in no order, such as sites | Horizontal bars on one baseline, longest first, the first six and then how many more |
+| Change over time | A line, or bars when each period is a count of its own; fewer than three periods are given in words |
+| Lowest, middle and highest | The three figures in words, on a thin line that places them |
+
+- **The figures are always in text** beside the chart, and the chart's description gives them in words, so it is never read by color or shape alone.
+- **No pie, donut or gauge.** People compare lengths better than angles, and a bar fits a phone.
+- **Bars start at zero,** and two figures side by side that measure the same thing share one scale.
+- **Color means one thing.** A chart takes the brand's ramp. Status colors are for health only.
+- **A part is a link** to the objects it counts, with a target of at least 24 by 24 CSS pixels, and can be reached from the keyboard.
 
 #### The pattern hierarchy
 
@@ -615,6 +651,8 @@ A page at `#/catalog` shows the whole catalog so people can review it on any dev
 
 ## 7. Open Questions
 
+- Which of PatternFly's charts does Figures (5.1) need in the catalog beyond bars: its line, axis and threshold, and its bullet chart for a share, or the bars already there?
+- Are a briefing's tiers enough at three quarters' width, or should a long one offer its tiers as jump links?
 - How small can the component subset be while still covering every journey?
 - Should the platform add its own composites (for example, a state-transition preview) to the catalog?
 - Settings opens a menu; does it later need its own page?
@@ -754,3 +792,4 @@ A page at `#/catalog` shows the whole catalog so people can review it on any dev
 | 1.22 | 2026-12-27 | The object panel (4.4) is glass, as dialogs and menus are, of the content area's own surface, with a blur twice as wide since it is read at length (section 1). Its top bar is locked to the panel's top while the object scrolls beneath it, and a list bar in the panel sticks just below it. |
 | 1.23 | 2026-12-27 | One primary method (section 4.3): an object's one open main action (platform spec 0.93) is its primary button, first, wherever its methods are shown, the object panel and conversations included; every other method is secondary. Before, only To do's cards had a primary button, the first by name. |
 | 1.24 | 2026-12-27 | Narrowing a list (section 4.3; platform spec 0.94): the list bar gains Filter, assembled from the attributes of the listed objects, and Ask about these, the Ask icon that opens into a fixed-width field growing downward, scoped to the list; what narrows the list shows under the bar as labels that can be taken away. The process dock's chevron points the way the dock will move (4.1). |
+| 1.25 | 2026-12-27 | The object panel's Overview opens with a briefing in five tiers (section 4.4; platform spec 0.95, section 3.3), and a list of like objects has a summary above its bar whose parts narrow it (section 4.3). Figures (section 5.1): which display each kind of figure gets. None of it is built yet. |

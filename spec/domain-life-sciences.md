@@ -1,6 +1,6 @@
 # Domain Spec: Life Sciences Thread
 
-Version 0.62. December 27, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.93.
+Version 0.63. December 27, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.95.
 
 This spec applies the abstract platform pattern to three related life sciences domains. It defines the domains, their object types, the links between them, the personas, the journeys the platform must support and the regulatory obligations it must meet. It is the first domain applied under section 6 of the platform spec.
 
@@ -642,6 +642,38 @@ These make To do work for this domain (platform spec section 5.1).
 - **Urgent values:** high deviation risk (high), elevated deviation risk (medium), a serious adverse event or case (high), a critical quality event (high), a major quality event (medium), a submission due soon (high) or overdue (highest).
 - **Deadlines:** a submission's due date, and the date a visit is scheduled for.
 
+### Briefings
+
+The first specific briefings (platform spec 3.3, Briefings), both for Study and both adapting Holds work. They are the platform's first test that one object is worth two overviews: the Clinical Data Manager reaches the study's patients and their data; the Clinical Operations Lead reaches none of it, so not one of those figures, even as a count. Every other type is briefed by its reference briefing. Not built yet.
+
+The last column is what each shows for the Phase II study, ST-01, in the seed graph, read as each persona with no organization or site scope. It is these briefings' answer key: a test will hold them to it. Figures that depend on today's date are described, not given.
+
+**Study, for the Clinical Data Manager.** Guidance: this person's goal is clean data at study lock. Lead with what stops a lock, and where it is, since the remedy is a conversation with a site.
+
+| Tier | Question | Reading | ST-01 in the seed |
+|---|---|---|---|
+| Vital signs | Open data queries | Metric within; watch 3, at risk 6 | 3, Watch |
+| | Data records awaiting verification | Metric within; watch 10, at risk 20 | 14, Watch |
+| | Adverse events awaiting reconciliation | Metric within; watch 1, at risk 3 | 2, Watch |
+| | Overdue visits | Metric within; watch 1, at risk 3 | By today's date |
+| Shape | How far is enrollment? | Share: patients randomized, of the planned enrollment of the protocol in force | 10 of 240 |
+| | Where is the unverified data? | Spread: data records entered, by site | SITE-1 6, SITE-2 5, SITE-3 3 |
+| | How are the queries moving? | Spread: data queries, by status | Open 3, answered 3, closed 2 |
+| Specifics | Which queries are open? | List: data queries open | The 3 open |
+
+**Study, for the Clinical Operations Lead.** Guidance: this person's goal is a study delivered on time and on budget, with its service providers overseen. Lead with whether the sites can work, then who covers them, then what is about to change in the plan.
+
+| Tier | Question | Reading | ST-01 in the seed |
+|---|---|---|---|
+| Vital signs | Sites activated | Share: sites activated, of the study's sites | 3 of 3 |
+| | Sites with payment overdue | Count: sites, payment overdue; watch 1, at risk 2 | 1, Watch |
+| | Assignments | Count: assignments that cover the study | 3 |
+| Shape | How are the sites paid? | Spread: sites, by payment | Current 2, overdue 1 |
+| Specifics | Which sites are owed? | List: sites, payment overdue | SITE-3 |
+| | What is about to change? | List: study scenarios that explore the study | SSC-4, the Week 16 safety visit, draft |
+
+Your move and the verdict are the platform's to work out, so neither briefing declares them. With no model, the Clinical Operations Lead's verdict is "Watch: 1 site with payment overdue."
+
 ### Interaction archetypes
 
 Each method's interaction archetype, derived by the rules in platform spec section 5.4. No method overrides its rule. Run simulation and Run signal detection are marked as running in the background.
@@ -1152,6 +1184,8 @@ Patients, visits, data records, data queries, adverse events, safety cases and m
 
 ## 12. Open Questions
 
+- The Clinical Operations Lead answers for a study delivered on time but reaches no patients, so its briefing cannot say how far enrollment is. Should the study or its sites record an enrollment figure that is not personal health data, and who would keep it?
+- Which briefings come after Study: Safety Case for the Drug Safety Physician, and Batch for the Quality Lead?
 - Should a fourth persona represent the regulator, consuming Submissions through the gateway?
 - Which LOINC codes map Blood Pressure and its components? They could not be checked at their source when the measure was built, so none is declared yet.
 - Should Data Record become a data point, a reference to a value in a dataset version, now that values live in datasets (platform spec 3.2)?
@@ -1254,3 +1288,4 @@ Patients, visits, data records, data queries, adverse events, safety cases and m
 | 0.60 | 2026-12-26 | Signed methods run under the platform's notary practice (section 6; platform spec 0.90). Approve protocol's meaning added to the table, which had left it out. |
 | 0.61 | 2026-12-26 | Approve protocol needs two signatures, a Clinical Data Manager's and then a Clinical Scientist's, under a variant of the notary practice, Protocol approval (section 6; platform spec 0.91). |
 | 0.62 | 2026-12-27 | To do settings name the main actions (platform spec 0.93), and the tasks that are not: Record missed visit, Re-query, Confirm signal and Refute signal. |
+| 0.63 | 2026-12-27 | Briefings (section 6; platform spec 0.95): Study for the Clinical Data Manager and for the Clinical Operations Lead, with what each shows for ST-01 as their answer key. Two open questions: enrollment for a role that reaches no patients, and which briefings come next. |

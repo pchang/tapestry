@@ -157,6 +157,12 @@ test('in dark mode, a list bar in the object panel has the panel’s own surface
   await panel.getByRole('tab', { name: /^Studies/ }).click();
   const bar = panel.locator('.pf-v6-c-toolbar.pf-m-sticky').first();
   await expect(bar).toBeVisible();
-  const [barColor, panelColor] = await bar.evaluate((b) => [getComputedStyle(b).backgroundColor, getComputedStyle(b.closest('.pf-v6-c-drawer__panel')!).backgroundColor]);
-  expect(barColor).toBe(panelColor);
+  // Clear until the list scrolls under it, so the panel's own surface shows through; then the same surface as the panel's.
+  await expect(bar).not.toHaveClass(/app-is-stuck/);
+  await expect(bar).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  const [stuck, panelColor] = await bar.evaluate((b) => {
+    b.classList.add('app-is-stuck');
+    return [getComputedStyle(b).backgroundColor, getComputedStyle(b.closest('.pf-v6-c-drawer__panel')!).backgroundColor];
+  });
+  expect(stuck).toBe(panelColor);
 });

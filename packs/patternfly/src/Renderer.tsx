@@ -283,6 +283,14 @@ function ShowingCard({ node, host }: { node: ViewNode; host: RenderHost }) {
   );
 }
 
+/** What an element scrolls in: its nearest ancestor that scrolls, or the page. */
+function scrollerOf(el: Element): Element | null {
+  for (let at = el.parentElement; at && at !== document.body; at = at.parentElement) {
+    if (/auto|scroll/.test(getComputedStyle(at).overflowY)) return at;
+  }
+  return null;
+}
+
 /**
  * A sticky Toolbar, such as an object list's bar (design system spec 4.3), shows its shadow only once the list has
  * scrolled under it. A marker just above the bar leaves view as the bar sticks; until then the bar has no shadow.
@@ -295,10 +303,9 @@ function StickyToolbar({ node, host }: { node: ViewNode; host: RenderHost }) {
     const el = marker.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver(([entry]) => {
-      // Out of view above the bar means the bar has stuck; out of view below it means the list is not yet in view.
-      const bar = el.nextElementSibling;
-      setStuck(!entry.isIntersecting && bar !== null && entry.boundingClientRect.top < bar.getBoundingClientRect().top);
-    });
+      // Below the view counts as in it, however far, so the marker is out of view only above it: the bar has stuck.
+      setStuck(!entry.isIntersecting);
+    }, { root: scrollerOf(el), rootMargin: '0px 0px 1000000px 0px' });
     observer.observe(el);
     return () => observer.disconnect();
   }, []);

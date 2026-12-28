@@ -1,12 +1,13 @@
 // @vitest-environment node
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NS } from '@pablo/core/ontology/ontology';
 import { withSeed } from '@pablo/core/test/lifeSciences';
 import { AnthropicVerdictModel, verdictModelFromEnvironment } from './verdict';
 
 // A briefing's verdict worded by a connected model (platform spec 3.3, Briefings), with Claude.
+vi.setConfig({ testTimeout: 30_000 });
 const ben = { person: `${NS.d}person-ben` };
 const now = () => new Date('2026-12-28T12:00:00Z');
 

@@ -96,6 +96,11 @@
           "isInline": {
             "type": "boolean",
             "description": "Sits in a line of text, for a link button such as a linked object"
+          },
+          "chartColor": {
+            "type": "string",
+            "pattern": "^var\\(--pf-t--chart--color--green--[1-5]00\\)$",
+            "description": "The chart color token of the part of a chart this button stands for, shown as a swatch before its label, so the chart's key is also the way to its objects (design system 5.1, Figures)"
           }
         },
         "anyOf": [
@@ -5056,8 +5061,8 @@
                 "properties": {
                   "fill": {
                     "type": "string",
-                    "pattern": "^var\\(--pf-t--chart--color--green--[1-5]00\\)$",
-                    "description": "A chart color token, as var(--pf-t--chart--color--green--100) to 500"
+                    "pattern": "^var\\(--pf-t--(chart--color--green--[1-5]00|global--border--color--default)\\)$",
+                    "description": "A chart color token, as var(--pf-t--chart--color--green--100) to 500; or var(--pf-t--global--border--color--default) for the rest of a whole not yet reached, which is no part of its own (design system 5.1, Figures)"
                   },
                   "stroke": {
                     "const": "var(--pf-t--global--background--color--primary--default)",

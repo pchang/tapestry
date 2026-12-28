@@ -31,6 +31,17 @@ describe('HTTP transport', () => {
     expect(await api('/objects/B-002', elena)).toEqual({ status: 401, body: { reasons: ['Authentication is required. No sign-in is configured.'] } });
   });
 
+  it('briefs a person on an object, says when there is no briefing, and opens only the figures it has', async () => {
+    const api = await start();
+    const { body } = await api('/objects/ST-01/briefing', 'person-marcus');
+    expect(body.briefing).toMatchObject({ verdict: expect.anything(), vitalSigns: { shown: expect.any(Array) } });
+    const sites = body.briefing.vitalSigns.shown.find((f: { label: string }) => f.label === 'Sites activated');
+    expect((await api(`/objects/ST-01/briefing/${sites.key}`, 'person-marcus')).body.objects).toHaveLength(sites.count);
+    expect((await api('/objects/ST-01/briefing/nothing', 'person-marcus')).status).toBeGreaterThanOrEqual(400);
+    expect((await api('/objects/Q-01/briefing', 'person-ben')).body).toEqual({ briefing: null });
+    expect((await api('/objects/ST-01/briefing')).status).toBe(401);
+  });
+
   it('asks for a principal in development mode', async () => {
     const api = await start();
     expect((await api('/objects/B-002')).status).toBe(401);

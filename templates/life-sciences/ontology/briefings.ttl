@@ -1,0 +1,133 @@
+@prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix sh:      <http://www.w3.org/ns/shacl#> .
+@prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix prov:    <http://www.w3.org/ns/prov#> .
+@prefix p:       <https://w3id.org/pablo-platform/platform#> .
+@prefix ls:      <https://w3id.org/pablo-platform/life-sciences#> .
+@prefix lst:     <https://w3id.org/pablo-platform/life-sciences/term#> .
+@prefix lss:     <https://w3id.org/pablo-platform/life-sciences/shape#> .
+@prefix ncit:    <http://purl.obolibrary.org/obo/NCIT_> .
+<https://w3id.org/pablo-platform/life-sciences/briefings> a owl:Ontology ;
+  dcterms:title "Life sciences briefings" ;
+  rdfs:comment "What each persona's overview of an object answers for them (domain spec section 6, Briefings; platform spec 3.3, Briefings)." ;
+  owl:versionInfo "0.1.0" ;
+  owl:versionIRI <https://w3id.org/pablo-platform/life-sciences/briefings/0.1.0> ;
+  dcterms:created "2026-12-27"^^xsd:date .
+
+# ---------------------------------------------------------------- Study, for the Clinical Data Manager
+
+ls:StudyDataBriefing a p:Briefing ;
+  rdfs:label "Study, for clean data" ;
+  rdfs:comment "What stands between a study and its data lock, and where it is." ;
+  p:briefs ls:Study ;
+  p:briefingFor ls:ClinicalDataManager ;
+  p:adaptsBriefing p:HoldsWork .
+
+ls:StudyDataBriefing-1.0 a p:BriefingVersion ;
+  p:versionOfBriefing ls:StudyDataBriefing ;
+  p:briefingVersion "1.0" ;
+  p:owner ls:ClinicalDataManager ;
+  p:approvedOn "2026-12-27"^^xsd:date ;
+  p:guidance """This person's goal is clean data at study lock.
+
+- Lead with what stops a lock: open queries, unverified records, adverse events not yet reconciled and visits that did not happen on time.
+- Then say where it is, by site, since the remedy is usually a conversation with a site.
+- How far enrollment is says how much more data is still to come.""" ;
+  p:question ls:StudyData-openQueries, ls:StudyData-unverified, ls:StudyData-unreconciled, ls:StudyData-overdueVisits,
+    ls:StudyData-enrollment, ls:StudyData-unverifiedBySite, ls:StudyData-queriesByStatus, ls:StudyData-queriesOpen .
+
+ls:StudyData-openQueries a p:BriefingQuestion ;
+  rdfs:label "Open data queries" ; rdfs:comment "Data queries still open." ;
+  p:tier p:Tier-vitalSigns ; p:order 1 ; p:reading p:Reading-metric ; p:readsMetric ls:Metric-OpenDataQueries ;
+  p:watchAt 3 ; p:riskAt 6 .
+ls:StudyData-unverified a p:BriefingQuestion ;
+  rdfs:label "Data records awaiting verification" ; rdfs:comment "Data records entered and not yet verified against their source." ;
+  p:tier p:Tier-vitalSigns ; p:order 2 ; p:reading p:Reading-metric ; p:readsMetric ls:Metric-RecordsAwaitingVerification ;
+  p:watchAt 10 ; p:riskAt 20 .
+ls:StudyData-unreconciled a p:BriefingQuestion ;
+  rdfs:label "Adverse events awaiting reconciliation" ; rdfs:comment "Adverse events reported to safety and not yet reconciled with their cases." ;
+  p:tier p:Tier-vitalSigns ; p:order 3 ; p:reading p:Reading-metric ; p:readsMetric ls:Metric-EventsAwaitingReconciliation ;
+  p:watchAt 1 ; p:riskAt 3 .
+ls:StudyData-overdueVisits a p:BriefingQuestion ;
+  rdfs:label "Overdue visits" ; rdfs:comment "Visits still scheduled after the date they were scheduled for." ;
+  p:tier p:Tier-vitalSigns ; p:order 4 ; p:reading p:Reading-metric ; p:readsMetric ls:Metric-OverdueVisits ;
+  p:watchAt 1 ; p:riskAt 3 .
+
+ls:StudyData-enrollment a p:BriefingQuestion ;
+  rdfs:label "How far is enrollment?" ; rdfs:comment "Patients randomized, those who completed among them, of the planned enrollment of the protocol in force." ;
+  p:tier p:Tier-shape ; p:order 1 ; p:reading p:Reading-share ;
+  p:readsType ls:Patient ; p:inState lst:PatientEnrollment-randomized, lst:PatientEnrollment-completed ;
+  p:outOf ( ls:conductedUnder ls:plannedEnrollment ) .
+ls:StudyData-unverifiedBySite a p:BriefingQuestion ;
+  rdfs:label "Where is the unverified data?" ; rdfs:comment "Data records entered and not yet verified, by the site of their patient." ;
+  p:tier p:Tier-shape ; p:order 2 ; p:reading p:Reading-spread ;
+  p:readsType ls:DataRecord ; p:inState lst:DataRecordEntry-entered ;
+  p:spreadBy ( ls:capturedAt ls:visitFor ls:enrolledAt ) .
+ls:StudyData-queriesByStatus a p:BriefingQuestion ;
+  rdfs:label "How are the queries moving?" ; rdfs:comment "Data queries, by status." ;
+  p:tier p:Tier-shape ; p:order 3 ; p:reading p:Reading-spread ;
+  p:readsType ls:DataQuery ; p:spreadBy ls:dataQueryStatus .
+
+ls:StudyData-queriesOpen a p:BriefingQuestion ;
+  rdfs:label "Which queries are open?" ; rdfs:comment "Data queries still open, in To do's order." ;
+  p:tier p:Tier-specifics ; p:order 1 ; p:reading p:Reading-list ;
+  p:readsType ls:DataQuery ; p:inState lst:DataQueryStatus-open .
+
+# ---------------------------------------------------------------- Study, for the Clinical Operations Lead
+
+ls:StudyDeliveryBriefing a p:Briefing ;
+  rdfs:label "Study, for delivery" ;
+  rdfs:comment "Whether a study is being delivered on time and on budget, with its sites and service providers in place." ;
+  p:briefs ls:Study ;
+  p:briefingFor ls:ClinicalOperationsLead ;
+  p:adaptsBriefing p:HoldsWork .
+
+ls:StudyDeliveryBriefing-1.0 a p:BriefingVersion ;
+  p:versionOfBriefing ls:StudyDeliveryBriefing ;
+  p:briefingVersion "1.0" ;
+  p:owner ls:ClinicalDataManager ;
+  p:approvedOn "2026-12-27"^^xsd:date ;
+  p:guidance """This person's goal is a study delivered on time and on budget, with its service providers overseen.
+
+- Lead with whether the sites can work: activated, and paid.
+- Then who covers the study, and how far enrollment is against the plan. Enrollment is the figure last reported, so say its date.
+- Then what is about to change in the plan. This person reaches no patients: never say or suggest anything about one.""" ;
+  p:question ls:StudyDelivery-sitesActivated, ls:StudyDelivery-paymentOverdue, ls:StudyDelivery-assignments,
+    ls:StudyDelivery-enrollment, ls:StudyDelivery-sitesByPayment, ls:StudyDelivery-sitesOwed, ls:StudyDelivery-scenarios .
+
+ls:StudyDelivery-sitesActivated a p:BriefingQuestion ;
+  rdfs:label "Sites activated" ; rdfs:comment "Sites activated, of those the study runs at." ;
+  p:tier p:Tier-vitalSigns ; p:order 1 ; p:reading p:Reading-share ;
+  p:readsType ls:Site ; p:readsAlong ls:runsAt ; p:inState lst:SiteStatus-activated .
+ls:StudyDelivery-paymentOverdue a p:BriefingQuestion ;
+  rdfs:label "Sites with payment overdue" ; rdfs:comment "Sites the study runs at whose payment is overdue." ;
+  p:tier p:Tier-vitalSigns ; p:order 2 ; p:reading p:Reading-count ;
+  p:readsType ls:Site ; p:readsAlong ls:runsAt ; p:inState lst:SitePayment-overdue ;
+  p:watchAt 1 ; p:riskAt 2 .
+ls:StudyDelivery-assignments a p:BriefingQuestion ;
+  rdfs:label "Assignments" ; rdfs:comment "Assignments of people and organizations that cover the study." ;
+  p:tier p:Tier-vitalSigns ; p:order 3 ; p:reading p:Reading-count ;
+  p:readsType p:Assignment ; p:readsAlong [ sh:inversePath p:inScope ] .
+
+ls:StudyDelivery-enrollment a p:BriefingQuestion ;
+  rdfs:label "How far is enrollment?" ; rdfs:comment "Patients randomized as last reported for the whole study, of the planned enrollment of the protocol in force." ;
+  p:tier p:Tier-shape ; p:order 1 ; p:reading p:Reading-share ;
+  p:readsNumber ls:reportedEnrollment ; p:numberAsOf ls:enrollmentReportedAsOf ;
+  p:outOf ( ls:conductedUnder ls:plannedEnrollment ) .
+ls:StudyDelivery-sitesByPayment a p:BriefingQuestion ;
+  rdfs:label "How are the sites paid?" ; rdfs:comment "Sites the study runs at, by payment." ;
+  p:tier p:Tier-shape ; p:order 2 ; p:reading p:Reading-spread ;
+  p:readsType ls:Site ; p:readsAlong ls:runsAt ; p:spreadBy ls:sitePayment .
+
+ls:StudyDelivery-sitesOwed a p:BriefingQuestion ;
+  rdfs:label "Which sites are owed?" ; rdfs:comment "Sites the study runs at whose payment is overdue." ;
+  p:tier p:Tier-specifics ; p:order 1 ; p:reading p:Reading-list ;
+  p:readsType ls:Site ; p:readsAlong ls:runsAt ; p:inState lst:SitePayment-overdue .
+ls:StudyDelivery-scenarios a p:BriefingQuestion ;
+  rdfs:label "What is about to change?" ; rdfs:comment "Study scenarios that explore changes to the study." ;
+  p:tier p:Tier-specifics ; p:order 2 ; p:reading p:Reading-list ;
+  p:readsType ls:StudyScenario ; p:readsAlong [ sh:inversePath ls:explores ] .

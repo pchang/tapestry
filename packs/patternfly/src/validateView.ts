@@ -42,6 +42,7 @@ function checkNode(node: ViewNode, at: string): string[] {
 
   const errors: string[] = [];
   if (node.opens && entry.id !== 'Card' && entry.id !== 'Button') errors.push(`${at} only a Card or a Button opens an object`);
+  if (node.fills && entry.id !== 'Card' && entry.id !== 'Button') errors.push(`${at} only a Card or a Button fills a field`);
   if (node.lists && entry.id !== 'Button' && entry.id !== 'Title') errors.push(`${at} only a Button or a Title lists a type`);
   if (node.goes && entry.id !== 'Button') errors.push(`${at} only a Button goes to a place`);
   if (node.anchor && entry.id !== 'Title') errors.push(`${at} only a Title marks a place on the page`);

@@ -1,6 +1,6 @@
 # Domain Spec: Life Sciences Thread
 
-Version 0.62. December 27, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.93.
+Version 0.64. December 27, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.96.
 
 This spec applies the abstract platform pattern to three related life sciences domains. It defines the domains, their object types, the links between them, the personas, the journeys the platform must support and the regulatory obligations it must meet. It is the first domain applied under section 6 of the platform spec.
 
@@ -81,7 +81,7 @@ Covers a clinical trial from design to locked data.
 
 | Type | What it is | State dimensions |
 |---|---|---|
-| Study | A clinical trial of one or more formulations, in patients or in people without the disease (for example, healthy volunteers) | Status: planned, enrolling, active, closed, locked. Phase: I, II, III. Blinding: blinded, unblinded. |
+| Study | A clinical trial of one or more formulations, in patients or in people without the disease (for example, healthy volunteers) | Status: planned, enrolling, active, closed, locked. Phase: I, II, III. Blinding: blinded, unblinded. It also records its **reported enrollment**: how many patients have been randomized, and the date that was so (Report enrollment, section 3.3). |
 | Protocol | The plan a study is conducted under: its objectives, design, eligibility and schedule of assessments. Each version is its own protocol, with its version number, primary objective, planned enrollment and the date it came into force; an amendment is a new version that amends the one before it, with a summary of what it changes | Status: draft, in review, approved, superseded. |
 | Site | A hospital or clinic running the study | Status: selected, activated, closed. Payment: current, overdue. |
 | Patient | A person enrolled in a study. Labeled participant in studies without a disease state (see Terminology) | Enrollment: screened, consented, randomized, completed, withdrawn. Arm: unassigned, assigned. Arm visibility: hidden, revealed. The assigned arm itself is hidden while the study is blinded (rule 2). |
@@ -106,6 +106,7 @@ Covers a clinical trial from design to locked data.
 |---|---|---|---|---|
 | Consent | Patient | eConsent record | Enrollment is screened | Enrollment: consented |
 | Randomize | Patient | None | Enrollment is consented, study is enrolling | Enrollment: randomized. Arm: assigned |
+| Report enrollment | Study | Patients randomized, as of | Status is enrolling or later | Records both on the study, in place of the last report. On demand |
 | Complete visit | Visit | None | Status is scheduled | Status: completed |
 | Record missed visit | Visit | Reason | Status is scheduled | Status: missed. Records the reason |
 | Record data | Visit | Value, source | Status is completed | Creates a Data Record in entered, captured at the visit, with the value |
@@ -508,7 +509,7 @@ These are the domain's canonical roles (platform spec section 3.3). Each Can and
 | Computational Chemist | Scientific Innovation | Find a better compound | Run simulations, generate analogs, register and promote compounds | See patient-level clinical data |
 | Clinical Research Coordinator | Clinical Development | Run the study well at their site | Consent and randomize patients, complete visits or record them as missed, record data and adverse events, answer queries | Verify data. Close queries. See unblinded arms |
 | Clinical Research Associate | Clinical Development | Make sure site data match their sources | Verify data records and adverse events against source documents, raise queries | Enter or change site data. Answer queries. See unblinded arms |
-| Clinical Data Manager | Clinical Development | Get clean data to study lock | Raise, close and re-query queries, report adverse events to safety and reconcile them with their safety cases, lock studies, and send, approve and amend protocol versions | See unblinded arms. Change safety assessments |
+| Clinical Data Manager | Clinical Development | Get clean data to study lock | Raise, close and re-query queries, report adverse events to safety and reconcile them with their safety cases, lock studies, report enrollment, and send, approve and amend protocol versions | See unblinded arms. Change safety assessments |
 | Drug Safety Physician | Safety and Regulatory | Protect patients and meet reporting deadlines | Triage, assess, flag and merge cases, run detection and evaluate, confirm and refute signals, request unblinding, prepare submissions and approve those they did not prepare | Change clinical data. Release batches |
 | Portfolio Strategist | Clinical Development and Scientific Innovation | Fund the assets and indications most likely to reach patients | Explore opportunities and development options, from discovery's compounds | See patient-level clinical data |
 | Program Leader | Clinical Development | Take one asset to submission | Shape the target product profile, development options and study concepts of a program or opportunity | See unblinded arms |
@@ -636,11 +637,46 @@ The metrics each persona watches on Home (platform spec 5.1, Home), declared in 
 
 These make To do work for this domain (platform spec section 5.1).
 
-- **On-demand methods**, which a person chooses to run rather than work waiting: Run trial simulation, Compare study scenarios, Amend protocol, Run simulation, Generate analogs, Invalidate result, Quarantine batch, Open quality event, Record data, Record adverse event, Raise query, Cover a study, Cover a site, Unblind patient, Flag duplicate, Generate narrative, Run signal detection.
+- **On-demand methods**, which a person chooses to run rather than work waiting: Run trial simulation, Compare study scenarios, Amend protocol, Run simulation, Generate analogs, Invalidate result, Quarantine batch, Open quality event, Record data, Record adverse event, Raise query, Cover a study, Cover a site, Unblind patient, Flag duplicate, Report enrollment, Generate narrative, Run signal detection.
 - **Main actions**, each carrying its object's work on: Register, Promote to candidate, Sign experiment, Release batch, Consent, Randomize, Complete visit, Verify data record, Verify adverse event, Reconcile adverse event, Report to safety, Send protocol for review, Approve protocol, Answer query, Close query, Lock study, Triage, Assess, Merge duplicate, Prepare expedited report, Close case, Send for review, Submit, Evaluate signal, Start investigation, Assign CAPA, Close quality event, Start CAPA, Record CAPA outcome.
 - **Tasks that are not main actions**, since they are the exception or a judgment the platform must not lean on: Record missed visit, Re-query, Confirm signal, Refute signal.
 - **Urgent values:** high deviation risk (high), elevated deviation risk (medium), a serious adverse event or case (high), a critical quality event (high), a major quality event (medium), a submission due soon (high) or overdue (highest).
 - **Deadlines:** a submission's due date, and the date a visit is scheduled for.
+
+### Briefings
+
+The first specific briefings (platform spec 3.3, Briefings), both for Study and both adapting Holds work. They are the platform's first test that one object is worth two overviews: the Clinical Data Manager reaches the study's patients and their data; the Clinical Operations Lead reaches none of it, so not one of those figures, even as a count. Every other type is briefed by its reference briefing. Both are version 1.0, owned by the Clinical Data Manager, the role that may create and edit studies (platform spec 3.7, Owners approve).
+
+**Reported enrollment.** A Clinical Operations Lead answers for a study delivered on time and reaches no patients, so the platform never counts them for that role, not even as a total. A total for the whole study names nobody, and sponsors share it with everyone who delivers the study. So it is recorded, not counted: the Clinical Data Manager, who reaches the patients, reports it with **Report enrollment**, giving how many are randomized and as of when. It is a deliberate step by a person, with their name on it, and it gives no figure for a site or an arm, which in a small study could point to a person or weaken the blind. The Clinical Data Manager's own overview counts the patients themselves, so an out-of-date report is seen by the person who can put it right.
+
+The last column is what each shows for the Phase II study, ST-01, in the seed graph, read as each persona with no organization or site scope. It is these briefings' answer key: a test holds them to it. Figures that depend on today's date are described, not given.
+
+**Study, for the Clinical Data Manager.** Guidance: this person's goal is clean data at study lock. Lead with what stops a lock, and where it is, since the remedy is a conversation with a site.
+
+| Tier | Question | Reading | ST-01 in the seed |
+|---|---|---|---|
+| Vital signs | Open data queries | Metric within; watch 3, at risk 6 | 3, Watch |
+| | Data records awaiting verification | Metric within; watch 10, at risk 20 | 14, Watch |
+| | Adverse events awaiting reconciliation | Metric within; watch 1, at risk 3 | 2, Watch |
+| | Overdue visits | Metric within; watch 1, at risk 3 | By today's date |
+| Shape | How far is enrollment? | Share: patients randomized or completed, of the planned enrollment of the protocol in force | 10 of 240 |
+| | Where is the unverified data? | Spread: data records entered, by site | SITE-1 6, SITE-2 5, SITE-3 3 |
+| | How are the queries moving? | Spread: data queries, by status | Open 3, answered 3, closed 2 |
+| Specifics | Which queries are open? | List: data queries open | The 3 open |
+
+**Study, for the Clinical Operations Lead.** Guidance: this person's goal is a study delivered on time and on budget, with its service providers overseen. Lead with whether the sites can work, then who covers them, then what is about to change in the plan.
+
+| Tier | Question | Reading | ST-01 in the seed |
+|---|---|---|---|
+| Vital signs | Sites activated | Share: sites activated, of the study's sites | 3 of 3 |
+| | Sites with payment overdue | Count: sites, payment overdue; watch 1, at risk 2 | 1, Watch |
+| | Assignments | Count: assignments that cover the study | 3 |
+| Shape | How far is enrollment? | Share: the study's reported enrollment, of the planned enrollment of the protocol in force | 10 of 240, with the date reported |
+| | How are the sites paid? | Spread: sites, by payment | Current 2, overdue 1 |
+| Specifics | Which sites are owed? | List: sites, payment overdue | SITE-3 |
+| | What is about to change? | List: study scenarios that explore the study | SSC-4, the Week 16 safety visit, draft |
+
+Your move and the verdict are the platform's to work out, so neither briefing declares them. With no model, the Clinical Operations Lead's verdict is "Watch: 1 site with payment overdue."
 
 ### Interaction archetypes
 
@@ -743,6 +779,7 @@ Each method's steps, by Recognizing a class in platform spec section 5.4, as its
 | Adverse Event | Verify adverse event | Vouching | `p:attests` |
 | Adverse Event | Reconcile adverse event | Follows from the data → Vouching | `p:attests` |
 | Adverse Event | Report to safety | Missing facts → Handing over | `p:handsOver` |
+| Study | Report enrollment | Missing facts → Go-ahead |  |
 | Study | Lock study | Follows from the data → Point of no return | `p:irreversible` |
 | Protocol | Send protocol for review | Follows from the data → Handing over | `p:handsOver` |
 | Protocol | Approve protocol | Vouching |  |
@@ -1152,6 +1189,9 @@ Patients, visits, data records, data queries, adverse events, safety cases and m
 
 ## 12. Open Questions
 
+- Should the platform remind the Clinical Data Manager when a study's reported enrollment (section 6, Briefings) falls behind the patients randomized, or keep it in step by itself?
+- Who should approve the two Study briefings? Their 1.0 is marked approved on the day the sponsor of this template accepted their answer key; the Clinical Data Manager owns them, and has not reviewed them in the application, which cannot yet approve one.
+- Which briefings come after Study: Safety Case for the Drug Safety Physician, and Batch for the Quality Lead?
 - Should a fourth persona represent the regulator, consuming Submissions through the gateway?
 - Which LOINC codes map Blood Pressure and its components? They could not be checked at their source when the measure was built, so none is declared yet.
 - Should Data Record become a data point, a reference to a value in a dataset version, now that values live in datasets (platform spec 3.2)?
@@ -1254,3 +1294,5 @@ Patients, visits, data records, data queries, adverse events, safety cases and m
 | 0.60 | 2026-12-26 | Signed methods run under the platform's notary practice (section 6; platform spec 0.90). Approve protocol's meaning added to the table, which had left it out. |
 | 0.61 | 2026-12-26 | Approve protocol needs two signatures, a Clinical Data Manager's and then a Clinical Scientist's, under a variant of the notary practice, Protocol approval (section 6; platform spec 0.91). |
 | 0.62 | 2026-12-27 | To do settings name the main actions (platform spec 0.93), and the tasks that are not: Record missed visit, Re-query, Confirm signal and Refute signal. |
+| 0.63 | 2026-12-27 | Briefings (section 6; platform spec 0.95): Study for the Clinical Data Manager and for the Clinical Operations Lead, with what each shows for ST-01 as their answer key. Two open questions: enrollment for a role that reaches no patients, and which briefings come next. |
+| 0.64 | 2026-12-27 | The two Study briefings, built (section 6; platform spec 0.96). A study records its reported enrollment, a total with its date and no personal health data, through a new method, Report enrollment, run by the Clinical Data Manager, so the Clinical Operations Lead's overview can say how far enrollment is. |

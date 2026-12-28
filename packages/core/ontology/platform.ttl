@@ -1656,6 +1656,133 @@ p:Notary-1.0 a p:PracticeVersion ;
 - Never sign, and never suggest that someone sign for another person.
 - When the person says they are not the right one to sign, do not press them. Say who else may sign, where the record shows it, and offer to hand it on where the practice allows it.""" .
 
+# ---------------------------------------------------------------- Briefings (platform spec 3.3, Briefings)
+
+p:Briefing a rdfs:Class ;
+  rdfs:label "briefing" ;
+  rdfs:comment "How to brief a kind of person on a kind of object: which questions its overview answers for them, in what order. The platform's reference briefings are for any type; a world's are for one type, and may be for roles." .
+
+p:BriefingVersion a rdfs:Class ;
+  rdfs:label "briefing version" ;
+  rdfs:comment "One version of a briefing, whole in itself: its number, owner, approval, questions and guidance. Never edited once approved; a change is a new version." .
+
+p:BriefingQuestion a rdfs:Class ;
+  rdfs:label "briefing question" ;
+  rdfs:comment "One question a briefing answers, in a tier, by one reading. Its label is the question or the figure's name, its comment what the figure counts." .
+
+p:BriefingTier a rdfs:Class ;
+  rdfs:label "briefing tier" ;
+  rdfs:comment "A tier a briefing may put questions in. The verdict and the person's move are the platform's to work out, so no question is put there." .
+
+p:Reading a rdfs:Class ;
+  rdfs:label "reading" ;
+  rdfs:comment "A way to answer a question from the graph, implemented once by the platform." .
+
+p:Tier-vitalSigns a p:BriefingTier ; rdfs:label "Vital signs" ; p:order 1 .
+p:Tier-shape a p:BriefingTier ; rdfs:label "Shape" ; p:order 2 .
+p:Tier-specifics a p:BriefingTier ; rdfs:label "Specifics" ; p:order 3 .
+
+p:Reading-metric a p:Reading ; rdfs:label "Metric within" ; rdfs:comment "A metric, counted only over the objects contained in this one." .
+p:Reading-count a p:Reading ; rdfs:label "Count" ; rdfs:comment "How many objects are reached." .
+p:Reading-share a p:Reading ; rdfs:label "Share" ; rdfs:comment "A count, or a number recorded of the object, against a whole." .
+p:Reading-spread a p:Reading ; rdfs:label "Spread" ; rdfs:comment "The objects reached, by a state, a coded property or the object each belongs to." .
+p:Reading-list a p:Reading ; rdfs:label "List" ; rdfs:comment "The objects reached, in To do's order, a few of them." .
+
+p:briefs a rdf:Property ;
+  rdfs:label "briefs" ;
+  rdfs:comment "The object type a world's briefing is for." ;
+  rdfs:domain p:Briefing ; rdfs:range p:ObjectType .
+
+p:briefingFor a rdf:Property ;
+  rdfs:label "briefing for" ;
+  rdfs:comment "A role the briefing is for. Without one, it is for everyone who has no more specific one." ;
+  rdfs:domain p:Briefing ; rdfs:range p:Role .
+
+p:adaptsBriefing a rdf:Property ;
+  rdfs:label "adapts briefing" ;
+  rdfs:comment "The platform's reference briefing a world's briefing adapts, and which is used where it cannot be." ;
+  rdfs:domain p:Briefing ; rdfs:range p:Briefing .
+
+p:versionOfBriefing a rdf:Property ;
+  rdfs:label "version of briefing" ;
+  rdfs:comment "The briefing this is a version of." ;
+  rdfs:domain p:BriefingVersion ; rdfs:range p:Briefing .
+
+p:briefingVersion a rdf:Property ;
+  rdfs:label "briefing version number" ;
+  rdfs:comment "The version's number, numbers separated by dots, such as 1.0. The highest approved one is used unless another is pinned." ;
+  rdfs:domain p:BriefingVersion ; rdfs:range xsd:string .
+
+p:pinsBriefing a rdf:Property ;
+  rdfs:label "pins briefing version" ;
+  rdfs:comment "On a world's ontology, the version of a briefing that is used, until it is moved on deliberately." ;
+  rdfs:range p:BriefingVersion .
+
+p:question a rdf:Property ;
+  rdfs:label "question" ;
+  rdfs:comment "A question the version answers." ;
+  rdfs:domain p:BriefingVersion ; rdfs:range p:BriefingQuestion .
+
+p:tier a rdf:Property ;
+  rdfs:label "tier" ;
+  rdfs:comment "The tier the question is in." ;
+  rdfs:domain p:BriefingQuestion ; rdfs:range p:BriefingTier .
+
+p:reading a rdf:Property ;
+  rdfs:label "answered by" ;
+  rdfs:comment "The reading that answers the question." ;
+  rdfs:domain p:BriefingQuestion ; rdfs:range p:Reading .
+
+p:readsMetric a rdf:Property ;
+  rdfs:label "reads metric" ;
+  rdfs:comment "For Metric within: the metric counted." ;
+  rdfs:domain p:BriefingQuestion ; rdfs:range p:Metric .
+
+p:readsType a rdf:Property ;
+  rdfs:label "reads type" ;
+  rdfs:comment "The type of the objects reached." ;
+  rdfs:domain p:BriefingQuestion ; rdfs:range p:ObjectType .
+
+p:readsAlong a rdf:Property ;
+  rdfs:label "reads along" ;
+  rdfs:comment "The path of relationships from the object to those reached, as a SHACL property path. Without one, the objects contained in it, however deep." ;
+  rdfs:domain p:BriefingQuestion .
+
+p:readsNumber a rdf:Property ;
+  rdfs:label "reads number" ;
+  rdfs:comment "For Share: a number recorded of the object itself, in place of a count." ;
+  rdfs:domain p:BriefingQuestion ; rdfs:range rdf:Property .
+
+p:numberAsOf a rdf:Property ;
+  rdfs:label "number as of" ;
+  rdfs:comment "The date property that says when the number read was so." ;
+  rdfs:domain p:BriefingQuestion ; rdfs:range rdf:Property .
+
+p:outOf a rdf:Property ;
+  rdfs:label "out of" ;
+  rdfs:comment "For Share: the path from the object to the number that is the whole. Without one, the whole is all the objects reached." ;
+  rdfs:domain p:BriefingQuestion .
+
+p:spreadBy a rdf:Property ;
+  rdfs:label "spread by" ;
+  rdfs:comment "For Spread: from an object reached, a state dimension, a coded property, or the path to the object it belongs to." ;
+  rdfs:domain p:BriefingQuestion .
+
+p:HoldsWork a p:Briefing ;
+  rdfs:label "Holds work" ;
+  rdfs:comment "For a type that contains other objects and the work on them, such as a project." .
+
+p:HoldsWork-1.0 a p:BriefingVersion ;
+  p:versionOfBriefing p:HoldsWork ;
+  p:briefingVersion "1.0" ;
+  p:owner p:StructureSteward ;
+  p:approvedOn "2026-12-27"^^xsd:date ;
+  p:guidance """This object is a container: what matters about it is the work inside.
+
+- Lead with what is waiting inside it, for this person first.
+- Then how its parts are spread along their stages, and which part holds the most work, since that is where to look next.
+- A part that stands out matters more than a total.""" .
+
 # ---------------------------------------------------------------- Looks (platform spec 3.1, Looks)
 p:BrandColor a rdfs:Datatype ;
   rdfs:label "brand color" ;

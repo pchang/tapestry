@@ -26,6 +26,8 @@ export function httpClient(base = '/api'): GatewayClient {
     todo: (p) => request('/todo', p),
     home: (p) => request('/home', p),
     metricObjects: (p, metric) => request(`/metrics/${encodeURIComponent(metric)}`, p),
+    brief: async (p, object) => (await request(`/objects/${encodeURIComponent(object)}/briefing`, p)).briefing,
+    briefingObjects: (p, object, figure, part) => request(`/objects/${encodeURIComponent(object)}/briefing/${encodeURIComponent(figure)}${part === undefined ? '' : `?part=${encodeURIComponent(part)}`}`, p),
     search: (p, query, options = {}) => request(`/search?q=${encodeURIComponent(query)}${options.understand === 'ontology' ? '&understand=ontology' : ''}`, p),
     ask: (p, question, earlier = [], about = [], within = []) => request('/ask', p, { question, earlier, about, ...(within.length ? { within } : {}) }),
     describeList: (p, objects) => request('/list-attributes', p, { objects }),

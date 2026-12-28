@@ -254,6 +254,8 @@ d:ST-01 a ls:Study ;
   ls:studyPhase lst:StudyPhase-ii ;
   ls:studyStatus lst:StudyStatus-enrolling ;
   ls:studyBlinding lst:StudyBlinding-blinded ;
+  ls:reportedEnrollment "10"^^xsd:integer ;
+  ls:enrollmentReportedAsOf "2026-11-09"^^xsd:date ;
   ls:studyTitle "VELOCITY-2: Velcorin in moderate to severe rheumatoid arthritis" .
 
 d:SITE-1 a ls:Site ;

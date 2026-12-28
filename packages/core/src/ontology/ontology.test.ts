@@ -17,7 +17,7 @@ describe('ontology files', () => {
   it('parse as Turtle, platform vocabulary first', () => {
     const files = ontologyFiles(ontologyDirs(LIFE_SCIENCES));
     expect(files[0]).toMatch(/platform\.ttl$/);
-    expect(files.length).toBe(8);
+    expect(files.length).toBe(9);
     expect(graph.store.size).toBeGreaterThan(1000);
   });
 
@@ -228,9 +228,9 @@ describe('agrees with the domain spec', () => {
         expect(ask(graph.store, `ASK { ?m a p:Method ; rdfs:label "${method}" ; p:appliesTo ?t . ?t rdfs:label "${on}" }`), `${method} on ${on}`).toBe(true);
       }
     }
-    expect(count).toBe(50);
+    expect(count).toBe(51);
     // The domain's methods; the platform's own, such as a change set's, are in the platform spec (section 3.7).
-    expect(q(`SELECT ?m WHERE { ?m a p:Method FILTER(STRSTARTS(STR(?m), STR(ls:))) }`).length).toBe(50);
+    expect(q(`SELECT ?m WHERE { ?m a p:Method FILTER(STRSTARTS(STR(?m), STR(ls:))) }`).length).toBe(51);
   });
 
   it('marks exactly the on-demand methods the To do section lists', () => {

@@ -1,6 +1,6 @@
 # Ontology-Driven AI Platform: Prompt Specification
 
-Version 0.94. December 27, 2026. Author: Paul Chang.
+Version 0.96. December 27, 2026. Author: Paul Chang.
 
 This is a living prompt. It drives the development of the platform. The spec leads and the code follows: every change starts here and is then built. When the platform falls short, the gap is closed in the spec first, then in the code. The spec is the asset.
 
@@ -69,6 +69,7 @@ The ontology is written in **RDF 1.2 with SHACL**, in Turtle files under `ontolo
 | Change set | An object in the platform's Structure domain: named operations on the structure, with a lifecycle whose steps are methods, applied as a new version of the ontology (section 3.7) |
 | Measure | A standard observation defined once for every study or case that takes it, such as blood pressure: its components, each a SHACL property shape with its datatype, unit and plausible range, mapped to external terminologies. Structure, governed by change sets (section 3.2, Measures and observations) |
 | Skill | A resource in the platform vocabulary: the method it serves, what it proposes, its version, owner and approval, its instructions, and its reference procedure, if any. It is context, not ontology: written in the same notation, but declaring how an organization works, not what exists (section 3.3, Skills) |
+| Briefing | A resource in the platform vocabulary: the object type and roles it serves, its questions with the reading that answers each, its guidance, versions and owner. Context, not ontology, as a skill is (section 3.3, Briefings) |
 | Terminology | SKOS concepts mapped to external vocabularies with `skos:exactMatch` or `skos:closeMatch` |
 
 The platform vocabulary (`ontology/platform.ttl`) adds what SHACL does not describe: methods, inputs, effects, business rules and roles. It is domain-free.
@@ -250,6 +251,75 @@ A method says what can change and what it needs. A **skill** says how to do that
 - **Starting points.** A skill may serve creating objects of one type (section 5.3) instead of a method. It names the ways a person may begin, in order, such as authoring from scratch, starting from a template or importing a document. Each starting point uses a **beginning** the platform implements once for every domain: the create form, a template, or a document read into structure. The platform offers those it can run and shows the others as not yet available, with why, so an organization's way of working is visible before all of it is built. A skill with starting points is used by the roles that may create its type.
 - **A person decides.** The proposal pre-fills the method's inputs and highlights what it recommends; the person may change anything, and only their commit changes the graph. The commit records which proposal it came from and, for each proposed input, whether the person kept the value or changed it.
 
+#### Briefings
+
+A skill says how to do a method's work, and a practice how to carry out a kind of step. A **briefing** says how to brief a kind of person on a kind of object: which questions its overview answers for them, in what order. Two people who open the same object have different work to do on it, so its overview should not be the same page. Like a skill, a briefing is context, not ontology.
+
+A briefing is about **one object**. A set of like objects is described by its statistics, which need no briefing and no expertise: that is the summary of a list (section 5.2), and it is separate on purpose.
+
+- **Four layers, as a practice has.**
+  - The **floor** is the gateway's, in code, the same for every briefing (below).
+  - The **pattern** is the design system's: how the tiers are laid out, and which display suits which figure. A briefing never names a chart.
+  - The **procedure** is the briefing's, as data: its questions, each in a tier, each answered by a **reading** the platform implements once.
+  - The **guidance** is the briefing's, as text: what an expert would look at first in such an object, and why. A model reads it when it drafts a more specific briefing and when it words the verdict.
+- **From general to specific.** Every briefing has the same five tiers, in this order, so a person who has read one overview can read any:
+
+  | Tier | The question it answers |
+  |---|---|
+  | **Verdict** | Is this all right? One sentence and a health |
+  | **Your move** | What here waits for me, and what is it waiting on? |
+  | **Vital signs** | Which few numbers tell me how it is? At most four |
+  | **Shape** | How is it spread, against its plan, across its parts or over time, and what stands out? At most three |
+  | **Specifics** | Which objects are behind that? Then the object's own details (section 5.1, Overview first) |
+
+- **Readings.** A question is answered by one reading, taken from the object along a path of relationships, optionally narrowed to objects in given states or past their deadline, as a metric is:
+
+  | Reading | What it gives |
+  |---|---|
+  | Metric within | A metric of the ontology (section 5.1, Home), counted only over the objects reached from this one, with thresholds of its own where the briefing gives them. A metric's own thresholds are for the whole world, so they are used within an object only where the briefing says so |
+  | Count | How many objects are reached |
+  | Share | A count, or a number the graph records of the object itself, against a whole: all the objects reached, or another number the graph records, such as a plan's target. A recorded number says the date it was recorded for |
+  | Spread | The objects reached, by a state dimension, a coded property, or the object each belongs to |
+  | Over time | How many were changed to a state, or fell due, by week or month, read from the history of commits or a date property |
+  | Waiting | The tasks open to the person on the objects contained in this one, and the work there held by others, with the roles that hold it (section 5.4, Next steps, Handed on). Tasks on the object itself are in its header |
+  | List | The objects reached, in To do's order, a few of them |
+
+  A question no reading can answer is not declared, and the answer to a new kind of question is a new reading in the platform, never code in a briefing.
+- **Its floor.** What always holds, whatever a briefing declares:
+  - **Every figure is computed by the gateway, now, from the graph.** No figure comes from a model or is kept in a briefing.
+  - **As the person may read.** A reading over a type the person may not read is left out, not even as a count or a gap in the layout. A scoped person's figures are over their scope, and say so. A reading over objects that hold personal data is a read of them: one record for the overview, naming each object counted. Opening a figure's objects is another.
+  - **Every figure opens the objects it counts,** as a metric does (section 5.1, From a metric to its objects), and so does each part of a spread. A number the graph records counts no objects here, so it opens none.
+  - **Nothing to show is said once.** A reading that reaches no objects is left out, and a tier with none left goes too; a figure of zero that is good news, such as nothing overdue, stays.
+  - **Explained.** Each figure can say what it counts and along which path, and the overview which briefing it came from, its version and for which role.
+- **The verdict.** The rules give it: the worst health among the vital signs, and the ones that have it, such as "At risk: 7 open data queries." Where every sign with a health is on track, it says nothing here is on watch or at risk. Where no vital sign has a health, it says what the object is waiting for, or that nothing here waits for the person. A connected model may word it better, given only the figures already read, the guidance and the person's roles. The gateway keeps its sentence only when every number in it is one of those figures and every object it names is one the reading reached, and it never changes the health. It is marked as written by a model, and the rules' sentence stands until it arrives, and when it fails.
+- **Reference briefings, for every world.** The platform ships three, chosen by what the ontology says of the type, first match first, so a new world's objects are briefed with nothing declared. The choice is the type's, the same for everyone, whatever a person may read of it:
+
+  | Reference briefing | For a type | Leads with |
+  |---|---|---|
+  | **Holds work** | that contains objects of two or more types, or of one when no task moves its own lifecycle, such as a project | What is waiting inside it, how its parts are spread by stage, and which part stands out |
+  | **Moves along** | with a task that moves its lifecycle, such as a request, even one that contains a single type, such as its replies | Its next step and who holds it, how long it has been at this stage, and what it was raised from |
+  | **Is relied on** | any other, such as a catalog entry | What refers to it, how many of those are open, and what changed among them |
+
+  Their questions are written against the ontology, never a type: its contained ends, its lifecycle, its deadline, its tasks. They depend on what an object holds, so the platform works them out in code, and only their version, owner and guidance are data. The metrics the person's roles watch are counted within the object wherever a path of containment reaches what they count.
+- **Specific briefings.** A world may declare a briefing for an object type and one or more roles. It adapts a reference briefing (`p:adaptsBriefing`), and may add questions, leave some out, reorder them within a tier and give thresholds. It cannot change the floor, the tiers or their order. The most specific one approved is used: for the person's role and the type, then for the type, then the reference.
+- **A person with several roles** gets the questions of each role's briefing, tier by tier, the role whose work domain holds the type first. A reading two briefings share is shown once, and what is past a tier's limit follows on request.
+- **Declared as data, as a practice is.** A briefing has versions, each whole in itself, with its number, owner, approval date, procedure and guidance. Only an approved version is used, an approved version is never edited, and a world may pin one. Its owner is the owner of its object type (section 3.7).
+- **Checked, and never in the way.** The gateway checks a briefing when it is proposed, approved and loaded: every type, path, state, metric and property is in the ontology; every reading is over something the briefing's roles may read; and no tier is over its limit. Unlike a practice, a briefing that fails never stops a world or a person: the reference briefing is used in its place, and whoever holds its owner's role is told why, in its place on the overview.
+
+**Drafted by a model, approved by a person.** Expertise in a particular world is not something the platform ships. A model drafts it, ahead of time, and a person who knows the work decides.
+
+- **Drafted ahead, not composed as the page opens.** An overview is read many times and must be quick, the same from one visit to the next, and reviewable where a domain is regulated. So the model's judgment goes into the briefing, once, and the gateway answers its questions each time. Only the verdict's wording is written as the page opens.
+- **Asking for one.** The owner of a type asks for a briefing for it and a role. The model is given the type and those within two relationships of it, with their descriptions, states and methods; the role, what it may read and run, and the metrics it watches; how many objects each path reaches; and the reference briefing it adapts, with its guidance. **It is never given a record.** It answers with questions, their readings, the guidance, and a sentence on why this role needs each.
+- **Checked before it is shown,** as above. Where a part does not pass, the model is given the reasons and drafts again, at most three times; what still fails is shown to the person as left out, with why.
+- **Previewed on real objects.** The person sees the draft as an overview of objects they choose, beside the briefing in use now, with what they themselves may read. Each question can be kept, reworded, moved, taken out, or changed by saying what is wrong. A briefing can also be written by hand.
+- **Approved as structure is** (section 3.7): by an owner, not by the person who drafted it alone, and never by an agent. Until then nobody else sees it.
+- **Improved from use.** The platform counts, for each briefing, which figures are opened, which are never opened, and which questions people go on to ask about the object (section 5.2, About an object). Counts are kept for a role, never a person, and are not shown for fewer than three people. From them the model may draft a new version, which goes the same way. A briefing in use never changes by itself.
+- **Without a model,** every approved briefing works in full, with the rules' verdict, and new ones are written by hand.
+
+**Built so far:** the floor; every reading but Over time; the rules' verdict; the reference briefing Holds work; specific briefings as data, checked as they load, with versions, pins and the fallback; several roles; and the overview that draws them, tried on one object by two roles whose access differs. Specific briefings came earlier than first planned, because two roles' overviews of one object differ in their questions, not only in what they may read.
+
+**Not built yet,** in order: the other two reference briefings, with Over time, which they need, so until then a type of theirs has its details alone; the verdict worded by a model; then drafting, previewing, approving and improving briefings in the application. A briefing that uses a reading not built yet does not pass its check.
+
 ### 3.4 Intelligence Gateway
 The single contract through which anything, human interface or agent, reads and acts on the platform.
 
@@ -317,6 +387,8 @@ Every request carries a **principal**: the person or agent making it, who acts w
 | Search | Objects the principal may read that a text query finds, best first, with how the query was understood and why each object matched (section 5.2) |
 | Ask | A connected model answers a question, in a conversation, from what the principal may read, citing the objects the answer rests on; without one, the question is searched (section 5.2) |
 | Describe a list | The attributes a list of objects can be narrowed by, and which each object has, as the principal may read them (section 5.2, Narrowing a list) |
+| Summarize a list | The statistics of a list of objects of one type, each with its values and the objects behind them, as the principal may read them (section 5.2, Summary of a list) |
+| Brief on an object | The briefing used for the principal on an object: each tier's questions with their readings and the objects behind them, the verdict, and which briefing, version and role it came from (section 3.3, Briefings) |
 | Drafts | A connected model writes a method's draft from what the principal may read, recorded and marked as generated; or a draft is discarded |
 | Propose with skills | The approved skills that serve a method on an object or a set, each run as the principal, with a connected model or by its reference procedure, and recorded before it is shown (section 3.3, Skills) |
 | Talk it through | Starts or carries on the conversation of a method's asking skill on an object, for the principal: the skill's next question with why it is asked, or, once it has enough, its proposal, checked and recorded; or the conversation is discarded (section 3.3, Skills, Asking) |
@@ -556,7 +628,7 @@ Every object opens on its own, from wherever it appears: a card, a link, a searc
 - **Header.** The object's identifier, type and title, its state, its deadline and urgency, and the methods the person can run on it now.
 - **Journey.** Where the object is along its lifecycle, so the person sees the larger process their work advances. Each stage of the main path is passed, current or to come, read from the object's own history of commits: a stage it went past without entering shows as skipped, and a stage it went back to shows where it is now. Stages before its first recorded change, as in a seed graph, are taken as passed. An object at an exit ends there, after the stage it left from, taken from its history or else from the ontology; when neither says, the stages before it are not marked. A lifecycle with one stage on its main path has no journey. Generated from the ontology the same way for every type, never designed per type.
 - **Relationship ends.** For each relationship its type has in the ontology, in either direction, the object has an end: what the relationship reads as from this object (such as "enrolls" for a study's patients), whether it contains the objects at the other end, is part of them, or is only related, and whether it holds at most one object or many. Ends that reach a type the person may not read are left out.
-- **Overview first.** The object's properties, a web address (`xsd:anyURI`) as a link to it, which opens outside the platform and only for an http or https address, so a stored value never runs as script; the ends that hold at most one object, as links, the objects it is part of first; and its last change: the method, who ran it and when.
+- **Overview first.** The overview opens with the person's briefing on the object (section 3.3, Briefings), from the verdict down to the objects behind it. Then, as its details: the object's properties, a web address (`xsd:anyURI`) as a link to it, which opens outside the platform and only for an http or https address, so a stored value never runs as script; the ends that hold at most one object, as links, the objects it is part of first; and its last change: the method, who ran it and when.
 - **Then the many-valued ends.** One section per end, in order: the objects it contains first, then related objects, in the ontology's order. Each section shows its count and lists its objects as cards, with the methods the person can run on each. Empty sections are shown too, so every object of a type has the same structure.
 - **Names.** An end is named by the type at the other end, such as Patients. When two ends of one object reach the same type, or an end reaches the object's own type, it is named by how its relationship reads instead, such as "Duplicate of".
 - **Moving through the graph.** Opening a related object from inside another keeps the way back, one step at a time.
@@ -764,6 +836,20 @@ Work moves across objects: a case triaged is then assessed, an assessed case may
 
 ---
 
+**Summary of a list.** Above a list of like objects, the platform describes the set: how many there are, how they are spread, and what stands out. It is statistics over a set, not a briefing (section 3.3, Briefings). It is the same for everyone who may read the same objects, and says what is so, not what to do about it.
+
+- **Of one type.** A list whose objects are all of one type has a summary: a type's page, a metric's objects, a tab of an object, or a search that found one type. A list of several types has none, since their attributes are not comparable; To do has its own (section 5.1).
+- **Derived, never declared,** from the ontology and the listed objects, as the attributes that narrow a list are. At most four statistics, in this order, each only when it says something:
+  1. **Along the lifecycle:** how many are at each stage.
+  2. **Needing attention:** how many are overdue, due within 7 days, or urgent.
+  3. **Amounts:** for a number property most of the objects have, its lowest, middle and highest value, with its unit.
+  4. **What tells them apart:** the attributes of Narrowing a list whose values divide the objects most evenly, not counting one that nearly every object shares or nearly every object has its own value for.
+- **Of what is listed.** It is computed over the objects shown. When the list is narrowed, by Filter or by asking, the summary follows, and says it is of those, such as 3 of 26.
+- **It narrows the list too.** Choosing a part of a statistic, such as a stage, is choosing that value in Filter: the same narrowing, shown and taken away in the same place.
+- **Only when it helps.** A list of fewer than five objects has no summary: the objects say it better.
+- **As the principal may read,** as in Narrowing a list. The figures are the gateway's; no model takes part.
+- **Not built yet.**
+
 ## 6. First Release Scope
 
 The first release proves the pattern on real work, built to the quality requirements in section 7. Later releases add domains, not new UI code.
@@ -790,6 +876,7 @@ The platform meets these from the first release. Domain specs add the obligation
 - **Reliability.** Every commit is atomic. A failed method leaves the object in its prior state and explains why.
 - **Performance and scale.** Each release sets targets and measures against them from the first build. The first release's are times at the gateway, the 95th percentile of repeated runs, on one server, with a graph at least the size of a domain's seed graph (about 1,200 objects and 17,000 statements):
   - **Reads answer at once.** Reading an object, the methods a person can run on it, navigation and Home each answer in under 300 ms, so a view never waits on its data.
+  - **A briefing never holds up its object.** The object shows without waiting for its briefing, whose figures answer in under 500 ms, and a summary of a list likewise.
   - **Search answers within a second.** A search understood by the ontology alone, without a model, answers in under 1 s.
   - **A commit lands within two seconds.** A method's commit, validated against the whole graph, answers with its outcome in under 2 s.
   - **Starting is quick.** A gateway loads its ontology and seed graph, ready to serve, in under 5 s.
@@ -838,6 +925,13 @@ To resolve in future versions of this spec.
 - How is a practice written, versioned and approved in the application, rather than in a template's files, and can a change set (section 3.7) carry it, as it may one day a skill?
 - Which practice does a world compiled from a description use, and how does a description say so (section 3.1, From a description)?
 - Which practices come after the notary, and does every problem class need one?
+- Do the three reference briefings (section 3.3, Briefings) cover the types of most worlds, or does the work need more?
+- Can a world's description (section 3.1, From a description) hold briefings, and should the platform offer to draft them when a world is first compiled?
+- Does a change to a briefing travel as an operation of a change set (section 3.7), as its approval suggests, or as an object with a lifecycle of its own?
+- Which history can Over time read for objects brought from a system of record, whose changes were never commits?
+- Should Home be a briefing on the person's own world, with the same tiers?
+- Should a person be able to rearrange their own overview, and what would the platform learn from it?
+- Is five the right number of objects for a list's summary to begin at, and should a role ever change which statistics it shows?
 - How do several signers sign a method that runs in the background, publishes, takes a file, is drafted by a model or starts from a skill's proposal (section 3.3, The notary practice)? Each binds its commit to something the signing request does not yet hold.
 - Which more problem classes does the work need? The eleven in section 5.4 are a start, to grow as cases are shaped.
 - Should the view spec adopt A2UI's message format, such as surfaces and data model updates, for multi-step interactions, or stay our own format following A2UI's model?
@@ -980,3 +1074,5 @@ To resolve in future versions of this spec.
 | 0.92 | 2026-12-27 | When a model fails (section 3.4): the person is told the cause, in the adapter's words, beside what the gateway did instead, wherever a connected model is used. |
 | 0.93 | 2026-12-27 | The main action (section 5.1, To do): the ontology marks the task that carries an object's work on, `p:mainAction`; when exactly one is open to the person it is emphasized wherever the object's methods are shown, and otherwise none is. A task compiled from a description is a main action (section 3.1). |
 | 0.94 | 2026-12-27 | Lists (section 5.2): asking within a list finds the listed objects that fit, by the ontology for a short term and otherwise by the connected model, never one outside the list; and any list can be narrowed by the attributes its objects have, derived from the ontology and what the person may read. The gateway gains an eighteenth request, Describe a list (section 3.4). |
+| 0.95 | 2026-12-27 | Briefings (section 3.3): how a kind of person is briefed on a kind of object, as questions in five tiers from general to specific, each answered by a reading the gateway computes. Three reference briefings chosen from the ontology serve every world; specific ones are drafted ahead of time by a model, checked, previewed and approved by a person. An object's overview opens with its briefing (section 5.1). Separately, a summary of a list describes a set of like objects by its statistics, above the list (section 5.2). The gateway gains Brief on an object and Summarize a list (section 3.4), with a target for both (section 7). None of it is built yet. |
+| 0.96 | 2026-12-27 | Briefings (section 3.3), the first slice built: the floor, the readings but Over time, Holds work, and specific briefings as data, moved ahead of the other reference briefings because two roles' overviews of one object need them. A share may start from a number the graph records of the object, with its date. Waiting covers what the object contains. Reads of personal data by an overview are one record that names every object counted. |

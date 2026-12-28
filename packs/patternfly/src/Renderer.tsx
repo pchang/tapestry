@@ -376,6 +376,9 @@ const OpensContext = createContext<string | undefined>(undefined);
 /** The address of the page a card shows, such as a metric's objects, for its title's link (design system spec 4.3, Home). */
 const ShowsContext = createContext<string | undefined>(undefined);
 
+/** What choosing the Card being drawn does, such as opening a figure's objects, so its title can be the card's button (design system spec 4.4, The briefing). */
+const FillsContext = createContext<{ value: string; choose: () => void } | undefined>(undefined);
+
 /** Clicks on these, inside an openable card, do their own thing and do not open the card's object. */
 const INTERACTIVE = 'button, a, input, select, textarea, label, [role="tab"], [role="radio"], [role="checkbox"]';
 
@@ -435,6 +438,31 @@ function ShowingCard({ node, host }: { node: ViewNode; host: RenderHost }) {
         ))}
       </Card>
     </ShowsContext.Provider>
+  );
+}
+
+/**
+ * A card that fills a field when chosen, such as a vital sign that opens the objects it counts (design system spec 4.4, The
+ * briefing): choosing it anywhere does it, and its title is the button, so keyboard and screen reader users do it the same way.
+ */
+function FillingCard({ node, host }: { node: ViewNode; host: RenderHost }) {
+  const { field, value } = node.fills!;
+  const { Card } = library;
+  const choose = () => host.onField?.(field, value);
+  const onClick = (event: MouseEvent<HTMLElement>) => {
+    const control = (event.target as HTMLElement).closest(INTERACTIVE);
+    if (control && event.currentTarget.contains(control)) return;
+    if (window.getSelection()?.toString()) return;
+    choose();
+  };
+  return (
+    <FillsContext.Provider value={{ value, choose }}>
+      <Card {...(node.props ?? {})} className="app-openable-card" onClick={onClick}>
+        {(node.children ?? []).map((child, i) => (
+          <Node key={i} node={child} host={host} />
+        ))}
+      </Card>
+    </FillsContext.Provider>
   );
 }
 
@@ -816,6 +844,7 @@ function Node({ node, host, ref }: { node: ViewNode; host: RenderHost; ref?: Ref
   const groupId = useContext(FieldIdContext);
   const opens = useContext(OpensContext);
   const shows = useContext(ShowsContext);
+  const filling = useContext(FillsContext);
   const select = useContext(SelectContext);
   const entry = componentsById.get(node.component)!;
   const Component = library[entry.import.export];
@@ -824,6 +853,7 @@ function Node({ node, host, ref }: { node: ViewNode; host: RenderHost; ref?: Ref
   if (entry.id === 'Card' && node.field) return <SelectableCard node={node} host={host} />;
   if (entry.id === 'FileUpload' && node.field) return <BoundFileUpload node={node} host={host} />;
   if (entry.id === 'Card' && node.shows && host.metricHref) return <ShowingCard node={node} host={host} />;
+  if (entry.id === 'Card' && node.fills && host.onField) return <FillingCard node={node} host={host} />;
   if (entry.id === 'Card' && (node.opens || node.selects)) return <OpenableCard node={node} host={host} />;
   if (entry.id === 'Table') return <ObjectTable node={node} host={host} />;
   if (entry.id === 'Tr') return <TableRow node={node} host={host} />;
@@ -980,6 +1010,11 @@ function Node({ node, host, ref }: { node: ViewNode; host: RenderHost; ref?: Ref
     const action = node.action;
     props.onClick = () => host.onAction!(action, node);
   }
+  // The part of a chart this button stands for: a swatch of its color before its label (view spec Button.chartColor).
+  if (entry.id === 'Button' && props.chartColor) {
+    content = <><span className="app-swatch" aria-hidden="true" style={{ backgroundColor: props.chartColor as string }} />{content}</>;
+    delete props.chartColor;
+  }
   if (entry.id === 'Button' && node.batch) {
     const method = node.batch;
     props.onClick = () => host.onBatch?.(method);
@@ -1035,6 +1070,8 @@ function Node({ node, host, ref }: { node: ViewNode; host: RenderHost; ref?: Ref
   }
   if (entry.id === 'Button' && node.fills) {
     const { field: filled, value } = node.fills;
+    // Marked, so focus can come back to the button once what it opened is left (design system spec 4.4, The briefing).
+    props['data-fills'] = value;
     props.onClick = () => host.onField?.(filled, value);
   }
   if (entry.id === 'Button' && node.settles) {
@@ -1062,6 +1099,16 @@ function Node({ node, host, ref }: { node: ViewNode; host: RenderHost; ref?: Ref
     const Button = library.Button;
     content = (
       <Button variant="link" isInline className="app-card-open" onClick={(event: MouseEvent<HTMLElement>) => host.onOpen?.(opens, event.currentTarget.closest<HTMLElement>('.app-openable-card') ?? undefined)}>
+        {content}
+      </Button>
+    );
+  }
+
+  // In a card that fills a field, too.
+  if (entry.id === 'CardTitle' && filling && content !== undefined) {
+    const Button = library.Button;
+    content = (
+      <Button variant="link" isInline className="app-card-open" data-fills={filling.value} onClick={filling.choose}>
         {content}
       </Button>
     );

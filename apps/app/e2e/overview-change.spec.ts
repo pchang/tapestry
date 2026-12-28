@@ -154,3 +154,41 @@ test('it works on a phone, and says before anything is written when nobody may a
   await panel(page).getByRole('button', { name: 'Why this overview' }).click({ timeout: 30_000 });
   await expect(panel(page).getByRole('button', { name: 'Change this overview' })).toHaveCount(0);
 });
+
+test('an owner sees how a role uses its overview once three of its people have, and never who', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1300 });
+  await page.goto('/');
+  // Research associates in the seed are assigned to no site of their own yet, and all of them read protocols.
+  const editor = page.getByRole('dialog', { name: 'Change the overview: Protocol' });
+  // Two of its people read a protocol's overview, and one of them opens a figure.
+  const read = async (person: string, opens: boolean) => {
+    await become(page, person);
+    await openFromList(page, 'Protocol', 'PROT-31');
+    await expect(panel(page).getByRole('button', { name: 'Why this overview' })).toBeVisible();
+    if (opens) {
+      await panel(page).locator('.pf-v6-c-card').filter({ hasText: 'Where do the contributions stand?' }).getByRole('button').first().click();
+      await expect(panel(page).getByRole('button', { name: 'Why this overview' })).toHaveCount(0);
+    }
+    await page.keyboard.press('Escape');
+  };
+  const look = async () => {
+    await become(page, 'Ben Okafor');
+    await openFromList(page, 'Protocol', 'PROT-31');
+    await panel(page).getByRole('button', { name: 'Why this overview' }).click();
+    await panel(page).getByRole('button', { name: 'Change this overview' }).click();
+    await editor.getByRole('combobox', { name: 'For the' }).selectOption({ label: 'Clinical Research Associate' });
+  };
+  await read('Luc', true);
+  await read('Omar', false);
+  await look();
+  await expect(editor.getByText('How the Clinical Research Associate uses it is counted once three people have read it, and never for one person.')).toBeVisible();
+  await editor.getByRole('button', { name: 'Cancel' }).click();
+
+  await read('Priya', false);
+  await look();
+  await expect(editor.getByText(/^Used in 3 visits by three people or more\. Nobody went on to ask about it\.$/)).toBeVisible();
+  await expect(editor.getByText(/^(Where do the contributions stand\? )?Opened in 1 of 3 visits$/).first()).toBeVisible();
+  await expect(editor.getByText(/Lucía|Omar|Priya/)).toHaveCount(0);
+  expect(await axeViolations(page, '.pf-v6-c-modal-box')).toEqual([]);
+  await shot(page, 'overview-use');
+});

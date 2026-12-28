@@ -5,7 +5,7 @@ import { TIER_LIMIT } from '../ontology/briefings';
 /**
  * A briefing drafted by a connected model (platform spec 3.3, Briefings, Drafted by a model, approved by a person).
  * Browser-safe: what the model is given, and how what it answers becomes a draft. It is given the ontology in the
- * ontology's own words and how many objects each path reaches, never a record, and can name nothing else.
+ * ontology's own words, how many objects each path reaches and how the role uses its briefing, never a record, and can name nothing else.
  */
 
 /** A question as the model reads and writes it: every term by the short name it was given, every path by its steps' names. */
@@ -56,6 +56,11 @@ export interface BriefingRequest {
   reference: { label: string; guidance: string };
   /** The role's own briefing in use now, when it has one. */
   inUse?: { guidance: string; questions: WrittenQuestion[] };
+  /**
+   * How people of the role have used the briefing they are given now, in totals over at least three of them: in how many
+   * visits each figure was opened, and which types of object they went on to ask about.
+   */
+  use?: { visits: number; figures: { label: string; visitsWithSomethingToOpen: number; opened: number }[]; visitsAsking: number; askedAbout: { name: string; label: string; visits: number }[] };
   limits: { questionsInTier: Record<string, number>; readingsInTier: Record<string, string[]>; label: number; comment: number; why: number };
   /** What the model gave before that did not pass, and why, when it is asked again. */
   refused?: { guidance: string; questions: WrittenQuestion[]; problems: string[] };

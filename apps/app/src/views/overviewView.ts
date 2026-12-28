@@ -196,14 +196,33 @@ function openQuestion(s: OverviewEditorState, index: number, problems: string[])
 /** A Form holds fields and sections: a group of fields is laid out as its fields. */
 const asFormParts = (parts: ViewNode[]): ViewNode[] => parts.flatMap((n) => (n.component === 'Flex' ? n.children ?? [] : [n]));
 
+const visits = (n: number) => `${n} ${n === 1 ? 'visit' : 'visits'}`;
+const openedIn = (f: { shown: number; opened: number }) => (f.opened ? `Opened in ${f.opened} of ${visits(f.shown)}` : `Never opened in ${visits(f.shown)}`);
+/** How a question in use was used, while it still has the name it is used by. */
+const useOf = (s: OverviewEditorState, q: DraftQuestion) => s.authoring.use?.figures.find((f) => f.shown && f.label === q.label);
+
+/** How the role uses the overview it is given now, but for what is said beside each question (platform spec 3.3, Improved from use). */
+function usedPart(s: OverviewEditorState): ViewNode {
+  const { use, material } = s.authoring;
+  const role = material.role.label;
+  if (!use) return text(`How the ${role} uses it is counted once three people have read it, and never for one person.`, 'small');
+  const elsewhere = use.figures.filter((f) => f.shown && !s.draft.questions.some((q) => q.label === f.label));
+  return group([
+    text(`Used in ${visits(use.visits)} by three people or more. ${use.asked ? `In ${use.asked} of them, someone went on to ask about it${use.about.length ? `, and the answers drew on ${names(use.about.map((t) => `${inText(t.pluralLabel)} (${t.visits})`), 'and')}` : ''}.` : 'Nobody went on to ask about it.'}`, 'small'),
+    ...elsewhere.map((f) => text(f.label.endsWith('?') ? `${f.label} ${openedIn(f)}` : `${f.label}: ${openedIn(f).toLowerCase()}`, 'small')),
+  ], 'gapXs');
+}
+
 function tierSection(s: OverviewEditorState, tier: DraftTier): ViewNode {
   const { material } = s.authoring;
   const rows = inTier(s.draft, tier).map(({ question, index }): ViewNode => {
     const problems = problemsOf(s, question);
     if (s.open === index) return openQuestion(s, index, problems);
+    const used = useOf(s, question);
     return group([
       { component: 'Flex', props: { gap: { default: 'gapSm' }, flexWrap: { default: 'wrap' }, alignItems: { default: 'alignItemsBaseline' } }, children: [linkTo(question.label || `A new ${TIERS[tier].one}`, `open:${index}`), quietId(saidOf(question, material))] },
       ...(question.why ? [text(question.why, 'small')] : []),
+      ...(used ? [text(openedIn(used), 'small')] : []),
       ...problemList(problems),
     ], 'gapXs');
   });
@@ -305,7 +324,7 @@ export function buildOverviewEditor(s: OverviewEditorState): ViewSpec {
   if (authoring.drafts) {
     news.push(
       flexOf([small('Draft with AI', 'draft', { isDisabled: s.asking !== undefined, isLoading: s.asking === 'draft' }), ...(s.hasEarlier ? [linkTo('Go back to what I had', 'back')] : [])]),
-      text(s.asking === 'draft' ? `Drafting for the ${role}. It is checked before you see it, so this can take a few minutes. You can set it aside meanwhile.` : `A model drafts it from what the ontology says of ${things} and of the ${role}, and is never given a record.`, 'small'),
+      text(s.asking === 'draft' ? `Drafting for the ${role}. It is checked before you see it, so this can take a few minutes. You can set it aside meanwhile.` : `A model drafts it from what the ontology says of ${things} and of the ${role}, ${authoring.use ? 'from how they use it now, ' : ''}and is never given a record.`, 'small'),
     );
   }
   if (s.failed) news.push(alert('danger', s.failed.title, s.failed.reasons.map((r) => text(r))));
@@ -325,6 +344,7 @@ export function buildOverviewEditor(s: OverviewEditorState): ViewSpec {
             from.reference ? `Now given ${from.label}, as anyone is on ${things}` : `Now given ${from.label}, version ${from.version}`),
         ],
       },
+      usedPart(s),
       ...news,
     ], 'gapMd'),
   ];

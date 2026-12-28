@@ -24,6 +24,7 @@ import {
 } from '../ontology/briefingDraft';
 import { DRAFTING_LIMITS, DRAFTS_ASKED, readWritten, ShortNames, writtenMaterial, writtenQuestion, type BriefingModel, type BriefingRequest } from './briefingModel';
 import { checkPractices, furtherSigners, practiceFor, practiceVersion, statementOf, waitsAtMost, type PracticeInForce } from '../ontology/practices';
+import { BriefingUse, type UseOf, type UseTotals } from './briefingUse';
 import { Briefing, type BriefingSource, type BriefingView, type OpenTask } from './briefing';
 import { verdictFacts, verdictProblems, VERDICT_LENGTH, type VerdictFacts, type VerdictModel, type VerdictObject, type WordedVerdict } from './verdict';
 import { fingerprintOf, signaturesOn, signingRequest, waitingRequests, type SigningRequest } from './signing';
@@ -703,8 +704,8 @@ export interface JournalWriter {
   append(kind: JournalKind, at: Date, removed: oxigraph.Quad[], added: oxigraph.Quad[]): unknown;
 }
 
-/** What a journal entry records: a commit, a recorded read, a run's change of status, or notifications read. */
-export type JournalKind = 'conversation' | 'commit' | 'read' | 'run' | 'notification' | 'draft' | 'proposal';
+/** What a journal entry records: a commit, a recorded read, a run's change of status, notifications read, or how a role uses its overviews. */
+export type JournalKind = 'conversation' | 'commit' | 'read' | 'run' | 'notification' | 'draft' | 'proposal' | 'use';
 
 const RUN_STATUS = (status: RunStatus) => namedNode(`${NS.p}RunStatus-${status}`);
 const WORKER = `${NS.p}BackgroundWorker`;
@@ -792,6 +793,13 @@ export interface OverviewAuthoring {
   drafts: boolean;
   /** Who may approve it and who may apply it, by name, and why it could not be sent, if it could not. */
   sending: { approvers: string[]; appliers: string[]; blocked: string[] };
+  /** How the role has used the briefing it is given now. Absent until enough people have (spec 3.3, Improved from use). */
+  use?: OverviewUse;
+}
+
+/** Totals over the visits of at least three people, never of one: what they opened, and what they went on to ask about. */
+export interface OverviewUse extends UseTotals {
+  about: { type: string; pluralLabel: string; visits: number }[];
 }
 
 /** A draft as an overview of one object, beside what the role is given now, and what is wrong with it. */
@@ -1690,6 +1698,7 @@ export class Gateway {
     if (!briefing) return undefined;
     const { view, counted } = await briefing.view();
     this.recordCounted(principal, object, counted);
+    if (!this.isAgent(principal)) this.use.read(principal.person, object, this.typeOf(object).type, this.today(), inForce, view);
     const label = (iri: string) => this.labelIn(iri);
     // Why a briefing could not be used is told to whoever can put it right, never to anyone else.
     const mayChange = this.mayWriteOverview(principal, this.typeOf(object).type);
@@ -1709,6 +1718,64 @@ export class Gateway {
     forgetOldest(this.briefed, Gateway.VERDICTS_KEPT);
     const kept = this.worded.get(JSON.stringify(facts));
     return { ...briefed, verdict: kept?.settled ? { ...briefed.verdict, ...kept.settled } : { ...briefed.verdict, mayBeWorded: true } };
+  }
+
+  /** What people do with their overviews, until enough of them have for it to be written (spec 3.3, Improved from use). */
+  private readonly use = new BriefingUse((of, totals) => this.recordUse(of, totals));
+
+  /** Writes totals that name nobody. A count that cannot be written waits, and never stops someone reading. */
+  private recordUse(of: UseOf, totals: UseTotals): boolean {
+    const g = namedNode(`${this.dataNamespace}use`);
+    const last = Math.max(0, ...this.q(`SELECT ?u WHERE { GRAPH <${g.value}> { ?u a p:BriefingUse } }`).map((r) => Number(r.u.split('-').pop())));
+    const use = `${g.value}/use-${last + 1}`;
+    const say = (subject: string, property: string, value: Term) => quad(namedNode(subject), namedNode(property.includes('://') ? property : `${NS.p}${property}`), value, g);
+    const a = (subject: string, type: string) => say(subject, RDF_TYPE, namedNode(`${NS.p}${type}`));
+    const whole = (n: number) => literal(String(n), namedNode(`${NS.xsd}integer`));
+    const quads = [
+      a(use, 'BriefingUse'), say(use, 'useOfVersion', namedNode(of.version)), say(use, 'useOnType', namedNode(of.type)), say(use, 'useByRole', namedNode(of.role)),
+      say(use, 'visits', whole(totals.visits)), say(use, 'visitsAsking', whole(totals.asked)),
+      ...totals.figures.flatMap((f, i) => {
+        const at = `${use}/figure-${i + 1}`;
+        return [say(use, 'figureUse', namedNode(at)), a(at, 'FigureUse'), say(at, 'figureKey', literal(f.key)), say(at, `${NS.rdfs}label`, literal(f.label)), say(at, 'visits', whole(f.shown)), say(at, 'visitsOpening', whole(f.opened))];
+      }),
+      ...totals.about.flatMap((t, i) => {
+        const at = `${use}/type-${i + 1}`;
+        return [say(use, 'askedAbout', namedNode(at)), a(at, 'TypeAskedAbout'), say(at, 'typeAsked', namedNode(t.type)), say(at, 'visits', whole(t.visits))];
+      }),
+    ];
+    try {
+      this.options.journal?.append('use', this.now(), [], quads);
+    } catch (error) {
+      console.warn('How overviews are used could not be written.', error instanceof Error ? error.message : error);
+      return false;
+    }
+    for (const q of quads) this.graph.store.add(q);
+    return true;
+  }
+
+  /** Everything written of a version's use, to go with the version when it is rolled back. */
+  private useQuads(version: string): oxigraph.Quad[] {
+    const g = namedNode(`${this.dataNamespace}use`);
+    const uses = this.q(`SELECT ?u WHERE { GRAPH <${g.value}> { ?u p:useOfVersion <${version}> } }`).map((r) => r.u);
+    const parts = uses.flatMap((u) => this.q(`SELECT ?x WHERE { GRAPH <${g.value}> { <${u}> p:figureUse|p:askedAbout ?x } }`).map((r) => r.x));
+    return [...uses, ...parts].flatMap((s) => this.graph.store.match(namedNode(s), null, null, g) as oxigraph.Quad[]);
+  }
+
+  /** How a role has used a version of a briefing on a type, over everything written; undefined when nothing is. */
+  private useOf(principal: Principal, of: UseOf): OverviewUse | undefined {
+    const g = `${this.dataNamespace}use`;
+    const uses = `?u p:useOfVersion <${of.version}> ; p:useOnType <${of.type}> ; p:useByRole <${of.role}>`;
+    const [all] = this.q(`SELECT (SUM(?v) AS ?visits) (SUM(?a) AS ?asked) WHERE { GRAPH <${g}> { ${uses} ; p:visits ?v ; p:visitsAsking ?a } }`);
+    if (!Number(all?.visits ?? 0)) return undefined;
+    return {
+      visits: Number(all.visits),
+      asked: Number(all.asked),
+      figures: this.q(`SELECT ?key (SAMPLE(?l) AS ?label) (SUM(?v) AS ?shown) (SUM(?o) AS ?opened) WHERE { GRAPH <${g}> { ${uses} ; p:figureUse ?f . ?f p:figureKey ?key ; rdfs:label ?l ; p:visits ?v ; p:visitsOpening ?o } } GROUP BY ?key ORDER BY DESC(?opened) ?label`)
+        .map((f) => ({ key: f.key, label: f.label, shown: Number(f.shown), opened: Number(f.opened) })),
+      about: this.q(`SELECT ?type (SUM(?v) AS ?n) WHERE { GRAPH <${g}> { ${uses} ; p:askedAbout ?t . ?t p:typeAsked ?type ; p:visits ?v } } GROUP BY ?type ORDER BY DESC(?n) ?type`)
+        .filter((t) => this.canRead(principal, t.type))
+        .map((t) => ({ type: t.type, pluralLabel: this.typeLabels(t.type).pluralLabel, visits: Number(t.n) })),
+    };
   }
 
   /** The last overviews read, and what a model would be given to word their verdicts, by person and object. */
@@ -1784,6 +1851,7 @@ export class Gateway {
     const found = await briefing?.behind(key, part);
     if (!found) throw new GatewayError(404, ['No such figure']);
     this.recordCounted(principal, object, found.objects);
+    if (!this.isAgent(principal)) this.use.opened(principal.person, object, key, this.today());
     return { ...found, objects: found.objects.map((o) => this.summary(o)) };
   }
 
@@ -1878,6 +1946,7 @@ export class Gateway {
     const material = this.overviewMaterial(principal, type, chosen, inUse);
     const after = briefingOf(this.graph.store, type, chosen)?.versions.at(-1)?.version;
     const guidance = now ? (this.q(`SELECT ?g WHERE { <${now.version}> p:guidance ?g } LIMIT 1`)[0]?.g ?? '') : '';
+    const use = now && this.useOf(principal, { type, role: chosen, version: now.version });
     return {
       type,
       ...this.typeLabels(type),
@@ -1887,6 +1956,7 @@ export class Gateway {
       material,
       drafts: Boolean(this.options.briefingModel),
       sending: this.overviewSending(principal, type),
+      ...(use ? { use } : {}),
     };
   }
 
@@ -1992,9 +2062,17 @@ export class Gateway {
     const after = briefingOf(this.graph.store, type, role)?.versions.at(-1)?.version;
     // A question in use that reads what the person may not is left as it is, and not told.
     const told = inUse.filter((q) => !outsideMaterial(material, q).length);
+    const used = now && this.useOf(principal, { type, role, version: now.version });
+    // Of its use too, only what it is told of: the questions it is given, and the types it may choose from.
+    const use = used && {
+      visits: used.visits,
+      figures: used.figures.filter((f) => now.reference || told.some((q) => q.label === f.label)).map((f) => ({ label: f.label, visitsWithSomethingToOpen: f.shown, opened: f.opened })),
+      visitsAsking: used.asked,
+      askedAbout: used.about.filter((t) => material.types.some((m) => m.iri === t.type)).map((t) => ({ name: names.short(t.type), label: t.pluralLabel, visits: t.visits })),
+    };
     return {
       names, material, guidance: guidance || reference, ...(after ? { after } : {}),
-      request: { material: writtenMaterial(material, names), reference: { label: adapts.l, guidance: reference }, ...(now && !now.reference ? { inUse: { guidance, questions: told.map((q) => writtenQuestion(q, names)) } } : {}), limits: DRAFTING_LIMITS },
+      request: { material: writtenMaterial(material, names), reference: { label: adapts.l, guidance: reference }, ...(now && !now.reference ? { inUse: { guidance, questions: told.map((q) => writtenQuestion(q, names)) } } : {}), ...(use ? { use } : {}), limits: DRAFTING_LIMITS },
     };
   }
 
@@ -2707,6 +2785,11 @@ export class Gateway {
     const searchFor = objects.length ? objects.map((o) => o.identifier).join(' ') : question;
     const searched = async (reason?: string): Promise<AskResult> => ({ question, search: await this.search(principal, searchFor, inList ? { within: [...inList] } : {}), ...(reason ? { searched: reason } : {}) });
     if (!normalize(question)) return searched();
+    const counted = (cited: ObjectSummary[] = []) => {
+      if (this.isAgent(principal)) return;
+      for (const o of objects) this.use.askedAbout(principal.person, o.iri, cited.filter((c) => c.iri !== o.iri).map((c) => c.type), this.today());
+    };
+    if (!model) counted();
     if (!model) return searched(objects.length ? 'No model is connected to answer questions, so here is what you asked about.' : 'No model is connected to answer questions, so the question was searched.');
 
     // What the model met through the tools in this question: only these may be cited.
@@ -2726,8 +2809,10 @@ export class Gateway {
         const iri = seen.get(normalize(identifier));
         if (iri && (!inList || inList.has(iri)) && !cited.some((c) => c.iri === iri)) cited.push(this.summary(iri));
       }
+      counted(cited);
       return { question, answer: { status: answer.status, text: answer.text, cited, model: answer.model, lookedAt: seen.size } };
     } catch (error) {
+      counted();
       console.warn('The ask model could not answer; searching the question instead.', error instanceof Error ? error.message : error);
       return searched(withCause('The model could not answer, so the question was searched.', error));
     }
@@ -4804,9 +4889,13 @@ export class Gateway {
         added.push(quad(c, namedNode(`${NS.p}conversationStatus`), namedNode(`${NS.p}ConversationStatus-closed`), c));
       }
     }
+    // A version of a briefing that goes takes the counts of its use with it (spec 3.3, Briefings, Improved from use).
+    const gone = changes.filter((c) => c.property === `${NS.p}versionOfBriefing` && c.oldValue && !c.newValue).map((c) => c.subject);
+    removed.push(...gone.flatMap((v) => this.useQuads(v)));
     this.options.journal?.append('commit', at, removed, added);
     for (const q of removed) this.graph.store.delete(q);
     for (const q of added) this.graph.store.add(q);
+    for (const v of gone) this.use.forget(v);
     // The working copy's default graph is now exactly the live one, so its validated dataset is reused.
     this.graph.dataset = work.dataset;
     // A change to the structure changes what is derived from it (spec 3.7): from the next request on, views use the new structure.

@@ -1842,6 +1842,68 @@ p:IsReliedOn-1.0 a p:BriefingVersion ;
 - Then what kinds of object they are, and what has changed among them lately.
 - Name the few that changed last, so a person can go straight to them.""" .
 
+p:BriefingUse a rdfs:Class ;
+  rdfs:label "briefing use" ;
+  rdfs:comment "How people of one role used one version of a briefing on one type: totals over visits of at least three different people, naming none of them. A visit is one person reading the overview of one object on one day." .
+
+p:FigureUse a rdfs:Class ;
+  rdfs:label "figure use" ;
+  rdfs:comment "In how many of a briefing use's visits a figure had something to open, and in how many it was opened. Its label is the figure's." .
+
+p:TypeAskedAbout a rdfs:Class ;
+  rdfs:label "type asked about" ;
+  rdfs:comment "In how many of a briefing use's visits people went on to ask something whose answer cited objects of a type. What they asked is never kept." .
+
+p:useOfVersion a rdf:Property ;
+  rdfs:label "use of version" ;
+  rdfs:comment "The version of a briefing that was used." ;
+  rdfs:domain p:BriefingUse ; rdfs:range p:BriefingVersion .
+
+p:useOnType a rdf:Property ;
+  rdfs:label "use on type" ;
+  rdfs:comment "The type of the objects whose overviews were read." ;
+  rdfs:domain p:BriefingUse ; rdfs:range p:ObjectType .
+
+p:useByRole a rdf:Property ;
+  rdfs:label "use by role" ;
+  rdfs:comment "The role the briefing was given for." ;
+  rdfs:domain p:BriefingUse ; rdfs:range p:Role .
+
+p:visits a rdf:Property ;
+  rdfs:label "visits" ;
+  rdfs:comment "How many visits are counted." ;
+  rdfs:domain rdfs:Resource ; rdfs:range xsd:integer .
+
+p:visitsAsking a rdf:Property ;
+  rdfs:label "visits asking" ;
+  rdfs:comment "In how many visits the person went on to ask about the object." ;
+  rdfs:domain p:BriefingUse ; rdfs:range xsd:integer .
+
+p:figureUse a rdf:Property ;
+  rdfs:label "figure use" ;
+  rdfs:comment "How one figure was used." ;
+  rdfs:domain p:BriefingUse ; rdfs:range p:FigureUse .
+
+p:figureKey a rdf:Property ;
+  rdfs:label "figure key" ;
+  rdfs:comment "What names the figure within its overview." ;
+  rdfs:domain p:FigureUse ; rdfs:range xsd:string .
+
+p:visitsOpening a rdf:Property ;
+  rdfs:label "visits opening" ;
+  rdfs:comment "In how many visits the figure was opened." ;
+  rdfs:domain p:FigureUse ; rdfs:range xsd:integer .
+
+p:askedAbout a rdf:Property ;
+  rdfs:label "asked about" ;
+  rdfs:comment "A type of object people went on to ask about." ;
+  rdfs:domain p:BriefingUse ; rdfs:range p:TypeAskedAbout .
+
+p:typeAsked a rdf:Property ;
+  rdfs:label "type asked" ;
+  rdfs:comment "The type of the objects the answers cited." ;
+  rdfs:domain p:TypeAskedAbout ; rdfs:range p:ObjectType .
+
 # ---------------------------------------------------------------- Looks (platform spec 3.1, Looks)
 p:BrandColor a rdfs:Datatype ;
   rdfs:label "brand color" ;

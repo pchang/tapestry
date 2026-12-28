@@ -154,3 +154,35 @@ it('offers the change where the overview explains itself, only to whoever may ma
   expect(offered()).toEqual([]);
   expect(offered({ ...preview.draft, mayChange: true })).toHaveLength(1);
 });
+
+describe('how it is used', () => {
+  const [first, second] = [0, 1].map((i) => inTier(authoringOf(), 'vitalSigns')[i]);
+  function authoringOf(): BriefingDraft { return { type: 't', role: 'r', guidance: '', questions: ['One', 'Two'].map((label) => ({ tier: 'vitalSigns' as const, label, comment: '', why: '', reading: 'count' as const })) }; }
+  const use = {
+    visits: 9, asked: 4,
+    figures: [{ key: 'a', label: 'One', shown: 6, opened: 2 }, { key: 'b', label: 'Two', shown: 1, opened: 0 }, { key: 'c', label: 'Gone', shown: 9, opened: 1 }, { key: 'd', label: 'Not there', shown: 0, opened: 0 }],
+    about: [{ type: 'x', pluralLabel: 'Adverse Events', visits: 3 }, { type: 'y', pluralLabel: 'Sites', visits: 1 }],
+  };
+  const used = (questions = [first.question, second.question]) => state({ authoring: { ...authoring, use }, draft: { ...authoring.start, questions } });
+
+  it('says beside each question how often it was opened, and once above them the rest', () => {
+    const view = buildOverviewEditor(used());
+    expect(validateView(view).errors).toEqual([]);
+    const words = JSON.stringify(view);
+    expect(words).toContain('Opened in 2 of 6 visits');
+    expect(words).toContain('Never opened in 1 visit');
+    expect(words).toContain('Used in 9 visits by three people or more. In 4 of them, someone went on to ask about it, and the answers drew on adverse events (3) and sites (1).');
+    expect(words).toContain('Gone: opened in 1 of 9 visits');
+    expect(words).not.toContain('Not there');
+  });
+
+  it('keeps what a question was, once it is reworded, among the rest', () => {
+    const words = said(used([{ ...first.question, label: 'Another' }, second.question]));
+    expect(words).toContain('One: opened in 2 of 6 visits');
+    expect(words.match(/Opened in/g)).toBeNull();
+  });
+
+  it('says when there will be counts, and what is never counted, until there are', () => {
+    expect(said(state())).toContain('is counted once three people have read it, and never for one person.');
+  });
+});

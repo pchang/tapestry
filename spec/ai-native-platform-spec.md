@@ -1,6 +1,6 @@
 # Ontology-Driven AI Platform: Prompt Specification
 
-Version 0.99. December 28, 2026. Author: Paul Chang.
+Version 0.100. December 28, 2026. Author: Paul Chang.
 
 This is a living prompt. It drives the development of the platform. The spec leads and the code follows: every change starts here and is then built. When the platform falls short, the gap is closed in the spec first, then in the code. The spec is the asset.
 
@@ -334,12 +334,16 @@ A briefing is about **one object**. A set of like objects is described by its st
   - **What it says it changes:** which briefing, from which version to which, for which roles, since a briefing may serve several; the questions added, taken out and changed; and a pin, if one keeps an earlier version in use.
   - **Started from an earlier version.** A draft whose briefing has moved on since it was started is refused, with why, so no one's change is lost by another's.
   - **Rolled back,** the version it made goes, and the one before is in use again. It is refused once a later version has been made from it.
-- **Improved from use.** The platform counts, for each briefing, which figures are opened, which are never opened, and which questions people go on to ask about the object (section 5.2, About an object). Counts are kept for a role, never a person, and are not shown for fewer than three people. From them the model may draft a new version, which goes the same way. A briefing in use never changes by itself.
+- **Improved from use.** The platform counts how each role uses the briefing it is given on a type, and a new version is drafted from the counts, which goes the same way. A briefing in use never changes by itself.
+  - **What is counted is a visit:** one person reading the overview of one object on one day, however often it is drawn again. For each figure that had something to open: in how many visits it was there, and in how many it was opened. And in how many visits the person went on to ask about the object (section 5.2, About an object), with the types of the other objects the answers cited. A question's words are never kept: they are the person's, and may name someone.
+  - **What is not counted** is said, never shown as never opened: a number that opens nothing, such as days; a figure with nothing behind it that day; and a list, whose first objects are read and opened in its place. A previewed draft and an agent's reads are not visits.
+  - **Kept for a role, never a person.** Visits wait in memory, by who made them, until three different people of the role have made some with that version. Only then are they added together and written, through the journal, as totals that name the role, the type and the version and nobody. The next are written once three different people have made more. So no count ever comes from fewer than three people, a role with fewer than three has none, and what was waiting when the gateway stopped is lost, which costs a little accuracy and no one's privacy.
+  - **For the version in use.** A new version is counted from nothing, so what it changed can be seen. A version that is rolled back takes its counts with it.
+  - **Who sees them:** whoever may change the overview, as they change it: beside each question, how often it was opened, and above them what people went on to ask about, of the types the person may read.
+  - **Who drafts from them.** The model is given the counts with the briefing in use when it is asked for a draft, with only the types it may choose from. It is told what they do not show: a figure can be read without being opened. A person who writes by hand sees the same.
 - **Without a model,** every approved briefing works in full, with the rules' verdict, and new ones are written by hand.
 
-**Built so far:** the floor; every reading; the verdict, by the rules and worded by a model; the three reference briefings; specific briefings as data, checked as they load, with versions, pins and the fallback; several roles; the overview that draws them; and a specific briefing drafted by a model or by hand, previewed, sent, approved, applied and rolled back in the application. Specific briefings came earlier than first planned, because two roles' overviews of one object differ in their questions, not only in what they may read.
-
-**Not built yet:** improving a briefing from use.
+**Built so far:** the floor; every reading; the verdict, by the rules and worded by a model; the three reference briefings; specific briefings as data, checked as they load, with versions, pins and the fallback; several roles; the overview that draws them; a specific briefing drafted by a model or by hand, previewed, sent, approved, applied and rolled back in the application; and the counts of its use, which a new draft is made from. Specific briefings came earlier than first planned, because two roles' overviews of one object differ in their questions, not only in what they may read.
 
 ### 3.4 Intelligence Gateway
 The single contract through which anything, human interface or agent, reads and acts on the platform.
@@ -437,6 +441,7 @@ Effects described in words are recorded with the commit as pending work, so noth
 **Persistence.** The graph's state survives restarts. The source of truth is an append-only **journal** on disk:
 
 - Every commit and every recorded read is written to the journal, and flushed to disk, before the gateway answers. A request the gateway answered is never lost.
+- How roles use their overviews is written to it too, only as totals over three people or more (section 3.3, Briefings, Improved from use); it is the one record that waits in memory first, and a count lost is not a request lost.
 - Each entry holds exactly what changed: the statements removed and added, including the commit's own provenance record.
 - Each entry carries a SHA-256 fingerprint of itself and of the entry before it. Changing, removing or reordering any past entry breaks the chain, and the gateway refuses to start until the journal is restored. This makes the audit trail tamper-evident.
 - The journal's first entry fingerprints the ontology and the seed graph it builds on. The gateway refuses to replay a journal onto a different ontology or seed: what was valid under one model may not be under another, and a graph that does not conform refuses every later change.
@@ -956,6 +961,8 @@ To resolve in future versions of this spec.
 - Should an owner be able to apply a change to their own type's overview once another owner has approved it, rather than wait for the Structure Steward?
 - Should the application pin a version of a briefing, make one for everyone on a type, or for several roles at once, which a template's files can?
 - Which history can Over time read for objects brought from a system of record, whose changes were never commits?
+- How should opening an object straight from a list's first few be counted as use of the list (section 3.3, Briefings, Improved from use)? The gateway sees the object read, and not from where.
+- Should the platform tell a type's owner when use suggests a change, such as a figure nobody opens over many visits, as it suggests changes to roles, and what numbers would a template set?
 - Should Home be a briefing on the person's own world, with the same tiers?
 - Should a person be able to rearrange their own overview, and what would the platform learn from it?
 - Is five the right number of objects for a list's summary to begin at, and should a role ever change which statistics it shows?
@@ -1106,3 +1113,4 @@ To resolve in future versions of this spec.
 | 0.97 | 2026-12-28 | Briefings (section 3.3): the other two reference briefings built, Moves along and Is relied on, so every kind of object that others can refer to, or that holds work or moves, is briefed. Over time is built, and a new reading, Days, says how long an object has been at its stage, or has until a date. The verdict of an object that moves along is about its next step, and of one that is relied on, about what relies on it. A type nothing can refer to has its details alone. |
 | 0.98 | 2026-12-28 | The verdict worded by a model (section 3.3, Briefings), built: asked for after the overview opens, given figures and identifiers only, checked for its numbers, objects and health, kept for the same figures, and never waited for. Its failure is told where the overview explains itself (section 3.4). |
 | 0.99 | 2026-12-28 | Briefings made in the application (section 3.3), built: an owner of a type asks a model for a briefing for a role, or writes one by hand, from the same lists of what the role may read; the gateway checks it, up to three drafts; it is previewed on real objects beside the one in use; and it is sent as a change set with a new operation, change an overview (section 3.7), which another owner approves and the Structure Steward applies. That answers the open question on how a change to a briefing travels; three new ones. An object's journey follows the lifecycle as section 5.3 defines it, never a classifying state, such as an operation's kind. Improving a briefing from use is still to come. |
+| 0.100 | 2026-12-28 | Briefings improved from use (section 3.3), built: visits, the figures opened in them and the types of object people went on to ask about are counted for a role, a type and a version, held in memory until three people have made some and written only as totals, so nothing kept names a person; shown to whoever may change the overview, and given to the model that drafts the next version. A question's words are never kept. Two new open questions. |

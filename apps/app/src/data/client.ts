@@ -1,7 +1,8 @@
 import { apiBase } from './worldAddress';
 import type { MethodOption } from '@pablo/core/ontology/methods';
+import type { BriefingDraft, DraftQuestion } from '@pablo/core/ontology/briefingDraft';
 import type { AskTurn } from '@pablo/core/gateway/ask';
-import type { ListAttribute, AgentActivity, AskResult, BriefingFigure, BriefingFigures, BriefingPart, BriefingStep, BriefingView, CommitResult, StartingPointView, Journey, JourneyStatus, ProposalView, SkillProposals, ComparisonView, ConversationView, DraftView, FormField, HomeView, ObjectForm, MethodComposition, StepChoice, NavigationDomain, HandedOnView, NextStepsResult, NextStepView, NotificationView, ObjectSummary, ObjectView, Principal, RelationshipEnd, RunView, SearchResult, SetMethodOption, ToDoItem, World, TalkStart } from '@pablo/core/gateway/gateway';
+import type { ListAttribute, AgentActivity, AskResult, BriefingFigure, BriefingFigures, BriefingPart, BriefingStep, BriefingView, CommitResult, DraftedOverview, OverviewAuthoring, OverviewPreview, ProposedOverview, StartingPointView, Journey, JourneyStatus, ProposalView, SkillProposals, ComparisonView, ConversationView, DraftView, FormField, HomeView, ObjectForm, MethodComposition, StepChoice, NavigationDomain, HandedOnView, NextStepsResult, NextStepView, NotificationView, ObjectSummary, ObjectView, Principal, RelationshipEnd, RunView, SearchResult, SetMethodOption, ToDoItem, World, TalkStart } from '@pablo/core/gateway/gateway';
 
 /**
  * How the experience layer talks to the gateway. Two implementations share this interface:
@@ -9,7 +10,7 @@ import type { ListAttribute, AgentActivity, AskResult, BriefingFigure, BriefingF
  * spec section 3.4). Every request is made as a principal; the gateway enforces the rules.
  */
 
-export type { ListAttribute, AgentActivity, AskResult, AskTurn, BriefingFigure, BriefingFigures, BriefingPart, BriefingStep, BriefingView, CommitResult, StartingPointView, Journey, JourneyStatus, ProposalView, SkillProposals, ComparisonView, ConversationView, DraftView, FormField, HomeView, ObjectForm, SetMethodOption, SearchResult, MethodComposition, StepChoice, MethodOption, NavigationDomain, HandedOnView, NextStepsResult, NextStepView, NotificationView, ObjectSummary, ObjectView, Principal, RelationshipEnd, RunView, ToDoItem, World, TalkStart };
+export type { BriefingDraft, DraftQuestion, ListAttribute, AgentActivity, AskResult, AskTurn, BriefingFigure, BriefingFigures, BriefingPart, BriefingStep, BriefingView, CommitResult, DraftedOverview, OverviewAuthoring, OverviewPreview, ProposedOverview, StartingPointView, Journey, JourneyStatus, ProposalView, SkillProposals, ComparisonView, ConversationView, DraftView, FormField, HomeView, ObjectForm, SetMethodOption, SearchResult, MethodComposition, StepChoice, MethodOption, NavigationDomain, HandedOnView, NextStepsResult, NextStepView, NotificationView, ObjectSummary, ObjectView, Principal, RelationshipEnd, RunView, ToDoItem, World, TalkStart };
 
 /** A refusal from the gateway, with its reasons for the person. */
 export class RefusedError extends Error {
@@ -58,6 +59,18 @@ export interface GatewayClient {
   brief(principal: Principal, object: string): Promise<BriefingView | null>;
   /** The verdict of an object's briefing, worded by the connected model where its sentence passes the gateway's checks. */
   verdict(principal: Principal, object: string): Promise<BriefingView['verdict'] | null>;
+  /** For an owner of the object's type: how a role is briefed on it, what a draft may be made from, and who decides on one. */
+  overviewAuthoring(principal: Principal, object: string, role?: string): Promise<OverviewAuthoring>;
+  /** A connected model drafts a briefing for a role. Nothing in the graph changes. */
+  draftOverview(principal: Principal, object: string, role: string): Promise<DraftedOverview>;
+  /** The model writes one question of a draft again, by what the person says is wrong with it. */
+  redraftQuestion(principal: Principal, object: string, draft: BriefingDraft, question: number, said: string): Promise<{ question: DraftQuestion; model: string }>;
+  /** A draft seen as an overview of an object, beside the one its role is given now. */
+  previewOverview(principal: Principal, object: string, draft: BriefingDraft): Promise<OverviewPreview>;
+  /** Sends a draft for approval, as a proposed change set. */
+  proposeOverview(principal: Principal, object: string, draft: BriefingDraft): Promise<CommitResult>;
+  /** The overview a change set would put in use, for an owner of its type. */
+  proposedOverview(principal: Principal, changeSet: string): Promise<ProposedOverview>;
   /** Exactly the objects a figure of an object's briefing counts, or one part of it. */
   briefingObjects(principal: Principal, object: string, figure: string, part?: string): Promise<{ label: string; comment: string; objects: ObjectSummary[] }>;
   find(principal: Principal, type: string): Promise<ObjectSummary[]>;

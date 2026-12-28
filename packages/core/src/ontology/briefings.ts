@@ -37,6 +37,8 @@ export interface BriefingQuestion {
   label: string;
   /** What its figure counts. */
   comment: string;
+  /** Why the briefing's role needs it, where whoever wrote it said. */
+  why?: string;
   reading: BriefingReading;
   /** The type of the objects reached. Absent when a share starts from a recorded number. */
   type?: string;
@@ -80,7 +82,7 @@ const BRIEFING_TERMS = [`${NS.rdf}type`, `${NS.rdfs}label`, `${NS.rdfs}comment`,
 const VERSION_TERMS = [`${NS.rdf}type`, ...['versionOfBriefing', 'briefingVersion', 'owner', 'approvedOn', 'guidance', 'question'].map((t) => `${NS.p}${t}`)];
 const QUESTION_TERMS = [
   `${NS.rdf}type`, `${NS.rdfs}label`, `${NS.rdfs}comment`,
-  ...['tier', 'order', 'reading', 'readsMetric', 'readsType', 'readsAlong', 'readsNumber', 'numberAsOf', 'outOf', 'spreadBy', 'inState', 'pastDue', 'changedTo', 'onDate', 'byPeriod', 'watchAt', 'riskAt', 'moreIsBetter'].map((t) => `${NS.p}${t}`),
+  ...['whyAsked', 'tier', 'order', 'reading', 'readsMetric', 'readsType', 'readsAlong', 'readsNumber', 'numberAsOf', 'outOf', 'spreadBy', 'inState', 'pastDue', 'changedTo', 'onDate', 'byPeriod', 'watchAt', 'riskAt', 'moreIsBetter'].map((t) => `${NS.p}${t}`),
 ];
 
 const local = (iri: string) => iri.slice(Math.max(iri.lastIndexOf('#'), iri.lastIndexOf('/')) + 1);
@@ -197,7 +199,7 @@ function versionInUse(store: oxigraph.Store, briefing: string, today: string): V
 }
 
 /** The roles that own a type, and so its briefings (platform spec 3.7, Owners approve). */
-function ownersOf(store: oxigraph.Store, type: string): string[] {
+export function briefingOwners(store: oxigraph.Store, type: string): string[] {
   const owners = select(store, `SELECT DISTINCT ?r WHERE { ?r a p:Role ; p:mayCreate <${type}> ; p:mayEdit <${type}> } ORDER BY ?r`).map((r) => r.r);
   return owners.length ? owners : [`${NS.p}StructureSteward`];
 }
@@ -216,7 +218,7 @@ function readQuestion(store: oxigraph.Store, { ends, access }: Reader, type: str
   const problems = notRun(store, at, q, QUESTION_TERMS);
   if (!ask(store, `ASK { <${q}> a p:BriefingQuestion }`)) problems.push(`${at} is not a briefing question`);
   if (!label?.trim() || !comment?.trim()) problems.push(`${at} needs a name and a sentence on what it counts`);
-  for (const property of ['tier', 'order', 'reading', 'readsMetric', 'readsType', 'readsAlong', 'readsNumber', 'numberAsOf', 'outOf', 'spreadBy', 'pastDue', 'onDate', 'byPeriod', 'watchAt', 'riskAt', 'moreIsBetter'])
+  for (const property of ['whyAsked', 'tier', 'order', 'reading', 'readsMetric', 'readsType', 'readsAlong', 'readsNumber', 'numberAsOf', 'outOf', 'spreadBy', 'pastDue', 'onDate', 'byPeriod', 'watchAt', 'riskAt', 'moreIsBetter'])
     if (values(store, q, property).length > 1) problems.push(`${at} gives more than one ${labelOf(store, `${NS.p}${property}`)}`);
   const order = Number(one('order') ?? NaN);
   if (!Number.isInteger(order)) problems.push(`${at} has no place in its tier`);
@@ -291,6 +293,7 @@ function readQuestion(store: oxigraph.Store, { ends, access }: Reader, type: str
   const question: BriefingQuestion = {
     key: local(q).replace(/[^A-Za-z0-9-]/g, '-'),
     tier, label: label!, comment: comment!, reading, states,
+    ...(one('whyAsked') ? { why: one('whyAsked')! } : {}),
     ...(reads ? { type: reads } : {}),
     ...(metric ? { metric } : {}),
     ...(along ? { along } : {}),
@@ -337,8 +340,17 @@ export function unreadable(store: oxigraph.Store, ends: Ends, from: string, q: B
   return property && labelOf(store, property);
 }
 
+interface VersionRead {
+  questions: BriefingQuestion[];
+  problems: string[];
+  /** What is wrong with the version itself, rather than with one of its questions. */
+  own: string[];
+  /** What is wrong with each question, by the question. */
+  ofQuestion: Map<string, string[]>;
+}
+
 /** A version's questions, in order, and everything wrong with it. */
-function readVersion(store: oxigraph.Store, reader: Reader, briefing: string, { version, number }: VersionRow): { questions: BriefingQuestion[]; problems: string[] } {
+function readVersion(store: oxigraph.Store, reader: Reader, briefing: string, { version, number }: VersionRow): VersionRead {
   const type = values(store, briefing, 'briefs')[0];
   const roles = values(store, briefing, 'briefingFor');
   const problems = notRun(store, 'It', version, VERSION_TERMS);
@@ -347,10 +359,9 @@ function readVersion(store: oxigraph.Store, reader: Reader, briefing: string, { 
   if (values(store, version, 'approvedOn').some((on) => !/^\d{4}-\d{2}-\d{2}$/.test(on))) problems.push('Its approval is a date');
   if (!values(store, version, 'guidance')[0]?.trim()) problems.push('It has no guidance');
   const owner = values(store, version, 'owner')[0];
-  const owners = ownersOf(store, type);
+  const owners = briefingOwners(store, type);
   if (!owner || !owners.includes(owner)) problems.push(`Its owner must own ${typeLabels(store, type).pluralLabel.toLowerCase()}: ${owners.map((o) => labelOf(store, o)).join(' or ')}`);
-  const read = values(store, version, 'question').map((q) => readQuestion(store, reader, type, roles, q));
-  problems.push(...read.flatMap((r) => r.problems));
+  const read = values(store, version, 'question').map((q) => ({ q, ...readQuestion(store, reader, type, roles, q) }));
   const questions = read.filter((r) => r.question).sort((a, b) => TIERS.indexOf(a.question!.tier) - TIERS.indexOf(b.question!.tier) || a.order - b.order).map((r) => r.question!);
   if (!read.length) problems.push('It asks no question');
   for (const tier of TIERS) {
@@ -359,7 +370,24 @@ function readVersion(store: oxigraph.Store, reader: Reader, briefing: string, { 
     const places = read.filter((r) => r.question?.tier === tier).map((r) => r.order);
     if (new Set(places).size < places.length) problems.push(`It gives two questions the same place in ${labelOf(store, `${NS.p}Tier-${tier}`)}`);
   }
-  return { questions, problems };
+  return { questions, own: problems, ofQuestion: new Map(read.map((r) => [r.q, r.problems])), problems: [...problems, ...read.flatMap((r) => r.problems)] };
+}
+
+/** One version of a briefing as declared, checked: its questions that pass, and what is wrong, with it and with each question. */
+export function checkVersion(store: oxigraph.Store, ends: Ends, briefing: string, version: string): Omit<VersionRead, 'problems'> {
+  const row = versionsOf(store, briefing).find((v) => v.version === version);
+  if (!row) return { questions: [], own: ['It has no number'], ofQuestion: new Map() };
+  const { questions, own, ofQuestion } = readVersion(store, readerOf(store, ends), briefing, row);
+  return { questions, own: [...briefingProblems(store, briefing), ...own], ofQuestion };
+}
+
+/** A role's own briefing for a type, whether or not it can be used: its versions, the latest last, and any the world pins. */
+export function briefingOf(store: oxigraph.Store, type: string, role: string): { briefing: string; label: string; roles: string[]; versions: { version: string; number: string }[]; pinned?: string } | undefined {
+  const briefing = select(store, `SELECT ?b WHERE { ?b a p:Briefing ; p:briefs <${type}> ; p:briefingFor <${role}> } ORDER BY ?b LIMIT 1`)[0]?.b;
+  if (!briefing) return undefined;
+  const versions = versionsOf(store, briefing).sort(byNumber).map(({ version, number }) => ({ version, number }));
+  const pinned = select(store, `SELECT ?v WHERE { ?o a owl:Ontology ; p:namespace ?n ; p:pinsBriefing ?v . ?v p:versionOfBriefing <${briefing}> } LIMIT 1`)[0]?.v;
+  return { briefing, label: labelOf(store, briefing), roles: values(store, briefing, 'briefingFor'), versions, ...(pinned ? { pinned } : {}) };
 }
 
 /** What is wrong with a world's briefing itself, whatever its version. */
@@ -426,7 +454,7 @@ export function briefingsFor(store: oxigraph.Store, ends: Ends, type: string, ro
       const version = 'refused' in inUse ? undefined : inUse;
       if (!version || read.problems.length) {
         const owner = version && values(store, version.version, 'owner')[0];
-        refused = { label: version ? `${label}, version ${version.number}` : label, owner: owner ?? ownersOf(store, type)[0], problems: read.problems };
+        refused = { label: version ? `${label}, version ${version.number}` : label, owner: owner ?? briefingOwners(store, type)[0], problems: read.problems };
         break;
       }
       chosen = { briefing: b, label, version: version.version, number: version.number, reference: false, adapts: labelOf(store, values(store, b, 'adaptsBriefing')[0]), ...(mine === 'true' ? { role } : {}), questions: read.questions };

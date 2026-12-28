@@ -195,6 +195,15 @@ describe('ViewRenderer', () => {
     rerender(<ViewRenderer view={view(part)} host={{ onField }} />);
     expect(screen.getByRole('button', { name: 'open 3' })).toHaveAttribute('data-fills', 'figure:a/open');
     expect(container.querySelector('.app-swatch')).toHaveAttribute('aria-hidden', 'true');
+    // In a sample nothing opens, so the part is words, with its swatch still (design system spec 4.4, Changing an overview).
+    rerender(<ViewRenderer view={view({ component: 'Content', props: { label: 'open 3', chartColor: color } })} host={{ onField }} />);
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(container.querySelector('.app-swatch')).toHaveAttribute('aria-hidden', 'true');
+    const beside = (staysInView: boolean): ViewNode => ({ component: 'Grid', children: [{ component: 'GridItem', props: { span: 12, staysInView }, children: [{ component: 'Content', props: { label: 'A sample' } }] }] });
+    for (const stays of [true, false]) {
+      rerender(<ViewRenderer view={view(beside(stays))} host={{ onField }} />);
+      expect(container.querySelectorAll('.app-stays-in-view')).toHaveLength(stays ? 1 : 0);
+    }
     // Only a Card or a Button fills a field.
     expect(validateView(view({ component: 'Content', props: { label: 'x' }, fills: { field: 'a', value: 'b' } })).errors.join()).toMatch(/only a Card or a Button fills a field/);
   });

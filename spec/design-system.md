@@ -1,6 +1,6 @@
 # Design System Spec
 
-Version 1.28. December 28, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.98, sections 3.6, 3.7, 5.1, 5.4 and 7.
+Version 1.29. December 28, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.99, sections 3.6, 3.7, 5.1, 5.4 and 7.
 
 This spec chooses the design system for the platform and defines how agents read it. It is platform-level and domain-free.
 
@@ -269,10 +269,17 @@ Every object opens in a side panel (platform spec 5.1, Within an object). It is 
     - Then **Details**: the properties, Linked and About, as below.
     - **A figure opened** shows its objects in the Overview's place: a link back to the overview, the figure's name and what it counts, then the objects as an object list like any other (4.3). An object opened from there comes back to it. A tile is chosen anywhere, and its title is its button; any other figure has a link of its own, named for its figure.
     - **Past a tier's limit,** for a person with several roles, the rest are behind a link that says how many.
-    - **Why this overview,** a quiet link at the briefing's foot, says which briefing it is, its version, for which role, which model worded its verdict or why none could, and what each figure counts.
+    - **Why this overview,** a quiet link at the briefing's foot, says which briefing it is, its version, for which role, which model worded its verdict or why none could, and what each figure counts. For an owner of the type it ends with a small secondary button, **Change this overview**.
     - The header, journey and tabs show at once. The briefing's place shows a spinner only if it is slow. If it cannot be read, a plain Alert says so and the details follow.
   - **Each other tab** says what the relationship means from here, such as "This study enrolls these patients.", then lists the objects as an object list like any other (4.3): the list bar, with selection, batch actions and the choice of cards or a list, then the objects, each with the methods the person can run on it. Or it says there are none yet.
   - **Activity**, last, on an outside agent's own page only (platform spec 3.4, Outside agents, Audit): what it committed and proposed, newest first, each with the method, the object, when, and the reason it gave; then what it read, newest first, each with the object and when. Each is a compact table, under a heading that gives its total, and shows the latest fifty. The tab's count is the commits and proposals.
+
+**Changing an overview** (platform spec 3.3, Briefings). A large dialog in the Fill in archetype, titled Change the overview and the type, with two columns, stacked below 992 pixels:
+
+- **What it answers,** on the left: the role, with what it is given now; where a model is connected, Draft with AI, a small secondary button, then a purple Drafted by AI label naming the model and an alert for whatever was left out and why; the guidance; and the questions in their three tiers. Each question is a quiet link with what kind it is and why it is asked. Opened, it becomes a compact card holding its fields, in place: how it is shown, what it reads, its thresholds, its name, what it counts and why. Every choice comes from what the gateway says the role may read. Below the fields, the person can say what is wrong and have the model change that one question. Moving a question and taking it out are buttons with words. A problem is said under its question, in the danger color, and never moves the field being typed in.
+- **What they see,** on the right: the overview on a real object the person chooses, As drafted or As it is now, in a compact card. It is drawn again shortly after each change, and stays in sight while the questions scroll (the catalog's GridItem staysInView). It is a sample: nothing in it opens, so its links are plain text and its chart's key keeps its swatches (Content chartColor). A small line says it is shown with what the person may read, and names each question the overview does not show here, so nobody takes it for the whole.
+- **Sending.** One line above the footer says who approves it and who puts it in use, or an alert says why it cannot be sent, from the start and not at the end. Send for approval is disabled until the overview has been drawn with no problem and differs from the one in use.
+- **Setting it aside.** Closing or minimizing keeps the draft in the dock, for each role worked on, and a model at work carries on; Discard draft ends it. A draft of a version no longer in use says so and offers to start again. Once sent, a notice says who has it and links to the change set.
 
 ### 4.2 Light and dark mode
 
@@ -537,9 +544,10 @@ The components these patterns need, such as Modal, Form, Description list, Alert
 - **While it is worked out,** a small spinner and "Working out a proposal…" stand where the group will be, and the fields stay usable. When there is no proposal, or the skill could not run, the group is left out, or one quiet line says why.
 - **In Compare and decide,** the recommended object's card carries a "Recommended" label beside its identifier, and its card is outlined in the brand border color (the catalog's Card isHighlighted), so it stands out in the row of cards without hiding the others. A Recommendation group, the skill's reasoning, sits between Side by side and Decide. The choice is pre-selected with the recommended object. The rationale stays empty: it is the person's own words. The commit button reads, as before, the decision with the chosen object, such as "Select SSC-3".
 
-**Change sets** (platform spec 3.7, Structure evolution). A change set and the structure it changes are objects, so they use the patterns every object uses: no admin screens. Two things are particular to them:
+**Change sets** (platform spec 3.7, Structure evolution). A change set and the structure it changes are objects, so they use the patterns every object uses: no admin screens. Three things are particular to them:
 
 - **Impact, in the preview.** The preview of Propose, Approve, Apply and Roll back adds, after What will change, an **Impact** group in this order: What changes in the structure, one line per operation, such as "Study Scenario status: adds on hold"; Objects that move, by identifier with the old and new value, or "None"; Objects that would no longer conform, by identifier with the reason, as a danger alert when there are any; and What refers to it, each method, rule, metric, role, skill and title by name, in small text. The commit button stays disabled while any object would no longer conform. Under it, in small, subtle text, the ontology's version now and after, such as "Life sciences ontology 0.1.0 → 0.1.1".
+- **An overview is seen as one.** On a change set that changes an overview, an owner of its type has **See the overview**, a small secondary button beside the title: a dialog with the guidance and why each question is asked, beside the overview on an object they choose, As drafted or As it is now (section 4.4, Changing an overview). It decides nothing: approving stays the method it is.
 - **Drafted in the chat.** When the model drafts a change set, the chat answer shows the draft as a card, its identifier and its operations, with the impact's counts, and a primary button, Open the change set, that opens it in the object panel to review and propose. The chat never proposes, approves or applies.
 
 **Review and sign, step by step:**
@@ -798,3 +806,4 @@ A page at `#/catalog` shows the whole catalog so people can review it on any dev
 | 1.26 | 2026-12-27 | The briefing on an object's Overview (section 4.4), built for the first slice (platform spec 0.96), with Figures (section 5.1) for counts, shares and parts. A figure opened shows its objects in the Overview's place; past a tier's limit, the rest are behind a link. |
 | 1.27 | 2026-12-28 | The briefing (section 4.4) for objects that move along and objects that are relied on (platform spec 0.97): a line for each step open on the object, and tiles for a number of days with its date. Figures (section 5.1): bars for a count in each week or month. |
 | 1.28 | 2026-12-28 | The verdict worded by a model (section 4.4, The briefing; platform spec 0.98): its AI cue, the two lines its place holds, and where a failure is told. |
+| 1.29 | 2026-12-28 | Changing an overview (section 4.4; platform spec 0.99): its questions beside what they give on a real object, drafted by a model or by hand, sent for approval. A change set that changes an overview shows it (section 4.3). Catalog: GridItem staysInView and Content chartColor. |

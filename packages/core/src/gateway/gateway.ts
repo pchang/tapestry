@@ -17,9 +17,14 @@ import { titleOf } from '../ontology/titles';
 import { conformanceProblems, methodsFor, validateData, validatorFor, type MethodOption } from '../ontology/methods';
 import { accessibleTypes, checkAccess, permissionErrors, variantProblems } from '../ontology/access';
 import { relationshipEnds, typeLabels, type RelationshipEndDescription } from '../ontology/ends';
-import { briefingErrors, briefingsFor, type BriefingInForce } from '../ontology/briefings';
+import { briefingErrors, briefingOf, briefingOwners, briefingsFor, checkVersion, lifecycleDimension, referenceFor, TIER_LIMIT, type BriefingInForce, type BriefingQuestion } from '../ontology/briefings';
+import {
+  asDraftQuestion, DRAFT_TIERS, materialFor, outsideMaterial, parseDraft, questionChanges, readableBy, startingQuestions, withQuestions, writeVersion,
+  type BriefingDraft, type BriefingMaterial, type DraftQuestion, type MaterialReader, type Write, type WrittenVersion,
+} from '../ontology/briefingDraft';
+import { DRAFTING_LIMITS, DRAFTS_ASKED, readWritten, ShortNames, writtenMaterial, writtenQuestion, type BriefingModel, type BriefingRequest } from './briefingModel';
 import { checkPractices, furtherSigners, practiceFor, practiceVersion, statementOf, waitsAtMost, type PracticeInForce } from '../ontology/practices';
-import { Briefing, type BriefingView, type OpenTask } from './briefing';
+import { Briefing, type BriefingSource, type BriefingView, type OpenTask } from './briefing';
 import { verdictFacts, verdictProblems, VERDICT_LENGTH, type VerdictFacts, type VerdictModel, type VerdictObject, type WordedVerdict } from './verdict';
 import { fingerprintOf, signaturesOn, signingRequest, waitingRequests, type SigningRequest } from './signing';
 import {
@@ -131,7 +136,7 @@ export interface ObjectSummary {
   /** The type's plural label, for summaries and lists. */
   pluralLabel: string;
   state: Record<string, string>;
-  /** Where the object is in its type's lifecycle: the type's first state dimension (spec 5.1). */
+  /** Where the object is in its type's lifecycle: the type's first state dimension that is not classifying (spec 5.1). */
   lifecycle?: { dimension: string; stage: string; position: number; stages: string[] };
 }
 
@@ -201,6 +206,8 @@ export interface ObjectView extends ObjectSummary {
   signing?: SigningView;
   /** True when the object holds a world description, so it offers Preview (spec 3.4, Many worlds). The description is not among its properties. */
   offersPreview?: boolean;
+  /** Present on a change set that changes an overview, for an owner of its type: it can be seen as one (spec 3.3, Briefings). */
+  previewsOverview?: boolean;
 }
 
 /** An outside agent's activity, from the audit trail: the latest fifty of each, with the totals. */
@@ -735,6 +742,8 @@ export interface GatewayOptions {
   nextStepModel?: NextStepModel;
   /** The model connected to word a briefing's verdict (spec 3.3, Briefings). Without one, the rules' sentence is the verdict. */
   verdictModel?: VerdictModel;
+  /** The model connected to draft briefings (spec 3.3, Briefings). Without one, a briefing is written by hand. */
+  briefingModel?: BriefingModel;
   /** A connected model that places a run's steps within the checks (spec 5.4, Who chooses). Without it, the rules decide. */
   stepModel?: StepModel;
   /** The model connected to hold asking skills' conversations (spec 3.3, Asking). Without one, Talk it through is not offered. */
@@ -760,6 +769,55 @@ export interface GatewayOptions {
    * or look is refused, and PublishError when the repository refuses. Without one, a method that publishes is not offered.
    */
   publish?: (request: PublishRequest) => Promise<PublishedCommit>;
+}
+
+/** A role an overview can be written for, and the briefing it is given now (spec 3.3, Briefings). */
+export interface BriefedRole {
+  role: string;
+  label: string;
+  briefing?: { label: string; version: string; reference: boolean };
+}
+
+/** Everything an owner needs to change how a role is briefed on a type (spec 3.3, Briefings, Asking for one). */
+export interface OverviewAuthoring {
+  type: string;
+  typeLabel: string;
+  pluralLabel: string;
+  roles: BriefedRole[];
+  /** What the draft starts from: the role's briefing in use, or what of the reference can be declared as questions. */
+  start: BriefingDraft;
+  startedFrom: { label: string; version: string; reference: boolean };
+  material: BriefingMaterial;
+  /** Whether a connected model can draft. */
+  drafts: boolean;
+  /** Who may approve it and who may apply it, by name, and why it could not be sent, if it could not. */
+  sending: { approvers: string[]; appliers: string[]; blocked: string[] };
+}
+
+/** A draft as an overview of one object, beside what the role is given now, and what is wrong with it. */
+export interface OverviewPreview {
+  draft: BriefingView;
+  /** Absent when the role is given no briefing on the type now. */
+  now?: BriefingView;
+  /** What is wrong with the draft itself, and with each of its questions in order. What does not pass is left out of the preview. */
+  problems: { draft: string[]; questions: string[][] };
+}
+
+export interface DraftedOverview {
+  draft: BriefingDraft;
+  /** The model's questions that did not pass, with why. */
+  leftOut: { label: string; problems: string[] }[];
+  model: string;
+}
+
+/** An overview a change set would put in use, to look at before deciding on it. */
+export interface ProposedOverview {
+  draft: BriefingDraft;
+  typeLabel: string;
+  pluralLabel: string;
+  roleLabel: string;
+  /** Objects it can be seen on. */
+  objects: ObjectSummary[];
 }
 
 /** What a publish is asked to build and commit (spec 3.4, Publishing a world). */
@@ -1282,7 +1340,14 @@ export class Gateway {
     const inScope = this.inScope(principal, object);
     const holdings = new Set<string>();
     for (const type of new Set(types)) for (const h of this.effective(principal).running(method, type, inScope)) holdings.add(h.iri);
+    // Whoever drafted a change set may run what its drafter may, as whichever of their roles reads it (spec 3.3, Briefings).
+    if (!holdings.size && this.drafterMay(principal, method, object)) for (const h of this.effective(principal).reaching(this.typeOf(object).type, inScope)) holdings.add(h.iri);
     return [...holdings];
+  }
+
+  /** Whether a method is also its object's drafter's to run, and the principal is the person who drafted it. */
+  private drafterMay(principal: Principal, method: string, object: string): boolean {
+    return !this.isAgent(principal) && ask(this.graph.store, `ASK { <${method}> p:alsoByDrafter true }`) && this.drafterOf(object) === principal.person;
   }
 
   /**
@@ -1301,8 +1366,15 @@ export class Gateway {
     const allowed =
       method === `${NS.p}Create` ? effective.creating(type)
       : method === `${NS.p}Edit` ? effective.editing(type, inScope)
+      : method === `${NS.p}ProposeOverview` ? this.owningHoldings(effective, object, graph)
       : effective.running(method, type, inScope);
     return (allowed.length ? allowed : effective.reaching(type, inScope)).map((h) => h.iri);
+  }
+
+  /** The holdings by which someone owns the type whose overview a change set changes. */
+  private owningHoldings(effective: Effective, changeSet: string, graph: Graph) {
+    const owners = new Set(this.operationsOf(changeSet, graph).flatMap((op) => (op.briefed ? briefingOwners(graph.store, op.briefed) : [])));
+    return effective.holdings.filter((h) => owners.has(h.role));
   }
 
   /** A SHACL property path in the ontology, such as a scope path, as a SPARQL property path. */
@@ -1620,12 +1692,14 @@ export class Gateway {
     this.recordCounted(principal, object, counted);
     const label = (iri: string) => this.labelIn(iri);
     // Why a briefing could not be used is told to whoever can put it right, never to anyone else.
+    const mayChange = this.mayWriteOverview(principal, this.typeOf(object).type);
     const refused = inForce.flatMap((b) => (b.refused && this.roles(principal).includes(b.refused.owner ?? '') ? [{ label: b.refused.label, problems: b.refused.problems }] : []));
     const briefed: BriefingView = {
       briefings: inForce.map((b) => ({ label: b.label, version: b.number, reference: b.reference, adapts: b.adapts, ...(b.role ? { role: label(b.role) } : {}) })),
       ...view,
       ...(this.effective(principal).holdings.some((h) => h.scoped) ? { scoped: true } : {}),
       ...(refused.length ? { refused } : {}),
+      ...(mayChange ? { mayChange: true as const } : {}),
     };
     const facts = this.options.verdictModel && !this.isAgent(principal) ? this.factsFor(principal, object, briefed, inForce) : undefined;
     this.briefed.delete(`${principal.person} ${object}`);
@@ -1725,28 +1799,341 @@ export class Gateway {
     const ends = (t: string) => this.ends(t);
     const inForce = briefingsFor(this.graph.store, ends, type, roles, this.today());
     if (!inForce.length) return { inForce, object };
+    return { briefing: new Briefing(this.briefingSource(principal, roles), object, type, inForce), inForce, object };
+  }
+
+  /** What a briefing is told of the person and the graph: every figure is what they themselves may read, whichever roles it is for. */
+  private briefingSource(principal: Principal, roles: string[]): BriefingSource {
     const hidden = this.hidden(principal);
-    const briefing = new Briefing(
-      {
-        store: this.graph.store,
-        today: this.today(),
-        roles,
-        ends,
-        reaches: (t) => this.canRead(principal, t),
-        hides: (p) => hidden.has(p),
-        visible: (o) => this.visible(principal, o),
-        summary: (o) => this.summary(o),
-        labelOf: (iri) => this.labelIn(iri),
-        metricMatches: (metric, t) => this.metricMatches(principal, metric, t, this.today()),
-        matching: (t, states, pastDue) => this.matching(principal, t, states, pastDue, this.today()),
-        healthOf: (count, watch, risk, more) => this.healthOf(count, watch, risk, more),
-        tasksOn: (objects) => this.tasksOn(principal, objects),
-      },
-      object,
+    return {
+      store: this.graph.store,
+      today: this.today(),
+      roles,
+      ends: (t) => this.ends(t),
+      reaches: (t) => this.canRead(principal, t),
+      hides: (p) => hidden.has(p),
+      visible: (o) => this.visible(principal, o),
+      summary: (o) => this.summary(o),
+      labelOf: (iri) => this.labelIn(iri),
+      metricMatches: (metric, t) => this.metricMatches(principal, metric, t, this.today()),
+      matching: (t, states, pastDue) => this.matching(principal, t, states, pastDue, this.today()),
+      healthOf: (count, watch, risk, more) => this.healthOf(count, watch, risk, more),
+      tasksOn: (objects) => this.tasksOn(principal, objects),
+    };
+  }
+
+  // ---------------------------------------------------------------- changing an overview (spec 3.3, Briefings)
+
+  /** Whether a person may write how roles are briefed on a type: they hold a role that owns it. An agent never does. */
+  private mayWriteOverview(principal: Principal, type: string): boolean {
+    return !this.isAgent(principal) && this.canRead(principal, type) && briefingOwners(this.graph.store, type).some((o) => this.roles(principal).includes(o));
+  }
+
+  /** The object's type, for an owner of it who may read the object. */
+  private overviewOf(principal: Principal, idOrIri: string): { object: string; type: string } {
+    this.authorize(principal);
+    if (this.isAgent(principal)) throw new GatewayError(403, ['Only a person changes how people are briefed']);
+    const object = this.resolveFor(principal, idOrIri);
+    const { type } = this.typeOf(object);
+    if (!this.canRead(principal, type)) throw new GatewayError(403, ['Your role cannot read this object']);
+    if (!this.mayWriteOverview(principal, type)) throw new GatewayError(403, [`Only an owner of ${this.typeLabels(type).pluralLabel.toLowerCase()} may change their overview: ${briefingOwners(this.graph.store, type).map((o) => this.labelIn(o)).join(' or ')}`]);
+    return { object, type };
+  }
+
+  /** The roles that can be briefed on a type: those that read it, but for the roles agents hold. */
+  private briefedRoles(type: string): BriefedRole[] {
+    return this.q(`SELECT ?r ?l WHERE { ?r a p:Role ; rdfs:label ?l FILTER NOT EXISTS { ?r p:forAgents true } } ORDER BY ?l`)
+      .filter((r) => readableBy(this.graph.store, r.r).reaches(type))
+      .map((r) => {
+        const b = this.givenNow(type, r.r);
+        return { role: r.r, label: r.l, ...(b ? { briefing: { label: b.label, version: b.number, reference: b.reference } } : {}) };
+      });
+  }
+
+  private givenNow(type: string, role: string): BriefingInForce | undefined {
+    return briefingsFor(this.graph.store, (t) => this.ends(t), type, [role], this.today())[0];
+  }
+
+  /** What of the ontology a draft may be made from: what the role may read and the person too, with how many objects each path reaches for them. */
+  private overviewMaterial(principal: Principal, type: string, role: string, inUse: DraftQuestion[]): BriefingMaterial {
+    const theirs = readableBy(this.graph.store, role);
+    const hidden = this.hidden(principal);
+    const reader: MaterialReader = {
+      reaches: (t) => theirs.reaches(t) && this.canRead(principal, t),
+      hides: (x) => theirs.hides(x) || hidden.has(x),
+      count: (path, t) => Number(this.q(`SELECT (COUNT(DISTINCT ?o) AS ?n) WHERE { ?from a <${type}> . ?from ${path} ?o . ?o a <${t}> ${this.scopeFilter(principal, '?from')} ${this.scopeFilter(principal, '?o')} }`)[0]?.n ?? 0),
+    };
+    const ends = (t: string) => this.ends(t);
+    return withQuestions(this.graph.store, materialFor(this.graph.store, ends, type, role, reader), inUse, reader);
+  }
+
+  /** What an owner needs to change how a role is briefed on objects of this one's type (spec 3.3, Briefings, Asking for one). */
+  overviewAuthoring(principal: Principal, idOrIri: string, role?: string): OverviewAuthoring {
+    const { type } = this.overviewOf(principal, idOrIri);
+    const roles = this.briefedRoles(type);
+    const chosen = role ?? roles.find((r) => this.roles(principal).includes(r.role))?.role ?? roles[0]?.role;
+    if (!chosen || !roles.some((r) => r.role === chosen)) throw new GatewayError(400, ['Choose a role that reads these objects']);
+    const now = this.givenNow(type, chosen);
+    const inUse = now && !now.reference ? now.questions.map(asDraftQuestion) : [];
+    const material = this.overviewMaterial(principal, type, chosen, inUse);
+    const after = briefingOf(this.graph.store, type, chosen)?.versions.at(-1)?.version;
+    const guidance = now ? (this.q(`SELECT ?g WHERE { <${now.version}> p:guidance ?g } LIMIT 1`)[0]?.g ?? '') : '';
+    return {
       type,
-      inForce,
-    );
-    return { briefing, inForce, object };
+      ...this.typeLabels(type),
+      roles,
+      start: { type, role: chosen, ...(after ? { after } : {}), guidance, questions: now?.reference === false ? inUse : startingQuestions(this.graph.store, (t) => this.ends(t), material) },
+      startedFrom: now ? { label: now.label, version: now.number, reference: now.reference } : { label: 'nothing', version: '', reference: true },
+      material,
+      drafts: Boolean(this.options.briefingModel),
+      sending: this.overviewSending(principal, type),
+    };
+  }
+
+  /** Who may decide on a change to a type's overview and who may put it in use, and why the person could not send one (spec 3.3, Who approves it). */
+  private overviewSending(principal: Principal, type: string): OverviewAuthoring['sending'] {
+    const changeSet = `${NS.p}ChangeSet`;
+    const owners = briefingOwners(this.graph.store, type);
+    const people = this.q(`SELECT ?person ?name WHERE { ?person a p:Person ; rdfs:label ?name } ORDER BY ?name`).map((r) => ({ person: r.person, name: r.name }));
+    const able = (method: string) => people.filter((p) => this.effective(p).running(`${NS.p}${method}`, changeSet).length);
+    const approvers = able('ApproveChangeSet').filter((p) => p.person !== principal.person && owners.some((o) => this.roles(p).includes(o))).map((p) => p.name);
+    const appliers = able('ApplyChangeSet').map((p) => p.name);
+    const things = this.typeLabels(type).pluralLabel.toLowerCase();
+    return {
+      approvers,
+      appliers,
+      blocked: [
+        ...(this.canRead(principal, changeSet) && this.canRead(principal, `${NS.p}Operation`) ? [] : ['Your role does not read change sets, so you could not follow what becomes of it.']),
+        ...(approvers.length ? [] : [`Nobody else who owns ${things} may approve a change to the structure.`]),
+        ...(appliers.length ? [] : ['Nobody may apply a change to the structure here.']),
+      ],
+    };
+  }
+
+  /** Statements written to a working copy, each recorded as a change. */
+  private writing(work: Graph, changes: Change[]): Write {
+    const whole = namedNode(`${NS.xsd}integer`);
+    return (subject, property, value) =>
+      this.addStatement(work, subject, property, 'iri' in value ? namedNode(value.iri) : 'text' in value ? literal(value.text) : 'whole' in value ? literal(String(value.whole), whole) : 'day' in value ? literal(value.day, namedNode(`${NS.xsd}date`)) : literal('true', namedNode(`${NS.xsd}boolean`)), changes);
+  }
+
+  /** The role a new version is owned by: the one that owns the version before it, or else the first owning role of whoever drafted it. */
+  private overviewOwner(draft: BriefingDraft, drafter?: string): string {
+    const owners = briefingOwners(this.graph.store, draft.type);
+    const before = briefingOf(this.graph.store, draft.type, draft.role)?.versions.at(-1)?.version;
+    const was = before && this.q(`SELECT ?o WHERE { <${before}> p:owner ?o }`)[0]?.o;
+    return owners.find((o) => o === was) ?? owners.find((o) => drafter && this.roles({ person: drafter }).includes(o)) ?? owners[0];
+  }
+
+  /** A draft written as the version it would become, on a working copy, and checked as any briefing is. */
+  private writeOverview(work: Graph, draft: BriefingDraft, drafter: string | undefined, changes: Change[]): WrittenVersion & { problems: OverviewPreview['problems']; read: BriefingQuestion[] } {
+    const ends = (t: string) => this.ends(t);
+    const written = writeVersion(work.store, ends, draft, { namespace: this.world().namespace, owner: this.overviewOwner(draft, drafter), day: this.today() }, this.writing(work, changes));
+    const { questions, own, ofQuestion } = checkVersion(work.store, ends, written.briefing, written.version);
+    return { ...written, read: questions, problems: { draft: own, questions: written.questions.map((q) => ofQuestion.get(q) ?? []) } };
+  }
+
+  private triedOverview(draft: BriefingDraft, drafter: string) {
+    const work: Graph = { store: this.workingCopy(), dataset: this.graph.dataset };
+    try {
+      return this.writeOverview(work, draft, drafter, []);
+    } finally {
+      freeStore(work.store);
+    }
+  }
+
+  /** Why a draft can no longer follow what it was started from, when the briefing has moved on since. */
+  private overviewMoved(draft: BriefingDraft): string[] {
+    const own = briefingOf(this.graph.store, draft.type, draft.role);
+    const latest = own?.versions.at(-1);
+    if (latest?.version === draft.after) return [];
+    return [`How the ${this.labelIn(draft.role)} is briefed on ${this.typeLabels(draft.type).pluralLabel.toLowerCase()} has changed since this was started${latest ? `: ${own!.label} is now at version ${latest.number}` : ''}. Start again from the one in use.`];
+  }
+
+  /** A draft as given, for the type of an object and a role that reads it. */
+  private overviewDraft(type: string, given: unknown): BriefingDraft {
+    const draft = parseDraft(given);
+    if ('problems' in draft) throw new GatewayError(400, draft.problems);
+    if (draft.type !== type) throw new GatewayError(400, ['The draft is for another type of object']);
+    if (!this.briefedRoles(type).some((r) => r.role === draft.role)) throw new GatewayError(400, ['Choose a role that reads these objects']);
+    return draft;
+  }
+
+  /**
+   * A draft seen as an overview of an object, beside the one its role is given now, with what the person themselves may
+   * read (spec 3.3, Previewed on real objects). What each counts is a read, recorded as one. Nothing in the graph changes.
+   */
+  async previewOverview(principal: Principal, idOrIri: string, given: unknown): Promise<OverviewPreview> {
+    const { object, type } = this.overviewOf(principal, idOrIri);
+    const draft = this.overviewDraft(type, given);
+    const { label, version, number, read, problems } = this.triedOverview(draft, principal.person);
+    const source = this.briefingSource(principal, [draft.role]);
+    const seen = async (b: BriefingInForce) => {
+      const { view, counted } = await new Briefing(source, object, type, [b]).view();
+      const shown: BriefingView = { briefings: [{ label: b.label, version: b.number, reference: b.reference, adapts: b.adapts, ...(b.role ? { role: this.labelIn(b.role) } : {}) }], ...view, ...(this.effective(principal).holdings.some((h) => h.scoped) ? { scoped: true } : {}) };
+      return { shown, counted };
+    };
+    const now = this.givenNow(type, draft.role);
+    const drafted = await seen({ briefing: version, label, version, number, reference: false, adapts: now?.adapts ?? label, role: draft.role, questions: read });
+    const inUse = now && (await seen(now));
+    this.recordCounted(principal, object, [...new Set([...drafted.counted, ...(inUse?.counted ?? [])])]);
+    return { draft: drafted.shown, ...(inUse ? { now: inUse.shown } : {}), problems };
+  }
+
+  /** What a model is given to draft a briefing: the ontology in its own words, how many objects each path reaches, and never a record. */
+  private overviewRequest(principal: Principal, type: string, role: string): { request: BriefingRequest; names: ShortNames; material: BriefingMaterial; after?: string; guidance: string } {
+    const now = this.givenNow(type, role);
+    const inUse = now && !now.reference ? now.questions.map(asDraftQuestion) : [];
+    const material = this.overviewMaterial(principal, type, role, inUse);
+    const names = new ShortNames();
+    const adapts = this.q(`SELECT ?b ?l WHERE { ?b a p:Briefing ; rdfs:label ?l FILTER NOT EXISTS { ?b p:adaptsBriefing ?x } }`).find((b) => b.b === `${NS.p}${this.referenceOf(type)}`)!;
+    const reference = this.q(`SELECT ?g WHERE { ?v p:versionOfBriefing <${adapts.b}> ; p:guidance ?g ; p:approvedOn ?on } ORDER BY DESC(?on) LIMIT 1`)[0]?.g ?? '';
+    const guidance = now ? (this.q(`SELECT ?g WHERE { <${now.version}> p:guidance ?g } LIMIT 1`)[0]?.g ?? '') : '';
+    const after = briefingOf(this.graph.store, type, role)?.versions.at(-1)?.version;
+    // A question in use that reads what the person may not is left as it is, and not told.
+    const told = inUse.filter((q) => !outsideMaterial(material, q).length);
+    return {
+      names, material, guidance: guidance || reference, ...(after ? { after } : {}),
+      request: { material: writtenMaterial(material, names), reference: { label: adapts.l, guidance: reference }, ...(now && !now.reference ? { inUse: { guidance, questions: told.map((q) => writtenQuestion(q, names)) } } : {}), limits: DRAFTING_LIMITS },
+    };
+  }
+
+  private referenceOf(type: string) {
+    return referenceFor(this.graph.store, (t) => this.ends(t), type);
+  }
+
+  private async askForOverview(request: BriefingRequest) {
+    const model = this.options.briefingModel;
+    if (!model) throw new GatewayError(400, ['No model is connected, so an overview is written by hand']);
+    try {
+      return await model.write(request);
+    } catch (error) {
+      console.warn('The model could not draft an overview.', error instanceof Error ? error.message : error);
+      throw new GatewayError(502, [withCause('The model could not draft it. What you have is as it was.', error)]);
+    }
+  }
+
+  /** A model's questions as a draft's, each with what is wrong with it: names it was not given, and what fails the briefing's own checks. */
+  private readOverview(principal: Principal, about: { type: string; role: string; material: BriefingMaterial; names: ShortNames }, guidance: string, written: { questions: Parameters<typeof readWritten>[0][] }) {
+    const { type, role, material, names } = about;
+    const questions = written.questions.map((w) => {
+      const { question, problems } = readWritten(w, names);
+      const parsed = parseDraft({ type, role, guidance: '', questions: [question] });
+      if ('problems' in parsed) return { label: w.label, problems: [...problems, ...parsed.problems] };
+      return { label: w.label, question: parsed.questions[0], problems: [...problems, ...outsideMaterial(material, parsed.questions[0])] };
+    });
+    // Each that named only what it was given is held to the check every briefing is held to.
+    const toCheck = questions.filter((q) => q.question && !q.problems.length);
+    const tried = this.triedOverview({ type, role, guidance, questions: toCheck.map((q) => q.question!) }, principal.person);
+    toCheck.forEach((q, i) => q.problems.push(...tried.problems.questions[i]));
+    return { questions, own: tried.problems.draft };
+  }
+
+  /**
+   * Asks the connected model for a briefing for a role on an object's type (spec 3.3, Drafted by a model). It is checked
+   * before it is shown, and drafted again with why it did not pass, at most three times; what still fails is left out and
+   * said. Nothing in the graph changes, and nothing is kept.
+   */
+  async draftOverview(principal: Principal, idOrIri: string, role: string): Promise<DraftedOverview> {
+    const { type } = this.overviewOf(principal, idOrIri);
+    if (!this.briefedRoles(type).some((r) => r.role === role)) throw new GatewayError(400, ['Choose a role that reads these objects']);
+    const { request, names, material, after, guidance: before } = this.overviewRequest(principal, type, role);
+    let refused: BriefingRequest['refused'];
+    for (let asked = 1; ; asked++) {
+      const written = await this.askForOverview({ ...request, ...(refused ? { refused } : {}) });
+      const { questions, own } = this.readOverview(principal, { type, role, material, names }, written.guidance.trim(), written);
+      const problems = [...own, ...questions.flatMap((q) => q.problems)];
+      if (problems.length && asked < DRAFTS_ASKED) {
+        refused = { guidance: written.guidance, questions: written.questions, problems };
+        continue;
+      }
+      const kept: DraftQuestion[] = [];
+      const leftOut = questions.filter((q) => q.problems.length || !q.question).map((q) => ({ label: q.label, problems: q.problems }));
+      for (const { question, problems: wrong } of questions) {
+        if (!question || wrong.length) continue;
+        if (kept.filter((k) => k.tier === question.tier).length < TIER_LIMIT[question.tier]) kept.push(question);
+        else leftOut.push({ label: question.label, problems: [`At most ${TIER_LIMIT[question.tier]} fit where it was put`] });
+      }
+      if (!kept.length) throw new GatewayError(502, ['Nothing the model drafted passed the platform’s checks. What you have is as it was.', ...leftOut.flatMap((l) => l.problems).slice(0, 5)]);
+      const guidance = parseDraft({ type, role, guidance: written.guidance, questions: [] });
+      return { draft: { type, role, ...(after ? { after } : {}), guidance: ('problems' in guidance ? '' : guidance.guidance) || before, questions: kept }, leftOut, model: written.model };
+    }
+  }
+
+  /** Asks the model for one question of a draft again, by what the person said is wrong with it (spec 3.3, Previewed on real objects). */
+  async redraftQuestion(principal: Principal, idOrIri: string, given: unknown, at: number, said: string): Promise<{ question: DraftQuestion; model: string }> {
+    const { type } = this.overviewOf(principal, idOrIri);
+    const draft = this.overviewDraft(type, given);
+    const question = draft.questions[at];
+    if (!question) throw new GatewayError(400, ['Say which question']);
+    if (!said.trim() || said.length > 1000) throw new GatewayError(400, ['Say what is wrong with it, in a sentence or two']);
+    const { request, names, material } = this.overviewRequest(principal, type, draft.role);
+    const change = { question: writtenQuestion(question, names), said: said.trim(), others: draft.questions.filter((_, i) => i !== at).map((q) => q.label) };
+    let refused: BriefingRequest['refused'];
+    for (let asked = 1; ; asked++) {
+      const written = await this.askForOverview({ ...request, change, ...(refused ? { refused } : {}) });
+      const [found] = this.readOverview(principal, { type, role: draft.role, material, names }, 'One question.', { questions: written.questions.slice(0, 1) }).questions;
+      const problems = found ? found.problems : ['It gave no question'];
+      if (found?.question && !problems.length) return { question: found.question, model: written.model };
+      if (asked >= DRAFTS_ASKED) throw new GatewayError(502, ['The model’s question did not pass the platform’s checks, so yours is as it was.', ...problems.slice(0, 5)]);
+      refused = { guidance: '', questions: written.questions.slice(0, 1), problems };
+    }
+  }
+
+  /**
+   * Sends a draft for approval (spec 3.3, Approved as structure is): a proposed change set with one operation, change an
+   * overview, which holds the type, the role and the whole draft. Nobody's overview uses it until it is applied.
+   */
+  proposeOverview(principal: Principal, idOrIri: string, given: unknown): Promise<CommitResult> {
+    return this.enqueue(async () => {
+      const { type } = this.overviewOf(principal, idOrIri);
+      const draft = this.overviewDraft(type, given);
+      const { blocked } = this.overviewSending(principal, type);
+      const tried = this.triedOverview(draft, principal.person);
+      const now = this.givenNow(type, draft.role);
+      const nothing = now && !now.reference && now.role && draft.guidance === this.q(`SELECT ?g WHERE { <${now.version}> p:guidance ?g }`)[0]?.g && JSON.stringify(now.questions.map(asDraftQuestion)) === JSON.stringify(tried.read.map(asDraftQuestion));
+      const problems = [...blocked, ...this.overviewMoved(draft), ...tried.problems.draft, ...tried.problems.questions.flat(), ...(nothing ? ['It is the same as the one in use'] : [])];
+      if (problems.length) throw new GatewayError(400, [...new Set(problems)]);
+      const work: Graph = { store: this.workingCopy(), dataset: this.graph.dataset };
+      const changes: Change[] = [];
+      const changeSet = this.mint(work, `${NS.p}ChangeSet`, changes);
+      this.set(work, changeSet, `${NS.p}changeSetStatus`, namedNode(`${NS.p}ChangeSetStatus-proposed`), changes, false);
+      this.set(work, changeSet, `${NS.p}changeSummary`, literal(`Brief the ${this.labelIn(draft.role)} on ${this.typeLabels(type).pluralLabel.toLowerCase()}, version ${tried.number}.`), changes, false);
+      const op = this.mint(work, `${NS.p}Operation`, changes);
+      this.set(work, op, `${NS.p}operationOf`, namedNode(changeSet), changes, false);
+      this.set(work, op, `${NS.p}operationKind`, namedNode(`${NS.p}OperationKind-changeBriefing`), changes, false);
+      this.set(work, op, `${NS.p}onBriefingOf`, namedNode(type), changes, false);
+      this.set(work, op, `${NS.p}briefedRole`, namedNode(draft.role), changes, false);
+      this.set(work, op, `${NS.p}briefingDraft`, literal(JSON.stringify(draft)), changes, false);
+      work.dataset = defaultGraphDataset(work.store);
+      const invalid = await validateData(work);
+      if (invalid.length) throw new GatewayError(400, invalid);
+      return this.commitPlanned(principal, changeSet, `${NS.p}ProposeOverview`, work, changes, [changeSet, op]);
+    });
+  }
+
+  /** The overview a change set would put in use, for an owner of its type to look at on real objects before deciding (spec 3.3, Who approves it). */
+  proposedOverview(principal: Principal, idOrIri: string): ProposedOverview {
+    this.authorize(principal);
+    const changeSet = this.resolveFor(principal, idOrIri);
+    if (!this.canRead(principal, this.typeOf(changeSet).type)) throw new GatewayError(403, ['Your role cannot read this object']);
+    const op = this.operationsOf(changeSet).find((o) => o.draft);
+    if (!op) throw new GatewayError(404, ['It changes no overview']);
+    if (!this.mayWriteOverview(principal, op.briefed)) throw new GatewayError(403, [`Only an owner of ${this.typeLabels(op.briefed).pluralLabel.toLowerCase()} sees it as an overview`]);
+    return { draft: this.draftOf(op.draft), ...this.typeLabels(op.briefed), roleLabel: this.labelIn(op.briefedRole), objects: this.find(principal, op.briefed) };
+  }
+
+  /** A draft as an operation holds it. It was checked when it was sent, and is taken apart again all the same. */
+  private draftOf(held: string): BriefingDraft {
+    let given: unknown;
+    try {
+      given = JSON.parse(held);
+    } catch {
+      throw new GatewayError(400, ['The operation’s draft cannot be read']);
+    }
+    const draft = parseDraft(given);
+    if ('problems' in draft) throw new GatewayError(400, draft.problems);
+    return draft;
   }
 
   private labelIn(iri: string): string {
@@ -1850,9 +2237,16 @@ export class Gateway {
     return { iri: object, identifier, type, typeLabel, title, pluralLabel, state, ...this.lifecycleOf(object, type) };
   }
 
-  /** The object's stage in its type's first state dimension, with every stage in order. */
+  /** A type's lifecycle, with its values: the first dimension methods move. One chosen on create classifies the object, and is no journey (spec 5.3). */
+  private lifecycleDimensionOf(type: string): { d: string; label: string; scheme: string } | undefined {
+    const d = lifecycleDimension(this.graph.store, type);
+    const dim = d && this.q(`SELECT ?label ?scheme WHERE { <${d}> rdfs:label ?label ; p:valuesFrom ?scheme }`)[0];
+    return d && dim ? { d, label: dim.label, scheme: dim.scheme } : undefined;
+  }
+
+  /** The object's stage along its lifecycle, with every stage in order. */
   private lifecycleOf(object: string, type: string): { lifecycle?: ObjectSummary['lifecycle'] } {
-    const dim = this.q(`SELECT ?d ?label ?scheme WHERE { ?d p:dimensionOf <${type}> ; rdfs:label ?label ; p:valuesFrom ?scheme ; p:order 1 }`)[0];
+    const dim = this.lifecycleDimensionOf(type);
     if (!dim) return {};
     const stages = this.q(`SELECT ?v ?label WHERE { ?v skos:inScheme <${dim.scheme}> ; skos:prefLabel ?label ; p:order ?o FILTER NOT EXISTS { ?v p:valueStatus p:ValueStatus-deprecated } } ORDER BY ?o`);
     const value = this.q(`SELECT ?v WHERE { <${object}> <${dim.d}> ?v }`)[0]?.v;
@@ -1869,7 +2263,7 @@ export class Gateway {
    * then ends at the exit; when neither says, the main path's stages are not known.
    */
   private journeyOf(object: string, type: string): Journey | undefined {
-    const dim = this.q(`SELECT ?d ?label ?scheme WHERE { ?d p:dimensionOf <${type}> ; rdfs:label ?label ; p:valuesFrom ?scheme ; p:order 1 }`)[0];
+    const dim = this.lifecycleDimensionOf(type);
     if (!dim) return undefined;
     const values = this.q(`SELECT ?v ?label ?exit ?from WHERE { ?v skos:inScheme <${dim.scheme}> ; skos:prefLabel ?label ; p:order ?o .
         OPTIONAL { ?v p:exit ?exit } OPTIONAL { ?v p:exitFrom ?from } } ORDER BY ?o`);
@@ -2026,9 +2420,9 @@ export class Gateway {
   }
 
   /** The models a preview world opened from this world is connected to: every one but asking (spec 3.4, Preview, in detail). */
-  previewModels(): Pick<GatewayOptions, 'drafter' | 'searchModel' | 'askModel' | 'skillModel' | 'nextStepModel' | 'verdictModel' | 'stepModel'> {
-    const { drafter, searchModel, askModel, skillModel, nextStepModel, verdictModel, stepModel } = this.options;
-    return Object.fromEntries(Object.entries({ drafter, searchModel, askModel, skillModel, nextStepModel, verdictModel, stepModel }).filter(([, m]) => m !== undefined));
+  previewModels(): Pick<GatewayOptions, 'drafter' | 'searchModel' | 'askModel' | 'skillModel' | 'nextStepModel' | 'verdictModel' | 'briefingModel' | 'stepModel'> {
+    const { drafter, searchModel, askModel, skillModel, nextStepModel, verdictModel, briefingModel, stepModel } = this.options;
+    return Object.fromEntries(Object.entries({ drafter, searchModel, askModel, skillModel, nextStepModel, verdictModel, briefingModel, stepModel }).filter(([, m]) => m !== undefined));
   }
 
   /** An object as the principal may see it, with nothing recorded: reads and searches decide what to audit. */
@@ -2058,7 +2452,7 @@ export class Gateway {
           OPTIONAL { ?prop rdfs:label ?own } OPTIONAL { ?shape (sh:targetClass|p:describes) <${summary.type}> ; sh:property ?ps . ?ps sh:path ?prop ; sh:name ?named }
           BIND(COALESCE(?own, ?named) AS ?label) FILTER(BOUND(?label))
           OPTIONAL { ?value skos:prefLabel ?valueLabel } OPTIONAL { ?value a p:Person ; rdfs:label ?valueLabel } OPTIONAL { ?value p:identifier ?valueLabel } OPTIONAL { ?value p:order ?order }
-          FILTER (NOT EXISTS { ?prop a p:Relationship } || EXISTS { ?value a p:Person }) FILTER NOT EXISTS { ?prop a p:StateDimension } FILTER(?prop NOT IN (p:identifier, p:worldDescription, p:signature, p:inputValue)) } ORDER BY ?label ?order ?value`)) {
+          FILTER (NOT EXISTS { ?prop a p:Relationship } || EXISTS { ?value a p:Person }) FILTER NOT EXISTS { ?prop a p:StateDimension } FILTER(?prop NOT IN (p:identifier, p:worldDescription, p:briefingDraft, p:signature, p:inputValue)) } ORDER BY ?label ?order ?value`)) {
       if (hidden.has(r.prop)) continue;
       // A logo reads as what it is, not its text; the preview shows it (spec 3.1, Looks).
       const value = r.prop === `${NS.p}logo` ? logoLabel(r.value) : (r.valueLabel ?? r.value);
@@ -2092,6 +2486,7 @@ export class Gateway {
       ...(this.isAgent(object) ? { activity: this.activityOf(object) } : {}),
       ...(summary.type === `${NS.p}SigningRequest` ? { signing: this.signingView(object) } : {}),
       ...(ask(this.graph.store, `ASK { { <${object}> p:worldDescription ?d } UNION { <${summary.type}> p:describedAlong ?along . <${object}> ?along ?held . ?held p:worldDescription ?d } }`) ? { offersPreview: true } : {}),
+      ...(summary.type === `${NS.p}ChangeSet` && this.operationsOf(object).some((op) => op.draft && this.mayWriteOverview(principal, op.briefed)) ? { previewsOverview: true } : {}),
     };
   }
 
@@ -4594,10 +4989,11 @@ export class Gateway {
 
   /** The operations of a change set, in the order they were added. */
   private operationsOf(changeSet: string, graph: Graph = this.graph) {
-    return this.q(`SELECT ?op ?id ?kind ?set ?value ?label ?replacement ?created ?role ?variant ?system ?grantName ?mapsTo WHERE { ?op p:operationOf <${changeSet}> ; p:identifier ?id ; p:operationKind ?kind .
+    return this.q(`SELECT ?op ?id ?kind ?set ?value ?label ?replacement ?created ?role ?variant ?system ?grantName ?mapsTo ?briefed ?briefedRole ?draft WHERE { ?op p:operationOf <${changeSet}> ; p:identifier ?id ; p:operationKind ?kind .
         OPTIONAL { ?op p:onValueSet ?set } OPTIONAL { ?op p:onValue ?value } OPTIONAL { ?op p:newLabel ?label } OPTIONAL { ?op p:replacement ?replacement }
         OPTIONAL { ?op p:createdValue ?created } OPTIONAL { ?op p:onRole ?role } OPTIONAL { ?op p:fromVariant ?variant }
-        OPTIONAL { ?op p:onSystem ?system } OPTIONAL { ?op p:outsideGrantName ?grantName } OPTIONAL { ?op p:mapsTo ?mapsTo } }`, graph).sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }));
+        OPTIONAL { ?op p:onSystem ?system } OPTIONAL { ?op p:outsideGrantName ?grantName } OPTIONAL { ?op p:mapsTo ?mapsTo }
+        OPTIONAL { ?op p:onBriefingOf ?briefed } OPTIONAL { ?op p:briefedRole ?briefedRole } OPTIONAL { ?op p:briefingDraft ?draft } }`, graph).sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }));
   }
 
   /** The value sets a change set touches: those it adds to, and those of the values it changes. */
@@ -4643,6 +5039,11 @@ export class Gateway {
       const found = this.q(`SELECT DISTINCT ?role WHERE { <${system}> a ?t . ?t a p:ObjectType . ?role p:mayCreate ?t } ORDER BY ?role`).map((r) => r.role);
       const owners = found.length ? found : [`${NS.p}StructureSteward`];
       if (!owners.some((owner) => this.roles(principal).includes(owner))) blocks.push(`Only an owner of ${this.identifierOf(system)} may decide on this: ${owners.map(label).join(' or ')}`);
+    }
+    // A briefing is owned by the owners of its type (spec 3.3, Briefings).
+    for (const type of new Set(this.operationsOf(object).flatMap((op) => (op.briefed ? [op.briefed] : [])))) {
+      const owners = briefingOwners(this.graph.store, type);
+      if (!owners.some((owner) => this.roles(principal).includes(owner))) blocks.push(`Only an owner of ${this.typeLabels(type).pluralLabel.toLowerCase()} may decide on this: ${owners.map(label).join(' or ')}`);
     }
     return blocks;
   }
@@ -5054,7 +5455,8 @@ export class Gateway {
     const local = (iri: string) => iri.slice(Math.max(iri.lastIndexOf('#'), iri.lastIndexOf('/')) + 1);
     let level: 'patch' | 'minor' = 'patch';
     const touchedOntologies = new Set<string>();
-    const rolesChanged = new Set<string>();
+    /** Subjects whose own ontology is named by what changed them, not by their namespace. */
+    const elsewhere = new Set<string>();
     for (const op of this.operationsOf(changeSet, work)) {
       const kind = op.kind.slice(`${NS.p}OperationKind-`.length);
       if (kind === 'addValue') {
@@ -5093,13 +5495,28 @@ export class Gateway {
       } else if (kind === 'changeDefaults') {
         level = 'minor';
         this.changeDefaults(work, op.role, op.variant, changes);
-        rolesChanged.add(op.role);
+        elsewhere.add(op.role);
         // A role is declared in its template's roles ontology, beside the terms of its namespace.
         const ns = op.role.slice(0, Math.max(op.role.lastIndexOf('#'), op.role.lastIndexOf('/')));
         const declared = q(`SELECT ?o WHERE { ?o a owl:Ontology FILTER(STR(?o) = "${ns}/roles") }`)[0]?.o;
         if (declared) touchedOntologies.add(declared);
       } else if (kind === 'mapOutsideGrant') {
         this.mapOutsideGrant(work, op.system, op.grantName, (op.mapsTo ?? '').split(/\s+/).filter(Boolean), changes);
+      } else if (kind === 'changeBriefing') {
+        level = 'minor';
+        const draft = this.draftOf(op.draft);
+        const moved = this.overviewMoved(draft);
+        if (moved.length) throw new GatewayError(400, moved);
+        const at = changes.length;
+        // Checked again as it is applied: the ontology and what the role may read can have changed since it was sent.
+        const { problems } = this.writeOverview(work, draft, this.drafterOf(changeSet), changes);
+        const wrong = [...problems.draft, ...problems.questions.flat()];
+        if (wrong.length) throw new GatewayError(400, wrong);
+        // Briefings are declared in their own ontology, where a world keeps one, or else in the world's.
+        const { namespace } = this.world();
+        const declared = q(`SELECT ?o WHERE { ?o a owl:Ontology FILTER(STR(?o) = "${namespace.replace(/[#/]$/, '')}/briefings") }`)[0]?.o ?? q(`SELECT ?o WHERE { ?o a owl:Ontology ; p:namespace ?n }`)[0]?.o;
+        if (declared) touchedOntologies.add(declared);
+        for (const c of changes.slice(at)) elsewhere.add(c.subject);
       } else if (kind === 'deprecate') {
         level = 'minor';
         this.set(work, op.value, `${NS.p}valueStatus`, namedNode(`${NS.p}ValueStatus-deprecated`), changes);
@@ -5112,8 +5529,8 @@ export class Gateway {
         }
       }
     }
-    // Each ontology whose terms changed moves to its next version: a relabel is a patch, an added value or a deprecation a minor version.
-    const subjects = new Set(changes.slice(first).map((c) => c.subject).filter((x) => !rolesChanged.has(x)));
+    // Each ontology whose terms changed moves to its next version: a relabel is a patch, an added value, a deprecation or a new version of a briefing a minor version.
+    const subjects = new Set(changes.slice(first).map((c) => c.subject).filter((x) => !elsewhere.has(x)));
     const versions: string[] = [];
     for (const o of q(`SELECT ?o ?v ?title WHERE { ?o a owl:Ontology ; owl:versionInfo ?v OPTIONAL { ?o dcterms:title ?title } }`)) {
       if (!touchedOntologies.has(o.o) && ![...subjects].some((s) => s.startsWith(`${o.o}#`))) continue;
@@ -5149,7 +5566,19 @@ export class Gateway {
   private rollBackStructure(work: Graph, changeSet: string, changes: Change[]) {
     const applied = this.appliedChanges(changeSet);
     if (!applied.length) throw new GatewayError(400, ['No commit applied this change set']);
+    // An ontology another change has moved on since goes to its next version, never back to a number it had before.
+    const movedOn = new Set(applied.filter((c) => c.property === `${NS.owl}versionInfo` && c.new && !work.store.has(quad(namedNode(c.subject), namedNode(c.property), c.new as oxigraph.Quad['object'], defaultGraph()))).map((c) => c.subject));
+    for (const o of movedOn) {
+      const now = this.q(`SELECT ?v WHERE { <${o}> owl:versionInfo ?v }`, work)[0]?.v;
+      if (!now) continue;
+      const [major, minor] = now.split('.').map(Number);
+      const next = `${major}.${minor + 1}.0`;
+      this.set(work, o, `${NS.owl}versionInfo`, literal(next), changes);
+      this.set(work, o, `${NS.owl}versionIRI`, namedNode(`${o}/${next}`), changes);
+    }
+    const versionTerms = [`${NS.owl}versionInfo`, `${NS.owl}versionIRI`];
     for (const c of [...applied].reverse()) {
+      if (movedOn.has(c.subject) && versionTerms.includes(c.property)) continue;
       if (c.new) this.removeStatement(work, c.subject, c.property, c.new, changes);
       if (c.old) this.addStatement(work, c.subject, c.property, c.old, changes);
     }
@@ -5171,6 +5600,14 @@ export class Gateway {
         .map((r) => r.id);
       const ids = [...new Set(since)].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
       if (ids.length) problems.push(`${ids.join(', ')} ${ids.length === 1 ? 'has' : 'have'} changed since this change set was applied, so rolling it back would change what ${ids.length === 1 ? 'it grants' : 'they grant'}.`);
+    }
+    // A version of a briefing cannot go once another has been made from it (spec 3.3, Briefings, Rolled back).
+    for (const c of applied.filter((x) => x.property === `${NS.p}versionOfBriefing` && x.new)) {
+      const later = this.q(`SELECT ?n WHERE { ?v p:versionOfBriefing <${c.new!.value}> ; p:briefingVersion ?n FILTER(?v != <${c.subject}>) }`).filter((v) => {
+        const [mine, theirs] = [this.q(`SELECT ?n WHERE { <${c.subject}> p:briefingVersion ?n }`)[0]?.n ?? '', v.n];
+        return theirs.localeCompare(mine, 'en', { numeric: true }) > 0;
+      });
+      if (later.length) problems.push(`Version ${later.map((v) => v.n).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).join(', ')} of ${this.labelIn(c.new!.value)} was made from it. Roll that back first.`);
     }
     if (problems.length) throw new GatewayError(400, problems);
     this.set(work, changeSet, `${NS.p}patch`, undefined, changes);
@@ -5217,6 +5654,7 @@ export class Gateway {
           lines.push(`${r.name}, imported in ${r.id}: holds ${op.grantName}, so an import reads them differently`);
         }
       }
+      if (kind === 'changeBriefing') lines.push(...this.overviewImpact(op, direction));
       if (kind === 'changeDefaults') {
         lines.push(direction === 'apply'
           ? `${label(op.role, this.graph)}: its defaults become the permissions of ${label(op.variant, this.graph)}. Nobody's access changes.`
@@ -5274,6 +5712,42 @@ export class Gateway {
     const impact = { structure: lines, moves, notConforming: [...refused, ...problems.map(identifierOf)], refersTo: [...refersTo].sort(), versions };
     freeStore(work.store);
     return impact;
+  }
+
+  /** What changing an overview does, in sentences: which version is used, by whom, and what it asks that the one before did not. */
+  private overviewImpact(op: Record<string, string>, direction: 'apply' | 'rollBack'): string[] {
+    const draft = this.draftOf(op.draft);
+    const things = this.typeLabels(op.briefed).pluralLabel;
+    const role = this.labelIn(op.briefedRole);
+    const own = briefingOf(this.graph.store, op.briefed, op.briefedRole);
+    if (direction === 'rollBack') {
+      const before = own?.versions.at(-2);
+      return [before ? `${things} for the ${role}: ${own!.label} goes back to version ${before.number}` : `${things} for the ${role}: ${own?.label ?? 'its briefing'} goes, and what everyone else is given is used`];
+    }
+    const now = this.givenNow(op.briefed, op.briefedRole);
+    const latest = own?.versions.at(-1);
+    const [major, minor] = (latest?.number ?? '').split('.').map(Number);
+    const next = latest ? `${major}.${(minor || 0) + 1}` : '1.0';
+    const lines = [own && latest
+      ? `${things} for the ${role}: ${own.label} goes from version ${latest.number} to ${next}`
+      : `${things} for the ${role}: a first version of its own, in place of ${now?.label ?? 'nothing'}`];
+    const others = (own?.roles ?? []).filter((r) => r !== op.briefedRole).map((r) => this.labelIn(r));
+    if (others.length) lines.push(`Also for the ${others.join(' and the ')}, whose briefing it is too`);
+    if (now && !now.reference) {
+      const { added, removed, changed, reordered } = questionChanges(now.questions.map(asDraftQuestion), draft.questions);
+      if (added.length) lines.push(`Adds: ${added.join('; ')}`);
+      if (removed.length) lines.push(`Takes out: ${removed.join('; ')}`);
+      if (changed.length) lines.push(`Changes: ${changed.join('; ')}`);
+      if (reordered) lines.push('Puts its questions in another order');
+      if (draft.guidance !== (this.q(`SELECT ?g WHERE { <${now.version}> p:guidance ?g } LIMIT 1`)[0]?.g ?? '')) lines.push('Changes its guidance');
+    } else {
+      for (const tier of DRAFT_TIERS) {
+        const asked = draft.questions.filter((q) => q.tier === tier).map((q) => q.label);
+        if (asked.length) lines.push(`${this.labelIn(`${NS.p}Tier-${tier}`)}: ${asked.join('; ')}`);
+      }
+    }
+    if (own?.pinned) lines.push(`Version ${own.versions.find((v) => v.version === own.pinned)?.number ?? ''} is pinned, so ${next} is not used until the pin is moved`);
+    return lines;
   }
 
   // ---------------------------------------------------------------- skills (spec 3.3, Skills)
@@ -6391,6 +6865,7 @@ export class Gateway {
       if (!term) return undefined;
       // A world description reads by its world's name: it was reviewed part by part, never as its form (spec 3.1).
       if (term.termType === 'Literal' && c.property === `${NS.p}worldDescription`) return worldDescriptionLabel(term.value);
+      if (term.termType === 'Literal' && c.property === `${NS.p}briefingDraft`) return 'the overview, as drafted';
       if (term.termType === 'Literal' && c.property === `${NS.p}logo`) return logoLabel(term.value);
       if (term.termType === 'Literal') return term.value;
       // A coded value or a term by its label, a person by name, an object by its identifier.

@@ -1732,6 +1732,11 @@ p:question a rdf:Property ;
   rdfs:comment "A question the version answers." ;
   rdfs:domain p:BriefingVersion ; rdfs:range p:BriefingQuestion .
 
+p:whyAsked a rdf:Property ;
+  rdfs:label "why it is asked" ;
+  rdfs:comment "Why the briefing's role needs the question, in a sentence. Without one, nobody has said." ;
+  rdfs:domain p:BriefingQuestion ; rdfs:range xsd:string .
+
 p:tier a rdf:Property ;
   rdfs:label "tier" ;
   rdfs:comment "The tier the question is in." ;
@@ -2205,7 +2210,7 @@ p:Operation a p:ObjectType, rdfs:Class ;
   p:pluralLabel "Operations" ;
   rdfs:comment "One small change in a change set, with its parameters." ;
   p:inDomain p:Structure ;
-  p:titleTemplate "{p:operationKind}: {p:onRole} to {p:fromVariant} | {p:operationKind}: {p:onValue} as {p:newLabel} | {p:operationKind}: {p:onValue} for {p:replacement} | {p:operationKind}: {p:newLabel} in {p:onValueSet} | {p:operationKind}" .
+  p:titleTemplate "{p:operationKind}: {p:onBriefingOf} for {p:briefedRole} | {p:operationKind}: {p:onRole} to {p:fromVariant} | {p:operationKind}: {p:onValue} as {p:newLabel} | {p:operationKind}: {p:onValue} for {p:replacement} | {p:operationKind}: {p:newLabel} in {p:onValueSet} | {p:operationKind}" .
 
 # How each kind of structure is read and linked.
 
@@ -2309,6 +2314,24 @@ p:onRole a p:Relationship, rdf:Property ;
   p:order 105 ;
   rdfs:comment "The canonical role whose defaults an operation changes." .
 
+p:onBriefingOf a p:Relationship, rdf:Property ;
+  rdfs:label "changes the overview of" ;
+  p:inverseLabel "has its overview changed by" ;
+  p:order 108 ;
+  rdfs:comment "The object type whose briefing an operation changes (platform spec 3.3, Briefings)." .
+
+p:briefedRole a p:Relationship, rdf:Property ;
+  rdfs:label "for the role" ;
+  p:inverseLabel "has its overview changed by" ;
+  p:order 109 ;
+  rdfs:comment "The role whose briefing an operation changes." .
+
+p:briefingDraft a rdf:Property ;
+  rdfs:label "draft" ;
+  rdfs:comment "The whole briefing an operation puts in use, as it was drafted, with why the role needs each question. The platform reads it; people see it as an overview." ;
+  rdfs:domain p:Operation ;
+  rdfs:range xsd:string .
+
 p:fromVariant a p:Relationship, rdf:Property ;
   rdfs:label "to the permissions of" ;
   p:inverseLabel "becomes the default through" ;
@@ -2371,6 +2394,9 @@ p:OperationKind-changeDefaults a skos:Concept ; skos:inScheme p:OperationKind ; 
   skos:definition "Makes a variant's permissions its role's defaults, keeping every holder's permissions: each variant's difference is worked out again, the variant merges into the role, and the role's holders move to the variant that undoes the change (platform spec 3.3, Learning from variants)." .
 p:OperationKind-mapOutsideGrant a skos:Concept ; skos:inScheme p:OperationKind ; skos:prefLabel "map an outside grant" ; p:order 5 ;
   skos:definition "Maps a grant of an outside system, in that system's own terms, to the permissions it means here, or maps it again (platform spec 3.3, Both directions)." .
+
+p:OperationKind-changeBriefing a skos:Concept ; skos:inScheme p:OperationKind ; skos:prefLabel "change an overview" ; p:order 6 ;
+  skos:definition "Puts in use the next version of how a role is briefed on objects of a type, or the first (platform spec 3.3, Briefings)." .
 
 p:ValueStatus a skos:ConceptScheme ;
   skos:prefLabel "Value status" ;
@@ -2461,7 +2487,7 @@ p:Shape-ChangeSet-version a sh:PropertyShape ; sh:path p:versionChange ; sh:data
 p:Shape-ChangeSet-patch a sh:PropertyShape ; sh:path p:patch ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:name "Turtle patch" .
 
 p:Shape-Operation a sh:NodeShape ; sh:targetClass p:Operation ;
-  sh:property p:Shape-Operation-kind, p:Shape-Operation-of, p:Shape-Operation-onValueSet, p:Shape-Operation-onValue, p:Shape-Operation-newLabel, p:Shape-Operation-replacement, p:Shape-Operation-createdValue, p:Shape-Operation-onRole, p:Shape-Operation-fromVariant, p:Shape-Operation-onSystem, p:Shape-Operation-grantName, p:Shape-Operation-mapsTo .
+  sh:property p:Shape-Operation-kind, p:Shape-Operation-of, p:Shape-Operation-onValueSet, p:Shape-Operation-onValue, p:Shape-Operation-newLabel, p:Shape-Operation-replacement, p:Shape-Operation-createdValue, p:Shape-Operation-onRole, p:Shape-Operation-fromVariant, p:Shape-Operation-onSystem, p:Shape-Operation-grantName, p:Shape-Operation-mapsTo, p:Shape-Operation-onBriefingOf, p:Shape-Operation-briefedRole, p:Shape-Operation-briefingDraft .
 p:Shape-Operation-addNeeds-shape a sh:NodeShape ; sh:targetClass p:Operation ; sh:sparql p:Shape-Operation-addNeeds .
 p:Shape-Operation-relabelNeeds-shape a sh:NodeShape ; sh:targetClass p:Operation ; sh:sparql p:Shape-Operation-relabelNeeds .
 p:Shape-Operation-deprecateNeeds-shape a sh:NodeShape ; sh:targetClass p:Operation ; sh:sparql p:Shape-Operation-deprecateNeeds .
@@ -2471,9 +2497,10 @@ p:Shape-Operation-notStructure-shape a sh:NodeShape ; sh:targetClass p:Operation
 p:Shape-Operation-defaultsNeed-shape a sh:NodeShape ; sh:targetClass p:Operation ; sh:sparql p:Shape-Operation-defaultsNeed .
 p:Shape-Operation-platformRole-shape a sh:NodeShape ; sh:targetClass p:Operation ; sh:sparql p:Shape-Operation-platformRole .
 p:Shape-Operation-mapNeeds-shape a sh:NodeShape ; sh:targetClass p:Operation ; sh:sparql p:Shape-Operation-mapNeeds .
+p:Shape-Operation-briefingNeeds-shape a sh:NodeShape ; sh:targetClass p:Operation ; sh:sparql p:Shape-Operation-briefingNeeds .
 
 p:Shape-Operation-kind a sh:PropertyShape ; sh:path p:operationKind ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "Kind" ;
-  sh:in ( p:OperationKind-addValue p:OperationKind-relabel p:OperationKind-deprecate p:OperationKind-changeDefaults p:OperationKind-mapOutsideGrant ) .
+  sh:in ( p:OperationKind-addValue p:OperationKind-relabel p:OperationKind-deprecate p:OperationKind-changeDefaults p:OperationKind-mapOutsideGrant p:OperationKind-changeBriefing ) .
 p:Shape-Operation-of a sh:PropertyShape ; sh:path p:operationOf ; sh:class p:ChangeSet ; sh:minCount 1 ; sh:maxCount 1 ; sh:name "is part of" .
 p:Shape-Operation-onValueSet a sh:PropertyShape ; sh:path p:onValueSet ; sh:class skos:ConceptScheme ; sh:maxCount 1 ; sh:name "adds to" .
 p:Shape-Operation-onValue a sh:PropertyShape ; sh:path p:onValue ; sh:class skos:Concept ; sh:maxCount 1 ; sh:name "changes" .
@@ -2485,6 +2512,10 @@ p:Shape-Operation-onSystem a sh:PropertyShape ; sh:path p:onSystem ; sh:class p:
 p:Shape-Operation-grantName a sh:PropertyShape ; sh:path p:outsideGrantName ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:name "grant" .
 p:Shape-Operation-mapsTo a sh:PropertyShape ; sh:path p:mapsTo ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:name "permissions" .
 p:Shape-Operation-fromVariant a sh:PropertyShape ; sh:path p:fromVariant ; sh:class p:Variant ; sh:maxCount 1 ; sh:name "to the permissions of" .
+
+p:Shape-Operation-onBriefingOf a sh:PropertyShape ; sh:path p:onBriefingOf ; sh:class p:ObjectType ; sh:maxCount 1 ; sh:name "changes the overview of" .
+p:Shape-Operation-briefedRole a sh:PropertyShape ; sh:path p:briefedRole ; sh:class p:Role ; sh:maxCount 1 ; sh:name "for the role" .
+p:Shape-Operation-briefingDraft a sh:PropertyShape ; sh:path p:briefingDraft ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:name "draft" .
 
 p:Shape-Operation-addNeeds a sh:SPARQLConstraint ;
   sh:message "Adding a value needs the value set to add it to and its label" ;
@@ -2530,6 +2561,11 @@ p:Shape-Operation-mapNeeds a sh:SPARQLConstraint ;
   sh:prefixes p:prefixes ;
   sh:select """SELECT $this WHERE { $this p:operationKind p:OperationKind-mapOutsideGrant .
     FILTER NOT EXISTS { $this p:onSystem ?s ; p:outsideGrantName ?n ; p:mapsTo ?m } }""" .
+p:Shape-Operation-briefingNeeds a sh:SPARQLConstraint ;
+  sh:message "Changing an overview needs the object type, the role it is for and the draft" ;
+  sh:prefixes p:prefixes ;
+  sh:select """SELECT $this WHERE { $this p:operationKind p:OperationKind-changeBriefing .
+    FILTER NOT EXISTS { $this p:onBriefingOf ?t ; p:briefedRole ?r ; p:briefingDraft ?d } }""" .
 p:Shape-Operation-platformRole a sh:SPARQLConstraint ;
   sh:message "The platform's own roles, such as the Access Steward, change only with a release, and a role an agent acts as only through the agent's approval" ;
   sh:prefixes p:prefixes ;
@@ -2556,6 +2592,11 @@ p:RollBackStructureChange a rdfs:Class ;
 p:approvedByOwners a rdf:Property ;
   rdfs:label "approved by owners" ;
   rdfs:comment "True when only an owner of every part a change set touches may run the method, and never the person who drafted it alone (platform spec 3.7)." ;
+  rdfs:domain p:Method .
+
+p:alsoByDrafter a rdf:Property ;
+  rdfs:label "also by its drafter" ;
+  rdfs:comment "True when the person who drafted a change set may run the method on it, whatever their role allows (platform spec 3.3, Briefings)." ;
   rdfs:domain p:Method .
 
 p:readsNoPersonalData a rdf:Property ;
@@ -2622,6 +2663,7 @@ p:WithdrawChangeSet a p:Method ;
   rdfs:comment "Withdraws a draft or proposed change set. Nothing in the structure changes." ;
   p:appliesTo p:ChangeSet ;
   p:onDemand true ;
+  p:alsoByDrafter true ;
   p:precondition p:Shape-ChangeSet-isOpen ;
   p:effect p:WithdrawChangeSet-effect1, p:WithdrawChangeSet-effect2 .
 
@@ -2652,6 +2694,13 @@ p:StructureSteward a p:Role ;
   p:mayRun p:ProposeChangeSet, p:ApproveChangeSet, p:RejectChangeSet, p:WithdrawChangeSet, p:ApplyChangeSet, p:RollBackChangeSet ;
   p:mayAccessAllTypes true ;
   p:readsNoPersonalData true .
+
+# Sending a drafted overview for approval (platform spec 3.3, Briefings). Run by an owner of the type, as Create and Edit are
+# run by whoever may create and edit it, so no role is granted it. It changes nothing in use.
+
+p:ProposeOverview a p:PlatformMethod ;
+  rdfs:label "Change the overview" ;
+  rdfs:comment "Sends a drafted briefing for a role and a type to the type's owners, as a proposed change set with one operation." .
 
 # Operations are added to a draft change set by methods, each a Choose an object with the operation's parameters.
 

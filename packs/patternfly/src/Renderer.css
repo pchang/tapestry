@@ -78,6 +78,15 @@
   block-size: 0;
 }
 
+/* A sample beside the form it is made from stays in sight while the form scrolls (GridItem staysInView; design system spec 4.4). */
+@media (min-width: 992px) {
+  .app-stays-in-view {
+    position: sticky;
+    inset-block-start: 0;
+    align-self: start;
+  }
+}
+
 /* Quieter text: a secondary fact, such as an object's identifier beside its title (design system spec 4.3). */
 html body .app-subtle {
   color: var(--pf-t--global--text--color--subtle);

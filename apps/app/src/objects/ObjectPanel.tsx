@@ -24,7 +24,8 @@ import { usePrincipal } from '../principal/PrincipalProvider';
 import { useFrontIsPage } from '../processes/ProcessHost';
 import { useProcesses } from '../processes/ProcessProvider';
 import { ViewRenderer } from '@pablo/pack-patternfly/renderer';
-import { figureOf } from '../views/briefingView';
+import { figureOf, PROPOSE_OVERVIEW } from '../views/briefingView';
+import { ProposedOverviewDialog } from '../views/OverviewDialog';
 import { buildObjectView, endKey, OBJECT_TAB_FIELD, type BriefingState, type FigureState } from '../views/objectView';
 import { loadingView } from '../views/orientView';
 import { useActiveRuns, useObjectList, useOpenMethod } from '../views/OrientViews';
@@ -186,6 +187,8 @@ function ObjectContent({
   const [refused, setRefused] = useState<string[]>();
   const [preview, setPreview] = useState<{ building: boolean; refused?: string[] }>({ building: false });
   const [briefing, setBriefing] = useState<BriefingState>({});
+  // The change set whose overview is being looked at before it is decided on.
+  const [proposed, setProposed] = useState<string>();
   // The objects a figure of the briefing counts, while it is open in the overview's place (design system spec 4.4, The briefing).
   const [figure, setFigure] = useState<FigureState & { tab: string }>();
   const opened = figure?.tab === tab ? figure : undefined;
@@ -314,12 +317,16 @@ function ObjectContent({
           values: { ...list.values, [OBJECT_TAB_FIELD]: tab ?? '' },
           onField: (field, value) => (field === OBJECT_TAB_FIELD ? onTab(value) : list.onField(field, value)),
           onIntent: list.onIntent,
-          onAction: (action) => openMethod(action.target, action.method),
+          onAction: (action) =>
+            action.method === PROPOSE_OVERVIEW && loaded
+              ? processes.open({ object: loaded.view.iri, objectIdentifier: loaded.view.typeLabel, method: PROPOSE_OVERVIEW, label: 'Change the overview:', archetype: 'Fill in' })
+              : openMethod(action.target, action.method),
           onOpen: (target, origin) => panel.moveIn(target, origin),
           onAsk: chat.askAbout,
           // Preview opens the object's preview world in a new tab (design system spec 4.4). The tab is opened at once, as the
           // click allows, and sent to the world once it is built; if it cannot be, the tab closes and the reasons are shown.
           onPreview: async (target) => {
+            if (loaded?.view.previewsOverview) return setProposed(target);
             const tab = window.open('', '_blank');
             setPreview({ building: true });
             try {
@@ -339,6 +346,7 @@ function ObjectContent({
         }}
       />
       {list.dialog}
+      {proposed && <ProposedOverviewDialog changeSet={proposed} onClose={() => setProposed(undefined)} />}
     </div>
   );
 }

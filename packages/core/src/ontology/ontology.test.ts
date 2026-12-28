@@ -153,8 +153,11 @@ describe('lifecycles (platform spec 5.1)', () => {
     }
   });
 
+  // A dimension chosen on create, such as an operation's kind, classifies: nothing moves along it, so it has no stages (spec 5.3).
   it('keep each lifecycle to at most five stages, the steps of the chart color ramp', () => {
-    const counts = q(`SELECT ?d (COUNT(?v) AS ?n) WHERE { ?d a p:StateDimension ; p:order 1 ; p:valuesFrom ?s . ?v skos:inScheme ?s } GROUP BY ?d`).map((r) => Number(r.n));
+    const counts = q(`SELECT ?d (COUNT(?v) AS ?n) WHERE { ?d a p:StateDimension ; p:valuesFrom ?s . ?v skos:inScheme ?s .
+      ?d p:dimensionOf ?t ; p:order ?o FILTER NOT EXISTS { ?d p:chosenOnCreate true }
+      FILTER NOT EXISTS { ?e p:dimensionOf ?t ; p:order ?before FILTER(?before < ?o) FILTER NOT EXISTS { ?e p:chosenOnCreate true } } } GROUP BY ?d`).map((r) => Number(r.n));
     expect(counts.length).toBeGreaterThan(10);
     expect(Math.max(...counts)).toBeLessThanOrEqual(5);
   });

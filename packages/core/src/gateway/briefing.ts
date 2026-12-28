@@ -101,6 +101,8 @@ export interface BriefingView {
   scoped?: boolean;
   /** Briefings that could not be used, and why, for someone who holds their owner's role. */
   refused?: { label: string; problems: string[] }[];
+  /** True for someone who may change how people are briefed on objects of this type: a person who holds a role that owns it. */
+  mayChange?: true;
 }
 
 /** What the gateway tells a briefing about the person and the graph. */

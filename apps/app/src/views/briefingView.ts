@@ -1,9 +1,13 @@
 import type { ViewNode } from '@pablo/pack-patternfly/catalog';
+import { NS } from '@pablo/core/ontology/ontology';
 import type { BriefingFigure, BriefingFigures, BriefingPart, BriefingStep, BriefingView, ObjectSummary } from '../data/client';
 import { HEALTH, rampStep } from './homeView';
 import { group } from './layout';
 import { flexOf, formatDate, quietId, stateLabels, text } from './orientView';
 import { counted, inText } from './words';
+
+/** The act an owner changes an overview by (platform spec 3.3, Briefings, Asking for one). */
+export const PROPOSE_OVERVIEW = `${NS.p}ProposeOverview`;
 
 /**
  * The briefing that opens an object's overview (design system spec 4.4, The briefing): five tiers from general to
@@ -170,8 +174,8 @@ const tiled = (tier: BriefingFigures, draw: (f: BriefingFigure) => ViewNode, wha
   ...(tier.more.length ? [more([grid(tier.more.map(draw))], what, tier.more.length)] : []),
 ];
 
-/** Which briefing it is, for which role, and what each figure counts. */
-function why(b: BriefingView): ViewNode {
+/** Which briefing it is, for which role, and what each figure counts; for an owner of the type, the way to change it. */
+function why(b: BriefingView, object?: string): ViewNode {
   const from = b.briefings.map((x) =>
     x.reference ? `${x.label}, version ${x.version}: how the platform briefs anyone on something of this kind.` : `${x.label}, version ${x.version}${x.role ? `, for the ${x.role}` : ''}. It adapts ${x.adapts}.`,
   );
@@ -200,12 +204,12 @@ function why(b: BriefingView): ViewNode {
               } as ViewNode,
             ]
           : []),
+        ...(b.mayChange && object ? [flexOf([{ component: 'Button', props: { label: 'Change this overview', variant: 'secondary', size: 'sm' }, action: { method: PROPOSE_OVERVIEW, target: object } }])] : []),
       ]),
     ],
   };
 }
 
-/** The briefing's tiers, each a section of the overview, in order. */
 /** The verdict's sentence. Where a model may word it, its place holds two lines, so what is below does not move when it comes. */
 const sentence = ({ sentence: label, model, mayBeWorded }: BriefingView['verdict']): ViewNode => ({
   component: 'Content',
@@ -213,7 +217,8 @@ const sentence = ({ sentence: label, model, mayBeWorded }: BriefingView['verdict
   ...(model ? { children: [{ component: 'Tooltip', props: { content: `Worded by ${model}` }, children: [{ component: 'Label', props: { label: 'Worded by AI', color: 'purple', isCompact: true } }] }] } : {}),
 });
 
-export function briefingTiers(b: BriefingView, field: string): ViewNode[] {
+/** The briefing's tiers, each a section of the overview, in order, then why it is this one. */
+export function briefingTiers(b: BriefingView, field: string, object?: string, explained = true): ViewNode[] {
   const opens: Opens = (key, part) => ({ fills: { field, value: figureTab(key, part) } });
   const health = b.verdict.health ? HEALTH[b.verdict.health] : undefined;
   const { next = [], mine, held } = b.yourMove;
@@ -250,6 +255,6 @@ export function briefingTiers(b: BriefingView, field: string): ViewNode[] {
   for (const r of b.refused ?? []) {
     tiers.push({ component: 'Alert', props: { variant: 'warning', title: `${r.label} is not used until it is put right`, isInline: true, component: 'h3' }, children: r.problems.map((p) => text(p)) });
   }
-  tiers.push(why(b));
+  if (explained) tiers.push(why(b, object));
   return tiers;
 }

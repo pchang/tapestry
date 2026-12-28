@@ -4,7 +4,8 @@ import { validateView } from '@pablo/pack-patternfly/validateView';
 import { NS } from '@pablo/core/ontology/ontology';
 import { withSeed } from '@pablo/core/test/lifeSciences';
 import { buildTodoView, NO_CONTROLS, objectEntries, objectList } from './orientView';
-import { keepingUp, metricPage, rampStep } from './homeView';
+import { rampStep } from './figures';
+import { keepingUp, metricPage } from './homeView';
 
 // Home (platform spec 5.1; design system spec 4.3, Home), drawn from the gateway's answer for real roles.
 const as = (person: string) => ({ person: `${NS.d}${person}` });

@@ -99,8 +99,12 @@
           },
           "chartColor": {
             "type": "string",
-            "pattern": "^var\\(--pf-t--chart--color--green--[1-5]00\\)$",
+            "pattern": "^var\\(--pf-t--(chart--color--green--[1-5]00|global--border--color--default)\\)$",
             "description": "The chart color token of the part of a chart this button stands for, shown as a swatch before its label, so the chart's key is also the way to its objects (design system 5.1, Figures)"
+          },
+          "isChosen": {
+            "type": "boolean",
+            "description": "Whether what the button chooses is chosen now, for a button that chooses it and takes it away, such as a part of a list's summary (design system 4.3, Summary of a list); said to assistive technology as pressed"
           }
         },
         "anyOf": [
@@ -2162,7 +2166,8 @@
       },
       "purpose": "Content a person may not need, hidden behind a toggle that says what it holds.",
       "useWhen": [
-        "Fields most people leave as they are, such as permissions for types a holding only reads or does not reach"
+        "Fields most people leave as they are, such as permissions for types a holding only reads or does not reach",
+        "Content a person may put away for good, such as a list's summary: bound to a field, it is open while the field holds open"
       ],
       "avoidWhen": [
         "Content the person must read or fill in: show it"
@@ -2184,6 +2189,14 @@
             "type": "string",
             "minLength": 1,
             "description": "The toggle's text while expanded, such as \"Hide the types it does not reach\""
+          },
+          "toggleWrapper": {
+            "enum": [
+              "h2",
+              "h3",
+              "h4"
+            ],
+            "description": "Set when the toggle is the heading of what it shows, such as a list's Summary"
           }
         }
       },

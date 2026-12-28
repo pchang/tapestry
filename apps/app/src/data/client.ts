@@ -2,7 +2,7 @@ import { apiBase } from './worldAddress';
 import type { MethodOption } from '@pablo/core/ontology/methods';
 import type { BriefingDraft, DraftQuestion } from '@pablo/core/ontology/briefingDraft';
 import type { AskTurn } from '@pablo/core/gateway/ask';
-import type { ListAttribute, AgentActivity, AskResult, BriefingFigure, BriefingFigures, BriefingPart, BriefingStep, BriefingView, CommitResult, DraftedOverview, OverviewAuthoring, OverviewPreview, ProposedOverview, StartingPointView, Journey, JourneyStatus, ProposalView, SkillProposals, ComparisonView, ConversationView, DraftView, FormField, HomeView, ObjectForm, MethodComposition, StepChoice, NavigationDomain, HandedOnView, NextStepsResult, NextStepView, NotificationView, ObjectSummary, ObjectView, Principal, RelationshipEnd, RunView, SearchResult, SetMethodOption, ToDoItem, World, TalkStart } from '@pablo/core/gateway/gateway';
+import type { ListAttribute, ListStatistic, ListSummary, AgentActivity, AskResult, BriefingFigure, BriefingFigures, BriefingPart, BriefingStep, BriefingView, CommitResult, DraftedOverview, OverviewAuthoring, OverviewPreview, ProposedOverview, StartingPointView, Journey, JourneyStatus, ProposalView, SkillProposals, ComparisonView, ConversationView, DraftView, FormField, HomeView, ObjectForm, MethodComposition, StepChoice, NavigationDomain, HandedOnView, NextStepsResult, NextStepView, NotificationView, ObjectSummary, ObjectView, Principal, RelationshipEnd, RunView, SearchResult, SetMethodOption, ToDoItem, World, TalkStart } from '@pablo/core/gateway/gateway';
 
 /**
  * How the experience layer talks to the gateway. Two implementations share this interface:
@@ -10,7 +10,7 @@ import type { ListAttribute, AgentActivity, AskResult, BriefingFigure, BriefingF
  * spec section 3.4). Every request is made as a principal; the gateway enforces the rules.
  */
 
-export type { BriefingDraft, DraftQuestion, ListAttribute, AgentActivity, AskResult, AskTurn, BriefingFigure, BriefingFigures, BriefingPart, BriefingStep, BriefingView, CommitResult, DraftedOverview, OverviewAuthoring, OverviewPreview, ProposedOverview, StartingPointView, Journey, JourneyStatus, ProposalView, SkillProposals, ComparisonView, ConversationView, DraftView, FormField, HomeView, ObjectForm, SetMethodOption, SearchResult, MethodComposition, StepChoice, MethodOption, NavigationDomain, HandedOnView, NextStepsResult, NextStepView, NotificationView, ObjectSummary, ObjectView, Principal, RelationshipEnd, RunView, ToDoItem, World, TalkStart };
+export type { BriefingDraft, DraftQuestion, ListAttribute, ListStatistic, ListSummary, AgentActivity, AskResult, AskTurn, BriefingFigure, BriefingFigures, BriefingPart, BriefingStep, BriefingView, CommitResult, DraftedOverview, OverviewAuthoring, OverviewPreview, ProposedOverview, StartingPointView, Journey, JourneyStatus, ProposalView, SkillProposals, ComparisonView, ConversationView, DraftView, FormField, HomeView, ObjectForm, SetMethodOption, SearchResult, MethodComposition, StepChoice, MethodOption, NavigationDomain, HandedOnView, NextStepsResult, NextStepView, NotificationView, ObjectSummary, ObjectView, Principal, RelationshipEnd, RunView, ToDoItem, World, TalkStart };
 
 /** A refusal from the gateway, with its reasons for the person. */
 export class RefusedError extends Error {
@@ -85,6 +85,8 @@ export interface GatewayClient {
   ask(principal: Principal, question: string, earlier?: AskTurn[], about?: string[], within?: string[]): Promise<AskResult>;
   /** What a list of objects can be narrowed by (platform spec 5.2, Narrowing a list). */
   describeList(principal: Principal, objects: string[]): Promise<ListAttribute[]>;
+  /** The statistics of a list of one type, of the objects shown when it is narrowed; null when it has none (platform spec 5.2, Summary of a list). */
+  summarizeList(principal: Principal, objects: string[], shown?: string[]): Promise<ListSummary | null>;
   /** Next steps (platform spec 5.4): what the principal's commits opened to them, chosen by a connected model or in To do order. */
   nextSteps(principal: Principal, commits: string[]): Promise<NextStepsResult>;
   /** Rejects with RefusedError when the principal may not read the object. */

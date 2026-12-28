@@ -25,6 +25,7 @@ import { LookError } from '../design/look';
  *   GET  /api/search?q=list+my+queries      search: who understood the query and how, and what it found; &understand=ontology skips the model
  *   POST /api/ask                            ask a question; body { "question": "...", "earlier": [{ "question", "answer" }], "about": ["AE-003"], "within": ["AE-001", "AE-002"] }: an answer with the objects it cites, or the search it fell back to
  *   POST /api/list-attributes                what a list of objects can be narrowed by; body { "objects": ["AE-001", "AE-002"] }
+ *   POST /api/list-summary                   the statistics of a list of one type; body { "objects": ["AE-001", …], "shown": ["AE-001"] when narrowed }
  *   GET  /api/objects/:id                    read an object
  *   GET  /api/objects/:id/briefing           how the person is briefed on an object: { "briefing": null } when its type has none
  *   GET  /api/objects/:id/verdict            the briefing's verdict, worded by the connected model where it passes: { "verdict": null } when its type has none
@@ -341,7 +342,11 @@ async function serveWorld(gateway: Gateway, options: HttpOptions, parts: string[
       }
       case 'POST list-attributes': {
         const { objects } = (await body(req)) as { objects?: unknown };
-        return send(res, 200, gateway.describeList(principal, checkWithin(objects)));
+        return send(res, 200, await gateway.describeList(principal, checkWithin(objects)));
+      }
+      case 'POST list-summary': {
+        const { objects, shown } = (await body(req)) as { objects?: unknown; shown?: unknown };
+        return send(res, 200, await gateway.summarizeList(principal, checkWithin(objects), shown === undefined ? undefined : checkWithin(shown)));
       }
       case 'POST next-steps': {
         const { commits } = (await body(req)) as { commits?: unknown };

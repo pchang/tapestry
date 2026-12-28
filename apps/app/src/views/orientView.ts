@@ -1,5 +1,5 @@
 import type { ViewNode, ViewSpec } from '@pablo/pack-patternfly/catalog';
-import type { AskResult, HomeView, MethodOption, ObjectSummary, RunView, SearchResult, ToDoItem } from '../data/client';
+import type { AskResult, HomeView, MethodOption, ListSummary, ObjectSummary, RunView, SearchResult, ToDoItem } from '../data/client';
 import { BATCH_ARCHETYPES } from './batchView';
 import { group, sections } from './layout';
 import { backToHome } from './homeView';
@@ -7,6 +7,7 @@ import { MAX_ABOUT } from '@pablo/core/gateway/ask';
 import { homeSections, keepingUp } from './homeView';
 import { greeting } from './greeting';
 import { counted } from './words';
+import { listSummary } from './summaryView';
 import { chosenValues, filterGroups, isNarrowed, LIST_ASK_FIELD, LIST_ASKED_FIELD, LIST_FILTER_FIELD, narrowed, pluralOf, shownOf, type Narrowing } from './narrowing';
 import { BUILT_ARCHETYPES } from './composeView';
 
@@ -229,6 +230,8 @@ export interface ListControls {
   create?: { type: string; typeLabel: string; within?: string; verb: 'New' | 'Add' };
   /** What the list can be narrowed by, and is (platform spec 5.2; design system spec 4.3, Narrowing the list). */
   narrowing?: Narrowing;
+  /** The statistics that describe the list, when it has any (platform spec 5.2; design system spec 4.3, Summary of a list). */
+  summary?: ListSummary;
 }
 export const NO_CONTROLS: ListControls = { mode: 'cards', selecting: false, selected: new Set() };
 
@@ -513,8 +516,9 @@ export function objectList(entries: ListEntry[], controls: ListControls, name: s
   const objects: ViewNode =
     // Every card names its type above its title, as an indicator of what kind of object it is (design system spec 4.3).
     controls.mode === 'list' ? objectTable(shown, name) : gallery(shown.map((e) => entryCard(e, heading, true)));
-  // The bar and the objects share one parent, so the sticky bar stays in view all the way down the list.
-  return [group([listBar(shown, controls, listed), ...narrowedBy(shown.length, listed, narrowing), ...(shown.length ? [objects] : [])], 'gapMd')];
+  // The bar and the objects share one parent, so the sticky bar stays in view all the way down the list. The summary stands
+  // above them, and scrolls away with the page.
+  return [...(controls.summary ? [listSummary(controls.summary, listed, narrowing?.chosen ?? new Set(), heading)] : []), group([listBar(shown, controls, listed), ...narrowedBy(shown.length, listed, narrowing), ...(shown.length ? [objects] : [])], 'gapMd')];
 }
 
 /** To do's items as list entries: deadline, urgency and runs as status, and the tasks waiting, else the actions. */

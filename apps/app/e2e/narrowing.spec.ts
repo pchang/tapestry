@@ -198,3 +198,65 @@ test('Ask in the bar above a list has the color of the masthead’s Ask, and kee
   await main(page).getByRole('checkbox').nth(1).check();
   await expect.poll(() => color(/^Ask about the \d+ selected$/, bar(page))).toBe(regular);
 });
+
+test('every list has a filter, whether or not its objects differ in the usual ways', async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/');
+  await expect(main(page).getByRole('heading', { level: 1 })).toBeVisible({ timeout: 30_000 });
+  for (const type of ['SafetyCase', 'MedicalInquiry', 'Product', 'Signal', 'Submission', 'QualityEvent']) {
+    await page.goto(`/#/type/${type}`);
+    await expect(bar(page).getByRole('button', { name: /^Filter these/ }), type).toBeVisible({ timeout: 30_000 });
+  }
+  // A list of one: what it is can still be seen, and chosen.
+  await bar(page).getByRole('button', { name: /^Filter these/ }).click();
+  await expect(page.locator('.pf-v6-c-menu').getByRole('menuitem').first()).toBeVisible();
+});
+
+const summary = (page: Page) => main(page).locator('.pf-v6-c-card', { has: page.getByRole('button', { name: /^Summary/ }) }).first();
+
+test('the summary of a list describes it, narrows it as Filter does, and can be put away', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openCases(page);
+  const total = await cards(page).count();
+  const box = summary(page);
+  await expect(box.getByRole('heading', { name: 'Workflow' })).toBeVisible();
+  await expect(box.getByRole('heading', { name: 'Reaction' })).toBeVisible();
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: 'test-results/summary.png' });
+  const height = (await box.boundingBox())!.height;
+  const received = box.getByRole('button', { name: /^received/ });
+  await received.click();
+  await expect(cards(page)).toHaveCount(3);
+  await expect(received).toHaveAttribute('aria-pressed', 'true');
+  // Set apart by its surface as well as its weight.
+  expect(await received.evaluate((b) => getComputedStyle(b).backgroundColor)).not.toBe(await box.getByRole('button', { name: /^closed/ }).evaluate((b) => getComputedStyle(b).backgroundColor));
+  await expect(box.getByRole('button', { name: `Summary of 3 of ${total} safety cases` })).toBeVisible();
+  await expect(main(page).getByRole('button', { name: 'Remove Workflow: received' })).toBeVisible();
+  await expect(box.getByRole('button', { name: 'triaged 0' })).toBeVisible();
+  // It follows the list in place: nothing below it moves.
+  expect(Math.abs((await box.boundingBox())!.height - height)).toBeLessThan(2);
+  await page.screenshot({ path: 'test-results/summary-narrowed.png' });
+  expect(await axe(page)).toEqual([]);
+  await received.click();
+  await expect(cards(page)).toHaveCount(total);
+  // Put away, it stays so on every list and after a reload.
+  await box.getByRole('button', { name: 'Summary' }).click();
+  await expect(box.getByRole('heading', { name: 'Reaction' })).toBeHidden();
+  await page.reload();
+  await expect(box.getByRole('button', { name: 'Summary' })).toHaveAttribute('aria-expanded', 'false', { timeout: 30_000 });
+});
+
+test('on a phone the summary starts put away, and opens to one figure a row; in dark mode it reads as well', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await openCases(page);
+  const toggle = summary(page).getByRole('button', { name: 'Summary' });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await toggle.click();
+  await expect(summary(page).getByRole('heading', { name: 'Workflow' })).toBeVisible();
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: 'test-results/summary-phone.png' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(await axe(page)).toEqual([]);
+});

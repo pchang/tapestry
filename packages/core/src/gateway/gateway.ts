@@ -9,6 +9,7 @@ import { PROPOSAL_TOOL, type SkillModel } from './skills';
 import { ASKING_LIMITS, GIVEN_LIMITS, isQuestion, type AskingInputSpec, type AskingModel, type AskingRequest, type AskingTurn } from './asking';
 import { citedPage, citedWords, findPart, keepSources, partsOf } from '../ontology/parts';
 import { MAX_NEXT_STEPS, NEXT_STEPS_TOOL, type NextStepCandidate, type NextStepModel } from './nextSteps';
+import { ATTENTION, ATTENTION_VALUES, DUE_WITHIN_DAYS, FEWEST_SUMMARIZED, MAX_LISTED, NO_VALUE, described, offered, summarize, type HeldAttribute, type HeldNumber } from './lists';
 import { ANSWER_TOOL, DRAFT_CHANGE_TOOL, checkTurns, MAX_ABOUT, MAX_WITHIN, SHORT_TERM_WORDS, type AnswerStatus, type AskModel, type AskTool, type AskToolOutput, type AskTurn } from './ask';
 import { archetypeOf, type Archetype } from '../ontology/archetypes';
 import { assemble, CLASS, problemClasses, ruleSlots, slotOf, stepsOf, type ProblemClass, type Step } from '../ontology/problemClasses';
@@ -127,6 +128,19 @@ export class GatewayError extends Error {
   }
 }
 
+/** Properties an object's view does not list as its own: its identifier, which heads it, and what other parts of a view show. */
+const NOT_READ_AS_PROPERTIES = 'p:identifier, p:worldDescription, p:briefingDraft, p:signature, p:inputValue';
+/** The longest text a list can be narrowed by, in characters: longer is prose, not a value. */
+const SHORT_VALUE = 60;
+const iris = (objects: { iri: string }[]) => objects.map((o) => `<${o.iri}>`).join(' ');
+/** Notes that an object holds a value of an attribute. */
+function hold(found: Map<string, HeldAttribute>, key: string, label: string, object: string, value: string, valueLabel: string) {
+  const attribute = found.get(key) ?? { key, label, values: new Map<string, string>(), held: {} };
+  found.set(key, attribute);
+  attribute.values.set(value, valueLabel);
+  if (!(attribute.held[object] ??= []).includes(value)) attribute.held[object].push(value);
+}
+
 export interface ObjectSummary {
   iri: string;
   identifier: string;
@@ -145,11 +159,32 @@ export interface ObjectSummary {
 export interface ListAttribute {
   key: string;
   label: string;
+  /** Whether the ontology gives its values an order, such as a lifecycle's stages. */
+  ordered?: boolean;
   values: { value: string; label: string }[];
   /** The values each listed object has, by its IRI. An object with none has NO_VALUE. */
   held: Record<string, string[]>;
 }
-export const NO_VALUE = 'none';
+export { NO_VALUE };
+
+/** One statistic of a list (spec 5.2, Summary of a list). Its parts are values of an attribute of the same key, so each can narrow the list. */
+export interface ListStatistic {
+  kind: 'lifecycle' | 'attention' | 'amount' | 'spread';
+  key: string;
+  label: string;
+  /** Whether its parts are in the ontology's order; otherwise the largest is first. */
+  ordered?: boolean;
+  parts?: { value: string; label: string; count: number }[];
+  /** For a number: how many of the objects have it, and its lowest, middle and highest value, absent when none does. */
+  amount?: { count: number; lowest?: number; middle?: number; highest?: number; unit?: string };
+}
+
+/** What describes a list of objects of one type: how many of how many are shown, and at most four statistics of those shown. */
+export interface ListSummary {
+  of: number;
+  count: number;
+  statistics: ListStatistic[];
+}
 
 export type { RelationshipEndDescription };
 export type { BriefingFigure, BriefingFigures, BriefingHeld, BriefingPart, BriefingStep, BriefingView, BriefingWork } from './briefing';
@@ -2239,10 +2274,8 @@ export class Gateway {
     };
     const tasks: OpenTask[] = [];
     for (const [type, among] of objects) {
-      const methods = this.q(`SELECT DISTINCT ?method ?label WHERE { ?method a p:Method ; p:appliesTo <${type}> ; rdfs:label ?label
-          FILTER NOT EXISTS { ?method p:onSet true } FILTER NOT EXISTS { ?method p:onDemand true } } ORDER BY ?label`).filter((m) => !this.unavailable(m.method).length);
-      for (const m of methods) {
-        const preconditions = this.q(`SELECT ?pre WHERE { <${m.method}> p:precondition ?pre }`).map((r) => r.pre);
+      for (const m of this.taskMethods(type)) {
+        const preconditions = this.preconditionsOf(m.method);
         const able = people.filter((p) => this.effective(p).running(m.method, type).length);
         for (const o of among) {
           if ((await conformanceProblems(this.graph, o, preconditions, validator)).length) continue;
@@ -2530,7 +2563,7 @@ export class Gateway {
           OPTIONAL { ?prop rdfs:label ?own } OPTIONAL { ?shape (sh:targetClass|p:describes) <${summary.type}> ; sh:property ?ps . ?ps sh:path ?prop ; sh:name ?named }
           BIND(COALESCE(?own, ?named) AS ?label) FILTER(BOUND(?label))
           OPTIONAL { ?value skos:prefLabel ?valueLabel } OPTIONAL { ?value a p:Person ; rdfs:label ?valueLabel } OPTIONAL { ?value p:identifier ?valueLabel } OPTIONAL { ?value p:order ?order }
-          FILTER (NOT EXISTS { ?prop a p:Relationship } || EXISTS { ?value a p:Person }) FILTER NOT EXISTS { ?prop a p:StateDimension } FILTER(?prop NOT IN (p:identifier, p:worldDescription, p:briefingDraft, p:signature, p:inputValue)) } ORDER BY ?label ?order ?value`)) {
+          FILTER (NOT EXISTS { ?prop a p:Relationship } || EXISTS { ?value a p:Person }) FILTER NOT EXISTS { ?prop a p:StateDimension } FILTER(?prop NOT IN (${NOT_READ_AS_PROPERTIES})) } ORDER BY ?label ?order ?value`)) {
       if (hidden.has(r.prop)) continue;
       // A logo reads as what it is, not its text; the preview shows it (spec 3.1, Looks).
       const value = r.prop === `${NS.p}logo` ? logoLabel(r.value) : (r.valueLabel ?? r.value);
@@ -2773,7 +2806,7 @@ export class Gateway {
       return this.summary(object);
     });
     // The list the question is asked within (spec 5.2, Within a list): the answer is which of its objects fit, and no other.
-    const list = this.listed(principal, within);
+    const list = this.listed(principal, within, MAX_WITHIN);
     const inList = list.length ? new Set(list.map((o) => o.iri)) : undefined;
     // A short term is read against the ontology first; when that finds something, it is the answer, without a model.
     if (inList && normalize(question) && normalize(question).split(/\s+/).length <= SHORT_TERM_WORDS) {
@@ -2819,9 +2852,9 @@ export class Gateway {
   }
 
   /** The objects of a list the principal gave, each one they may read, or the request is refused. */
-  private listed(principal: Principal, objects: string[]): ObjectSummary[] {
+  private listed(principal: Principal, objects: string[], most: number): ObjectSummary[] {
     const given = [...new Set(objects)];
-    if (given.length > MAX_WITHIN) throw new GatewayError(400, [`A list may hold up to ${MAX_WITHIN} objects`]);
+    if (given.length > most) throw new GatewayError(400, [`A list may hold up to ${most} objects`]);
     const list = given.map((id) => {
       const object = this.resolveFor(principal, id);
       if (!this.canRead(principal, this.typeOf(object).type)) throw new GatewayError(403, [`You may not read ${id}`]);
@@ -2833,66 +2866,159 @@ export class Gateway {
 
   /**
    * Describe a list (spec 5.2, Narrowing a list): the attributes its objects can be narrowed by, derived from the ontology
-   * and what the principal may read of each. Only useful ones: the objects differ in it, and two or more share a value.
+   * and what the principal may read of each. Every list that holds an object has at least one.
    */
-  describeList(principal: Principal, objects: string[]): ListAttribute[] {
+  async describeList(principal: Principal, objects: string[]): Promise<ListAttribute[]> {
     this.authorize(principal);
-    const list = this.listed(principal, objects);
-    const found = new Map<string, { label: string; values: Map<string, string>; held: Record<string, string[]> }>();
-    const add = (key: string, label: string, object: string, value: string, valueLabel: string) => {
-      const attribute = found.get(key) ?? { label, values: new Map<string, string>(), held: {} };
-      found.set(key, attribute);
-      attribute.values.set(value, valueLabel);
-      if (!(attribute.held[object] ??= []).includes(value)) attribute.held[object].push(value);
-    };
-    // Values in the ontology's order, by attribute, for those that have one.
-    const ordered = new Map<string, string[]>();
+    return this.attributesOf(principal, this.listed(principal, objects, MAX_LISTED));
+  }
+
+  /**
+   * Summarize a list (spec 5.2, Summary of a list): the statistics of a list of one type, of the objects shown when it is
+   * narrowed. Null for a list of several types, for one too short to need it, and when there is nothing to say.
+   */
+  async summarizeList(principal: Principal, objects: string[], shown?: string[]): Promise<ListSummary | null> {
+    this.authorize(principal);
+    const list = this.listed(principal, objects, MAX_LISTED);
+    if (list.length < FEWEST_SUMMARIZED || new Set(list.map((o) => o.type)).size > 1) return null;
+    const among = new Set((shown ?? list.map((o) => o.iri)).flatMap((id) => list.find((o) => o.iri === id || o.identifier === id)?.iri ?? []));
+    return summarize(list, among, await this.attributesOf(principal, list), this.numbersOf(this.hiddenIn(principal, list), list));
+  }
+
+  private async attributesOf(principal: Principal, list: ObjectSummary[]): Promise<ListAttribute[]> {
+    if (!list.length) return [];
+    const hides = this.hiddenIn(principal, list);
+    const attention = await this.attentionOf(hides, list);
+    return described(list, offered(list, [...this.usualAttributes(principal, hides, list), ...attention], () => this.widerAttributes(principal, hides, list)));
+  }
+
+  /** What of each listed object the principal may not read, as reading the object itself decides it (spec 3.3). */
+  private hiddenIn(principal: Principal, list: ObjectSummary[]): (object: string, property: string) => boolean {
+    const hidden = new Map(list.map((o) => [o.iri, this.hidden(principal, o.iri)]));
+    for (const o of list) if (hidden.get(o.iri)!.has(o.type)) throw new GatewayError(404, [`No object ${o.identifier}`]);
+    for (const { prop, shape } of this.q(`SELECT ?prop ?shape WHERE { ?rule p:hides ?prop ; p:hiddenWhen ?shape }`)) {
+      for (const { o } of this.q(`SELECT DISTINCT ?o WHERE { VALUES ?o { ${iris(list)} } ?o <${prop}> ?v }`)) if (this.conformsSync(o, shape)) hidden.set(o, new Set([...hidden.get(o)!, prop]));
+    }
+    return (object, property) => hidden.get(object)!.has(property);
+  }
+
+  /** The type of a list of several, each state, coded values and people, and what each object is linked to one of. */
+  private usualAttributes(principal: Principal, hides: (object: string, property: string) => boolean, list: ObjectSummary[]): HeldAttribute[] {
+    const found = new Map<string, HeldAttribute>();
     const types = [...new Set(list.map((o) => o.type))];
-    if (types.length > 1) for (const o of list) add('type', 'Type', o.iri, o.type, o.pluralLabel);
+    if (types.length > 1) for (const o of list) hold(found, 'type', 'Type', o.iri, o.type, o.pluralLabel);
     // State dimensions, each type's lifecycle first. Dimensions of one name are one attribute, as they are one column in a table.
     for (const type of types) {
       const rows = this.q(`SELECT ?label ?value WHERE { ?d p:dimensionOf <${type}> ; rdfs:label ?label ; p:valuesFrom ?scheme . ?v skos:inScheme ?scheme ; skos:prefLabel ?value
           OPTIONAL { ?d p:order ?dimensionOrder } OPTIONAL { ?v p:order ?order } } ORDER BY ?dimensionOrder ?label ?order ?value`);
-      const labels = [...new Set(rows.map((r) => r.label))];
-      for (const label of labels) {
+      for (const label of new Set(rows.map((r) => r.label))) {
         const key = `state:${label}`;
-        ordered.set(key, [...new Set([...(ordered.get(key) ?? []), ...rows.filter((r) => r.label === label).map((r) => r.value)])]);
-        for (const o of list) if (o.type === type && o.state[label]) add(key, label, o.iri, o.state[label], o.state[label]);
+        for (const o of list) if (o.type === type && o.state[label]) hold(found, key, label, o.iri, o.state[label], o.state[label]);
+        const a = found.get(key);
+        if (a) a.order = [...new Set([...(a.order ?? []), ...rows.filter((r) => r.label === label).map((r) => r.value)])];
       }
     }
+    // Coded values and people, only of properties the principal may read on the object.
+    for (const r of this.q(`SELECT ?o ?prop ?label ?value ?valueLabel WHERE { VALUES ?o { ${iris(list)} } ?o ?prop ?value . ?prop rdfs:label ?label .
+        { ?value a skos:Concept ; skos:prefLabel ?valueLabel } UNION { ?value a p:Person ; rdfs:label ?valueLabel }
+        FILTER NOT EXISTS { ?prop a p:StateDimension } FILTER(?prop NOT IN (${NOT_READ_AS_PROPERTIES})) } ORDER BY ?label ?valueLabel`)) {
+      if (!hides(r.o, r.prop)) hold(found, `property:${r.prop}`, r.label, r.o, r.value, r.valueLabel);
+    }
+    this.holdLinked(principal, list, found, true);
+    return [...found.values()];
+  }
+
+  /**
+   * What else the objects hold, for a list the usual attributes do not tell apart: whether something is so, short text and
+   * other named values, and what each object is linked to any number of.
+   */
+  private widerAttributes(principal: Principal, hides: (object: string, property: string) => boolean, list: ObjectSummary[]): HeldAttribute[] {
+    const found = new Map<string, HeldAttribute>();
+    for (const r of this.q(`SELECT ?o ?prop ?label ?value ?valueLabel (DATATYPE(?value) AS ?datatype) WHERE { VALUES ?o { ${iris(list)} } ?o ?prop ?value . ?prop rdfs:label ?label
+        OPTIONAL { ?value rdfs:label ?valueLabel }
+        FILTER NOT EXISTS { ?prop a p:StateDimension } FILTER NOT EXISTS { ?prop a p:Relationship } FILTER NOT EXISTS { ?value a skos:Concept } FILTER NOT EXISTS { ?value a p:Person }
+        FILTER(?prop NOT IN (${NOT_READ_AS_PROPERTIES})) } ORDER BY ?label ?value`)) {
+      if (hides(r.o, r.prop)) continue;
+      const kind = r.datatype?.slice(NS.xsd.length);
+      const said = r.datatype ? (kind === 'boolean' ? (r.value === 'true' || r.value === '1' ? 'yes' : 'no') : kind === 'string' && r.value.length <= SHORT_VALUE ? r.value : undefined) : r.valueLabel;
+      if (said) hold(found, `property:${r.prop}`, r.label, r.o, r.value, said);
+    }
+    this.holdLinked(principal, list, found, false);
+    return [...found.values()];
+  }
+
+  /** The objects each listed one is linked to that the principal may read, by relationship end: the ends that hold one, or the rest. */
+  private holdLinked(principal: Principal, list: ObjectSummary[], found: Map<string, HeldAttribute>, one: boolean) {
+    const unreadable = this.hidden(principal);
+    const types = [...new Set(list.map((o) => o.type))];
+    const named = new Map<string, string>();
+    const nameOf = (object: string) => {
+      if (!named.has(object)) {
+        const identifier = this.q(`SELECT ?id WHERE { <${object}> p:identifier ?id }`)[0].id;
+        named.set(object, `${identifier} · ${titleOf(this.graph.store, object) ?? this.typeOf(object).typeLabel}`);
+      }
+      return named.get(object)!;
+    };
+    for (const type of types) {
+      const of = iris(list.filter((o) => o.type === type));
+      for (const end of this.ends(type).filter((e) => e.one === one && !unreadable.has(e.type))) {
+        const pattern = end.direction === 'out' ? `?listed <${end.relationship}> ?o` : `?o <${end.relationship}> ?listed`;
+        for (const r of this.q(`SELECT ?listed ?o WHERE { VALUES ?listed { ${of} } ${pattern} . ?o a <${end.type}> ; p:identifier ?id ${this.scopeFilter(principal, '?o')} } ORDER BY ?id`)) {
+          // One that reaches a type in the list is named by the relationship alone.
+          hold(found, `link:${end.direction}:${end.relationship}:${end.type}`, types.includes(end.type) ? end.label : `${end.typeLabel}\u0000${end.label}`, r.listed, r.o, nameOf(r.o));
+        }
+      }
+    }
+  }
+
+  /** Which of the objects need attention (spec 5.1): with work open past its deadline or due within a week, or in an urgent state. */
+  private async attentionOf(hides: (object: string, property: string) => boolean, list: ObjectSummary[]): Promise<HeldAttribute[]> {
+    const found = new Map<string, HeldAttribute>();
+    const say = (object: string, value: string) => hold(found, ATTENTION, 'Attention', object, value, value);
+    const today = this.today();
+    const soon = new Date(Date.parse(`${today}T00:00:00Z`) + DUE_WITHIN_DAYS * 86_400_000).toISOString().slice(0, 10);
+    const first = new Map<string, string>();
+    for (const r of this.q(`SELECT ?o ?p ?date WHERE { VALUES ?o { ${iris(list)} } ?o ?p ?date . ?p p:isDeadline true }`)) {
+      const date = r.date.slice(0, 10);
+      if (!hides(r.o, r.p) && date <= soon && date < (first.get(r.o) ?? '9999')) first.set(r.o, date);
+    }
+    const validator = validatorFor(this.graph);
     for (const o of list) {
-      const view = this.view(principal, o.iri);
-      // Coded values and people, only of properties the principal may read on this object.
-      for (const r of this.q(`SELECT ?prop ?label ?value ?valueLabel WHERE { <${o.iri}> ?prop ?value . ?prop rdfs:label ?label .
-          { ?value a skos:Concept ; skos:prefLabel ?valueLabel } UNION { ?value a p:Person ; rdfs:label ?valueLabel }
-          FILTER NOT EXISTS { ?prop a p:StateDimension } } ORDER BY ?label ?valueLabel`)) {
-        if (r.label in view.properties) add(`property:${r.prop}`, r.label, o.iri, r.value, r.valueLabel);
-      }
-      for (const end of view.links) {
-        if (end.one) for (const other of end.objects) add(`link:${end.direction}:${end.relationship}:${end.type}`, types.includes(end.type) ? end.label : `${end.typeLabel}\u0000${end.label}`, o.iri, other.iri, `${other.identifier} · ${other.title}`);
-      }
+      const date = first.get(o.iri);
+      if (date && (await this.hasTaskOpen(o.iri, o.type, validator))) say(o.iri, date < today ? ATTENTION_VALUES.overdue : ATTENTION_VALUES.due);
     }
-    const useful = [...found].filter(([, a]) => {
-      const without = list.filter((o) => !a.held[o.iri]).length;
-      const counts = [...a.values.keys()].map((v) => Object.values(a.held).filter((h) => h.includes(v)).length);
-      return counts.length + (without ? 1 : 0) > 1 && Math.max(...counts) > 1;
-    });
-    // A relationship end is named for the type it reaches, and by the relationship too where two reach the same type; one
-    // that reaches a type in the list is named by the relationship alone.
-    const reaching = useful.map(([, a]) => a.label.split('\u0000')[0]);
-    return useful.map(([key, a]) => {
-      const [name, relationship] = a.label.split('\u0000');
-      const order = ordered.get(key);
-      const values = [...a.values].map(([value, label]) => ({ value, label }));
-      values.sort((x, y) => (order ? order.indexOf(x.value) - order.indexOf(y.value) : x.label.localeCompare(y.label, undefined, { numeric: true })));
-      const without = list.filter((o) => !a.held[o.iri]);
-      return {
-        key,
-        label: relationship && reaching.filter((r) => r === name).length > 1 ? `${name} (${relationship})` : name[0].toUpperCase() + name.slice(1),
-        values: [...values, ...(without.length ? [{ value: NO_VALUE, label: 'None' }] : [])],
-        held: { ...a.held, ...Object.fromEntries(without.map((o) => [o.iri, [NO_VALUE]])) },
-      };
-    });
+    for (const r of this.q(`SELECT DISTINCT ?o ?d WHERE { VALUES ?o { ${iris(list)} } ?o ?d ?v . ?d a p:StateDimension . ?v p:urgency ?u FILTER(?u >= 3) }`)) if (!hides(r.o, r.d)) say(r.o, ATTENTION_VALUES.urgent);
+    for (const a of found.values()) a.order = Object.values(ATTENTION_VALUES);
+    return [...found.values()];
+  }
+
+  /** The methods that are tasks on a type: run on one object, when it is ready for them. */
+  private taskMethods(type: string) {
+    return this.q(`SELECT DISTINCT ?method ?label WHERE { ?method a p:Method ; p:appliesTo <${type}> ; rdfs:label ?label
+          FILTER NOT EXISTS { ?method p:onSet true } FILTER NOT EXISTS { ?method p:onDemand true } } ORDER BY ?label`).filter((m) => !this.unavailable(m.method).length);
+  }
+
+  private preconditionsOf(method: string): string[] {
+    return this.q(`SELECT ?pre WHERE { <${method}> p:precondition ?pre }`).map((r) => r.pre);
+  }
+
+  /** Whether any task is open on an object now, whoever's it is. */
+  private async hasTaskOpen(object: string, type: string, validator: ReturnType<typeof validatorFor>): Promise<boolean> {
+    for (const m of this.taskMethods(type)) if (!(await conformanceProblems(this.graph, object, this.preconditionsOf(m.method), validator)).length) return true;
+    return false;
+  }
+
+  /** The numbers the objects hold that the principal may read. A place in an order is not an amount. */
+  private numbersOf(hides: (object: string, property: string) => boolean, list: ObjectSummary[]): HeldNumber[] {
+    const found = new Map<string, HeldNumber>();
+    for (const r of this.q(`SELECT ?o ?prop ?label ?value ?unit WHERE { VALUES ?o { ${iris(list)} } ?o ?prop ?value . ?prop rdfs:label ?label FILTER(isNumeric(?value)) FILTER(?prop != p:order)
+        OPTIONAL { ?prop p:unitLabel ?unit } } ORDER BY ?label`)) {
+      if (hides(r.o, r.prop)) continue;
+      const n = found.get(r.prop) ?? { key: `property:${r.prop}`, label: r.label[0].toUpperCase() + r.label.slice(1), ...(r.unit ? { unit: r.unit } : {}), held: {} };
+      found.set(r.prop, n);
+      n.held[r.o] = Number(r.value);
+    }
+    return [...found.values()];
   }
 
   // ---------------------------------------------------------------- next steps (spec 5.4)

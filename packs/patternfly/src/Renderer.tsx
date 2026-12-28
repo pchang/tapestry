@@ -1015,6 +1015,17 @@ function Node({ node, host, ref }: { node: ViewNode; host: RenderHost; ref?: Ref
     if (props.staysInView) props.className = 'app-stays-in-view';
     delete props.staysInView;
   }
+  // A button for something chosen and taken away with it, such as a part of a list's summary (view spec Button.isChosen).
+  if (entry.id === 'Button' && props.isChosen !== undefined) {
+    props['aria-pressed'] = props.isChosen;
+    if (props.isChosen) props.className = [props.className, 'app-chosen'].filter(Boolean).join(' ');
+    delete props.isChosen;
+  }
+  // An ExpandableSection bound to a field is open while the field holds "open", so whoever keeps the field keeps it open or not.
+  if (field && entry.id === 'ExpandableSection') {
+    props.isExpanded = host.values?.[field] === 'open';
+    props.onToggle = (_event: unknown, isExpanded: boolean) => host.onField?.(field, isExpanded ? 'open' : 'closed');
+  }
   // The part of a chart this button or text stands for: a swatch of its color before its label (chartColor).
   if ((entry.id === 'Button' || entry.id === 'Content') && props.chartColor) {
     content = <><span className="app-swatch" aria-hidden="true" style={{ backgroundColor: props.chartColor as string }} />{content}</>;

@@ -5,8 +5,8 @@ import { usePrincipal } from '../principal/PrincipalProvider';
 import { useProcesses } from '../processes/ProcessProvider';
 import { LIST_ASK_FIELD, LIST_ASKED_FIELD, LIST_FILTER_FIELD, isNarrowed, narrowed, pluralOf, shownOf, token, type Asked, type Narrowing } from './narrowing';
 
-/** The most objects the gateway narrows or asks of at once (platform spec 5.2, Within a list). */
-const MOST = 500;
+/** The most objects the gateway answers a question of at once (platform spec 5.2, Within a list). */
+const MOST_ASKED = 500;
 const NO_VALUES: ReadonlySet<string> = new Set();
 
 /** What an answer means for the list: which objects stay, and what to say (design system spec 4.3, Narrowing the list). */
@@ -60,13 +60,12 @@ export function useNarrowing(listed: ObjectSummary[], scope: string) {
     setDraft('');
   }, [scope, principal]);
 
-  const askable = listed.length > 1 && listed.length <= MOST;
+  const askable = listed.length > 1 && listed.length <= MOST_ASKED;
   // The objects and where they stand: what can be narrowed changes with either.
   const key = listed.map((o) => `${o.iri} ${JSON.stringify(o.state)}`).join('|');
   useEffect(() => {
     // While a list loads again it is empty for a moment; what it is narrowed by waits for it.
     if (!listed.length) return;
-    if (!askable) return setAttributes([]);
     let cancelled = false;
     client.describeList(principal, listed.map((o) => o.iri)).then(
       (found) => {
@@ -82,7 +81,7 @@ export function useNarrowing(listed: ObjectSummary[], scope: string) {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [client, principal, key, askable, changes, processes.changes]);
+  }, [client, principal, key, changes, processes.changes]);
 
   const narrowing: Narrowing = useMemo(() => ({ attributes, chosen, asking, askable, ...(asked ? { asked } : {}) }), [attributes, chosen, asked, asking, askable]);
   const visible = useMemo(() => narrowed(listed, narrowing), [listed, narrowing]);

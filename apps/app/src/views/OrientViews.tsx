@@ -9,6 +9,7 @@ import { usePrincipal } from '../principal/PrincipalProvider';
 import { useProcesses } from '../processes/ProcessProvider';
 import { ViewRenderer } from '@pablo/pack-patternfly/renderer';
 import { useNarrowing } from './useNarrowing';
+import { useSummary } from './useSummary';
 import { BatchDialog } from './BatchDialog';
 import { SetDialog } from './SetDialog';
 import { ObjectFormDialog, type FormTarget } from './ObjectFormDialog';
@@ -31,11 +32,13 @@ function loadListMode(): ListMode {
 /**
  * How an object list is shown and what is chosen in it (design system spec 4.3), and batch actions on the chosen
  * objects. Objects no longer listed are no longer chosen. `scope` names the list: what narrows it is cleared for another.
+ * To do has a summary of its own (platform spec 5.1), so it takes none here.
  */
-export function useObjectList(all: ObjectSummary[], scope: string) {
+export function useObjectList(all: ObjectSummary[], scope: string, { summarized = true }: { summarized?: boolean } = {}) {
   // What the list is narrowed to is what can be chosen and acted on (design system spec 4.3, Narrowing the list).
   const narrow = useNarrowing(all, scope);
   const listed = narrow.visible;
+  const summary = useSummary(all, listed, scope, summarized);
   const processes = useProcesses();
   const [mode, setMode] = useState<ListMode>(loadListMode);
   const [selecting, setSelecting] = useState(false);
@@ -73,8 +76,8 @@ export function useObjectList(all: ObjectSummary[], scope: string) {
 
   // Cards with something chosen are in select mode, so the choice shows; Done ends it and clears the choice.
   const controls: ListControls = useMemo(
-    () => ({ mode, selecting: mode === 'cards' && (selecting || selected.size > 0), selected, setActions, narrowing: narrow.narrowing }),
-    [mode, selecting, selected, setActions, narrow.narrowing],
+    () => ({ mode, selecting: mode === 'cards' && (selecting || selected.size > 0), selected, setActions, narrowing: narrow.narrowing, ...(summary.summary ? { summary: summary.summary } : {}) }),
+    [mode, selecting, selected, setActions, narrow.narrowing, summary.summary],
   );
   const host: RenderHost = {
     selection: {
@@ -117,7 +120,7 @@ export function useObjectList(all: ObjectSummary[], scope: string) {
     }
   };
   const onField = (field: string, value: string) => {
-    if (narrow.onField(field, value)) return true;
+    if (narrow.onField(field, value) || summary.onField(field, value)) return true;
     if (field !== LIST_MODE_FIELD) return false;
     setMode(value as ListMode);
     try {
@@ -154,7 +157,7 @@ export function useObjectList(all: ObjectSummary[], scope: string) {
       onDone={done}
     />
   );
-  return { controls, host, onIntent, onField, dialog: (<>{dialog}{formDialog}<div className="pf-v6-screen-reader" role="status">{narrow.said}</div></>), values: { [LIST_MODE_FIELD]: mode, ...narrow.values } };
+  return { controls, host, onIntent, onField, dialog: (<>{dialog}{formDialog}<div className="pf-v6-screen-reader" role="status">{narrow.said}</div></>), values: { [LIST_MODE_FIELD]: mode, ...narrow.values, ...summary.values } };
 }
 
 const NONE: ObjectSummary[] = [];
@@ -243,7 +246,7 @@ export function TodoView() {
 
   const today = useMemo(() => new Date(), [items]);
   const shown = useMemo(() => (items ?? []).filter((i) => matchesFilter(i, filter, today)).map((i) => i.object), [items, filter, today]);
-  const list = useObjectList(shown, `todo ${filter}`);
+  const list = useObjectList(shown, `todo ${filter}`, { summarized: false });
   const view = items ? buildTodoView(items, { name, roles: rolesLabel }, processes.notice, runs, { filter, today, controls: list.controls, ...(home ? { home } : {}) }) : loadingView;
   return (
     <>

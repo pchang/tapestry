@@ -257,3 +257,12 @@ html.app-look-frame-root,
 .pf-v6-c-button.pf-m-inline[data-fills]:not(.app-card-open) {
   min-block-size: var(--pf-t--global--spacer--lg);
 }
+
+/* What is chosen now, in a summary's own words for it: set apart by weight and surface, never by color alone (design system spec 4.3). */
+.pf-v6-c-button.pf-m-link.pf-m-inline.app-chosen {
+  --pf-v6-c-button--BackgroundColor: var(--pf-t--global--background--color--action--plain--clicked);
+  --pf-v6-c-button--BorderRadius: var(--pf-t--global--border--radius--small);
+
+  font-weight: var(--pf-t--global--font--weight--body--bold);
+  background-color: var(--pf-v6-c-button--BackgroundColor);
+}

@@ -38,6 +38,7 @@ export function httpClient(base = '/api'): GatewayClient {
     search: (p, query, options = {}) => request(`/search?q=${encodeURIComponent(query)}${options.understand === 'ontology' ? '&understand=ontology' : ''}`, p),
     ask: (p, question, earlier = [], about = [], within = []) => request('/ask', p, { question, earlier, about, ...(within.length ? { within } : {}) }),
     describeList: (p, objects) => request('/list-attributes', p, { objects }),
+    summarizeList: (p, objects, shown) => request('/list-summary', p, { objects, ...(shown ? { shown } : {}) }),
     nextSteps: (p, commits) => request('/next-steps', p, { commits }),
     find: (p, type) => request(`/objects?type=${encodeURIComponent(type)}`, p),
     read: (p, object) => request(`/objects/${encodeURIComponent(object)}`, p),

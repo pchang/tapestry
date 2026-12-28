@@ -1,6 +1,6 @@
 # Ontology-Driven AI Platform: Prompt Specification
 
-Version 0.100. December 28, 2026. Author: Paul Chang.
+Version 0.101. December 28, 2026. Author: Paul Chang.
 
 This is a living prompt. It drives the development of the platform. The spec leads and the code follows: every change starts here and is then built. When the platform falls short, the gap is closed in the spec first, then in the code. The spec is the asset.
 
@@ -412,7 +412,7 @@ Every request carries a **principal**: the person or agent making it, who acts w
 | Search | Objects the principal may read that a text query finds, best first, with how the query was understood and why each object matched (section 5.2) |
 | Ask | A connected model answers a question, in a conversation, from what the principal may read, citing the objects the answer rests on; without one, the question is searched (section 5.2) |
 | Describe a list | The attributes a list of objects can be narrowed by, and which each object has, as the principal may read them (section 5.2, Narrowing a list) |
-| Summarize a list | The statistics of a list of objects of one type, each with its values and the objects behind them, as the principal may read them (section 5.2, Summary of a list) |
+| Summarize a list | The statistics of a list of objects of one type, or of those of it still shown, as the principal may read them. Each part is a value of an attribute that Describe a list gives, with how many have it (section 5.2, Summary of a list) |
 | Brief on an object | The briefing used for the principal on an object: each tier's questions with their readings and the objects behind them, the verdict, and which briefing, version and role it came from; then, where a model is connected, the verdict's sentence as the model words it, once it passes the checks (section 3.3, Briefings) |
 | Author a briefing | For an owner of an object's type and a role: the roles it can be briefed for with what each is given now, the briefing to start from as a draft, everything a question may name, whether a model is connected, and who would approve and apply it or why it cannot be sent (section 3.3, Briefings) |
 | Draft a briefing | A connected model drafts one for the role, or changes one question by what the person says is wrong; what is returned has passed the checks, with what was left out and why. Nothing is recorded (section 3.3, Drafted by a model) |
@@ -701,8 +701,14 @@ Every object opens on its own, from wherever it appears: a card, a link, a searc
 
 **Narrowing a list.** Any list of objects can be narrowed by the attributes its own objects have. They are derived from the ontology and the listed objects, never configured for a type:
 
-- **What counts as an attribute:** the type, when the list holds several; each state dimension; each property whose values are coded or are people; and each relationship end that holds at most one object, such as the study a patient is in.
-- **Only useful ones are offered.** An attribute is offered when the listed objects differ in it and at least two of them share a value. Its values are those the objects have, in the ontology's order, and "None" when some have none.
+- **What counts as an attribute:** the type, when the list holds several; each state dimension; each property whose values are coded or are people; each relationship end that holds at most one object, such as the study a patient is in; and what needs attention: work still open past its deadline or due within 7 days, or an urgent state (section 5.1).
+- **Useful ones are offered.** An attribute is offered when the listed objects differ in it and at least two of them share a value; attention is offered even when only one needs it. Its values are those the objects have, in the ontology's order, and "None" when some have none.
+- **Every list has a filter.** When no attribute is useful in that way, the list still offers something, the first of these that it has:
+  1. Wider attributes that are: whether something is so, short text and other named values, and what each object is linked to any number of.
+  2. The usual attributes the objects differ in at all, even when no two share a value.
+  3. The first letter of their titles.
+  4. The attributes they all share, as in a list of one, so what they have in common can be seen.
+- **Up to 5,000 objects** are described at once. A question is asked within up to 500 (Within a list).
 - **As the principal may read.** A property hidden from the principal, or an object they may not read, is never offered as an attribute or a value.
 
 ### 5.3 Method Engine
@@ -872,13 +878,12 @@ Work moves across objects: a case triaged is then assessed, an assessed case may
 - **Derived, never declared,** from the ontology and the listed objects, as the attributes that narrow a list are. At most four statistics, in this order, each only when it says something:
   1. **Along the lifecycle:** how many are at each stage.
   2. **Needing attention:** how many are overdue, due within 7 days, or urgent.
-  3. **Amounts:** for a number property most of the objects have, its lowest, middle and highest value, with its unit.
-  4. **What tells them apart:** the attributes of Narrowing a list whose values divide the objects most evenly, not counting one that nearly every object shares or nearly every object has its own value for.
-- **Of what is listed.** It is computed over the objects shown. When the list is narrowed, by Filter or by asking, the summary follows, and says it is of those, such as 3 of 26.
+  3. **Amounts:** for the number property the most objects have, when over half have it and they differ in it, its lowest, middle and highest value, with its unit when the ontology gives one.
+  4. **What tells them apart:** the attributes of Narrowing a list whose values divide the objects most evenly. Not counted are one that nearly every object shares, one that nearly every object has its own value for, one with more than six values and few objects for each, and the first letter of a title.
+- **Of what is listed.** Which statistics it has comes from the whole list, so they stay while it is narrowed. Their figures are of the objects shown: when the list is narrowed, by Filter or by asking, the summary follows, and says it is of those, such as 3 of 26.
 - **It narrows the list too.** Choosing a part of a statistic, such as a stage, is choosing that value in Filter: the same narrowing, shown and taken away in the same place.
 - **Only when it helps.** A list of fewer than five objects has no summary: the objects say it better.
 - **As the principal may read,** as in Narrowing a list. The figures are the gateway's; no model takes part.
-- **Not built yet.**
 
 ## 6. First Release Scope
 
@@ -1114,3 +1119,4 @@ To resolve in future versions of this spec.
 | 0.98 | 2026-12-28 | The verdict worded by a model (section 3.3, Briefings), built: asked for after the overview opens, given figures and identifiers only, checked for its numbers, objects and health, kept for the same figures, and never waited for. Its failure is told where the overview explains itself (section 3.4). |
 | 0.99 | 2026-12-28 | Briefings made in the application (section 3.3), built: an owner of a type asks a model for a briefing for a role, or writes one by hand, from the same lists of what the role may read; the gateway checks it, up to three drafts; it is previewed on real objects beside the one in use; and it is sent as a change set with a new operation, change an overview (section 3.7), which another owner approves and the Structure Steward applies. That answers the open question on how a change to a briefing travels; three new ones. An object's journey follows the lifecycle as section 5.3 defines it, never a classifying state, such as an operation's kind. Improving a briefing from use is still to come. |
 | 0.100 | 2026-12-28 | Briefings improved from use (section 3.3), built: visits, the figures opened in them and the types of object people went on to ask about are counted for a role, a type and a version, held in memory until three people have made some and written only as totals, so nothing kept names a person; shown to whoever may change the overview, and given to the model that drafts the next version. A question's words are never kept. Two new open questions. |
+| 0.101 | 2026-12-28 | Every list can be narrowed (section 5.2, Narrowing a list): when the usual attributes do not tell its objects apart, a list offers wider ones, then the first letter of its titles, so none is without a filter; what needs attention becomes an attribute; up to 5,000 objects are described at once. The summary of a list (section 5.2), built: how a list of one type stands, what needs attention, its amounts and what tells its objects apart, following the list as it is narrowed and narrowing it. |

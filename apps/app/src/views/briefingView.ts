@@ -1,7 +1,8 @@
 import type { ViewNode } from '@pablo/pack-patternfly/catalog';
 import { NS } from '@pablo/core/ontology/ontology';
 import type { BriefingFigure, BriefingFigures, BriefingPart, BriefingStep, BriefingView, ObjectSummary } from '../data/client';
-import { HEALTH, rampStep } from './homeView';
+import { bar, fill, MOST_PARTS, rampStep, REST } from './figures';
+import { HEALTH } from './homeView';
 import { group } from './layout';
 import { flexOf, formatDate, quietId, stateLabels, text } from './orientView';
 import { counted, inText } from './words';
@@ -25,9 +26,6 @@ export const figureOf = (tab?: string): { key: string; part?: string } | undefin
 
 type Opens = (key: string, part?: string) => { fills: { field: string; value: string } };
 
-/** The most parts of a spread shown before "more" (design system spec 5.1, Figures). */
-const MOST_PARTS = 6;
-
 const title = (label: string): ViewNode => ({ component: 'Title', props: { label, headingLevel: 'h3', size: 'md' } });
 const link = (label: string, how: ReturnType<Opens>, chartColor?: string): ViewNode => ({ component: 'Button', props: { label, variant: 'link', isInline: true, ...(chartColor ? { chartColor } : {}) }, ...how });
 const more = (children: ViewNode[], [one, many]: [string, string], count: number): ViewNode => ({
@@ -35,31 +33,6 @@ const more = (children: ViewNode[], [one, many]: [string, string], count: number
   props: { toggleTextCollapsed: `Show ${count} more ${count === 1 ? one : many}`, toggleTextExpanded: `Hide ${count} more ${count === 1 ? one : many}` },
   children,
 });
-/** The rest of a whole not yet reached: quiet in light and dark, so it is never mistaken for what is filled. */
-const REST = 'var(--pf-t--global--border--color--default)';
-const fill = (step: number) => `var(--pf-t--chart--color--green--${step})`;
-
-/** One thin bar, drawn from zero to the scale's end, its segments apart by a sliver of the surface. */
-function bar(name: string, said: string, segments: { label: string; count: number; color: string }[], scale: number): ViewNode {
-  return {
-    component: 'Chart',
-    props: { ariaTitle: name, ariaDesc: said, height: 16, horizontal: true, showAxis: false, padding: { top: 0, bottom: 0, left: 0, right: 0 }, domain: { y: [0, Math.max(scale, 1)] } },
-    children: [
-      {
-        component: 'ChartStack',
-        children: segments.filter((s) => s.count > 0).map((s) => ({
-          component: 'ChartBar',
-          props: {
-            data: [{ x: name, y: s.count, name: s.label }],
-            barWidth: 8,
-            style: { data: { fill: s.color, stroke: 'var(--pf-t--global--background--color--primary--default)', strokeWidth: 2 } },
-          },
-        })),
-      },
-    ],
-  };
-}
-
 /** A count for each period, side by side from zero, the latest at the end (design system spec 5.1, Figures). */
 function periods(name: string, said: string, parts: BriefingPart[]): ViewNode {
   return {

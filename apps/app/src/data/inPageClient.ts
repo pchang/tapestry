@@ -69,6 +69,7 @@ export async function inPageClient(): Promise<GatewayClient> {
     // The page holds no credential, so no model is connected here: questions are searched (platform spec 5.2).
     ask: (p, question, earlier, about, within) => gateway.ask(p, question, earlier, about, within),
     describeList: async (p, objects) => gateway.describeList(p, objects),
+    summarizeList: async (p, objects, shown) => gateway.summarizeList(p, objects, shown),
     nextSteps: (p, commits) => gateway.nextSteps(p, commits),
     find: async (p, type) => gateway.find(p, type),
     read: (p, object) => refused(() => gateway.read(p, object)),

@@ -25,6 +25,8 @@ function page(ask: (question: string) => Promise<AskResult>) {
     ask: vi.fn(async (_p: unknown, question: string) => ask(question)),
     methods: async () => [{ method: 'urn:report', label: 'Report to safety', available: true, blocks: [], archetype: { archetype: 'urn:a', label: 'Fill in' } }],
     runs: async () => [],
+    describeList: async () => [],
+    summarizeList: async () => null,
     notifications: async () => [],
   } as unknown as GatewayClient;
   return render(

@@ -1,3 +1,4 @@
+import { rampStep } from './figures';
 import type { ViewNode, ViewSpec } from '@pablo/pack-patternfly/catalog';
 import type { HomeView } from '../data/client';
 import { counted } from './words';
@@ -50,15 +51,6 @@ function metricTile(m: HomeView['metrics'][number]): ViewNode {
       },
     ],
   };
-}
-
-/**
- * The brand chart ramp's step for a stage (design system spec 1, Visual style): the first stage step 100, the last 500,
- * spread evenly between.
- */
-export function rampStep(index: number, stages: number): number {
-  if (stages <= 1) return 300;
-  return Math.round(1 + (index * 4) / (stages - 1)) * 100;
 }
 
 /**

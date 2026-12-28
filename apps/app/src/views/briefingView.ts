@@ -1,5 +1,5 @@
 import type { ViewNode } from '@pablo/pack-patternfly/catalog';
-import type { BriefingFigure, BriefingFigures, BriefingView, ObjectSummary } from '../data/client';
+import type { BriefingFigure, BriefingFigures, BriefingPart, BriefingStep, BriefingView, ObjectSummary } from '../data/client';
 import { HEALTH, rampStep } from './homeView';
 import { group } from './layout';
 import { flexOf, formatDate, quietId, stateLabels, text } from './orientView';
@@ -56,6 +56,15 @@ function bar(name: string, said: string, segments: { label: string; count: numbe
   };
 }
 
+/** A count for each period, side by side from zero, the latest at the end (design system spec 5.1, Figures). */
+function periods(name: string, said: string, parts: BriefingPart[]): ViewNode {
+  return {
+    component: 'Chart',
+    props: { ariaTitle: name, ariaDesc: said, height: 72, showAxis: false, padding: { top: 0, bottom: 0, left: 0, right: 0 }, domainPadding: { x: 12 }, domain: { y: [0, Math.max(...parts.map((p) => p.count))] } },
+    children: [{ component: 'ChartBar', props: { data: parts.map((p) => ({ x: p.label, y: p.count })), barWidth: 12, style: { data: { fill: fill(400) } } } }],
+  };
+}
+
 /** What a share says: "10 of 240 planned enrollment", or that nobody has recorded it. */
 const shareSaid = (f: BriefingFigure) =>
   f.count === undefined ? 'Not recorded yet' : f.whole ? `${f.count} of ${f.whole.count}${f.whole.label ? ` ${inText(f.whole.label)}` : ''}` : String(f.count);
@@ -63,7 +72,7 @@ const shareSaid = (f: BriefingFigure) =>
 function tile(f: BriefingFigure, opens: Opens): ViewNode {
   const health = f.health ? HEALTH[f.health] : undefined;
   const under = f.count === undefined ? 'not recorded yet' : f.whole ? `of ${f.whole.count}${f.whole.label ? ` ${inText(f.whole.label)}` : ''}` : undefined;
-  const asOf = f.asOf ? `as of ${formatDate(f.asOf)}` : undefined;
+  const asOf = f.asOf ? `as of ${formatDate(f.asOf)}` : f.on ? `${f.on.label} ${formatDate(f.on.date)}` : undefined;
   return {
     component: 'GridItem',
     props: { span: 6, md: 3 },
@@ -108,6 +117,11 @@ function shape(f: BriefingFigure, opens: Opens): ViewNode[] {
   }
   const parts = f.parts ?? [];
   const said = `${counted(f.count ?? 0, f.typeLabel ?? 'object', f.pluralLabel ?? 'objects')}: ${parts.map((p) => `${p.label} ${p.count}`).join(', ')}.`;
+  if (f.period) {
+    // Fewer than three periods are given in words; one in which nothing happened is a gap in the bars, and needs no link.
+    const links = parts.filter((p) => p.count).map((p) => link(`${p.label} ${p.count}`, opens(f.key, p.key)));
+    return [...(parts.length > 2 ? [periods(f.label, said, parts)] : []), { component: 'Flex', props: { gap: { default: 'gapMd' }, flexWrap: { default: 'wrap' } }, children: links }];
+  }
   if (f.ordered) {
     const total = parts.reduce((sum, p) => sum + p.count, 0);
     const colors = parts.map((_, i) => fill(rampStep(i, parts.length)));
@@ -145,6 +159,10 @@ function list(f: BriefingFigure, opens: Opens): ViewNode {
   return group([title(f.label), ...shown.map(row), ...((f.count ?? 0) > shown.length ? [flexOf([link(`See all ${f.count}`, opens(f.key))])] : [])]);
 }
 
+/** A step open on the object itself: whose it is, in a line. Its button is in the object's header, so it is not repeated. */
+const step = ({ label, mine, roles }: BriefingStep): ViewNode =>
+  text(mine ? `${label} is yours to do now.` : roles.length ? `${label} waits for the ${roles.length > 1 ? `${roles.slice(0, -1).join(', ')} or ${roles.at(-1)}` : roles[0]}.` : `${label} waits, and nobody holds a role that may do it now.`);
+
 const grid = (children: ViewNode[]): ViewNode => ({ component: 'Grid', props: { hasGutter: true }, children });
 /** A tier's figures in a grid, then those past its limit on request. */
 const tiled = (tier: BriefingFigures, draw: (f: BriefingFigure) => ViewNode, what: [string, string]): ViewNode[] => [
@@ -155,7 +173,7 @@ const tiled = (tier: BriefingFigures, draw: (f: BriefingFigure) => ViewNode, wha
 /** Which briefing it is, for which role, and what each figure counts. */
 function why(b: BriefingView): ViewNode {
   const from = b.briefings.map((x) =>
-    x.reference ? `${x.label}, version ${x.version}: how the platform briefs anyone on something that contains other work.` : `${x.label}, version ${x.version}${x.role ? `, for the ${x.role}` : ''}. It adapts ${x.adapts}.`,
+    x.reference ? `${x.label}, version ${x.version}: how the platform briefs anyone on something of this kind.` : `${x.label}, version ${x.version}${x.role ? `, for the ${x.role}` : ''}. It adapts ${x.adapts}.`,
   );
   const figures = [b.vitalSigns, b.shape, b.specifics].flatMap((t) => [...t.shown, ...t.more]);
   return {
@@ -189,7 +207,7 @@ function why(b: BriefingView): ViewNode {
 export function briefingTiers(b: BriefingView, field: string): ViewNode[] {
   const opens: Opens = (key, part) => ({ fills: { field, value: figureTab(key, part) } });
   const health = b.verdict.health ? HEALTH[b.verdict.health] : undefined;
-  const { mine, held } = b.yourMove;
+  const { next = [], mine, held } = b.yourMove;
   const tiers: ViewNode[] = [
     {
       component: 'Flex',
@@ -197,11 +215,12 @@ export function briefingTiers(b: BriefingView, field: string): ViewNode[] {
       children: [...(health ? [{ component: 'Label', props: { label: health.label, status: health.status } } as ViewNode] : []), { component: 'Content', props: { label: b.verdict.sentence, isEditorial: true } }],
     },
   ];
-  if (mine.length || held.length) {
+  if (next.length || mine.length || held.length) {
     tiers.push(
       group([
         title('Your move'),
-        mine.length ? flexOf(mine.map((w) => ({ component: 'Button', props: { label: `${w.label} · ${w.count}`, variant: 'secondary', size: 'sm' }, ...opens(w.key) }))) : text('Nothing in here is yours to do now.'),
+        ...next.map(step),
+        ...(mine.length ? [flexOf(mine.map((w) => ({ component: 'Button', props: { label: `${w.label} · ${w.count}`, variant: 'secondary', size: 'sm' }, ...opens(w.key) })))] : next.length ? [] : [text('Nothing in here is yours to do now.')]),
         ...(held.length
           ? [
               {

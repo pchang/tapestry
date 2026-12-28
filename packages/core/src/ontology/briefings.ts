@@ -10,7 +10,8 @@ import { ask, listMembers, NS, select } from './ontology';
  */
 
 export type BriefingTier = 'vitalSigns' | 'shape' | 'specifics';
-export type BriefingReading = 'metric' | 'count' | 'share' | 'spread' | 'list';
+export type BriefingReading = 'metric' | 'count' | 'share' | 'spread' | 'overTime' | 'days' | 'list';
+export type BriefingPeriod = 'week' | 'month';
 
 /** The most questions a tier shows at once (platform spec 3.3, From general to specific). */
 export const TIER_LIMIT: Record<BriefingTier, number> = { vitalSigns: 4, shape: 3, specifics: Infinity };
@@ -47,6 +48,11 @@ export interface BriefingQuestion {
   number?: { property: string; asOf?: string };
   outOf?: BriefingPath;
   spreadBy?: BriefingPath;
+  /** For Over time: the states whose reaching is counted, unless it counts by a date. */
+  changedTo?: string[];
+  /** For Over time, the date of the objects reached; for Days, the object's own. */
+  onDate?: string;
+  period?: BriefingPeriod;
   watchAt?: string;
   riskAt?: string;
   moreIsBetter?: string;
@@ -68,12 +74,13 @@ export interface BriefingInForce {
   refused?: { label: string; owner?: string; problems: string[] };
 }
 
-const HOLDS_WORK = `${NS.p}HoldsWork`;
+/** The platform's reference briefings, and the type of object each is for (platform spec 3.3, Reference briefings). */
+export type Reference = 'HoldsWork' | 'MovesAlong' | 'IsReliedOn';
 const BRIEFING_TERMS = [`${NS.rdf}type`, `${NS.rdfs}label`, `${NS.rdfs}comment`, ...['briefs', 'briefingFor', 'adaptsBriefing'].map((t) => `${NS.p}${t}`)];
 const VERSION_TERMS = [`${NS.rdf}type`, ...['versionOfBriefing', 'briefingVersion', 'owner', 'approvedOn', 'guidance', 'question'].map((t) => `${NS.p}${t}`)];
 const QUESTION_TERMS = [
   `${NS.rdf}type`, `${NS.rdfs}label`, `${NS.rdfs}comment`,
-  ...['tier', 'order', 'reading', 'readsMetric', 'readsType', 'readsAlong', 'readsNumber', 'numberAsOf', 'outOf', 'spreadBy', 'inState', 'pastDue', 'watchAt', 'riskAt', 'moreIsBetter'].map((t) => `${NS.p}${t}`),
+  ...['tier', 'order', 'reading', 'readsMetric', 'readsType', 'readsAlong', 'readsNumber', 'numberAsOf', 'outOf', 'spreadBy', 'inState', 'pastDue', 'changedTo', 'onDate', 'byPeriod', 'watchAt', 'riskAt', 'moreIsBetter'].map((t) => `${NS.p}${t}`),
 ];
 
 const local = (iri: string) => iri.slice(Math.max(iri.lastIndexOf('#'), iri.lastIndexOf('/')) + 1);
@@ -124,14 +131,17 @@ export const lifecycleDimension = (store: oxigraph.Store, type: string): string 
   select(store, `SELECT ?d WHERE { ?d p:dimensionOf <${type}> ; p:order ?o FILTER NOT EXISTS { ?d p:chosenOnCreate true } } ORDER BY ?o LIMIT 1`)[0]?.d;
 
 /** The reference briefing a type has, first match first (platform spec 3.3, Reference briefings). The choice is the type's alone. */
-export function referenceFor(store: oxigraph.Store, ends: Ends, type: string): 'Holds work' | 'Moves along' | 'Is relied on' {
+export function referenceFor(store: oxigraph.Store, ends: Ends, type: string): Reference {
   const contained = new Set(ends(type).filter((e) => e.kind === 'contains').map((e) => e.type)).size;
-  if (contained >= 2) return 'Holds work';
+  if (contained >= 2) return 'HoldsWork';
   const dimension = lifecycleDimension(store, type);
   const moves = Boolean(dimension) && ask(store, `ASK { ?m p:appliesTo <${type}> ; p:effect/p:dimension <${dimension}> FILTER NOT EXISTS { ?m p:onDemand true } }`);
-  if (moves) return 'Moves along';
-  return contained ? 'Holds work' : 'Is relied on';
+  if (moves) return 'MovesAlong';
+  return contained ? 'HoldsWork' : 'IsReliedOn';
 }
+
+/** The ends of a type at which objects refer to it, without being contained in it or containing it. */
+export const referringEnds = (ends: Ends, type: string): RelationshipEndDescription[] => ends(type).filter((e) => e.direction === 'in' && e.kind === 'related');
 
 /** Follows a SHACL property path from a type through the ontology: relationships, then perhaps one property at its end. */
 function walk(store: oxigraph.Store, ends: Ends, from: string, node: string): BriefingPath | { problem: string } {
@@ -206,22 +216,33 @@ function readQuestion(store: oxigraph.Store, { ends, access }: Reader, type: str
   const problems = notRun(store, at, q, QUESTION_TERMS);
   if (!ask(store, `ASK { <${q}> a p:BriefingQuestion }`)) problems.push(`${at} is not a briefing question`);
   if (!label?.trim() || !comment?.trim()) problems.push(`${at} needs a name and a sentence on what it counts`);
-  for (const property of ['tier', 'order', 'reading', 'readsMetric', 'readsType', 'readsAlong', 'readsNumber', 'numberAsOf', 'outOf', 'spreadBy', 'pastDue', 'watchAt', 'riskAt', 'moreIsBetter'])
+  for (const property of ['tier', 'order', 'reading', 'readsMetric', 'readsType', 'readsAlong', 'readsNumber', 'numberAsOf', 'outOf', 'spreadBy', 'pastDue', 'onDate', 'byPeriod', 'watchAt', 'riskAt', 'moreIsBetter'])
     if (values(store, q, property).length > 1) problems.push(`${at} gives more than one ${labelOf(store, `${NS.p}${property}`)}`);
   const order = Number(one('order') ?? NaN);
   if (!Number.isInteger(order)) problems.push(`${at} has no place in its tier`);
   const tier = TIERS.find((t) => one('tier') === `${NS.p}Tier-${t}`);
-  const reading = (['metric', 'count', 'share', 'spread', 'list'] as const).find((r) => one('reading') === `${NS.p}Reading-${r}`);
+  const reading = (['metric', 'count', 'share', 'spread', 'overTime', 'days', 'list'] as const).find((r) => one('reading') === `${NS.p}Reading-${r}`);
   if (!tier) problems.push(`${at} is in no tier a briefing may fill`);
   if (!reading) problems.push(`${at} is answered by no reading the platform has`);
   if (!tier || !reading) return { order, problems };
-  if (tier === 'vitalSigns' && !['metric', 'count', 'share'].includes(reading)) problems.push(`${at}: a vital sign is one number, so it is a metric, a count or a share`);
-  if (tier === 'shape' && !['share', 'spread'].includes(reading)) problems.push(`${at}: a shape is a share or a spread`);
+  if (tier === 'vitalSigns' && !['metric', 'count', 'share', 'days'].includes(reading)) problems.push(`${at}: a vital sign is one number, so it is a metric, a count, a share or a number of days`);
+  if (tier === 'shape' && !['share', 'spread', 'overTime'].includes(reading)) problems.push(`${at}: a shape is a share, a spread or a count over time`);
   if (tier === 'specifics' && reading !== 'list') problems.push(`${at}: the specifics are lists`);
   // What only one reading uses is refused on any other, so nothing declared is silently left out.
-  const only: [string, BriefingReading[]][] = [['readsMetric', ['metric']], ['readsNumber', ['share']], ['numberAsOf', ['share']], ['outOf', ['share']], ['spreadBy', ['spread']], ['watchAt', ['metric', 'count']], ['riskAt', ['metric', 'count']], ['moreIsBetter', ['metric', 'count']]];
+  const only: [string, BriefingReading[]][] = [['readsMetric', ['metric']], ['readsNumber', ['share']], ['numberAsOf', ['share']], ['outOf', ['share']], ['spreadBy', ['spread']], ['changedTo', ['overTime']], ['onDate', ['overTime', 'days']], ['byPeriod', ['overTime']], ['watchAt', ['metric', 'count', 'days']], ['riskAt', ['metric', 'count', 'days']], ['moreIsBetter', ['metric', 'count']]];
   for (const [property, readings] of only) if (one(property) !== undefined && !readings.includes(reading)) problems.push(`${at} gives ${labelOf(store, `${NS.p}${property}`)}, which its reading does not use`);
   if (reading === 'metric') for (const property of ['readsType', 'readsAlong', 'inState', 'pastDue']) if (one(property) !== undefined) problems.push(`${at} gives ${labelOf(store, `${NS.p}${property}`)}, which its metric already says`);
+  if (reading === 'days') {
+    for (const property of ['readsType', 'readsAlong', 'inState', 'pastDue']) if (one(property) !== undefined) problems.push(`${at} counts the object's own days, so it reaches no others`);
+    if (one('onDate') && (one('watchAt') !== undefined || one('riskAt') !== undefined)) problems.push(`${at} counts to or from a date, whose deadline gives its health, so it takes no thresholds`);
+    if (!one('onDate') && !lifecycleDimension(store, type)) problems.push(`${at} counts days at a stage, and ${typeLabels(store, type).pluralLabel.toLowerCase()} have none`);
+  }
+  const changedTo = values(store, q, 'changedTo');
+  const period = (['week', 'month'] as const).find((p) => one('byPeriod') === `${NS.p}Period-${p}`);
+  if (reading === 'overTime') {
+    if (!period) problems.push(`${at} does not say whether it counts by week or by month`);
+    if (changedTo.length > 0 === (one('onDate') !== undefined)) problems.push(`${at} counts over time either changes to a state or a date`);
+  }
   const thresholds = ['watchAt', 'riskAt'].map(one);
   if (thresholds.some((t) => t !== undefined && !/^\d+$/.test(t))) problems.push(`${at}: its thresholds are whole numbers`);
   if (one('riskAt') !== undefined && one('watchAt') === undefined) problems.push(`${at} is at risk at a figure but never on watch`);
@@ -231,7 +252,7 @@ function readQuestion(store: oxigraph.Store, { ends, access }: Reader, type: str
   const reads = metric ? values(store, metric, 'metricOf')[0] : one('readsType');
   if (reading === 'metric' && (!metric || !ask(store, `ASK { <${metric}> a p:Metric }`))) problems.push(`${at} reads no metric of the ontology`);
   if (reads && !ask(store, `ASK { <${reads}> a p:ObjectType }`)) problems.push(`${at} reads ${local(reads)}, which is not an object type`);
-  if (!reads && !number) problems.push(`${at} does not say what it reads`);
+  if (!reads && !number && reading !== 'days') problems.push(`${at} does not say what it reads`);
   if (number && ['readsType', 'readsAlong', 'inState', 'pastDue'].some((p) => one(p) !== undefined)) problems.push(`${at} reads a recorded number, so it reaches no objects`);
   if (number && !one('outOf')) problems.push(`${at} reads a recorded number out of nothing`);
   if (one('numberAsOf') && !number) problems.push(`${at} gives a date to a number it does not read`);
@@ -259,9 +280,12 @@ function readQuestion(store: oxigraph.Store, { ends, access }: Reader, type: str
   const spreadBy = reads ? path('spreadBy', reads) : undefined;
   if (spreadBy?.property && !ask(store, `ASK { { <${spreadBy.property}> p:valuesFrom ?s } UNION { ?ps sh:path <${spreadBy.property}> ; sh:in ?l } }`)) problems.push(`${at}: ${local(spreadBy.property)} has no set of values to spread by`);
   const states = values(store, q, 'inState');
-  if (reads) for (const s of states) if (!ask(store, `ASK { ?d p:dimensionOf <${reads}> ; p:valuesFrom ?set . <${s}> skos:inScheme ?set }`)) problems.push(`${at}: ${local(s)} is not a state of ${typeLabels(store, reads).typeLabel}`);
+  if (reads) for (const s of [...states, ...changedTo]) if (!ask(store, `ASK { ?d p:dimensionOf <${reads}> ; p:valuesFrom ?set . <${s}> skos:inScheme ?set }`)) problems.push(`${at}: ${local(s)} is not a state of ${typeLabels(store, reads).typeLabel}`);
   const pastDue = one('pastDue');
   if (reads && pastDue && !ask(store, `ASK { ?s sh:targetClass <${reads}> ; sh:property ?ps . ?ps sh:path <${pastDue}> ; sh:datatype xsd:date }`)) problems.push(`${at}: ${local(pastDue)} is not a date of ${typeLabels(store, reads).typeLabel}`);
+  const onDate = one('onDate');
+  const dated = reading === 'days' ? type : reads;
+  if (dated && onDate && !ask(store, `ASK { ?s sh:targetClass <${dated}> ; sh:property ?ps . ?ps sh:path <${onDate}> ; sh:datatype xsd:date }`)) problems.push(`${at}: ${local(onDate)} is not a date of ${typeLabels(store, dated).typeLabel}`);
   if (problems.length) return { order, problems };
 
   const question: BriefingQuestion = {
@@ -274,6 +298,9 @@ function readQuestion(store: oxigraph.Store, { ends, access }: Reader, type: str
     ...(number ? { number: { property: number, ...(asOf ? { asOf } : {}) } } : {}),
     ...(outOf ? { outOf } : {}),
     ...(spreadBy ? { spreadBy } : {}),
+    ...(changedTo.length ? { changedTo } : {}),
+    ...(onDate ? { onDate } : {}),
+    ...(period ? { period } : {}),
     ...Object.fromEntries((['watchAt', 'riskAt', 'moreIsBetter'] as const).flatMap((p) => (one(p) === undefined ? [] : [[p, one(p)!]]))),
   };
   // Every reading is over something the briefing's roles may read (platform spec 3.3, Checked, and never in the way).
@@ -286,13 +313,14 @@ function readQuestion(store: oxigraph.Store, { ends, access }: Reader, type: str
 }
 
 /** The properties a question reads: its metric's and its own states, dates, numbers and what it is spread by. */
-function propertiesRead(store: oxigraph.Store, q: BriefingQuestion): string[] {
-  const states = [...q.states, ...(q.metric ? values(store, q.metric, 'inState') : [])];
+function propertiesRead(store: oxigraph.Store, from: string, q: BriefingQuestion): string[] {
+  const stage = q.reading === 'days' && !q.onDate ? lifecycleDimension(store, from) : undefined;
+  const states = [...q.states, ...(q.changedTo ?? []), ...(q.metric ? values(store, q.metric, 'inState') : [])];
   const dimensions = q.type && states.length ? select(store, `SELECT DISTINCT ?d WHERE { ?d p:dimensionOf <${q.type}> ; p:valuesFrom ?s . ?v skos:inScheme ?s FILTER(?v IN (${states.map((s) => `<${s}>`).join(', ')})) }`).map((r) => r.d) : [];
   return [
     ...dimensions,
     ...(q.metric ? values(store, q.metric, 'pastDue') : []),
-    ...[q.pastDue, q.number?.property, q.number?.asOf, q.outOf?.property, q.spreadBy?.property].filter((p): p is string => Boolean(p)),
+    ...[q.pastDue, q.number?.property, q.number?.asOf, q.outOf?.property, q.spreadBy?.property, q.onDate, stage].filter((p): p is string => Boolean(p)),
   ];
 }
 
@@ -305,7 +333,7 @@ export function unreadable(store: oxigraph.Store, ends: Ends, from: string, q: B
   const type = types.find((t) => !reaches(t));
   if (type) return typeLabels(store, type).pluralLabel.toLowerCase();
   if (q.type && !q.along && !containedTypes(ends, from, reaches).has(q.type)) return `what lies between it and its ${typeLabels(store, q.type).pluralLabel.toLowerCase()}`;
-  const property = propertiesRead(store, q).find((p) => hides(p) || ask(store, `ASK { ?rule p:hides <${p}> }`));
+  const property = propertiesRead(store, from, q).find((p) => hides(p) || ask(store, `ASK { ?rule p:hides <${p}> }`));
   return property && labelOf(store, property);
 }
 
@@ -375,7 +403,7 @@ export function briefingErrors(store: oxigraph.Store, ends: Ends = (type) => rel
 /**
  * The briefings a person is given on a type, one for each of their roles, once each: the role's own for the type, or else
  * the type's, or else the reference (platform spec 3.3, Specific briefings). One that does not pass its check is passed
- * over for the reference it adapts, and says why. A type whose reference briefing is not built has none, unless declared.
+ * over for the type's reference, and says why. A type nothing can refer to, that neither holds work nor moves, has none, unless declared.
  */
 export function briefingsFor(store: oxigraph.Store, ends: Ends, type: string, roles: string[], today: string): BriefingInForce[] {
   const given: BriefingInForce[] = [];
@@ -413,11 +441,13 @@ export function briefingsFor(store: oxigraph.Store, ends: Ends, type: string, ro
   return given;
 }
 
-/** The type's reference briefing, where the platform has built it: Holds work, so far. */
+/** The type's reference briefing. One that nothing can refer to has nothing to be briefed on, so its details stand alone. */
 function referenceInForce(store: oxigraph.Store, ends: Ends, type: string, today: string): BriefingInForce | undefined {
-  if (referenceFor(store, ends, type) !== 'Holds work') return undefined;
-  const inUse = versionInUse(store, HOLDS_WORK, today);
+  const reference = referenceFor(store, ends, type);
+  if (reference === 'IsReliedOn' && !referringEnds(ends, type).length) return undefined;
+  const briefing = `${NS.p}${reference}`;
+  const inUse = versionInUse(store, briefing, today);
   if (!inUse || 'refused' in inUse) return undefined;
-  const label = labelOf(store, HOLDS_WORK);
-  return { briefing: HOLDS_WORK, label, version: inUse.version, number: inUse.number, reference: true, adapts: label, questions: [] };
+  const label = labelOf(store, briefing);
+  return { briefing, label, version: inUse.version, number: inUse.number, reference: true, adapts: label, questions: [] };
 }

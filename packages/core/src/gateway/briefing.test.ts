@@ -8,7 +8,7 @@ import { countedAs, type BriefingFigure, type BriefingView } from './briefing';
 vi.setConfig({ testTimeout: 30_000 });
 
 const as = (person: string) => ({ person: `${NS.d}person-${person}` });
-const [ben, marcus] = [as('ben'), as('marcus')];
+const [ben, marcus, chloe] = [as('ben'), as('marcus'), as('chloe')];
 // The seed's week, once the briefings are approved: a year on, so what depends on today's date is asked for apart.
 const now = () => new Date('2026-12-28T12:00:00Z');
 const PREFIX = `@prefix p: <${NS.p}> . @prefix ls: <${NS.ls}> . @prefix lst: <${NS.lst}> . @prefix d: <${NS.d}> . @prefix xsd: <${NS.xsd}> . @prefix rdfs: <${NS.rdfs}> .\n`;
@@ -150,10 +150,95 @@ describe('any briefing', () => {
     await opensWhatItCounts(g, sam, 'ST-01');
   });
 
-  it('is none for a type whose reference briefing is not built, and refused for one the person may not read', async () => {
+  it('is none for a type nothing can refer to, and refused for one the person may not read', async () => {
     const g = world();
-    expect(await g.brief(ben, 'Q-01')).toBeUndefined();
+    expect(await g.brief(as('ada'), 'DEC-1')).toBeUndefined();
     await expect(g.brief(marcus, 'PT-01')).rejects.toThrow(/cannot read/);
+  });
+
+  it('leads with the next step of what moves along: whom it waits for, how long it has, and what is behind it', async () => {
+    const g = world();
+    const late = (await g.brief(chloe, 'SUB-1'))!;
+    expect(late.briefings[0]).toMatchObject({ label: 'Moves along', reference: true });
+    expect(late.verdict).toEqual({ health: 'at risk', sentence: '41 days overdue, waiting for you.' });
+    expect(late.yourMove.next).toEqual([{ label: 'Send for review', mine: true, roles: [] }]);
+    expect(late.vitalSigns.shown).toEqual([expect.objectContaining({ label: 'Days overdue', count: 41, opens: false, on: { label: 'was due', date: '2026-11-17' } })]);
+    const query = (await g.brief(ben, 'Q-01'))!;
+    expect(query.verdict).toEqual({ sentence: 'Waiting for the CRO Data Manager.' });
+    expect(query.yourMove.next).toEqual([{ label: 'Answer query', mine: false, roles: ['CRO Data Manager'] }]);
+    expect(query.specifics.shown.map((f) => f.objects!.map((o) => o.identifier))).toEqual([['DR-005']]);
+    // A closed query has nothing left to do, and a stage the seed gave has no date to count from.
+    expect((await g.brief(ben, 'Q-07'))!.verdict.sentence).toBe('No task is open on it now.');
+    expect(query.vitalSigns.shown).toEqual([]);
+    await expect(g.briefingObjects(chloe, 'SUB-1', late.vitalSigns.shown[0].key)).rejects.toThrow(/No such figure/);
+    for (const [who, o] of [[chloe, 'SUB-1'], [ben, 'Q-01'], [ben, 'V-01-1']] as const) await opensWhatItCounts(g, who, o);
+  });
+
+  it('counts the days at a stage from the commit that reached it, and says how long is left', async () => {
+    let at = new Date('2026-11-10T09:00:00Z');
+    const g = withSeed([], { now: () => at });
+    await g.commit(ben, 'Q-04', `${NS.ls}CloseQuery`);
+    // The briefings are approved later, on 2026-12-27.
+    at = new Date('2026-12-28T12:00:00Z');
+    expect((await g.brief(ben, 'Q-04'))!.vitalSigns.shown).toEqual([expect.objectContaining({ label: 'Days at this stage', count: 48, on: { label: 'since', date: '2026-11-10' } })]);
+
+    at = new Date('2026-11-10T09:00:00Z');
+    const early = withSeed([`${PREFIX}p:MovesAlong-0.9 a p:BriefingVersion ; p:versionOfBriefing p:MovesAlong ; p:briefingVersion "0.9" ; p:approvedOn "2026-01-01"^^xsd:date .`], { now: () => at });
+    const due = (await early.brief(chloe, 'SUB-1'))!;
+    expect(due.verdict).toEqual({ sentence: 'Waiting for you, due in 7 days.' });
+    expect(due.vitalSigns.shown[0]).toMatchObject({ label: 'Days until due', count: 7, on: { label: 'due', date: '2026-11-17' } });
+  });
+
+  it('says what relies on an object, of which types, and how much of it waits', async () => {
+    const g = world();
+    const b = (await g.brief(chloe, 'P-101'))!;
+    expect(b.briefings[0].label).toBe('Is relied on');
+    expect(b.verdict).toEqual({ sentence: '7 objects rely on it, and 6 of them wait for you.' });
+    expect(said(b.vitalSigns.shown)).toEqual({ 'Relied on by': '7', 'Still open': '6 of 7' });
+    expect(b.shape.shown[0].parts!.map((p) => `${p.label} ${p.count}`)).toEqual(['Safety Cases 6', 'Signal 1']);
+    await opensWhatItCounts(g, chloe, 'P-101');
+    // Someone who reads fewer of those types is told of fewer, with no trace of the rest.
+    const [asBen, asMarcus] = [(await g.brief(ben, 'SITE-1'))!, (await g.brief(marcus, 'SITE-1'))!];
+    expect(asBen.shape.shown[0].parts!.map((p) => p.label)).toContain('Patients');
+    expect(JSON.stringify(asMarcus)).not.toMatch(/patient/i);
+    expect(asMarcus.vitalSigns.shown[0].count).toBeLessThan(asBen.vitalSigns.shown[0].count!);
+  });
+
+  it('counts what changed week by week, up to today, with the quiet weeks between', async () => {
+    let at = new Date('2026-12-08T09:00:00Z');
+    const g = withSeed([], { now: () => at });
+    await g.commit(chloe, 'SC-001', `${NS.ls}CloseCase`, {});
+    at = new Date('2026-12-28T12:00:00Z');
+    const b = (await g.brief(chloe, 'P-101'))!;
+    const weeks = b.shape.shown.find((f) => f.reading === 'overTime')!;
+    expect(weeks).toMatchObject({ count: 1, period: 'week' });
+    expect(weeks.parts!.map((p) => [p.key, p.count])).toEqual([['2026-12-07', 1], ['2026-12-14', 0], ['2026-12-21', 0], ['2026-12-28', 0]]);
+    expect(b.specifics.shown.at(-1)!.objects!.map((o) => o.identifier)).toEqual(['SC-001']);
+    await opensWhatItCounts(g, chloe, 'P-101');
+    // Older than twelve weeks, it is no longer lately.
+    at = new Date('2027-06-01T12:00:00Z');
+    expect((await g.brief(chloe, 'P-101'))!.shape.shown.some((f) => f.reading === 'overTime')).toBe(false);
+  });
+
+  it('answers a declared count over time by a date, and by a change of state', async () => {
+    const extra = (q: string, body: string) => `ls:${q} a p:BriefingQuestion ; rdfs:label "${q}" ; rdfs:comment "Counts." ; p:tier p:Tier-shape ; p:reading p:Reading-overTime ; ${body} . ls:StudyDeliveryBriefing-1.0 p:question ls:${q} .`;
+    const g = world(extra('Paid', 'p:order 7 ; p:readsType ls:Site ; p:readsAlong ls:runsAt ; p:changedTo lst:SitePayment-overdue ; p:byPeriod p:Period-month'));
+    // Nothing has changed yet, so it is left out; the briefing still passes its check.
+    const b = (await g.brief(marcus, 'ST-01'))!;
+    expect(b.briefings[0].label).toBe('Study, for delivery');
+    expect(all(b).map((f) => f.label)).not.toContain('Paid');
+
+    const due = world(`ls:Due a p:BriefingQuestion ; rdfs:label "When did visits fall due?" ; rdfs:comment "Visits, by month." ; p:order 1 ; p:tier p:Tier-shape ; p:reading p:Reading-overTime ; p:readsType ls:Visit ; p:onDate ls:scheduledOn ; p:byPeriod p:Period-month .
+      ls:V9 a p:BriefingVersion ; p:versionOfBriefing ls:StudyDataBriefing ; p:briefingVersion "9.0" ; p:owner ls:ClinicalDataManager ; p:approvedOn "2026-12-28"^^xsd:date ; p:guidance "Look at the months." ; p:question ls:Due .`);
+    const months = (await due.brief(ben, 'ST-01'))!;
+    expect(months.briefings[0].version).toBe('9.0');
+    const shape = months.shape.shown[0];
+    expect(shape.period).toBe('month');
+    // Every month to today's, each visit once, and none that is still to come.
+    expect(shape.parts!.at(-1)!.label).toBe('Dec 2026');
+    expect(shape.parts!.reduce((sum, p) => sum + p.count, 0)).toBe(shape.count);
+    expect(shape.count).toBeGreaterThan(0);
+    await opensWhatItCounts(due, ben, 'ST-01');
   });
 
   it('answers within the target', async () => {

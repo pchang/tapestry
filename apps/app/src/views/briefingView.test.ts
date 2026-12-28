@@ -60,6 +60,28 @@ describe('the briefing', () => {
     expect(JSON.stringify(root)).not.toContain('"fills"');
   });
 
+  it('draws what moves along and what changed over time: whose step it is, the date behind a number of days, and a bar for each period', () => {
+    const weeks = [['2026-12-14', 'Week of Dec 14', 2], ['2026-12-21', 'Week of Dec 21', 0], ['2026-12-28', 'Week of Dec 28', 1]].map(([key, label, count]) => ({ key, label, count }) as { key: string; label: string; count: number });
+    const at = (parts: typeof weeks) =>
+      drawn(
+        briefing({
+          yourMove: { next: [{ label: 'Answer query', mine: false, roles: ['Reviewer', 'Lead'] }, { label: 'Close query', mine: true, roles: [] }, { label: 'Sign', mine: false, roles: [] }], mine: [], held: [] },
+          vitalSigns: { shown: [figure({ label: 'Days overdue', reading: 'days', opens: false, count: 3, health: 'at risk', on: { label: 'was due', date: '2026-12-25' } })], more: [] },
+          shape: { shown: [figure({ key: 't', reading: 'overTime', period: 'week', ordered: true, parts, count: 3 })], more: [] },
+        }),
+      );
+    const root = at(weeks);
+    expect(errors(root)).toEqual([]);
+    const json = JSON.stringify(root);
+    expect(json).toMatch(/Answer query waits for the Reviewer or Lead\..*Close query is yours to do now\..*nobody holds a role/);
+    expect(json).toContain('was due Dec 25, 2026');
+    expect(json).toContain('"ChartBar"');
+    expect(json).toContain('"Week of Dec 14 2"');
+    expect(json).not.toContain('"Week of Dec 21 0"');
+    // Fewer than three periods are given in words.
+    expect(JSON.stringify(at(weeks.slice(0, 2)))).not.toContain('"ChartBar"');
+  });
+
   it('names a figure, or one part of it, in the panel’s field', () => {
     expect(figureOf(figureTab('a'))).toEqual({ key: 'a' });
     expect(figureOf(figureTab('a', 'open'))).toEqual({ key: 'a', part: 'open' });

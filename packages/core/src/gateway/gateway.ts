@@ -145,7 +145,7 @@ export interface ListAttribute {
 export const NO_VALUE = 'none';
 
 export type { RelationshipEndDescription };
-export type { BriefingFigure, BriefingFigures, BriefingHeld, BriefingPart, BriefingView, BriefingWork } from './briefing';
+export type { BriefingFigure, BriefingFigures, BriefingHeld, BriefingPart, BriefingStep, BriefingView, BriefingWork } from './briefing';
 
 /** A relationship end of one object, with the objects at its other end that the principal may read. */
 export interface RelationshipEnd extends RelationshipEndDescription {

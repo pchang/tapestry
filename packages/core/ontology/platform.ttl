@@ -1686,7 +1686,16 @@ p:Reading-metric a p:Reading ; rdfs:label "Metric within" ; rdfs:comment "A metr
 p:Reading-count a p:Reading ; rdfs:label "Count" ; rdfs:comment "How many objects are reached." .
 p:Reading-share a p:Reading ; rdfs:label "Share" ; rdfs:comment "A count, or a number recorded of the object, against a whole." .
 p:Reading-spread a p:Reading ; rdfs:label "Spread" ; rdfs:comment "The objects reached, by a state, a coded property or the object each belongs to." .
+p:Reading-overTime a p:Reading ; rdfs:label "Over time" ; rdfs:comment "The objects reached that were changed to a state, or whose date fell, in each week or month up to today." .
+p:Reading-days a p:Reading ; rdfs:label "Days" ; rdfs:comment "How many days the object has been at its present stage, or until or since a date of its own." .
 p:Reading-list a p:Reading ; rdfs:label "List" ; rdfs:comment "The objects reached, in To do's order, a few of them." .
+
+p:Period a rdfs:Class ;
+  rdfs:label "period" ;
+  rdfs:comment "A length of time that a reading over time counts by." .
+
+p:Period-week a p:Period ; rdfs:label "week" ; p:order 1 .
+p:Period-month a p:Period ; rdfs:label "month" ; p:order 2 .
 
 p:briefs a rdf:Property ;
   rdfs:label "briefs" ;
@@ -1768,6 +1777,21 @@ p:spreadBy a rdf:Property ;
   rdfs:comment "For Spread: from an object reached, a state dimension, a coded property, or the path to the object it belongs to." ;
   rdfs:domain p:BriefingQuestion .
 
+p:changedTo a rdf:Property ;
+  rdfs:label "changed to" ;
+  rdfs:comment "For Over time: a state whose reaching is counted, on the day a commit recorded it. Several count a change to any of them." ;
+  rdfs:domain p:BriefingQuestion .
+
+p:onDate a rdf:Property ;
+  rdfs:label "on date" ;
+  rdfs:comment "For Over time: the date property of the objects reached that places each in a period. For Days: the object's own date property that is counted to or from." ;
+  rdfs:domain p:BriefingQuestion ; rdfs:range rdf:Property .
+
+p:byPeriod a rdf:Property ;
+  rdfs:label "by period" ;
+  rdfs:comment "For Over time: whether it counts by week or by month." ;
+  rdfs:domain p:BriefingQuestion ; rdfs:range p:Period .
+
 p:HoldsWork a p:Briefing ;
   rdfs:label "Holds work" ;
   rdfs:comment "For a type that contains other objects and the work on them, such as a project." .
@@ -1782,6 +1806,36 @@ p:HoldsWork-1.0 a p:BriefingVersion ;
 - Lead with what is waiting inside it, for this person first.
 - Then how its parts are spread along their stages, and which part holds the most work, since that is where to look next.
 - A part that stands out matters more than a total.""" .
+
+p:MovesAlong a p:Briefing ;
+  rdfs:label "Moves along" ;
+  rdfs:comment "For a type that people move along a lifecycle, such as a request." .
+
+p:MovesAlong-1.0 a p:BriefingVersion ;
+  p:versionOfBriefing p:MovesAlong ;
+  p:briefingVersion "1.0" ;
+  p:owner p:StructureSteward ;
+  p:approvedOn "2026-12-27"^^xsd:date ;
+  p:guidance """This object is a piece of work on its way somewhere: what matters about it is its next step.
+
+- Lead with who it waits for, and how long it has left or is past its deadline.
+- Then how long it has been at this stage, since work that has stopped moving is what to ask about.
+- Then what it came from, which is where the reason for it is found.""" .
+
+p:IsReliedOn a p:Briefing ;
+  rdfs:label "Is relied on" ;
+  rdfs:comment "For any other type that objects refer to, such as a catalog entry." .
+
+p:IsReliedOn-1.0 a p:BriefingVersion ;
+  p:versionOfBriefing p:IsReliedOn ;
+  p:briefingVersion "1.0" ;
+  p:owner p:StructureSteward ;
+  p:approvedOn "2026-12-27"^^xsd:date ;
+  p:guidance """This object changes little itself: what matters about it is what depends on it.
+
+- Lead with how much relies on it, and how much of that is still open, since that is what a change to it would reach.
+- Then what kinds of object they are, and what has changed among them lately.
+- Name the few that changed last, so a person can go straight to them.""" .
 
 # ---------------------------------------------------------------- Looks (platform spec 3.1, Looks)
 p:BrandColor a rdfs:Datatype ;

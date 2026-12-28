@@ -39,6 +39,10 @@ describe('HTTP transport', () => {
     expect((await api(`/objects/ST-01/briefing/${sites.key}`, 'person-marcus')).body.objects).toHaveLength(sites.count);
     expect((await api('/objects/ST-01/briefing/nothing', 'person-marcus')).status).toBeGreaterThanOrEqual(400);
     expect((await api('/objects/DEC-1/briefing', 'person-ada')).body).toEqual({ briefing: null });
+    // With no model connected, the verdict is the rules', as the overview gave it.
+    expect((await api('/objects/ST-01/verdict', 'person-marcus')).body).toEqual({ verdict: body.briefing.verdict });
+    expect((await api('/objects/DEC-1/verdict', 'person-ada')).body).toEqual({ verdict: null });
+    expect((await api('/objects/PT-01/verdict', 'person-marcus')).status).toBeGreaterThanOrEqual(400);
     expect((await api('/objects/ST-01/briefing')).status).toBe(401);
   });
 

@@ -20,6 +20,7 @@ import { relationshipEnds, typeLabels, type RelationshipEndDescription } from '.
 import { briefingErrors, briefingsFor, type BriefingInForce } from '../ontology/briefings';
 import { checkPractices, furtherSigners, practiceFor, practiceVersion, statementOf, waitsAtMost, type PracticeInForce } from '../ontology/practices';
 import { Briefing, type BriefingView, type OpenTask } from './briefing';
+import { verdictFacts, verdictProblems, VERDICT_LENGTH, type VerdictFacts, type VerdictModel, type VerdictObject, type WordedVerdict } from './verdict';
 import { fingerprintOf, signaturesOn, signingRequest, waitingRequests, type SigningRequest } from './signing';
 import {
   changedPermissions,
@@ -705,6 +706,13 @@ const askingKind = (datatype?: string): AskingInputSpec['kind'] =>
   datatype === `${NS.p}WorldDescription` ? 'world description' : [`${NS.xsd}decimal`, `${NS.xsd}integer`].includes(datatype ?? '') ? 'number' : datatype === `${NS.xsd}date` ? 'date' : 'text';
 
 const xsdDateTime = (at: Date) => literal(at.toISOString(), namedNode(`${NS.xsd}dateTime`));
+/** Keeps a map to its latest entries. */
+const forgetOldest = (map: Map<string, unknown>, most: number) => {
+  for (const key of map.keys()) {
+    if (map.size <= most) return;
+    map.delete(key);
+  }
+};
 /** Lets readers in while a worker runs, between steps of its work. */
 const yieldToReaders = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -725,6 +733,8 @@ export interface GatewayOptions {
   skillModel?: SkillModel;
   /** The model connected to choose next steps (spec 5.4, Next steps). Without one, they come in To do's order. */
   nextStepModel?: NextStepModel;
+  /** The model connected to word a briefing's verdict (spec 3.3, Briefings). Without one, the rules' sentence is the verdict. */
+  verdictModel?: VerdictModel;
   /** A connected model that places a run's steps within the checks (spec 5.4, Who chooses). Without it, the rules decide. */
   stepModel?: StepModel;
   /** The model connected to hold asking skills' conversations (spec 3.3, Asking). Without one, Talk it through is not offered. */
@@ -1611,12 +1621,87 @@ export class Gateway {
     const label = (iri: string) => this.labelIn(iri);
     // Why a briefing could not be used is told to whoever can put it right, never to anyone else.
     const refused = inForce.flatMap((b) => (b.refused && this.roles(principal).includes(b.refused.owner ?? '') ? [{ label: b.refused.label, problems: b.refused.problems }] : []));
-    return {
+    const briefed: BriefingView = {
       briefings: inForce.map((b) => ({ label: b.label, version: b.number, reference: b.reference, adapts: b.adapts, ...(b.role ? { role: label(b.role) } : {}) })),
       ...view,
       ...(this.effective(principal).holdings.some((h) => h.scoped) ? { scoped: true } : {}),
       ...(refused.length ? { refused } : {}),
     };
+    const facts = this.options.verdictModel && !this.isAgent(principal) ? this.factsFor(principal, object, briefed, inForce) : undefined;
+    this.briefed.delete(`${principal.person} ${object}`);
+    if (!facts) return briefed;
+    // Wording it is no second read: the model is given what this overview read, while nothing has been committed since.
+    this.briefed.set(`${principal.person} ${object}`, { at: this.asRead(), verdict: briefed.verdict, facts });
+    forgetOldest(this.briefed, Gateway.VERDICTS_KEPT);
+    const kept = this.worded.get(JSON.stringify(facts));
+    return { ...briefed, verdict: kept?.settled ? { ...briefed.verdict, ...kept.settled } : { ...briefed.verdict, mayBeWorded: true } };
+  }
+
+  /** The last overviews read, and what a model would be given to word their verdicts, by person and object. */
+  private briefed = new Map<string, { at: string; verdict: BriefingView['verdict']; facts: VerdictFacts }>();
+  /** Verdicts worded by a model, by exactly what it was given, so the same figures read the same. */
+  private worded = new Map<string, { words: Promise<Partial<BriefingView['verdict']>>; settled?: Partial<BriefingView['verdict']> }>();
+  private static readonly VERDICTS_KEPT = 500;
+  /** What a read holds for: until the next commit, or the next day. */
+  private asRead = () => `${this.commitCount} ${this.today()}`;
+
+  /**
+   * An overview's verdict, its sentence worded by the connected model where that passes the gateway's checks (spec 3.3,
+   * Briefings, The verdict, worded by a model). The rules' otherwise, with why when a model was asked. Undefined when the
+   * object's type has no briefing.
+   */
+  async verdict(principal: Principal, idOrIri: string): Promise<BriefingView['verdict'] | undefined> {
+    this.authorize(principal);
+    const object = this.resolveFor(principal, idOrIri);
+    if (!this.canRead(principal, this.typeOf(object).type)) throw new GatewayError(403, ['Your role cannot read this object']);
+    const key = `${principal.person} ${object}`;
+    if (this.briefed.get(key)?.at !== this.asRead()) {
+      const view = await this.brief(principal, object);
+      if (!view?.verdict.mayBeWorded) return view?.verdict;
+    }
+    const { verdict, facts } = this.briefed.get(key)!;
+    const given = JSON.stringify(facts);
+    let entry = this.worded.get(given);
+    if (!entry) {
+      const asked: { words: Promise<Partial<BriefingView['verdict']>>; settled?: Partial<BriefingView['verdict']> } = { words: this.wordVerdict(facts) };
+      entry = asked;
+      this.worded.set(given, asked);
+      forgetOldest(this.worded, Gateway.VERDICTS_KEPT);
+      // A model that failed is asked again next time; one that answered is not.
+      asked.words.then((words) => (asked.settled = words), () => this.worded.delete(given));
+    }
+    try {
+      return { ...verdict, ...(await entry.words) };
+    } catch (error) {
+      return { ...verdict, reason: withCause('The model could not word the verdict, so it is the rules’.', error) };
+    }
+  }
+
+  /** The model's sentence once it passes, asked for at most twice, or why the rules' stands. Rejects when the model fails. */
+  private async wordVerdict(facts: VerdictFacts): Promise<Partial<BriefingView['verdict']>> {
+    const named = (words: string[]) => (words.length ? this.q(`SELECT DISTINCT ?id WHERE { VALUES ?id { ${words.map((w) => JSON.stringify(w)).join(' ')} } ?o p:identifier ?id }`).map((r) => r.id) : []);
+    let refused: { sentence: string; problems: string[] } | undefined;
+    for (let asked = 0; asked < 2; asked++) {
+      const worded: WordedVerdict = await this.options.verdictModel!.word({ facts, maxLength: VERDICT_LENGTH, ...(refused ? { refused } : {}) });
+      const sentence = worded.sentence.trim();
+      const problems = verdictProblems(sentence, facts, named);
+      if (!problems.length) return { sentence, model: worded.model };
+      refused = { sentence, problems };
+    }
+    return { reason: 'The model’s sentence did not pass the platform’s checks, so the verdict is the rules’.' };
+  }
+
+  /** What a model is given to word a verdict: figures, names from the ontology and identifiers, never a record. */
+  private factsFor(principal: Principal, object: string, view: BriefingView, inForce: BriefingInForce[]): VerdictFacts | undefined {
+    const objectOf = (iri: string): VerdictObject => {
+      const { identifier, typeLabel, type, state } = this.summary(iri);
+      const hidden = this.hidden(principal, iri);
+      const unseen = new Set(this.q(`SELECT ?d ?label WHERE { ?d p:dimensionOf <${type}> ; rdfs:label ?label }`).filter((r) => hidden.has(r.d)).map((r) => r.label));
+      return { identifier, type: typeLabel, state: Object.fromEntries(Object.entries(state).filter(([dimension]) => !unseen.has(dimension))) };
+    };
+    const description = this.q(`SELECT ?c WHERE { <${this.typeOf(object).type}> rdfs:comment ?c } LIMIT 1`)[0]?.c;
+    const guidance = inForce.flatMap((b) => this.q(`SELECT ?g WHERE { <${b.version}> p:guidance ?g } LIMIT 1`).map((r) => r.g));
+    return verdictFacts(view, { ...objectOf(object), ...(description ? { typeDescription: description } : {}) }, this.roles(principal).map((r) => this.labelIn(r)), [...new Set(guidance)], objectOf);
   }
 
   /** Exactly the objects a figure of an object's briefing counts, or one of its parts (spec 3.3, Briefings, Its floor). */
@@ -1941,9 +2026,9 @@ export class Gateway {
   }
 
   /** The models a preview world opened from this world is connected to: every one but asking (spec 3.4, Preview, in detail). */
-  previewModels(): Pick<GatewayOptions, 'drafter' | 'searchModel' | 'askModel' | 'skillModel' | 'nextStepModel' | 'stepModel'> {
-    const { drafter, searchModel, askModel, skillModel, nextStepModel, stepModel } = this.options;
-    return Object.fromEntries(Object.entries({ drafter, searchModel, askModel, skillModel, nextStepModel, stepModel }).filter(([, m]) => m !== undefined));
+  previewModels(): Pick<GatewayOptions, 'drafter' | 'searchModel' | 'askModel' | 'skillModel' | 'nextStepModel' | 'verdictModel' | 'stepModel'> {
+    const { drafter, searchModel, askModel, skillModel, nextStepModel, verdictModel, stepModel } = this.options;
+    return Object.fromEntries(Object.entries({ drafter, searchModel, askModel, skillModel, nextStepModel, verdictModel, stepModel }).filter(([, m]) => m !== undefined));
   }
 
   /** An object as the principal may see it, with nothing recorded: reads and searches decide what to audit. */

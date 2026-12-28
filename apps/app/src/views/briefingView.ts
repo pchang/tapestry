@@ -182,6 +182,8 @@ function why(b: BriefingView): ViewNode {
     children: [
       group([
         ...from.map((f) => text(f)),
+        ...(b.verdict.model ? [text(`Its opening sentence was worded by ${b.verdict.model} from the figures below it. The health is the platform’s.`)] : []),
+        ...(b.verdict.reason ? [text(b.verdict.reason)] : []),
         ...(b.scoped ? [text('Its figures cover only what your assignments reach.')] : []),
         ...(figures.length
           ? [
@@ -204,6 +206,13 @@ function why(b: BriefingView): ViewNode {
 }
 
 /** The briefing's tiers, each a section of the overview, in order. */
+/** The verdict's sentence. Where a model may word it, its place holds two lines, so what is below does not move when it comes. */
+const sentence = ({ sentence: label, model, mayBeWorded }: BriefingView['verdict']): ViewNode => ({
+  component: 'Content',
+  props: { label, isEditorial: true, ...(model || mayBeWorded ? { holdsLines: 2 } : {}) },
+  ...(model ? { children: [{ component: 'Tooltip', props: { content: `Worded by ${model}` }, children: [{ component: 'Label', props: { label: 'Worded by AI', color: 'purple', isCompact: true } }] }] } : {}),
+});
+
 export function briefingTiers(b: BriefingView, field: string): ViewNode[] {
   const opens: Opens = (key, part) => ({ fills: { field, value: figureTab(key, part) } });
   const health = b.verdict.health ? HEALTH[b.verdict.health] : undefined;
@@ -211,8 +220,9 @@ export function briefingTiers(b: BriefingView, field: string): ViewNode[] {
   const tiers: ViewNode[] = [
     {
       component: 'Flex',
-      props: { gap: { default: 'gapSm' }, flexWrap: { default: 'wrap' }, alignItems: { default: 'alignItemsCenter' } },
-      children: [...(health ? [{ component: 'Label', props: { label: health.label, status: health.status } } as ViewNode] : []), { component: 'Content', props: { label: b.verdict.sentence, isEditorial: true } }],
+      props: { gap: { default: 'gapSm' }, flexWrap: { default: b.verdict.model || b.verdict.mayBeWorded ? 'nowrap' : 'wrap' }, alignItems: { default: 'alignItemsBaseline' } },
+      // The health is never cut short to make room for a long sentence.
+      children: [...(health ? [{ component: 'FlexItem', props: { flex: { default: 'flexNone' } }, children: [{ component: 'Label', props: { label: health.label, status: health.status } }] } as ViewNode] : []), sentence(b.verdict)],
     },
   ];
   if (next.length || mine.length || held.length) {

@@ -37,6 +37,17 @@ describe('ViewRenderer', () => {
     expect(link).toHaveClass('app-web-address');
   });
 
+  it('ends a text with its cue, and keeps the room of its lines (design system spec 4.4, The briefing)', () => {
+    const cue: ViewNode = { component: 'Tooltip', props: { content: 'Worded by m-1' }, children: [{ component: 'Label', props: { label: 'Worded by AI', isCompact: true } }] };
+    const root: ViewNode = { component: 'Content', props: { label: 'All is well.', holdsLines: 2 }, children: [cue] };
+    expect(validateView(view(root)).errors).toEqual([]);
+    render(<ViewRenderer view={view(root)} host={{}} />);
+    const text = screen.getByText(/^All is well/);
+    expect(text).toHaveTextContent(/^All is well\. Worded by AI$/);
+    expect(text).not.toHaveAttribute('holdslines');
+    expect(consoleError).not.toHaveBeenCalled();
+  });
+
   it('has an icon for every name the catalog allows, and no others', () => {
     const allowed = (componentsById.get('Icon')!.props as { properties: { name: { enum: string[] } } }).properties.name.enum;
     expect(Object.keys(icons).sort()).toEqual([...allowed].sort());

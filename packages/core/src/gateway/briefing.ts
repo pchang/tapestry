@@ -87,7 +87,11 @@ export interface BriefingFigures {
 export interface BriefingView {
   /** The briefings it came from, one for each of the person's roles, each once. */
   briefings: { label: string; version: string; role?: string; reference: boolean; adapts: string }[];
-  verdict: { health?: Health; sentence: string };
+  /**
+   * The rules', or its sentence as a model worded it (`model`). `mayBeWorded` when a connected model may word it: the
+   * rules' sentence stands until `verdict` gives one. `reason` says why a model's could not be used.
+   */
+  verdict: { health?: Health; sentence: string; model?: string; mayBeWorded?: true; reason?: string };
   /** `next` only for an object that moves along: the steps open on it. The rest is the work on what is around it. */
   yourMove: { next?: BriefingStep[]; mine: BriefingWork[]; held: BriefingHeld[] };
   vitalSigns: BriefingFigures;

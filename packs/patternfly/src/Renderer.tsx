@@ -999,7 +999,8 @@ function Node({ node, host, ref }: { node: ViewNode; host: RenderHost; ref?: Ref
   } else if (label !== undefined) {
     if (LABEL_IS_PROP.has(entry.id)) props.label = label;
     // Text led by an inline link, such as the greeting's count of items: the link, then the rest of the sentence.
-    else if (entry.id === 'Content' && content !== undefined) content = <>{content} {label as ReactNode}</>;
+    // One that ends with a cue, such as that a model worded it, has it after.
+    else if (entry.id === 'Content' && content !== undefined) content = node.children?.[0]?.component === 'Tooltip' ? <>{label as ReactNode} {content}</> : <>{content} {label as ReactNode}</>;
     else content = label as ReactNode;
   }
   // Said to assistive technology too, as the icon says it to the eye.
@@ -1038,6 +1039,11 @@ function Node({ node, host, ref }: { node: ViewNode; host: RenderHost; ref?: Ref
   if (entry.id === 'Card' && props.isHighlighted) {
     props.className = [props.className, 'app-highlighted'].filter(Boolean).join(' ');
     delete props.isHighlighted;
+  }
+  // The room of some lines, kept whatever the text takes (view spec Content.holdsLines).
+  if (entry.id === 'Content' && props.holdsLines) {
+    props.style = { minBlockSize: `${props.holdsLines as number}lh` };
+    delete props.holdsLines;
   }
   // Quieter text, in the subtle text color (view spec Content.isSubtle).
   if (entry.id === 'Content' && props.isSubtle) {

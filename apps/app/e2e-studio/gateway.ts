@@ -1,8 +1,10 @@
+import { LIFE_SCIENCES } from '@pablo/template-life-sciences';
 import { STUDIO } from '@pablo/template-studio';
 import type { AskingModel, AskingReply, AskingRequest } from '@pablo/core/gateway/asking';
 import { createGatewayServer } from '@pablo/core/gateway/http';
 import { checkWorldDescription, withTemplate } from '@pablo/core/gateway/node';
 import { Worlds } from '@pablo/core/gateway/worlds';
+import type { VerdictModel, VerdictRequest, WordedVerdict } from '@pablo/core/gateway/verdict';
 import { claimsDescription } from '@pablo/core/test/claimsDescription';
 import { fraudDescription } from '@pablo/core/test/fraudDescription';
 
@@ -73,7 +75,23 @@ class GuideStandIn implements AskingModel {
   }
 }
 
+/**
+ * A verdict's model, for the life sciences world served beside the Studio: it words the rules' verdict from the figures it is
+ * given, after long enough to see that the rules' stands meanwhile. For a product it gives a number of its own, which never passes.
+ */
+const verdictStandIn: VerdictModel = {
+  model: 'verdict-stand-in',
+  async word({ facts }: VerdictRequest): Promise<WordedVerdict> {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    if (facts.about.type === 'Product') return { sentence: 'There are 4321 things to look at.', model: this.model };
+    const where = facts.figures.find((f) => f.name === 'Where is the unverified data?')!;
+    return { sentence: `Start with ${where.parts![0].name}: it holds ${where.parts![0].count} of the ${where.count} data records still unverified, and visits are overdue there too.`, model: this.model };
+  },
+};
+
 const port = Number(process.env.STUDIO_GATEWAY_PORT ?? 8797);
 const studio = withTemplate(STUDIO, [], { askingModel: new GuideStandIn(), checkWorld: checkWorldDescription });
-const server = createGatewayServer(new Worlds({ name: STUDIO.world, gateway: studio }), { developmentMode: true });
+const worlds = new Worlds({ name: STUDIO.world, gateway: studio });
+worlds.serve(LIFE_SCIENCES.world, withTemplate(LIFE_SCIENCES, [], { verdictModel: verdictStandIn }));
+const server = createGatewayServer(worlds, { developmentMode: true });
 server.listen(port, () => console.log(`The Studio's journeys' gateway on http://localhost:${port}/worlds/studio/`));

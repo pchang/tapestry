@@ -56,6 +56,8 @@ export interface GatewayClient {
   metricObjects(principal: Principal, metric: string): Promise<{ metric: HomeView['metrics'][number]; objects: ObjectSummary[] }>;
   /** How the person is briefed on an object: what opens its overview, or null when its type has no briefing (platform spec 3.3, Briefings). */
   brief(principal: Principal, object: string): Promise<BriefingView | null>;
+  /** The verdict of an object's briefing, worded by the connected model where its sentence passes the gateway's checks. */
+  verdict(principal: Principal, object: string): Promise<BriefingView['verdict'] | null>;
   /** Exactly the objects a figure of an object's briefing counts, or one part of it. */
   briefingObjects(principal: Principal, object: string, figure: string, part?: string): Promise<{ label: string; comment: string; objects: ObjectSummary[] }>;
   find(principal: Principal, type: string): Promise<ObjectSummary[]>;

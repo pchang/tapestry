@@ -6,4 +6,5 @@ export { AnthropicNextStepModel, nextStepModelFromEnvironment } from './nextStep
 export { AnthropicStepModel, stepModelFromEnvironment } from './stepChoice';
 export { AnthropicSearchModel, searchModelFromEnvironment } from './search';
 export { AnthropicSkillModel, skillModelFromEnvironment } from './skill';
+export { AnthropicVerdictModel, verdictModelFromEnvironment } from './verdict';
 export { AnthropicPersonModel, personModelFromEnvironment } from './person';

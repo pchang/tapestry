@@ -104,6 +104,7 @@ export async function inPageClient(): Promise<GatewayClient> {
     home: async (p) => refused(() => gateway.home(p)),
     metricObjects: async (p, metric) => refused(() => gateway.metricObjects(p, metric)),
     brief: (p, object) => refused(async () => (await gateway.brief(p, object)) ?? null),
+    verdict: (p, object) => refused(async () => (await gateway.verdict(p, object)) ?? null),
     briefingObjects: (p, object, figure, part) => refused(() => gateway.briefingObjects(p, object, figure, part)),
     setMethods: (p, objects) => refused(() => gateway.setMethods(p, objects)),
     composeSet: (p, objects, method) => refused(() => gateway.composeSet(p, objects, method)),

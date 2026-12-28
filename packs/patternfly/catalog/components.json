@@ -1004,6 +1004,12 @@
           "isSubtle": {
             "type": "boolean",
             "description": "Quieter text, in the subtle text color: for a secondary fact such as an object's identifier beside its title (design system 4.3)"
+          },
+          "holdsLines": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3,
+            "description": "Keeps the room of this many lines, whatever the text takes, so text that is replaced while the person reads does not move what is below it"
           }
         },
         "required": [
@@ -1012,7 +1018,8 @@
       },
       "children": {
         "accepts": [
-          "Button"
+          "Button",
+          "Tooltip"
         ],
         "minItems": 0,
         "maxItems": 1
@@ -1020,7 +1027,8 @@
       "responsive": "Wraps at every width.",
       "accessibility": [
         "Headings use Title, not Content",
-        "A Button child is an inline link that leads the text, such as the greeting's count of items linking to Your work (design system 4.3, The greeting)"
+        "A Button child is an inline link that leads the text, such as the greeting's count of items linking to Your work (design system 4.3, The greeting)",
+        "A Tooltip child ends the text with a Label, such as the cue that a model worded it (design system 4.4, The briefing)"
       ],
       "examples": [
         {

@@ -229,8 +229,17 @@ function ObjectContent({
     const slow = window.setTimeout(() => setBriefing((b) => (b.view === undefined && !b.refused ? { slow: true } : b)), SLOW_AFTER);
     client
       .brief(principal, object)
-      .then((view) => !cancelled && setBriefing({ view }))
-      .catch((error: unknown) => !cancelled && setBriefing({ refused: refusals(error) }))
+      .then(
+        async (view) => {
+          if (cancelled) return;
+          setBriefing({ view });
+          if (!view?.verdict.mayBeWorded) return;
+          // The rules' sentence stands until the model's arrives (platform spec 3.3, Never waited for), and if it cannot be asked for.
+          const verdict = await client.verdict(principal, object).catch(() => null);
+          if (!cancelled && verdict) setBriefing((b) => (b.view === view ? { view: { ...view, verdict: { ...verdict, mayBeWorded: true } } } : b));
+        },
+        (error: unknown) => !cancelled && setBriefing({ refused: refusals(error) }),
+      )
       .finally(() => window.clearTimeout(slow));
     return () => {
       cancelled = true;

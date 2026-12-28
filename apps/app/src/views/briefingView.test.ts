@@ -82,6 +82,17 @@ describe('the briefing', () => {
     expect(JSON.stringify(at(weeks.slice(0, 2)))).not.toContain('"ChartBar"');
   });
 
+  it('marks a sentence a model worded, holds its place while one may come, and says where it explains itself which it is', () => {
+    const at = (verdict: Partial<BriefingView['verdict']>) => drawn(briefing({ verdict: { health: 'watch', sentence: 'Three things.', ...verdict } }));
+    const [rules, coming, worded, failed] = [at({}), at({ mayBeWorded: true }), at({ model: 'm-1' }), at({ reason: 'The model could not word it.' })];
+    for (const root of [rules, coming, worded, failed]) expect(errors(root)).toEqual([]);
+    const text = [rules, coming, worded, failed].map((r) => JSON.stringify(r));
+    expect(text.map((t) => t.includes('"holdsLines":2'))).toEqual([false, true, true, false]);
+    expect(text.map((t) => t.includes('Worded by AI'))).toEqual([false, false, true, false]);
+    expect(text[2]).toContain('worded by m-1 from the figures below it');
+    expect(text[3]).toContain('The model could not word it.');
+  });
+
   it('names a figure, or one part of it, in the panel’s field', () => {
     expect(figureOf(figureTab('a'))).toEqual({ key: 'a' });
     expect(figureOf(figureTab('a', 'open'))).toEqual({ key: 'a', part: 'open' });

@@ -184,3 +184,17 @@ test('it works on a phone and in the dark, in a list of several types', async ({
   expect(menu.x).toBeGreaterThanOrEqual(0);
   expect(menu.x + menu.width).toBeLessThanOrEqual(390);
 });
+
+test('Ask in the bar above a list has the color of the masthead’s Ask, and keeps the brand color on an object', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openCases(page);
+  const color = (name: string | RegExp, within = page.locator('body')) => within.getByRole('button', { name, exact: true }).first().locator('svg').evaluate((e) => getComputedStyle(e).color);
+  const regular = await color('Ask', page.getByRole('banner'));
+  await page.mouse.move(0, 0);
+  await expect.poll(() => color('Ask about these safety cases', bar(page))).toBe(regular);
+  expect(await color(/^Ask about SC-/, main(page))).not.toBe(regular);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/ask-bar.png` });
+  await bar(page).getByRole('button', { name: 'Select', exact: true }).click();
+  await main(page).getByRole('checkbox').nth(1).check();
+  await expect.poll(() => color(/^Ask about the \d+ selected$/, bar(page))).toBe(regular);
+});

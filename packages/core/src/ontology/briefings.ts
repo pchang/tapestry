@@ -71,6 +71,8 @@ export interface BriefingInForce {
   adapts: string;
   /** The person's role it was chosen for, or none when it is for everyone. */
   role?: string;
+  /** Every role of the person's it is given for. */
+  roles?: string[];
   questions: BriefingQuestion[];
   /** A more specific briefing that could not be used here, with why, for whoever holds its owner's role. */
   refused?: { label: string; owner?: string; problems: string[] };
@@ -463,8 +465,10 @@ export function briefingsFor(store: oxigraph.Store, ends: Ends, type: string, ro
     chosen ??= referenceInForce(store, ends, type, today);
     if (!chosen) continue;
     const same = given.find((g) => g.briefing === chosen.briefing);
-    if (same) same.refused ??= refused;
-    else given.push({ ...chosen, ...(refused ? { refused } : {}) });
+    if (same) {
+      same.refused ??= refused;
+      same.roles!.push(role);
+    } else given.push({ ...chosen, roles: [role], ...(refused ? { refused } : {}) });
   }
   return given;
 }

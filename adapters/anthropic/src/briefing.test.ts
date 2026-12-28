@@ -49,6 +49,18 @@ describe('the Claude briefing model', () => {
     expect(sent[0].system).not.toContain('AdverseEvent');
   });
 
+  it('is given how the role uses its briefing apart, when that is known, and told what the counts do not show', async () => {
+    const { baseURL, sent } = await answering(200, message('end_turn', JSON.stringify({ guidance: 'Lead with safety.', questions: [bySite] })));
+    const model = new AnthropicBriefingModel({ apiKey: 'k', baseURL });
+    const use = { visits: 12, figures: [{ label: 'Overdue', visitsWithSomethingToOpen: 9, opened: 0 }], visitsAsking: 4, askedAbout: [{ name: 'AdverseEvent', label: 'Adverse Events', visits: 3 }] };
+    const request = { material: {} as never, reference: { label: 'Holds work', guidance: '' }, limits: {} as never };
+    await model.write({ ...request, use });
+    await model.write(request);
+    expect(sent[0].content).toContain(`<use>\n${JSON.stringify(use)}\n</use>`);
+    expect(sent[0].system).toMatch(/A figure seldom opened may still be read at a glance/);
+    expect(sent[1].content).not.toContain('<use>');
+  });
+
   it('asks again with what did not pass', async () => {
     const { baseURL, sent } = await answering(200, message('end_turn', JSON.stringify({ guidance: 'Lead with safety.', questions: [bySite, { ...bySite, label: 'Invented', type: 'Unicorn' }] })));
     const g = withSeed([], { now, briefingModel: new AnthropicBriefingModel({ apiKey: 'k', baseURL }) });

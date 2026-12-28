@@ -17,7 +17,7 @@ import { titleOf } from '../ontology/titles';
 import { conformanceProblems, methodsFor, validateData, validatorFor, type MethodOption } from '../ontology/methods';
 import { accessibleTypes, checkAccess, permissionErrors, variantProblems } from '../ontology/access';
 import { relationshipEnds, typeLabels, type RelationshipEndDescription } from '../ontology/ends';
-import { briefingErrors, briefingOf, briefingOwners, briefingsFor, checkVersion, referenceFor, TIER_LIMIT, type BriefingInForce, type BriefingQuestion } from '../ontology/briefings';
+import { briefingErrors, briefingOf, briefingOwners, briefingsFor, checkVersion, lifecycleDimension, referenceFor, TIER_LIMIT, type BriefingInForce, type BriefingQuestion } from '../ontology/briefings';
 import {
   asDraftQuestion, DRAFT_TIERS, materialFor, outsideMaterial, parseDraft, questionChanges, readableBy, startingQuestions, withQuestions, writeVersion,
   type BriefingDraft, type BriefingMaterial, type DraftQuestion, type MaterialReader, type Write, type WrittenVersion,
@@ -136,7 +136,7 @@ export interface ObjectSummary {
   /** The type's plural label, for summaries and lists. */
   pluralLabel: string;
   state: Record<string, string>;
-  /** Where the object is in its type's lifecycle: the type's first state dimension (spec 5.1). */
+  /** Where the object is in its type's lifecycle: the type's first state dimension that is not classifying (spec 5.1). */
   lifecycle?: { dimension: string; stage: string; position: number; stages: string[] };
 }
 
@@ -2237,9 +2237,16 @@ export class Gateway {
     return { iri: object, identifier, type, typeLabel, title, pluralLabel, state, ...this.lifecycleOf(object, type) };
   }
 
-  /** The object's stage in its type's first state dimension, with every stage in order. */
+  /** A type's lifecycle, with its values: the first dimension methods move. One chosen on create classifies the object, and is no journey (spec 5.3). */
+  private lifecycleDimensionOf(type: string): { d: string; label: string; scheme: string } | undefined {
+    const d = lifecycleDimension(this.graph.store, type);
+    const dim = d && this.q(`SELECT ?label ?scheme WHERE { <${d}> rdfs:label ?label ; p:valuesFrom ?scheme }`)[0];
+    return d && dim ? { d, label: dim.label, scheme: dim.scheme } : undefined;
+  }
+
+  /** The object's stage along its lifecycle, with every stage in order. */
   private lifecycleOf(object: string, type: string): { lifecycle?: ObjectSummary['lifecycle'] } {
-    const dim = this.q(`SELECT ?d ?label ?scheme WHERE { ?d p:dimensionOf <${type}> ; rdfs:label ?label ; p:valuesFrom ?scheme ; p:order 1 }`)[0];
+    const dim = this.lifecycleDimensionOf(type);
     if (!dim) return {};
     const stages = this.q(`SELECT ?v ?label WHERE { ?v skos:inScheme <${dim.scheme}> ; skos:prefLabel ?label ; p:order ?o FILTER NOT EXISTS { ?v p:valueStatus p:ValueStatus-deprecated } } ORDER BY ?o`);
     const value = this.q(`SELECT ?v WHERE { <${object}> <${dim.d}> ?v }`)[0]?.v;
@@ -2256,7 +2263,7 @@ export class Gateway {
    * then ends at the exit; when neither says, the main path's stages are not known.
    */
   private journeyOf(object: string, type: string): Journey | undefined {
-    const dim = this.q(`SELECT ?d ?label ?scheme WHERE { ?d p:dimensionOf <${type}> ; rdfs:label ?label ; p:valuesFrom ?scheme ; p:order 1 }`)[0];
+    const dim = this.lifecycleDimensionOf(type);
     if (!dim) return undefined;
     const values = this.q(`SELECT ?v ?label ?exit ?from WHERE { ?v skos:inScheme <${dim.scheme}> ; skos:prefLabel ?label ; p:order ?o .
         OPTIONAL { ?v p:exit ?exit } OPTIONAL { ?v p:exitFrom ?from } } ORDER BY ?o`);

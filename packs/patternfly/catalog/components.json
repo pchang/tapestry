@@ -1010,6 +1010,11 @@
             "minimum": 1,
             "maximum": 3,
             "description": "Keeps the room of this many lines, whatever the text takes, so text that is replaced while the person reads does not move what is below it"
+          },
+          "chartColor": {
+            "type": "string",
+            "pattern": "^var\\(--pf-t--chart--color--green--[1-5]00\\)$",
+            "description": "The chart color token of the part of a chart this text stands for, shown as a swatch before it, where the chart is a sample and nothing in it opens (design system 4.4, Changing an overview)"
           }
         },
         "required": [
@@ -1411,7 +1416,7 @@
               "medium",
               "large"
             ],
-            "description": "Small for Confirm, medium for Fill in, large to compare a set side by side, or for a form beside a sample of what it makes, as a variation's look"
+            "description": "Small for Confirm, medium for Fill in, large to compare a set side by side, or for a form beside a sample of what it makes, as a variation's look or an overview being changed"
           },
           "aria-label": {
             "type": "string",
@@ -4142,6 +4147,10 @@
           },
           "xl2": {
             "$ref": "common.schema.json#/$defs/gridSpan"
+          },
+          "staysInView": {
+            "type": "boolean",
+            "description": "Stays at the top of what scrolls, from lg up, while the items beside it scroll by: a sample beside the form it is made from (design system 4.4, Changing an overview)"
           }
         }
       },

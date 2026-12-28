@@ -389,7 +389,7 @@ A skill serves one method. A **practice** serves a problem class (section 5.4, P
 
 #### Gateway contract
 
-Every request carries a **principal**: the person or agent making it, who acts with every role they hold (section 3.3, Many hats). The gateway answers eighteen kinds of request.
+Every request carries a **principal**: the person or agent making it, who acts with every role they hold (section 3.3, Many hats). The gateway answers twenty-five kinds of request.
 
 | Request | Answer |
 |---|---|
@@ -410,6 +410,10 @@ Every request carries a **principal**: the person or agent making it, who acts w
 | Describe a list | The attributes a list of objects can be narrowed by, and which each object has, as the principal may read them (section 5.2, Narrowing a list) |
 | Summarize a list | The statistics of a list of objects of one type, each with its values and the objects behind them, as the principal may read them (section 5.2, Summary of a list) |
 | Brief on an object | The briefing used for the principal on an object: each tier's questions with their readings and the objects behind them, the verdict, and which briefing, version and role it came from; then, where a model is connected, the verdict's sentence as the model words it, once it passes the checks (section 3.3, Briefings) |
+| Author a briefing | For an owner of an object's type and a role: the roles it can be briefed for with what each is given now, the briefing to start from as a draft, everything a question may name, whether a model is connected, and who would approve and apply it or why it cannot be sent (section 3.3, Briefings) |
+| Draft a briefing | A connected model drafts one for the role, or changes one question by what the person says is wrong; what is returned has passed the checks, with what was left out and why. Nothing is recorded (section 3.3, Drafted by a model) |
+| Preview a briefing | A draft read on one object as the principal may read it, beside the one in use, with every problem by its question; or the draft a change set carries, for an owner of its type to look at before deciding |
+| Send a briefing | The draft, checked again, becomes a change set the principal proposes, for another owner to approve and the Structure Steward to apply (section 3.7) |
 | Drafts | A connected model writes a method's draft from what the principal may read, recorded and marked as generated; or a draft is discarded |
 | Propose with skills | The approved skills that serve a method on an object or a set, each run as the principal, with a connected model or by its reference procedure, and recorded before it is shown (section 3.3, Skills) |
 | Talk it through | Starts or carries on the conversation of a method's asking skill on an object, for the principal: the skill's next question with why it is asked, or, once it has enough, its proposal, checked and recorded; or the conversation is discarded (section 3.3, Skills, Asking) |

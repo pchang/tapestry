@@ -152,7 +152,7 @@ describe('sending, deciding on and using it', () => {
     expect(set.previewsOverview).toBe(true);
     expect(JSON.stringify(g.read(marcus, g.resolve('Operation-1')).properties)).not.toMatch(/spreadBy/);
     expect(g.read(marcus, 'Operation-1').title).toBe('Change an overview: Study for Clinical Data Manager');
-    expect(g.proposedOverview(marcus, changeSet)).toMatchObject({ draft, typeLabel: 'Study', roleLabel: 'Clinical Data Manager' });
+    expect(g.proposedOverview(marcus, changeSet)).toMatchObject({ draft, typeLabel: 'Study', pluralLabel: 'Studies', roleLabel: 'Clinical Data Manager' });
     // Until it is applied nobody's overview uses it, and whoever sent it does not decide on it.
     expect((await g.brief(ben, 'ST-01'))!.briefings[0].version).toBe('1.0');
     expect(await reasons(() => g.commit(ben, changeSet, p('ApproveChangeSet'), {}))).toMatch(/You drafted this change set/);

@@ -5,6 +5,7 @@ import { createGatewayServer } from '@pablo/core/gateway/http';
 import { checkWorldDescription, withTemplate } from '@pablo/core/gateway/node';
 import { Worlds } from '@pablo/core/gateway/worlds';
 import type { VerdictModel, VerdictRequest, WordedVerdict } from '@pablo/core/gateway/verdict';
+import type { BriefingModel, BriefingRequest, WrittenBriefing } from '@pablo/core/gateway/briefingModel';
 import { claimsDescription } from '@pablo/core/test/claimsDescription';
 import { fraudDescription } from '@pablo/core/test/fraudDescription';
 
@@ -89,9 +90,24 @@ const verdictStandIn: VerdictModel = {
   },
 };
 
+/**
+ * A model that drafts how a role is briefed, for the same world: from the material it is given, after long enough to be set
+ * aside meanwhile. One of its questions names a type it was not given, each time, so what does not pass is seen left out.
+ */
+const briefingStandIn: BriefingModel = {
+  model: 'briefing-stand-in',
+  async write({ material, change }: BriefingRequest): Promise<WrittenBriefing> {
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    if (change) return { guidance: '', questions: [{ ...change.question, label: 'Where is it going wrong?', why: `Changed since: ${change.said}` }], model: this.model };
+    const visits = material.types.find((t) => t.name === 'Visit')!;
+    const question = { tier: 'shape' as const, label: 'Are the visits happening?', comment: 'Visits, by status.', why: 'A site falls behind on visits first.', reading: 'spread' as const, type: visits.name, along: visits.ways[0].path, spreadBy: visits.spreads[0].path };
+    return { guidance: `Lead with what the ${material.role.label} can act on today.`, questions: [question, { ...question, label: 'How are the unicorns?', type: 'Unicorn' }], model: this.model };
+  },
+};
+
 const port = Number(process.env.STUDIO_GATEWAY_PORT ?? 8797);
 const studio = withTemplate(STUDIO, [], { askingModel: new GuideStandIn(), checkWorld: checkWorldDescription });
 const worlds = new Worlds({ name: STUDIO.world, gateway: studio });
-worlds.serve(LIFE_SCIENCES.world, withTemplate(LIFE_SCIENCES, [], { verdictModel: verdictStandIn }));
+worlds.serve(LIFE_SCIENCES.world, withTemplate(LIFE_SCIENCES, [], { verdictModel: verdictStandIn, briefingModel: briefingStandIn }));
 const server = createGatewayServer(worlds, { developmentMode: true });
 server.listen(port, () => console.log(`The Studio's journeys' gateway on http://localhost:${port}/worlds/studio/`));

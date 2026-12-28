@@ -1,6 +1,8 @@
 import { useNotifications } from '../notifications/NotificationsProvider';
+import { PROPOSE_OVERVIEW } from '../views/briefingView';
 import { ComposeDialog } from '../views/ComposeDialog';
 import { PAGE_ARCHETYPES, successNotice } from '../views/composeView';
+import { OverviewDialog } from '../views/OverviewDialog';
 import { useProcesses } from './ProcessProvider';
 
 /** Whether the process in front takes the place of the view, as page patterns do (design system spec 5.1). */
@@ -17,6 +19,19 @@ export function ProcessHost() {
   const { front, finish, close, minimize, update } = useProcesses();
   const { refresh: refreshNotifications } = useNotifications();
   if (!front) return null;
+  // Changing an overview has a form of its own: a draft beside what it gives (design system spec 4.4, Changing an overview).
+  if (front.method === PROPOSE_OVERVIEW) {
+    return (
+      <OverviewDialog
+        key={front.id}
+        process={front}
+        onChange={(snapshot) => update(front.id, snapshot)}
+        onMinimize={minimize}
+        onCancel={() => close(front.id)}
+        onDone={(notice, commits) => finish(front.id, notice, commits)}
+      />
+    );
+  }
   return (
     <ComposeDialog
       key={front.id}

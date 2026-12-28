@@ -814,6 +814,7 @@ export interface DraftedOverview {
 export interface ProposedOverview {
   draft: BriefingDraft;
   typeLabel: string;
+  pluralLabel: string;
   roleLabel: string;
   /** Objects it can be seen on. */
   objects: ObjectSummary[];
@@ -2097,7 +2098,7 @@ export class Gateway {
       const changes: Change[] = [];
       const changeSet = this.mint(work, `${NS.p}ChangeSet`, changes);
       this.set(work, changeSet, `${NS.p}changeSetStatus`, namedNode(`${NS.p}ChangeSetStatus-proposed`), changes, false);
-      this.set(work, changeSet, `${NS.p}changeSummary`, literal(`Brief the ${this.labelIn(draft.role)} on ${this.typeLabels(type).pluralLabel.toLowerCase()} by ${tried.label}, version ${tried.number}.`), changes, false);
+      this.set(work, changeSet, `${NS.p}changeSummary`, literal(`Brief the ${this.labelIn(draft.role)} on ${this.typeLabels(type).pluralLabel.toLowerCase()}, version ${tried.number}.`), changes, false);
       const op = this.mint(work, `${NS.p}Operation`, changes);
       this.set(work, op, `${NS.p}operationOf`, namedNode(changeSet), changes, false);
       this.set(work, op, `${NS.p}operationKind`, namedNode(`${NS.p}OperationKind-changeBriefing`), changes, false);
@@ -2119,7 +2120,7 @@ export class Gateway {
     const op = this.operationsOf(changeSet).find((o) => o.draft);
     if (!op) throw new GatewayError(404, ['It changes no overview']);
     if (!this.mayWriteOverview(principal, op.briefed)) throw new GatewayError(403, [`Only an owner of ${this.typeLabels(op.briefed).pluralLabel.toLowerCase()} sees it as an overview`]);
-    return { draft: this.draftOf(op.draft), typeLabel: this.typeLabels(op.briefed).typeLabel, roleLabel: this.labelIn(op.briefedRole), objects: this.find(principal, op.briefed) };
+    return { draft: this.draftOf(op.draft), ...this.typeLabels(op.briefed), roleLabel: this.labelIn(op.briefedRole), objects: this.find(principal, op.briefed) };
   }
 
   /** A draft as an operation holds it. It was checked when it was sent, and is taken apart again all the same. */

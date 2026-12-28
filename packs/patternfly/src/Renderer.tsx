@@ -1011,8 +1011,12 @@ function Node({ node, host, ref }: { node: ViewNode; host: RenderHost; ref?: Ref
     const action = node.action;
     props.onClick = () => host.onAction!(action, node);
   }
-  // The part of a chart this button stands for: a swatch of its color before its label (view spec Button.chartColor).
-  if (entry.id === 'Button' && props.chartColor) {
+  if (entry.id === 'GridItem' && props.staysInView !== undefined) {
+    if (props.staysInView) props.className = 'app-stays-in-view';
+    delete props.staysInView;
+  }
+  // The part of a chart this button or text stands for: a swatch of its color before its label (chartColor).
+  if ((entry.id === 'Button' || entry.id === 'Content') && props.chartColor) {
     content = <><span className="app-swatch" aria-hidden="true" style={{ backgroundColor: props.chartColor as string }} />{content}</>;
     delete props.chartColor;
   }

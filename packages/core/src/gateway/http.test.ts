@@ -46,6 +46,25 @@ describe('HTTP transport', () => {
     expect((await api('/objects/ST-01/briefing')).status).toBe(401);
   });
 
+  it('briefs a role: authored, previewed, sent and seen by another owner; nobody else (platform spec 3.3, Briefings)', async () => {
+    const api = await start();
+    const post = (path: string, as: string, body: object) => api(path, as, { method: 'POST', body: JSON.stringify(body) });
+    const { body } = await api(`/objects/SITE-1/overview?role=${encodeURIComponent(`${NS.ls}ClinicalDataManager`)}`, 'person-ben');
+    expect(body).toMatchObject({ typeLabel: 'Site', drafts: false, start: { role: `${NS.ls}ClinicalDataManager` } });
+    const draft = { ...body.start, guidance: 'Lead with the patients.' };
+    expect((await post('/objects/SITE-1/overview/preview', 'person-ben', { draft })).body).toMatchObject({ draft: { shape: expect.anything() }, problems: { draft: [] } });
+    // Without a model, only drafting is refused, and says so.
+    const refused = await post('/objects/SITE-1/overview/draft', 'person-ben', { role: draft.role });
+    expect(refused.status).toBeGreaterThanOrEqual(400);
+    expect(refused.body.reasons.join()).toMatch(/model/);
+    expect((await post('/objects/SITE-1/overview/send', 'person-chloe', { draft })).status).toBe(403);
+    const sent = await post('/objects/SITE-1/overview/send', 'person-ben', { draft });
+    expect(sent.status).toBeLessThan(300);
+    const set = encodeURIComponent(sent.body.created[0]);
+    expect((await api(`/objects/${set}/proposed-overview`, 'person-marcus')).body).toMatchObject({ roleLabel: 'Clinical Data Manager', draft: { guidance: 'Lead with the patients.' } });
+    expect((await api(`/objects/${set}/proposed-overview`, 'person-chloe')).status).toBeGreaterThanOrEqual(400);
+  });
+
   it('asks for a principal in development mode', async () => {
     const api = await start();
     expect((await api('/objects/B-002')).status).toBe(401);

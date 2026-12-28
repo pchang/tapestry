@@ -96,9 +96,9 @@ export interface FigureState {
 }
 
 /** The briefing's tiers, or its place while it is read, or why it cannot be. */
-function briefed({ view, slow, refused }: BriefingState): ViewNode[] {
+function briefed({ view, slow, refused }: BriefingState, object?: string): ViewNode[] {
   if (refused) return [{ component: 'Alert', props: { variant: 'warning', title: 'The briefing cannot be shown', isInline: true, component: 'h3' }, children: refused.map((r) => text(r)) }];
-  if (view) return briefingTiers(view, OBJECT_TAB_FIELD);
+  if (view) return briefingTiers(view, OBJECT_TAB_FIELD, object);
   return view === undefined && slow ? [{ component: 'Bullseye', children: [{ component: 'Spinner', props: { size: 'lg', 'aria-valuetext': 'Reading the briefing' } }] }] : [];
 }
 
@@ -114,7 +114,7 @@ function figureObjects(figure: FigureState, options: { runs?: RunView[]; control
 }
 
 function overview(view: ObjectView, today: Date, briefing?: BriefingState): ViewNode {
-  const parts: ViewNode[] = briefing ? briefed(briefing) : [];
+  const parts: ViewNode[] = briefing ? briefed(briefing, view.iri) : [];
   const properties = Object.entries(view.properties).sort(([a], [b]) => a.localeCompare(b));
   // A value an outside agent wrote says so, quietly, so a person weighs it as an outside claim (design system spec 4.4).
   // A web address is a link to it, opening in a new tab; one that is not http or https stays text (design system spec 4.4).
@@ -292,7 +292,9 @@ export function buildObjectView(
     props: { label: 'Preview', variant: 'secondary', size: 'sm', icon: 'external-link-alt', iconPosition: 'end', isLoading: building, isDisabled: building },
     previews: view.iri,
   };
-  const extra = [...(options.editable ? [edit] : []), ...(view.offersPreview ? [preview] : [])];
+  // On a change set that changes an overview, for an owner of its type: the overview it would give (4.3, Change sets).
+  const seeOverview: ViewNode = { component: 'Button', props: { label: 'See the overview', variant: 'secondary', size: 'sm' }, previews: view.iri };
+  const extra = [...(options.editable ? [edit] : []), ...(view.offersPreview ? [preview] : []), ...(view.previewsOverview ? [seeOverview] : [])];
   if (extra.length) {
     const row = actions.find((r) => r[0].component === 'Flex')!;
     const children = row[0].children ?? [];

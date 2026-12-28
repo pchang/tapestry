@@ -29,6 +29,12 @@ import { LookError } from '../design/look';
  *   GET  /api/objects/:id/briefing           how the person is briefed on an object: { "briefing": null } when its type has none
  *   GET  /api/objects/:id/verdict            the briefing's verdict, worded by the connected model where it passes: { "verdict": null } when its type has none
  *   GET  /api/objects/:id/briefing/:figure   exactly the objects a figure counts; ?part= for one part of a spread
+ *   GET  /api/objects/:id/overview           for an owner of its type (people only): how a role is briefed on it, what a draft may be made from, and who decides; ?role=
+ *   POST /api/objects/:id/overview/draft     a connected model drafts a briefing for a role; changes nothing; body { "role": "..." }
+ *   POST /api/objects/:id/overview/question  the model writes one question of a draft again; body { "draft": { ... }, "question": 0, "said": "..." }
+ *   POST /api/objects/:id/overview/preview   a draft seen as an overview of this object, beside the one in use; body { "draft": { ... } }
+ *   POST /api/objects/:id/overview/send      send a draft for approval, as a proposed change set; body { "draft": { ... } }
+ *   GET  /api/objects/:id/proposed-overview  the overview a change set would put in use, for an owner of its type
  *   GET  /api/objects/:id/methods            offer methods
  *   GET  /api/objects/:id/methods/:method    compose a method: its inputs, choices, defaults and archetype
  *   POST /api/objects/:id/methods/:method/preview   preview a method; body { "inputs": { ... } }
@@ -352,6 +358,24 @@ async function serveWorld(gateway: Gateway, options: HttpOptions, parts: string[
       case 'GET objects/:/briefing':
         // None for a type with no briefing: nothing to show above its details, which is no error.
         return send(res, 200, { briefing: (await gateway.brief(principal, parts[2])) ?? null });
+      case 'GET objects/:/overview':
+        return send(res, 200, gateway.overviewAuthoring(principal, parts[2], url.searchParams.get('role') ?? undefined));
+      case 'GET objects/:/proposed-overview':
+        return send(res, 200, gateway.proposedOverview(principal, parts[2]));
+      case 'POST objects/:/overview/:': {
+        const { draft, role, question, said } = (await body(req)) as { draft?: unknown; role?: unknown; question?: unknown; said?: unknown };
+        if (parts[4] === 'draft') {
+          if (typeof role !== 'string' || !role) throw new GatewayError(400, ['Choose the role it is for']);
+          return send(res, 200, await gateway.draftOverview(principal, parts[2], role));
+        }
+        if (parts[4] === 'question') {
+          if (typeof question !== 'number' || typeof said !== 'string') throw new GatewayError(400, ['Say which question, and what is wrong with it']);
+          return send(res, 200, await gateway.redraftQuestion(principal, parts[2], draft, question, said));
+        }
+        if (parts[4] === 'preview') return send(res, 200, await gateway.previewOverview(principal, parts[2], draft));
+        if (parts[4] === 'send') return send(res, 200, await gateway.proposeOverview(principal, parts[2], draft));
+        throw new GatewayError(404, ['Not found']);
+      }
       case 'GET objects/:/verdict':
         return send(res, 200, { verdict: (await gateway.verdict(principal, parts[2])) ?? null });
       case 'GET objects/:/briefing/:':

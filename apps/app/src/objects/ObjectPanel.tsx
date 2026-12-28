@@ -24,7 +24,8 @@ import { usePrincipal } from '../principal/PrincipalProvider';
 import { useFrontIsPage } from '../processes/ProcessHost';
 import { useProcesses } from '../processes/ProcessProvider';
 import { ViewRenderer } from '@pablo/pack-patternfly/renderer';
-import { buildObjectView, endKey, OBJECT_TAB_FIELD } from '../views/objectView';
+import { figureOf } from '../views/briefingView';
+import { buildObjectView, endKey, OBJECT_TAB_FIELD, type BriefingState, type FigureState } from '../views/objectView';
 import { loadingView } from '../views/orientView';
 import { useActiveRuns, useObjectList, useOpenMethod } from '../views/OrientViews';
 import { useMediaQuery } from '../chrome/useMediaQuery';
@@ -65,6 +66,11 @@ export function ObjectDrawer({ children }: { children: ReactNode }) {
 
 /** No objects: the overview tab lists none. */
 const NONE: ObjectSummary[] = [];
+
+/** How long a briefing may take before its place says it is coming. */
+const SLOW_AFTER = 400;
+
+const refusals = (error: unknown) => (error instanceof RefusedError ? error.reasons : [String(error)]);
 
 const prefersReducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -179,14 +185,18 @@ function ObjectContent({
   const [loaded, setLoaded] = useState<{ view: ObjectView; methods: MethodOption[]; related: Map<string, MethodOption[]>; editable: boolean }>();
   const [refused, setRefused] = useState<string[]>();
   const [preview, setPreview] = useState<{ building: boolean; refused?: string[] }>({ building: false });
+  const [briefing, setBriefing] = useState<BriefingState>({});
+  // The objects a figure of the briefing counts, while it is open in the overview's place (design system spec 4.4, The briefing).
+  const [figure, setFigure] = useState<FigureState & { tab: string }>();
+  const opened = figure?.tab === tab ? figure : undefined;
   const runs = useActiveRuns([object, processes.changes, changes]);
   // The open tab's objects are an object list like any other: cards or a list, selection and batch actions (design system spec 4.4).
-  const listed = useMemo(() => loaded?.view.links.find((end) => endKey(end) === tab)?.objects ?? NONE, [loaded, tab]);
+  const listed = useMemo(() => (figureOf(tab) ? opened?.objects : loaded?.view.links.find((end) => endKey(end) === tab)?.objects) ?? NONE, [loaded, opened, tab]);
   const list = useObjectList(listed, `${object} ${tab ?? ''}`);
   const openMethod = useOpenMethod((target, method) => {
     if (!loaded) return undefined;
-    const option = (target === loaded.view.iri ? loaded.methods : loaded.related.get(target))?.find((m) => m.method === method);
-    const summary = target === loaded.view.iri ? loaded.view : loaded.view.links.flatMap((l) => l.objects).find((o) => o.iri === target);
+    const option = (target === loaded.view.iri ? loaded.methods : (loaded.related.get(target) ?? opened?.methods?.get(target)))?.find((m) => m.method === method);
+    const summary = target === loaded.view.iri ? loaded.view : [...loaded.view.links.flatMap((l) => l.objects), ...(opened?.objects ?? [])].find((o) => o.iri === target);
     return summary && option && { object: summary, method: option };
   });
 
@@ -205,13 +215,46 @@ function ObjectContent({
         ]);
         if (!cancelled) setLoaded({ view, methods, related, editable: editBlocks.length === 0 });
       } catch (error) {
-        if (!cancelled) setRefused(error instanceof RefusedError ? error.reasons : [String(error)]);
+        if (!cancelled) setRefused(refusals(error));
       }
     })();
     return () => {
       cancelled = true;
     };
   }, [client, principal, object, processes.changes, changes]);
+
+  // Read beside the object, which never waits for it, and again after every commit, as the object is.
+  useEffect(() => {
+    let cancelled = false;
+    const slow = window.setTimeout(() => setBriefing((b) => (b.view === undefined && !b.refused ? { slow: true } : b)), SLOW_AFTER);
+    client
+      .brief(principal, object)
+      .then((view) => !cancelled && setBriefing({ view }))
+      .catch((error: unknown) => !cancelled && setBriefing({ refused: refusals(error) }))
+      .finally(() => window.clearTimeout(slow));
+    return () => {
+      cancelled = true;
+      window.clearTimeout(slow);
+    };
+  }, [client, principal, object, processes.changes, changes]);
+
+  useEffect(() => {
+    const of = figureOf(tab);
+    if (!of || !tab) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const found = await client.briefingObjects(principal, object, of.key, of.part);
+        const methods = new Map(await Promise.all(found.objects.map(async (o) => [o.iri, await client.methods(principal, o.iri)] as const)));
+        if (!cancelled) setFigure({ tab, ...found, methods });
+      } catch (error) {
+        if (!cancelled) setFigure({ tab, refused: refusals(error) });
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [client, principal, object, tab, processes.changes, changes]);
 
   const spec: ViewSpec = refused
     ? {
@@ -220,7 +263,7 @@ function ObjectContent({
         root: { component: 'Alert', props: { variant: 'danger', title: 'This object cannot be shown', isInline: true }, children: refused.map((r) => ({ component: 'Content', props: { label: r } })) },
       }
     : loaded
-      ? buildObjectView(loaded.view, { methods: loaded.methods, related: loaded.related, runs, notice: processes.notice, controls: list.controls, editable: loaded.editable, preview })
+      ? buildObjectView(loaded.view, { methods: loaded.methods, related: loaded.related, runs, notice: processes.notice, controls: list.controls, editable: loaded.editable, preview, briefing, ...(figureOf(tab) ? { figure: opened ?? {} } : {}) })
       : loadingView;
 
   useEffect(() => {
@@ -238,6 +281,20 @@ function ObjectContent({
     heading.setAttribute('tabindex', '-1');
     heading.focus({ preventScroll: true });
   }, [focusOnLoad, loaded, refused]);
+
+  // Opening a figure takes the button away, so focus moves to the figure's heading, and back to the button on the way out.
+  const left = useRef(tab);
+  // Coming back from an object, the overview's briefing is read again, so the button may not be there yet.
+  const ready = figureOf(tab) ? Boolean(opened) : briefing.view !== undefined || Boolean(briefing.refused);
+  useEffect(() => {
+    const [from, to] = [figureOf(left.current) ? left.current : undefined, figureOf(tab) ? tab : undefined];
+    if (from === to || !ready) return;
+    left.current = tab;
+    const target = to ? frame.current?.querySelector<HTMLElement>('h3') : frame.current?.querySelector<HTMLElement>(`[data-fills="${CSS.escape(from!)}"]`);
+    if (!target) return;
+    if (to) target.setAttribute('tabindex', '-1');
+    target.focus();
+  }, [tab, ready]);
 
   return (
     <div ref={frame}>
@@ -265,7 +322,7 @@ function ObjectContent({
               setPreview({ building: false });
             } catch (error) {
               tab?.close();
-              setPreview({ building: false, refused: error instanceof RefusedError ? error.reasons : [String(error)] });
+              setPreview({ building: false, refused: refusals(error) });
             }
           },
           // Following a type's name shows that type's list: the panel steps aside so it is seen (design system spec 4.3, Type links).

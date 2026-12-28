@@ -736,6 +736,16 @@ ls:studyTitle a owl:DatatypeProperty ;
   rdfs:label "title" ;
   rdfs:comment "The study's short name and title." .
 
+ls:reportedEnrollment a owl:DatatypeProperty ;
+  rdfs:label "patients randomized, as reported" ;
+  p:setOnlyByMethods true ;
+  rdfs:comment "How many of the study's patients were randomized when it was last reported: a total for the whole study, which names nobody and is not personal health data." .
+
+ls:enrollmentReportedAsOf a owl:DatatypeProperty ;
+  rdfs:label "enrollment reported as of" ;
+  p:setOnlyByMethods true ;
+  rdfs:comment "The date the reported enrollment was so." .
+
 ls:siteName a owl:DatatypeProperty ;
   rdfs:label "name" ;
   rdfs:comment "The site's name." .
@@ -1093,9 +1103,23 @@ lss:Study-studyTitle a sh:PropertyShape ;
   sh:maxCount 1 ;
   sh:name "title" .
 
+lss:Study-reportedEnrollment a sh:PropertyShape ;
+  sh:path ls:reportedEnrollment ;
+  sh:datatype xsd:integer ;
+  sh:minInclusive 0 ;
+  sh:maxCount 1 ;
+  sh:name "patients randomized, as reported" ;
+  sh:message "The patients randomized must be a whole number, zero or more" .
+
+lss:Study-enrollmentReportedAsOf a sh:PropertyShape ;
+  sh:path ls:enrollmentReportedAsOf ;
+  sh:datatype xsd:date ;
+  sh:maxCount 1 ;
+  sh:name "enrollment reported as of" .
+
 lss:Study a sh:NodeShape ;
   sh:targetClass ls:Study ;
-  sh:property lss:Study-identifier, lss:Study-phase, lss:Study-status, lss:Study-blinding, lss:Study-tests, lss:Study-runsAt, lss:Study-conductedUnder, lss:Study-studyTitle, lss:Study-belongsTo, lss:Study-baselineFrom .
+  sh:property lss:Study-identifier, lss:Study-phase, lss:Study-status, lss:Study-blinding, lss:Study-tests, lss:Study-runsAt, lss:Study-conductedUnder, lss:Study-studyTitle, lss:Study-reportedEnrollment, lss:Study-enrollmentReportedAsOf, lss:Study-belongsTo, lss:Study-baselineFrom .
 
 lss:Protocol-identifier a sh:PropertyShape ;
   sh:path p:identifier ;

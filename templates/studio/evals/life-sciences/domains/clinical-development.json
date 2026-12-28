@@ -1351,6 +1351,14 @@
       "scopeRoot": true,
       "properties": [
         {
+          "label": "enrollment reported as of",
+          "kind": "date"
+        },
+        {
+          "label": "patients randomized, as reported",
+          "kind": "whole number"
+        },
+        {
           "label": "title",
           "kind": "text"
         }

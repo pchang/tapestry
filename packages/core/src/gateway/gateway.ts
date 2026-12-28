@@ -16,7 +16,10 @@ import { type Placement, type StepModel } from './stepChoice';
 import { titleOf } from '../ontology/titles';
 import { conformanceProblems, methodsFor, validateData, validatorFor, type MethodOption } from '../ontology/methods';
 import { accessibleTypes, checkAccess, permissionErrors, variantProblems } from '../ontology/access';
+import { relationshipEnds, typeLabels, type RelationshipEndDescription } from '../ontology/ends';
+import { briefingErrors, briefingsFor, type BriefingInForce } from '../ontology/briefings';
 import { checkPractices, furtherSigners, practiceFor, practiceVersion, statementOf, waitsAtMost, type PracticeInForce } from '../ontology/practices';
+import { Briefing, type BriefingView, type OpenTask } from './briefing';
 import { fingerprintOf, signaturesOn, signingRequest, waitingRequests, type SigningRequest } from './signing';
 import {
   changedPermissions,
@@ -141,24 +144,8 @@ export interface ListAttribute {
 }
 export const NO_VALUE = 'none';
 
-/**
- * One end of a relationship, as seen from an object of a type (spec 3.1 and 5.1, Within an object): the relationship read
- * from this side, whether the objects at the other end are contained here, contain this object, or are only related, and
- * whether this end holds at most one object.
- */
-export interface RelationshipEndDescription {
-  relationship: string;
-  /** The relationship's label going out, its inverse label coming in: a study "enrolls" patients. */
-  label: string;
-  direction: 'out' | 'in';
-  kind: 'contains' | 'partOf' | 'related';
-  /** True when this end holds at most one object. */
-  one: boolean;
-  /** The type at the other end. */
-  type: string;
-  typeLabel: string;
-  pluralLabel: string;
-}
+export type { RelationshipEndDescription };
+export type { BriefingFigure, BriefingFigures, BriefingHeld, BriefingPart, BriefingView, BriefingWork } from './briefing';
 
 /** A relationship end of one object, with the objects at its other end that the principal may read. */
 export interface RelationshipEnd extends RelationshipEndDescription {
@@ -1040,6 +1027,8 @@ export class Gateway {
     checkAccess(graph.store);
     // A practice the platform cannot run as it is written is refused, never run in part (spec 3.3, Refused, never skipped).
     checkPractices(graph.store);
+    // A briefing that does not pass its check stops nothing: the reference is used in its place (spec 3.3, Briefings).
+    for (const problem of briefingErrors(graph.store, (type) => this.ends(type))) console.warn(`Briefing left out. ${problem}`);
     this.identifyStructure();
     // A run that had not ended when the gateway stopped starts again (spec 3.4, Background runs).
     for (const { run } of this.q(`SELECT ?run WHERE { GRAPH ?run { ?run a p:Run ; p:runStatus ?s ; prov:startedAtTime ?at FILTER(?s IN (p:RunStatus-queued, p:RunStatus-running)) } } ORDER BY ?at STRLEN(STR(?run)) ?run`)) {
@@ -1448,34 +1437,7 @@ export class Gateway {
   private ends(type: string): RelationshipEndDescription[] {
     const cached = this.endsCache.get(type);
     if (cached) return cached;
-    const target = (ps: string, cls: string) => `{ ${ps} sh:class ${cls} } UNION { ${ps} sh:or/rdf:rest*/rdf:first/sh:class ${cls} }`;
-    type EndRow = { rel: string; label: string; order: string; partOf?: string; hasPart?: string; max?: string; other: string; direction: 'out' | 'in' };
-    const rows: EndRow[] = [
-      ...this.q(`SELECT ?rel ?label ?order ?partOf ?hasPart ?max ?other WHERE {
-          ?shape (sh:targetClass|p:describes) <${type}> ; sh:property ?ps . ?ps sh:path ?rel . ?rel a p:Relationship ; rdfs:label ?label ; p:order ?order .
-          OPTIONAL { ?rel p:partOf ?partOf } OPTIONAL { ?rel p:hasPart ?hasPart } OPTIONAL { ?ps sh:maxCount ?max }
-          ${target('?ps', '?other')} }`).map((r) => ({ ...r, direction: 'out' }) as EndRow),
-      ...this.q(`SELECT ?rel ?label ?order ?partOf ?hasPart ?other WHERE {
-          ?shape (sh:targetClass|p:describes) ?other ; sh:property ?ps . ?ps sh:path ?rel . ?rel a p:Relationship ; p:inverseLabel ?label ; p:order ?order .
-          OPTIONAL { ?rel p:partOf ?partOf } OPTIONAL { ?rel p:hasPart ?hasPart }
-          ${target('?ps', `<${type}>`)} }`).map((r) => ({ ...r, direction: 'in' }) as EndRow),
-    ];
-    const kindOf = (r: EndRow): RelationshipEndDescription['kind'] => {
-      const subjectIsPart = r.partOf === 'true';
-      const objectIsPart = r.hasPart === 'true';
-      if (r.direction === 'out') return subjectIsPart ? 'partOf' : objectIsPart ? 'contains' : 'related';
-      return subjectIsPart ? 'contains' : objectIsPart ? 'partOf' : 'related';
-    };
-    const rank = { contains: 0, partOf: 1, related: 2 };
-    // Only ends that reach an object type; a person reached by a relationship reads as a detail, by name.
-    const ends = rows
-      .filter((r) => ask(this.graph.store, `ASK { <${r.other}> a p:ObjectType }`))
-      .map((r) => {
-        const other = this.typeLabels(r.other);
-        return { relationship: r.rel, label: r.label, direction: r.direction, kind: kindOf(r), one: r.direction === 'out' && r.max === '1', type: r.other, ...other, order: Number(r.order) };
-      })
-      .sort((a, b) => rank[a.kind] - rank[b.kind] || a.order - b.order || (a.direction === b.direction ? 0 : a.direction === 'out' ? -1 : 1) || a.typeLabel.localeCompare(b.typeLabel))
-      .map(({ order: _order, ...end }) => end);
+    const ends = relationshipEnds(this.graph.store, type);
     this.endsCache.set(type, ends);
     return ends;
   }
@@ -1491,8 +1453,7 @@ export class Gateway {
   }
 
   private typeLabels(type: string): { typeLabel: string; pluralLabel: string } {
-    const row = this.q(`SELECT ?label ?plural WHERE { <${type}> rdfs:label ?label . OPTIONAL { <${type}> p:pluralLabel ?plural } }`)[0];
-    return { typeLabel: row?.label ?? type, pluralLabel: row?.plural ?? row?.label ?? type };
+    return typeLabels(this.graph.store, type);
   }
 
   private inputs(method: string) {
@@ -1609,9 +1570,7 @@ export class Gateway {
         for (const m of methods.filter((m) => m.type === type)) {
           const isTask = m.onDemand !== 'true';
           if (!isTask && urgency < 3) continue;
-          if (!this.capacities(principal, m.method, o).length) continue;
-          if (this.unavailable(m.method).length) continue;
-          if (this.ownerBlocks(principal, o, m.method).length) continue;
+          if (!this.mayRunNow(principal, o, m.method)) continue;
           if ((await conformanceProblems(this.graph, o, preconditions.get(m.method)!, validator)).length) continue;
           const option = { method: m.method, label: m.label, archetype: archetypeOf(this.graph.store, m.method) };
           if (isTask) tasks.push({ ...option, ...(m.mainAction === 'true' ? { mainAction: true } : {}) });
@@ -1630,6 +1589,120 @@ export class Gateway {
     );
     this.recordAgentReads(principal, items.map((i) => i.object.iri));
     return items;
+  }
+
+  /** Whether a method is the principal's to run on an object, whatever the object's state: permitted, workable, and by no rule kept from them. */
+  private mayRunNow(principal: Principal, object: string, method: string): boolean {
+    return this.capacities(principal, method, object).length > 0 && !this.unavailable(method).length && !this.ownerBlocks(principal, object, method).length;
+  }
+
+  // ---------------------------------------------------------------- briefings (spec 3.3, Briefings)
+
+  /**
+   * How the principal is briefed on an object: its overview's figures, tier by tier, from the briefing for each of their
+   * roles. Undefined when the object's type has none, so its details stand alone. Every object of a type that holds
+   * personal data that a figure counts is read, and recorded as one read.
+   */
+  async brief(principal: Principal, idOrIri: string): Promise<BriefingView | undefined> {
+    const { briefing, inForce, object } = this.briefingOf(principal, idOrIri);
+    if (!briefing) return undefined;
+    const { view, counted } = await briefing.view();
+    this.recordCounted(principal, object, counted);
+    const label = (iri: string) => this.labelIn(iri);
+    // Why a briefing could not be used is told to whoever can put it right, never to anyone else.
+    const refused = inForce.flatMap((b) => (b.refused && this.roles(principal).includes(b.refused.owner ?? '') ? [{ label: b.refused.label, problems: b.refused.problems }] : []));
+    return {
+      briefings: inForce.map((b) => ({ label: b.label, version: b.number, reference: b.reference, adapts: b.adapts, ...(b.role ? { role: label(b.role) } : {}) })),
+      ...view,
+      ...(this.effective(principal).holdings.some((h) => h.scoped) ? { scoped: true } : {}),
+      ...(refused.length ? { refused } : {}),
+    };
+  }
+
+  /** Exactly the objects a figure of an object's briefing counts, or one of its parts (spec 3.3, Briefings, Its floor). */
+  async briefingObjects(principal: Principal, idOrIri: string, key: string, part?: string): Promise<{ label: string; comment: string; objects: ObjectSummary[] }> {
+    const { briefing, object } = this.briefingOf(principal, idOrIri);
+    const found = await briefing?.behind(key, part);
+    if (!found) throw new GatewayError(404, ['No such figure']);
+    this.recordCounted(principal, object, found.objects);
+    return { ...found, objects: found.objects.map((o) => this.summary(o)) };
+  }
+
+  /** The briefings the principal is given on an object, ready to answer. */
+  private briefingOf(principal: Principal, idOrIri: string): { briefing?: Briefing; inForce: BriefingInForce[]; object: string } {
+    this.authorize(principal);
+    const object = this.resolveFor(principal, idOrIri);
+    const { type } = this.typeOf(object);
+    if (!this.canRead(principal, type)) throw new GatewayError(403, ['Your role cannot read this object']);
+    // The role whose work domain holds the type comes first (spec 3.3, A person with several roles).
+    const near = new Set(this.q(`SELECT ?role WHERE { ${this.rolesValues(principal)} ?role p:worksIn ?domain . <${type}> p:inDomain ?domain }`).map((r) => r.role));
+    const roles = [...this.roles(principal)].sort((a, b) => Number(near.has(b)) - Number(near.has(a)));
+    const ends = (t: string) => this.ends(t);
+    const inForce = briefingsFor(this.graph.store, ends, type, roles, this.today());
+    if (!inForce.length) return { inForce, object };
+    const hidden = this.hidden(principal);
+    const briefing = new Briefing(
+      {
+        store: this.graph.store,
+        today: this.today(),
+        roles,
+        ends,
+        reaches: (t) => this.canRead(principal, t),
+        hides: (p) => hidden.has(p),
+        visible: (o) => this.visible(principal, o),
+        summary: (o) => this.summary(o),
+        labelOf: (iri) => this.labelIn(iri),
+        metricMatches: (metric, t) => this.metricMatches(principal, metric, t, this.today()),
+        matching: (t, states, pastDue) => this.matching(principal, t, states, pastDue, this.today()),
+        healthOf: (count, watch, risk, more) => this.healthOf(count, watch, risk, more),
+        tasksOn: (objects) => this.tasksOn(principal, objects),
+      },
+      object,
+      type,
+      inForce,
+    );
+    return { briefing, inForce, object };
+  }
+
+  private labelIn(iri: string): string {
+    return this.q(`SELECT ?l WHERE { { <${iri}> skos:prefLabel ?l } UNION { <${iri}> rdfs:label ?l } } LIMIT 1`)[0]?.l ?? iri;
+  }
+
+  /** Records what an overview counted: for a person, the objects of types that hold personal data, as one read; for an agent, each object given. */
+  private recordCounted(principal: Principal, object: string, counted: string[]) {
+    if (this.isAgent(principal)) return this.recordAgentReads(principal, [object, ...counted]);
+    const personal = counted.length ? this.q(`SELECT DISTINCT ?o WHERE { VALUES ?o { ${counted.map((o) => `<${o}>`).join(' ')} } ?o a ?t . ?t p:holdsPersonalData true } ORDER BY ?o`).map((r) => r.o) : [];
+    if (personal.length) this.recordRead(principal, ...personal);
+  }
+
+  /**
+   * Every task open now on these objects, by type: the principal's own, or held by others, with their roles (spec 5.4,
+   * Next steps, Handed on). A task the platform cannot run yet waits for nobody, so it is left out.
+   */
+  private async tasksOn(principal: Principal, objects: Map<string, string[]>): Promise<OpenTask[]> {
+    const validator = validatorFor(this.graph);
+    const people = this.q(`SELECT ?person WHERE { ?person a p:Person } ORDER BY ?person`).map((r) => ({ person: r.person })).filter((p) => p.person !== principal.person);
+    const canonical = new Map<string, string>();
+    const roleOf = (h: string) => {
+      if (!canonical.has(h)) canonical.set(h, this.q(`SELECT ?r WHERE { <${h}> p:variantOf ?r }`)[0]?.r ?? h);
+      return canonical.get(h)!;
+    };
+    const tasks: OpenTask[] = [];
+    for (const [type, among] of objects) {
+      const methods = this.q(`SELECT DISTINCT ?method ?label WHERE { ?method a p:Method ; p:appliesTo <${type}> ; rdfs:label ?label
+          FILTER NOT EXISTS { ?method p:onSet true } FILTER NOT EXISTS { ?method p:onDemand true } } ORDER BY ?label`).filter((m) => !this.unavailable(m.method).length);
+      for (const m of methods) {
+        const preconditions = this.q(`SELECT ?pre WHERE { <${m.method}> p:precondition ?pre }`).map((r) => r.pre);
+        const able = people.filter((p) => this.effective(p).running(m.method, type).length);
+        for (const o of among) {
+          if ((await conformanceProblems(this.graph, o, preconditions, validator)).length) continue;
+          const mine = this.mayRunNow(principal, o, m.method);
+          const roles = mine ? [] : able.filter((p) => !this.ownerBlocks(p, o, m.method).length).flatMap((p) => this.effective(p).running(m.method, type, this.inScope(p, o)).map((h) => roleOf(h.iri)));
+          tasks.push({ object: o, type, method: m.method, label: m.label, mine, roles: [...new Set(roles)] });
+        }
+      }
+    }
+    return tasks;
   }
 
   // ---------------------------------------------------------------- reads
@@ -2759,16 +2832,17 @@ export class Gateway {
     );
   }
 
-  private recordRead(principal: Principal, object: string) {
+  /** One read, of one object or of the several an overview counts together (spec 3.3, Briefings, As the person may read). */
+  private recordRead(principal: Principal, ...objects: string[]) {
     const at = this.now();
     const read = namedNode(`${this.dataNamespace}audit/read-${this.readCount + 1}`);
     const g = namedNode(`${this.dataNamespace}audit`);
     const quads = [
       quad(read, namedNode(RDF_TYPE), namedNode(`${NS.p}Read`), g),
       quad(read, namedNode(`${NS.prov}wasAssociatedWith`), namedNode(principal.person), g),
-      ...this.actedAs(principal, `${NS.p}Read`, object).map((holding) => quad(read, namedNode(`${NS.p}actedAs`), namedNode(holding), g)),
+      ...[...new Set(objects.flatMap((o) => this.actedAs(principal, `${NS.p}Read`, o)))].map((holding) => quad(read, namedNode(`${NS.p}actedAs`), namedNode(holding), g)),
       ...(principal.account ? [quad(read, namedNode(`${NS.p}signedInAs`), literal(principal.account), g)] : []),
-      quad(read, namedNode(`${NS.p}target`), namedNode(object), g),
+      ...objects.map((o) => quad(read, namedNode(`${NS.p}target`), namedNode(o), g)),
       quad(read, namedNode(`${NS.prov}startedAtTime`), literal(at.toISOString(), namedNode(`${NS.xsd}dateTime`)), g),
     ];
     // Journal first: if the read cannot be recorded durably, it is not answered.
@@ -2892,16 +2966,23 @@ export class Gateway {
    * within the principal's scope, and reaching the principal along its principal path if it has one.
    */
   private metricMatches(principal: Principal, metric: string, type: string, today: string): string[] {
-    const byDimension = new Map<string, string[]>();
-    for (const { v, d } of this.q(`SELECT ?v ?d WHERE { <${metric}> p:inState ?v . ?d p:dimensionOf <${type}> ; p:valuesFrom ?s . ?v skos:inScheme ?s }`)) {
-      byDimension.set(d, [...(byDimension.get(d) ?? []), v]);
-    }
-    const where = [...byDimension].map(([d, vs], i) => `?o <${d}> ?v${i} FILTER(?v${i} IN (${vs.map((v) => `<${v}>`).join(', ')}))`);
+    const states = this.q(`SELECT ?v WHERE { <${metric}> p:inState ?v }`).map((r) => r.v);
     const past = this.q(`SELECT ?p WHERE { <${metric}> p:pastDue ?p }`)[0]?.p;
-    if (past) where.push(`?o <${past}> ?date FILTER(?date < "${today}"^^xsd:date)`);
     const toPrincipal = this.q(`SELECT ?path WHERE { <${metric}> p:principalPath ?path }`)[0]?.path;
-    if (toPrincipal) where.push(`?o ${this.pathSparql(toPrincipal)} <${principal.person}>`);
-    return this.q(`SELECT DISTINCT ?o WHERE { ?o a <${type}> . ${where.join(' . ')} ${this.scopeFilter(principal, '?o')} } ORDER BY ?o`).map((r) => r.o);
+    return this.matching(principal, type, states, past, today, toPrincipal ? [`?o ${this.pathSparql(toPrincipal)} <${principal.person}>`] : []);
+  }
+
+  /** A type's objects within the principal's scope that are in these states, where values of one dimension are alternatives, and past this date. */
+  private matching(principal: Principal, type: string, states: string[], pastDue: string | undefined, today: string, where: string[] = []): string[] {
+    const byDimension = new Map<string, string[]>();
+    if (states.length) {
+      for (const { v, d } of this.q(`SELECT ?v ?d WHERE { VALUES ?v { ${states.map((v) => `<${v}>`).join(' ')} } ?d p:dimensionOf <${type}> ; p:valuesFrom ?s . ?v skos:inScheme ?s }`)) {
+        byDimension.set(d, [...(byDimension.get(d) ?? []), v]);
+      }
+    }
+    const patterns = [...byDimension].map(([d, vs], i) => `?o <${d}> ?v${i} FILTER(?v${i} IN (${vs.map((v) => `<${v}>`).join(', ')}))`);
+    if (pastDue) patterns.push(`?o <${pastDue}> ?date FILTER(?date < "${today}"^^xsd:date)`);
+    return this.q(`SELECT DISTINCT ?o WHERE { ?o a <${type}> . ${[...patterns, ...where].join(' . ')} ${this.scopeFilter(principal, '?o')} } ORDER BY ?o`).map((r) => r.o);
   }
 
   private healthOf(count: number, watch?: string, risk?: string, more?: string): HomeView['metrics'][number]['health'] {

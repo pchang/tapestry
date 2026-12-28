@@ -165,6 +165,29 @@ describe('ViewRenderer', () => {
     expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true');
   });
 
+  it('fills a field from a card chosen anywhere, its title the button, and marks a part of a chart with its color (design system spec 4.4, The briefing)', async () => {
+    const onField = vi.fn();
+    const tile: ViewNode = {
+      component: 'Card',
+      fills: { field: 'objectTab', value: 'figure:a' },
+      children: [{ component: 'CardTitle', props: { label: 'Open work', component: 'h3' } }, { component: 'CardBody', children: [{ component: 'Content', props: { label: '3' } }] }],
+    };
+    expect(validateView(view(tile)).errors.join()).toBe('');
+    const { container, rerender } = render(<ViewRenderer view={view(tile)} host={{ onField }} />);
+    await userEvent.click(screen.getByText('3'));
+    await userEvent.click(screen.getByRole('button', { name: 'Open work' }));
+    // Once each: the button's own click is not also the card's.
+    expect(onField.mock.calls).toEqual([['objectTab', 'figure:a'], ['objectTab', 'figure:a']]);
+
+    const color = 'var(--pf-t--chart--color--green--300)';
+    const part: ViewNode = { component: 'Button', props: { label: 'open 3', variant: 'link', isInline: true, chartColor: color }, fills: { field: 'objectTab', value: 'figure:a/open' } };
+    rerender(<ViewRenderer view={view(part)} host={{ onField }} />);
+    expect(screen.getByRole('button', { name: 'open 3' })).toHaveAttribute('data-fills', 'figure:a/open');
+    expect(container.querySelector('.app-swatch')).toHaveAttribute('aria-hidden', 'true');
+    // Only a Card or a Button fills a field.
+    expect(validateView(view({ component: 'Content', props: { label: 'x' }, fills: { field: 'a', value: 'b' } })).errors.join()).toMatch(/only a Card or a Button fills a field/);
+  });
+
   describe('a look being chosen (design system spec 5.1, A variation\'s form)', () => {
     const colorField = (refused?: { reason: string; nearest: string }): ViewNode => ({
       component: 'FormGroup',

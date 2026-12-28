@@ -26,6 +26,8 @@ import { LookError } from '../design/look';
  *   POST /api/ask                            ask a question; body { "question": "...", "earlier": [{ "question", "answer" }], "about": ["AE-003"], "within": ["AE-001", "AE-002"] }: an answer with the objects it cites, or the search it fell back to
  *   POST /api/list-attributes                what a list of objects can be narrowed by; body { "objects": ["AE-001", "AE-002"] }
  *   GET  /api/objects/:id                    read an object
+ *   GET  /api/objects/:id/briefing           how the person is briefed on an object: { "briefing": null } when its type has none
+ *   GET  /api/objects/:id/briefing/:figure   exactly the objects a figure counts; ?part= for one part of a spread
  *   GET  /api/objects/:id/methods            offer methods
  *   GET  /api/objects/:id/methods/:method    compose a method: its inputs, choices, defaults and archetype
  *   POST /api/objects/:id/methods/:method/preview   preview a method; body { "inputs": { ... } }
@@ -346,6 +348,11 @@ async function serveWorld(gateway: Gateway, options: HttpOptions, parts: string[
         return send(res, 200, gateway.read(principal, parts[2]));
       case 'POST objects/:/preview-world':
         return send(res, 200, await openPreview(served.world, served.worlds, served.options, principal, parts[2], req));
+      case 'GET objects/:/briefing':
+        // None for a type with no briefing: nothing to show above its details, which is no error.
+        return send(res, 200, { briefing: (await gateway.brief(principal, parts[2])) ?? null });
+      case 'GET objects/:/briefing/:':
+        return send(res, 200, await gateway.briefingObjects(principal, parts[2], parts[4], url.searchParams.get('part') ?? undefined));
       case 'GET objects/:/methods':
         return send(res, 200, await gateway.methods(principal, parts[2]));
       case 'GET objects/:/methods/:':

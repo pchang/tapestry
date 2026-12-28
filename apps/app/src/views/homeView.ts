@@ -12,7 +12,7 @@ const text = (label: string, component?: 'p' | 'small'): ViewNode => ({ componen
 const heading = (label: string): ViewNode => ({ component: 'Title', props: { label, headingLevel: 'h2', size: 'lg' } });
 
 /** Health as a status label with its icon and word, never color alone (design system spec 4.3, Home). */
-const HEALTH: Record<NonNullable<HomeView['metrics'][number]['health']>, { label: string; status: 'success' | 'warning' | 'danger' }> = {
+export const HEALTH: Record<NonNullable<HomeView['metrics'][number]['health']>, { label: string; status: 'success' | 'warning' | 'danger' }> = {
   'on track': { label: 'On track', status: 'success' },
   watch: { label: 'Watch', status: 'warning' },
   'at risk': { label: 'At risk', status: 'danger' },

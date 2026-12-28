@@ -1,6 +1,7 @@
 import type { ViewNode, ViewSpec } from '@pablo/pack-patternfly/catalog';
 import { isWebAddress } from '@pablo/pack-patternfly/validateView';
-import type { AgentActivity, Journey, JourneyStatus, MethodOption, ObjectView, RelationshipEnd, RunView } from '../data/client';
+import type { AgentActivity, Journey, JourneyStatus, MethodOption, ObjectView, RelationshipEnd, RunView, BriefingView, ObjectSummary } from '../data/client';
+import { briefingTiers } from './briefingView';
 import { group, sections } from './layout';
 import { createButton, daysUntil, flexOf, formatDate, NO_CONTROLS, objectEntries, objectList, quietId, runLabels, runnable, stack, stateLabels, text, typeLink, type ListControls } from './orientView';
 import { inText } from './words';
@@ -77,8 +78,43 @@ function signatures(s: NonNullable<ObjectView['signing']>): ViewNode {
   ]);
 }
 
-function overview(view: ObjectView, today: Date): ViewNode {
-  const parts: ViewNode[] = [];
+/** What the panel knows of an object's briefing: it is read beside the object, which never waits for it (design system spec 4.4). */
+export interface BriefingState {
+  /** Null when the object's type has none. */
+  view?: BriefingView | null;
+  /** True once it has taken long enough to say so. */
+  slow?: boolean;
+  refused?: string[];
+}
+/** A figure opened in the overview's place: what it counts and exactly its objects, once read. */
+export interface FigureState {
+  label?: string;
+  comment?: string;
+  objects?: ObjectSummary[];
+  methods?: Map<string, MethodOption[]>;
+  refused?: string[];
+}
+
+/** The briefing's tiers, or its place while it is read, or why it cannot be. */
+function briefed({ view, slow, refused }: BriefingState): ViewNode[] {
+  if (refused) return [{ component: 'Alert', props: { variant: 'warning', title: 'The briefing cannot be shown', isInline: true, component: 'h3' }, children: refused.map((r) => text(r)) }];
+  if (view) return briefingTiers(view, OBJECT_TAB_FIELD);
+  return view === undefined && slow ? [{ component: 'Bullseye', children: [{ component: 'Spinner', props: { size: 'lg', 'aria-valuetext': 'Reading the briefing' } }] }] : [];
+}
+
+/** A figure's objects as an object list like any other, with the way back to the overview above it. */
+function figureObjects(figure: FigureState, options: { runs?: RunView[]; controls?: ListControls }): ViewNode {
+  const back: ViewNode = { component: 'Button', props: { label: 'Back to overview', variant: 'link', icon: 'arrow-left', isInline: true }, fills: { field: OBJECT_TAB_FIELD, value: OVERVIEW_TAB } };
+  const body: ViewNode[] = figure.refused
+    ? [{ component: 'Alert', props: { variant: 'warning', title: 'These objects cannot be shown', isInline: true, component: 'h3' }, children: figure.refused.map((r) => text(r)) }]
+    : figure.objects
+      ? [group([heading(figure.label!), text(figure.comment!)], 'gapXs'), ...objectList(objectEntries(figure.objects, { methods: figure.methods, runs: options.runs }), options.controls ?? NO_CONTROLS, figure.label!, 'h3')]
+      : [{ component: 'Bullseye', children: [{ component: 'Spinner', props: { size: 'lg', 'aria-valuetext': 'Loading' } }] }];
+  return group([flexOf([back]), ...body], 'gapMd');
+}
+
+function overview(view: ObjectView, today: Date, briefing?: BriefingState): ViewNode {
+  const parts: ViewNode[] = briefing ? briefed(briefing) : [];
   const properties = Object.entries(view.properties).sort(([a], [b]) => a.localeCompare(b));
   // A value an outside agent wrote says so, quietly, so a person weighs it as an outside claim (design system spec 4.4).
   // A web address is a link to it, opening in a new tab; one that is not http or https stays text (design system spec 4.4).
@@ -220,6 +256,8 @@ export function buildObjectView(
     today?: Date;
     controls?: ListControls;
     editable?: boolean;
+    briefing?: BriefingState;
+    figure?: FigureState;
     /** Whether its preview world is being built, or why it could not be (platform spec 3.4, Many worlds). */
     preview?: { building: boolean; refused?: string[] };
   } = {},
@@ -277,7 +315,7 @@ export function buildObjectView(
   const tabs = view.links.filter(isTab);
   const named = names(tabs, view.type, (end) => end.pluralLabel);
   const tabNodes: ViewNode[] = [
-    { component: 'Tab', props: { eventKey: OVERVIEW_TAB, label: 'Overview' }, children: [overview(view, today)] },
+    { component: 'Tab', props: { eventKey: OVERVIEW_TAB, label: 'Overview' }, children: [options.figure ? figureObjects(options.figure, options) : overview(view, today, options.briefing)] },
     ...tabs.map((end) => ({
       component: 'Tab',
       props: { eventKey: endKey(end), label: named.get(end)!, count: end.objects.length },

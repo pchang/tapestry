@@ -592,6 +592,42 @@ ls:UnblindPatient a p:Method ;
   p:onDemand true ;
   p:governedBy ls:Blinding .
 
+ls:ReportEnrollment-patients a p:Input ;
+  p:inputName "patients" ;
+  rdfs:label "Patients randomized" ;
+  p:order 1 ;
+  p:datatype xsd:integer ;
+  p:recordedAs ls:reportedEnrollment .
+
+ls:ReportEnrollment-asOf a p:Input ;
+  p:inputName "asOf" ;
+  rdfs:label "As of" ;
+  p:order 2 ;
+  p:datatype xsd:date ;
+  p:recordedAs ls:enrollmentReportedAsOf .
+
+ls:ReportEnrollment-effect1 a p:DescribedEffect ;
+  p:description "Replaces the study's last reported enrollment. The figure is a total for the whole study and names no patient, so everyone who works on the study may see it." .
+
+ls:ReportEnrollment a p:Method ;
+  rdfs:label "Report enrollment" ;
+  rdfs:comment "Records how many of the study's patients are randomized, for those who deliver the study and do not reach its patients." ;
+  p:appliesTo ls:Study ;
+  p:onDemand true ;
+  p:input ls:ReportEnrollment-patients, ls:ReportEnrollment-asOf ;
+  p:precondition lss:ReportEnrollment-pre ;
+  p:effect ls:ReportEnrollment-effect1 .
+
+lss:ReportEnrollment-pre-status a sh:PropertyShape ;
+  sh:path ls:studyStatus ;
+  sh:in ( lst:StudyStatus-enrolling lst:StudyStatus-active lst:StudyStatus-closed lst:StudyStatus-locked ) ;
+  sh:minCount 1 ;
+  sh:message "The study has not started enrolling" .
+
+lss:ReportEnrollment-pre a sh:NodeShape ;
+  rdfs:label "Precondition of Report enrollment" ;
+  sh:property lss:ReportEnrollment-pre-status .
+
 ls:LockStudy-effect1 a p:StateChange ;
   p:dimension ls:studyStatus ;
   p:value lst:StudyStatus-locked .

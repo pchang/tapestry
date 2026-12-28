@@ -1,7 +1,7 @@
 import { apiBase } from './worldAddress';
 import type { MethodOption } from '@pablo/core/ontology/methods';
 import type { AskTurn } from '@pablo/core/gateway/ask';
-import type { ListAttribute, AgentActivity, AskResult, CommitResult, StartingPointView, Journey, JourneyStatus, ProposalView, SkillProposals, ComparisonView, ConversationView, DraftView, FormField, HomeView, ObjectForm, MethodComposition, StepChoice, NavigationDomain, HandedOnView, NextStepsResult, NextStepView, NotificationView, ObjectSummary, ObjectView, Principal, RelationshipEnd, RunView, SearchResult, SetMethodOption, ToDoItem, World, TalkStart } from '@pablo/core/gateway/gateway';
+import type { ListAttribute, AgentActivity, AskResult, BriefingFigure, BriefingFigures, BriefingView, CommitResult, StartingPointView, Journey, JourneyStatus, ProposalView, SkillProposals, ComparisonView, ConversationView, DraftView, FormField, HomeView, ObjectForm, MethodComposition, StepChoice, NavigationDomain, HandedOnView, NextStepsResult, NextStepView, NotificationView, ObjectSummary, ObjectView, Principal, RelationshipEnd, RunView, SearchResult, SetMethodOption, ToDoItem, World, TalkStart } from '@pablo/core/gateway/gateway';
 
 /**
  * How the experience layer talks to the gateway. Two implementations share this interface:
@@ -9,7 +9,7 @@ import type { ListAttribute, AgentActivity, AskResult, CommitResult, StartingPoi
  * spec section 3.4). Every request is made as a principal; the gateway enforces the rules.
  */
 
-export type { ListAttribute, AgentActivity, AskResult, AskTurn, CommitResult, StartingPointView, Journey, JourneyStatus, ProposalView, SkillProposals, ComparisonView, ConversationView, DraftView, FormField, HomeView, ObjectForm, SetMethodOption, SearchResult, MethodComposition, StepChoice, MethodOption, NavigationDomain, HandedOnView, NextStepsResult, NextStepView, NotificationView, ObjectSummary, ObjectView, Principal, RelationshipEnd, RunView, ToDoItem, World, TalkStart };
+export type { ListAttribute, AgentActivity, AskResult, AskTurn, BriefingFigure, BriefingFigures, BriefingView, CommitResult, StartingPointView, Journey, JourneyStatus, ProposalView, SkillProposals, ComparisonView, ConversationView, DraftView, FormField, HomeView, ObjectForm, SetMethodOption, SearchResult, MethodComposition, StepChoice, MethodOption, NavigationDomain, HandedOnView, NextStepsResult, NextStepView, NotificationView, ObjectSummary, ObjectView, Principal, RelationshipEnd, RunView, ToDoItem, World, TalkStart };
 
 /** A refusal from the gateway, with its reasons for the person. */
 export class RefusedError extends Error {
@@ -54,6 +54,10 @@ export interface GatewayClient {
   home(principal: Principal): Promise<HomeView>;
   /** A metric and exactly the objects it counts (platform spec 5.1, Home). */
   metricObjects(principal: Principal, metric: string): Promise<{ metric: HomeView['metrics'][number]; objects: ObjectSummary[] }>;
+  /** How the person is briefed on an object: what opens its overview, or null when its type has no briefing (platform spec 3.3, Briefings). */
+  brief(principal: Principal, object: string): Promise<BriefingView | null>;
+  /** Exactly the objects a figure of an object's briefing counts, or one part of it. */
+  briefingObjects(principal: Principal, object: string, figure: string, part?: string): Promise<{ label: string; comment: string; objects: ObjectSummary[] }>;
   find(principal: Principal, type: string): Promise<ObjectSummary[]>;
   /** A type's names, singular and plural, for a list of its objects. */
   describeType(principal: Principal, type: string): Promise<{ type: string; label: string; pluralLabel: string }>;

@@ -161,7 +161,7 @@
             "field": { "type": "string", "minLength": 1, "description": "The field it fills, by input name." },
             "value": { "type": "string", "description": "The value it puts there." }
           },
-          "description": "A field a Button fills with a value when pressed, such as Use #0B6E64 under a brand color that fails contrast (design system 5.1, A variation's form). Only a Button."
+          "description": "A field a Button or a Card fills with a value when chosen, such as Use #0B6E64 under a brand color that fails contrast (design system 5.1, A variation's form), or a vital sign that opens its objects (4.4, The briefing). A Card is chosen anywhere, its title the button. Only a Button or a Card."
         },
         "framesLook": {
           "enum": ["light", "dark"],

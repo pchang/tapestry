@@ -5,10 +5,10 @@ The hand-written world compared with its restatement in the description form, co
 | Part | In the original | Held | Not held |
 |---|---:|---:|---:|
 | Types | 46 | 46 | 0 |
-| Properties | 96 | 96 | 0 |
+| Properties | 98 | 98 | 0 |
 | State values | 226 | 226 | 0 |
 | Relationships | 57 | 46 | 11 |
-| Methods | 48 | 35 | 13 |
+| Methods | 49 | 35 | 14 |
 | Roles' reach | 580 | 580 | 0 |
 
 ## Relationships not held
@@ -37,6 +37,7 @@ The hand-written world compared with its restatement in the description form, co
 - Record CAPA outcome on CAPA
 - Record adverse event on Patient
 - Record data on Visit
+- Report enrollment on Study
 - Run signal detection on Product
 - Run simulation on Compound
 - Run trial simulation on Study Scenario
@@ -106,6 +107,8 @@ Each part of the original the description form has no place for, and so left out
 - Method Record data: moves no state of Visit, and a method in the form must; not restated
 - Method Release batch: input Reviewer is not a text, number or date, which the form's inputs are
 - Method Release batch: needs a rule beyond its states, which the form cannot hold
+- Method Report enrollment: has an effect of kind DescribedEffect, which the form cannot hold
+- Method Report enrollment: moves no state of Study, and a method in the form must; not restated
 - Method Report to safety: creates Safety Case, which the form's methods cannot do; they only move states
 - Method Run signal detection: has an effect of kind DisproportionalityAnalysis, which the form cannot hold
 - Method Run signal detection: moves no state of Product, and a method in the form must; not restated

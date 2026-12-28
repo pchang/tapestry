@@ -38,7 +38,7 @@ describe('HTTP transport', () => {
     const sites = body.briefing.vitalSigns.shown.find((f: { label: string }) => f.label === 'Sites activated');
     expect((await api(`/objects/ST-01/briefing/${sites.key}`, 'person-marcus')).body.objects).toHaveLength(sites.count);
     expect((await api('/objects/ST-01/briefing/nothing', 'person-marcus')).status).toBeGreaterThanOrEqual(400);
-    expect((await api('/objects/Q-01/briefing', 'person-ben')).body).toEqual({ briefing: null });
+    expect((await api('/objects/DEC-1/briefing', 'person-ada')).body).toEqual({ briefing: null });
     expect((await api('/objects/ST-01/briefing')).status).toBe(401);
   });
 

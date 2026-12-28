@@ -1,7 +1,7 @@
 import { apiBase } from './worldAddress';
 import type { MethodOption } from '@pablo/core/ontology/methods';
 import type { AskTurn } from '@pablo/core/gateway/ask';
-import type { ListAttribute, AgentActivity, AskResult, BriefingFigure, BriefingFigures, BriefingView, CommitResult, StartingPointView, Journey, JourneyStatus, ProposalView, SkillProposals, ComparisonView, ConversationView, DraftView, FormField, HomeView, ObjectForm, MethodComposition, StepChoice, NavigationDomain, HandedOnView, NextStepsResult, NextStepView, NotificationView, ObjectSummary, ObjectView, Principal, RelationshipEnd, RunView, SearchResult, SetMethodOption, ToDoItem, World, TalkStart } from '@pablo/core/gateway/gateway';
+import type { ListAttribute, AgentActivity, AskResult, BriefingFigure, BriefingFigures, BriefingPart, BriefingStep, BriefingView, CommitResult, StartingPointView, Journey, JourneyStatus, ProposalView, SkillProposals, ComparisonView, ConversationView, DraftView, FormField, HomeView, ObjectForm, MethodComposition, StepChoice, NavigationDomain, HandedOnView, NextStepsResult, NextStepView, NotificationView, ObjectSummary, ObjectView, Principal, RelationshipEnd, RunView, SearchResult, SetMethodOption, ToDoItem, World, TalkStart } from '@pablo/core/gateway/gateway';
 
 /**
  * How the experience layer talks to the gateway. Two implementations share this interface:
@@ -9,7 +9,7 @@ import type { ListAttribute, AgentActivity, AskResult, BriefingFigure, BriefingF
  * spec section 3.4). Every request is made as a principal; the gateway enforces the rules.
  */
 
-export type { ListAttribute, AgentActivity, AskResult, AskTurn, BriefingFigure, BriefingFigures, BriefingView, CommitResult, StartingPointView, Journey, JourneyStatus, ProposalView, SkillProposals, ComparisonView, ConversationView, DraftView, FormField, HomeView, ObjectForm, SetMethodOption, SearchResult, MethodComposition, StepChoice, MethodOption, NavigationDomain, HandedOnView, NextStepsResult, NextStepView, NotificationView, ObjectSummary, ObjectView, Principal, RelationshipEnd, RunView, ToDoItem, World, TalkStart };
+export type { ListAttribute, AgentActivity, AskResult, AskTurn, BriefingFigure, BriefingFigures, BriefingPart, BriefingStep, BriefingView, CommitResult, StartingPointView, Journey, JourneyStatus, ProposalView, SkillProposals, ComparisonView, ConversationView, DraftView, FormField, HomeView, ObjectForm, SetMethodOption, SearchResult, MethodComposition, StepChoice, MethodOption, NavigationDomain, HandedOnView, NextStepsResult, NextStepView, NotificationView, ObjectSummary, ObjectView, Principal, RelationshipEnd, RunView, ToDoItem, World, TalkStart };
 
 /** A refusal from the gateway, with its reasons for the person. */
 export class RefusedError extends Error {

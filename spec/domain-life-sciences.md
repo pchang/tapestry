@@ -1,6 +1,6 @@
 # Domain Spec: Life Sciences Thread
 
-Version 0.64. December 27, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.96.
+Version 0.65. December 28, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.97.
 
 This spec applies the abstract platform pattern to three related life sciences domains. It defines the domains, their object types, the links between them, the personas, the journeys the platform must support and the regulatory obligations it must meet. It is the first domain applied under section 6 of the platform spec.
 
@@ -678,6 +678,16 @@ The last column is what each shows for the Phase II study, ST-01, in the seed gr
 
 Your move and the verdict are the platform's to work out, so neither briefing declares them. With no model, the Clinical Operations Lead's verdict is "Watch: 1 site with payment overdue."
 
+Every other type takes a reference briefing, with nothing declared. Three examples, read the same way, hold the platform to them:
+
+| Object | Read by | Reference briefing | What it shows |
+|---|---|---|---|
+| The submission SUB-1, due 2026-11-17 | Drug Safety Physician | Moves along | At risk, by how many days it is overdue, and waiting for them; behind it, the safety case SC-003 |
+| The data query Q-01 | Clinical Data Manager | Moves along | Waiting for the CRO Data Manager, to answer it; behind it, the data record DR-005 |
+| The product P-101 | Drug Safety Physician | Is relied on | 7 objects rely on it, 6 safety cases and 1 signal, and 6 of them wait for them |
+
+The seed graph records no history, so no object says how long it has been at its stage until a person moves it.
+
 ### Interaction archetypes
 
 Each method's interaction archetype, derived by the rules in platform spec section 5.4. No method overrides its rule. Run simulation and Run signal detection are marked as running in the background.
@@ -1296,3 +1306,4 @@ Patients, visits, data records, data queries, adverse events, safety cases and m
 | 0.62 | 2026-12-27 | To do settings name the main actions (platform spec 0.93), and the tasks that are not: Record missed visit, Re-query, Confirm signal and Refute signal. |
 | 0.63 | 2026-12-27 | Briefings (section 6; platform spec 0.95): Study for the Clinical Data Manager and for the Clinical Operations Lead, with what each shows for ST-01 as their answer key. Two open questions: enrollment for a role that reaches no patients, and which briefings come next. |
 | 0.64 | 2026-12-27 | The two Study briefings, built (section 6; platform spec 0.96). A study records its reported enrollment, a total with its date and no personal health data, through a new method, Report enrollment, run by the Clinical Data Manager, so the Clinical Operations Lead's overview can say how far enrollment is. |
+| 0.65 | 2026-12-28 | Briefings (section 6; platform spec 0.97): three examples of the reference briefings that every type but Study takes, as part of the answer key. |

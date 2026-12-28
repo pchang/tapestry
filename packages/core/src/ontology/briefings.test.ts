@@ -33,8 +33,13 @@ describe('the briefings a world declares', () => {
     ['a path the ontology does not have', `${LIST} p:readsType ls:Site ; p:readsAlong ls:enrolledAt`, /follows enrolledAt from Study/],
     ['a path that reaches another type', `${LIST} p:readsType ls:Protocol ; p:readsAlong ls:runsAt`, /does not reach protocols/],
     ['a state of another type', `${LIST} p:readsType ls:Site ; p:readsAlong ls:runsAt ; p:inState lst:DataQueryStatus-open`, /is not a state of Site/],
-    ['a reading that does not suit its tier', 'p:tier p:Tier-shape ; p:reading p:Reading-count ; p:readsType ls:Site ; p:readsAlong ls:runsAt', /a shape is a share or a spread/],
-    ['a reading not built yet', 'p:tier p:Tier-shape ; p:reading p:Reading-overTime ; p:readsType ls:Site ; p:readsAlong ls:runsAt', /no reading the platform has/],
+    ['a reading that does not suit its tier', 'p:tier p:Tier-shape ; p:reading p:Reading-count ; p:readsType ls:Site ; p:readsAlong ls:runsAt', /a shape is a share, a spread or a count over time/],
+    ['a reading the platform does not have', 'p:tier p:Tier-shape ; p:reading p:Reading-guess ; p:readsType ls:Site ; p:readsAlong ls:runsAt', /no reading the platform has/],
+    ['a count over time by neither a change nor a date', 'p:tier p:Tier-shape ; p:reading p:Reading-overTime ; p:readsType ls:Site ; p:readsAlong ls:runsAt ; p:byPeriod p:Period-week', /either changes to a state or a date/],
+    ['a count over time with no period', 'p:tier p:Tier-shape ; p:reading p:Reading-overTime ; p:readsType ls:Site ; p:readsAlong ls:runsAt ; p:changedTo lst:SiteStatus-activated', /by week or by month/],
+    ['a change to a state of another type', 'p:tier p:Tier-shape ; p:reading p:Reading-overTime ; p:readsType ls:Site ; p:readsAlong ls:runsAt ; p:byPeriod p:Period-week ; p:changedTo lst:DataQueryStatus-open', /is not a state of Site/],
+    ['days from a date it does not have', 'p:tier p:Tier-vitalSigns ; p:reading p:Reading-days ; p:onDate ls:dueDate', /is not a date of Study/],
+    ['days that reach other objects', 'p:tier p:Tier-vitalSigns ; p:reading p:Reading-days ; p:readsType ls:Site', /own days/],
     ['what its reading does not use', `${LIST} p:readsType ls:Site ; p:readsAlong ls:runsAt ; p:watchAt 3`, /which its reading does not use/],
     ['a term the platform does not know', `${LIST} p:readsType ls:Site ; p:readsAlong ls:runsAt ; p:chart "pie"`, /declares chart/],
   ])('fail for %s', (_what, body, why) => expect(errors(question(body)).join('\n')).toMatch(why));
@@ -52,6 +57,7 @@ describe('the briefing a person is given', () => {
     world();
     expect(chosen('ClinicalOperationsLead')).toMatchObject({ label: 'Study, for delivery', reference: false });
     expect(chosen('QualityLead')).toMatchObject({ label: 'Holds work', reference: true });
+    expect(errors(question('p:tier p:Tier-vitalSigns ; p:reading p:Reading-days ; p:watchAt 30'))).toEqual([]);
     world(`ls:All a p:Briefing ; rdfs:label "Any study" ; rdfs:comment "For all." ; p:briefs ls:Study ; p:adaptsBriefing p:HoldsWork . ${version('1.0', '; p:approvedOn "2027-01-01"^^xsd:date').replace('ls:StudyDeliveryBriefing', 'ls:All')}`);
     expect(chosen('QualityLead')).toMatchObject({ label: 'Any study', reference: false });
     expect(chosen('ClinicalOperationsLead')).toMatchObject({ label: 'Study, for delivery' });
@@ -72,6 +78,6 @@ describe('the briefing a person is given', () => {
 
   it('comes from what the ontology says of the type, the same for everyone', () => {
     world();
-    expect(['Study', 'DataQuery', 'Site'].map((t) => referenceFor(store, ends, `${NS.ls}${t}`))).toEqual(['Holds work', 'Moves along', 'Is relied on']);
+    expect(['Study', 'DataQuery', 'Site'].map((t) => referenceFor(store, ends, `${NS.ls}${t}`))).toEqual(['HoldsWork', 'MovesAlong', 'IsReliedOn']);
   });
 });

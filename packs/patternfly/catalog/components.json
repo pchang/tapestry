@@ -4730,6 +4730,21 @@
           "legendAllowWrap": {
             "type": "boolean",
             "description": "Legend entries wrap onto more rows; the renderer grows the chart's height to fit them"
+          },
+          "domainPadding": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "x": {
+                "type": "number",
+                "minimum": 0
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "description": "Space, in pixels, kept inside the plot's ends, so the first and last bars are not cut off"
           }
         }
       },

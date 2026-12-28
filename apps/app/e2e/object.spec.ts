@@ -133,7 +133,7 @@ test('a method runs from the panel header, and the panel then shows the object a
   await dialog.getByRole('button', { name: 'Triage', exact: true }).click();
   await expect(dialog).toBeHidden();
   await expect(panel(page).getByText('Workflow: triaged')).toBeVisible({ timeout: 10_000 });
-  await expect(panel(page).locator('.pf-v6-c-description-list__group').filter({ hasText: 'Last change' })).toContainText('Triage by Chloé Martin');
+  await expect(panel(page).locator('.pf-v6-c-description-list__group').filter({ has: page.getByText('Last change', { exact: true }) })).toContainText('Triage by Chloé Martin');
 });
 
 for (const mode of ['light', 'dark'] as const) {

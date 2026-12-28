@@ -1,6 +1,6 @@
 # Design System Spec
 
-Version 1.26. December 27, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.96, sections 3.6, 3.7, 5.1, 5.4 and 7.
+Version 1.27. December 28, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.97, sections 3.6, 3.7, 5.1, 5.4 and 7.
 
 This spec chooses the design system for the platform and defines how agents read it. It is platform-level and domain-free.
 
@@ -262,8 +262,8 @@ Every object opens in a side panel (platform spec 5.1, Within an object). It is 
   - **Overview.** The briefing, below, then Details: the properties as a description list. A value an outside agent wrote says so after it, in small, subtle text, such as "Written by Northbridge query agent", so a person weighs it as an outside claim (platform spec 3.4, Outside agents, Exposure). A web address is a link to it, the address itself as its text with an external link icon after it, as in a line of text (Button, link, inline), and it opens in a new tab, which assistive technology is told as well as the eye, so the platform is never left behind; an address too long for its column breaks anywhere rather than running past it. Only an http or https address is a link (view spec `visits`): any other reads as text, so a stored value never runs as script. Then Linked, the ends that hold at most one object, each named by the type at its other end, such as Study, or by its relationship when two reach the same type or it reaches the object's own type, such as "Duplicate of", with a link to the object or None. Then the type, its domain and the last change: the method, who ran it and when.
   - **The briefing** (platform spec 3.3, Briefings) opens the Overview, before its details. It is one column of tiers, each a section (4.5), from general to specific, and drawn the same way for every type and role:
     1. **Verdict.** One line, larger than body text: its health as a status label, as on Home, then the sentence. A sentence a model wrote is marked as generated, as a draft is, and takes the place of the rules' sentence without moving what is below it.
-    2. **Your move.** The work waiting inside the object, grouped by method, such as "Close query · 3", each opening those objects as a list; then what others hold, in one quiet line, "Held by:" and each role with how many of the objects here wait on it, such as "Clinical Reviewer 7", each a link to them; last, "nobody" with the objects that have a task open that no one may do. The object's own methods stay in the header and are not repeated here.
-    3. **Vital signs.** Up to four tiles, as Home's Your world draws them, two to a row on phones and four from md up.
+    2. **Your move.** The work waiting inside the object, grouped by method, such as "Close query · 3", each opening those objects as a list; then what others hold, in one quiet line, "Held by:" and each role with how many of the objects here wait on it, such as "Clinical Reviewer 7", each a link to them; last, "nobody" with the objects that have a task open that no one may do. The object's own methods stay in the header and are not repeated here as buttons; for an object that moves along, a line for each step open on it says whose it is, such as "Answer request waits for the Clinical Reviewer."
+    3. **Vital signs.** Up to four tiles, as Home's Your world draws them, two to a row on phones and four from md up. A number of days says its date beneath, such as "due Jan 3, 2027" or "since Dec 14, 2026".
     4. **Shape.** Up to three figures, each under its question as a heading, such as "Where is the unverified data?", drawn by Figures (5.1). One to a row on phones, two from lg up.
     5. **Specifics.** The few objects behind it as a compact list, each opening in the panel, with a link to the rest, such as "See all 14".
     - Then **Details**: the properties, Linked and About, as below.
@@ -365,7 +365,7 @@ A figure's display is chosen by what it shows, never by a briefing, a model or a
 | A share of a whole, or progress to a target | A thin bar filled to its share with the target at its end, the rest a quiet neutral that no mode makes stronger than what is filled, and both figures in words, such as "10 of 240" |
 | Parts in an order, such as lifecycle stages | One segmented bar, its stages as text beneath, as Home's Where things stand |
 | Parts in no order, such as sites | Horizontal bars on one baseline, longest first, the first six and then how many more |
-| Change over time | A line, or bars when each period is a count of its own; fewer than three periods are given in words |
+| Change over time | A line, or bars when each period is a count of its own, the latest at the end, with each period that has any beneath as text, such as "Week of Dec 21 3"; fewer than three periods are given in words |
 | Lowest, middle and highest | The three figures in words, on a thin line that places them |
 
 - **The figures are always in text** beside the chart, and the chart's description gives them in words, so it is never read by color or shape alone.
@@ -796,3 +796,4 @@ A page at `#/catalog` shows the whole catalog so people can review it on any dev
 | 1.24 | 2026-12-27 | Narrowing a list (section 4.3; platform spec 0.94): the list bar gains Filter, assembled from the attributes of the listed objects, and Ask about these, the Ask icon that opens into a fixed-width field growing downward, scoped to the list; what narrows the list shows under the bar as labels that can be taken away. The process dock's chevron points the way the dock will move (4.1). |
 | 1.25 | 2026-12-27 | The object panel's Overview opens with a briefing in five tiers (section 4.4; platform spec 0.95, section 3.3), and a list of like objects has a summary above its bar whose parts narrow it (section 4.3). Figures (section 5.1): which display each kind of figure gets. None of it is built yet. |
 | 1.26 | 2026-12-27 | The briefing on an object's Overview (section 4.4), built for the first slice (platform spec 0.96), with Figures (section 5.1) for counts, shares and parts. A figure opened shows its objects in the Overview's place; past a tier's limit, the rest are behind a link. |
+| 1.27 | 2026-12-28 | The briefing (section 4.4) for objects that move along and objects that are relied on (platform spec 0.97): a line for each step open on the object, and tiles for a number of days with its date. Figures (section 5.1): bars for a count in each week or month. |

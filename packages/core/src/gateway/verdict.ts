@@ -41,6 +41,8 @@ export interface VerdictFigure {
   counts: string;
   count?: number;
   outOf?: { count: number; what?: string };
+  /** A number the objects counted hold: their total, or the middle one with the lowest and highest. */
+  amount?: BriefingFigure['amount'];
   health?: string;
   date?: string;
   parts?: { name: string; count: number }[];
@@ -75,6 +77,7 @@ export function verdictFacts(view: BriefingView, about: VerdictFacts['about'], r
     counts: f.comment,
     ...(f.count === undefined ? {} : { count: f.count }),
     ...(f.whole ? { outOf: { count: f.whole.count, ...(f.whole.label ? { what: f.whole.label } : {}) } } : {}),
+    ...(f.amount ? { amount: f.amount } : {}),
     ...(f.health ? { health: f.health } : {}),
     ...(f.on ? { date: `${f.on.label} ${f.on.date}` } : f.asOf ? { date: `as of ${f.asOf}` } : {}),
     ...(f.parts ? { parts: f.parts.map((p) => ({ name: p.label, count: p.count })) } : {}),

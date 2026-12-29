@@ -25,7 +25,7 @@ export const claimsDescription = (): WorldDescription => ({
       prefix: 'CLM',
       properties: [
         { label: 'summary', kind: 'text' },
-        { label: 'amount', kind: 'number' },
+        { label: 'amount', kind: 'number', addsUp: true },
         { label: 'respond by', kind: 'date', deadline: true },
       ],
       states: [
@@ -55,3 +55,17 @@ export const claimsDescription = (): WorldDescription => ({
     { type: 'Claim', identifier: 'CLM-2', properties: { summary: 'Delivery van rear-ended' }, states: { Status: 'assessed', Kind: 'auto' }, links: { 'made under': 'POL-1' } },
   ],
 });
+
+/** The same operation with more claims on its policy, and an auditor who only reads them. */
+export const busyClaimsDescription = (): WorldDescription => {
+  const d = claimsDescription();
+  for (let i = 3; i <= 8; i++) {
+    d.examples!.push({
+      type: 'Claim', identifier: `CLM-${i}`, properties: { summary: `Claim ${i}`, amount: i * 1000, 'respond by': i === 3 ? '2026-12-01' : '2027-02-01' },
+      states: { Status: ['open', 'assessed', 'settled'][i % 3], Kind: i % 4 ? 'auto' : 'property' }, links: { 'made under': 'POL-1' },
+    });
+  }
+  d.roles.push({ label: 'Auditor', purpose: 'Reads claims.', reaches: ['Claim', 'Policy'] });
+  d.people.push({ name: 'Kim Vale', roles: ['Auditor'] });
+  return d;
+};

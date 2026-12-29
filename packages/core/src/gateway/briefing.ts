@@ -1,8 +1,9 @@
 import type * as oxigraph from 'oxigraph';
-import { containedTypes, lifecycleDimension, referenceFor, referringEnds, TIER_LIMIT, unreadable, type BriefingInForce, type BriefingPath, type BriefingPeriod, type BriefingQuestion, type BriefingReading, type BriefingTier, type Reference } from '../ontology/briefings';
+import { lifecycleDimension, referenceFor, referringEnds, TIER_LIMIT, unreadable, type BriefingInForce, type BriefingPath, type BriefingPeriod, type BriefingQuestion, type BriefingReading, type BriefingTier, type Reference } from '../ontology/briefings';
 import { typeLabels, type RelationshipEndDescription } from '../ontology/ends';
 import { select } from '../ontology/ontology';
 import type { ObjectSummary } from './gateway';
+import { middle, type HeldNumber } from './lists';
 
 /**
  * Answering a briefing's questions about one object, as one person may read it (platform spec 3.3, Briefings). Every
@@ -11,6 +12,8 @@ import type { ObjectSummary } from './gateway';
  */
 
 export type Health = 'on track' | 'watch' | 'at risk';
+
+export type FigureReading = BriefingReading | 'amount';
 
 /** A part of a spread: a state or value, or the object its objects belong to. */
 export interface BriefingPart {
@@ -28,12 +31,15 @@ export interface BriefingFigure {
   label: string;
   /** What it counts, in a sentence. */
   comment: string;
-  reading: BriefingReading;
+  /** One a briefing may declare, or an amount, which only a reference briefing gives. */
+  reading: FigureReading;
   /** The type counted, in the plural. Absent for a number the graph records. */
   pluralLabel?: string;
   typeLabel?: string;
   /** Absent only for a recorded number nobody has recorded yet. */
   count?: number;
+  /** A number the objects counted hold: its total where it adds up, or else the middle one, with the lowest and highest. */
+  amount?: { total: number; unit?: string } | { lowest: number; middle: number; highest: number; unit?: string };
   health?: Health;
   /** A share's whole, and what it is when it is not simply every object reached. Absent when the graph records none. */
   whole?: { count: number; label?: string };
@@ -49,7 +55,7 @@ export interface BriefingFigure {
   ordered?: boolean;
   /** A list's first few objects, in To do's order. */
   objects?: ObjectSummary[];
-  /** False for a recorded number or a number of days, which count no objects here. */
+  /** False for a recorded number, the object's own amount or a number of days, which count no objects here. */
   opens: boolean;
 }
 
@@ -125,6 +131,10 @@ export interface BriefingSource {
   healthOf(count: number, watch?: string, risk?: string, more?: string): Health | undefined;
   /** Each task open now on these objects: the person's own, or who holds it. */
   tasksOn(objects: Map<string, string[]>): Promise<OpenTask[]>;
+  /** How much the person's roles work on a type: 2 for running a task on it, 1 for any other method, creating or editing, 0 for reading. */
+  worksOn(type: string): 0 | 1 | 2;
+  /** The numbers these objects of a type hold that the person may read. */
+  numbersOf(objects: string[], type: string): HeldNumber[];
 }
 
 export interface OpenTask {
@@ -155,6 +165,8 @@ interface Contained {
 }
 
 const FEW = 5;
+/** The most amounts among an overview's vital signs. */
+const AMOUNTS = 2;
 /** How many weeks or months a count over time goes back. */
 const PERIODS = 12;
 const blank = { opens: false, behind: [] as string[] };
@@ -447,7 +459,7 @@ export class Briefing {
     return this.tasks;
   }
 
-  private figure(key: string, tier: BriefingTier, reading: BriefingReading, label: string, comment: string, behind: string[]): Answer {
+  private figure(key: string, tier: BriefingTier, reading: FigureReading, label: string, comment: string, behind: string[]): Answer {
     return { ...blank, key: `${this.kind}-${key}`, tier, reading, label, comment, count: behind.length, behind, partsBehind: new Map(), opens: true, reads: `${this.kind} ${key}` };
   }
 
@@ -467,16 +479,84 @@ export class Briefing {
     return this.figure('overdue', 'vitalSigns', 'count', 'Overdue', comment, this.inOrder([...new Set(dated.filter((r) => r.date.slice(0, 10) < this.source.today).map((r) => r.o))]));
   }
 
-  /** Where the objects of each type stand along its lifecycle: first the types with the most work waiting. */
-  private stages(waiting: Set<string>, how: string, most: number): Answer[] {
+  /**
+   * The types of what is around the object, first those the person's roles work on, then those with the most work waiting,
+   * then the most of them (platform spec 3.3, From the description, for each role).
+   */
+  private byConcern(waiting: Set<string>): { type: string; objects: string[]; works: 0 | 1 | 2 }[] {
+    const byType = new Map<string, string[]>();
+    for (const [o, type] of this.around()) byType.set(type, [...(byType.get(type) ?? []), o]);
+    return [...byType]
+      .map(([type, objects]) => ({ type, objects, works: this.source.worksOn(type), waits: objects.filter((o) => waiting.has(o)).length }))
+      .sort((a, b) => b.works - a.works || b.waits - a.waits || b.objects.length - a.objects.length);
+  }
+
+  /** How many of the first type with a task open wait: for the person, out of all of them, when it is a type they run tasks on, or else for anyone. */
+  private waitingShare(tasks: OpenTask[], concern: ReturnType<Briefing['byConcern']>, how: string): Answer | undefined {
+    const first = concern.find((c) => c.works === 2 || tasks.some((t) => t.type === c.type));
+    if (!first) return undefined;
+    const yours = first.works === 2;
+    const waits = new Set(tasks.filter((t) => t.type === first.type && (t.mine || !yours)).map((t) => t.object));
+    const labels = typeLabels(this.source.store, first.type);
+    const plural = inText(labels.pluralLabel);
+    return {
+      ...this.figure('work', 'vitalSigns', 'share', yours ? `${labels.pluralLabel} waiting for you` : `${labels.pluralLabel} still open`, `The ${plural} ${how} that ${yours ? 'have a task open to you' : 'still have a task open'}, of all of them.`, this.inOrder([...waits])),
+      ...labels, whole: { count: first.objects.length }, reads: `work ${first.type}`,
+    };
+  }
+
+  /** The numbers around the object, in the same order of types: those that add up first, then, of the first type alone, one most of its objects have and that differs among them. */
+  private amounts(concern: ReturnType<Briefing['byConcern']>, how: string): Answer[] {
+    const found = concern.flatMap(({ type, objects }, i) =>
+      this.source.numbersOf(objects, type).flatMap((n) => {
+        const held = objects.filter((o) => n.held[o] !== undefined);
+        const values = held.map((o) => n.held[o]).sort((a, b) => a - b);
+        const tells = i === 0 && held.length > objects.length / 2 && new Set(values).size > 1;
+        if (!n.addsUp && !tells) return [];
+        const labels = typeLabels(this.source.store, type);
+        const exact = (x: number) => Number(x.toPrecision(12));
+        const amount = { ...(n.addsUp ? { total: exact(values.reduce((sum, v) => sum + v, 0)) } : { lowest: values[0], middle: exact(middle(values)), highest: values.at(-1)! }), ...(n.unit ? { unit: n.unit } : {}) };
+        const label = `${labels.typeLabel} ${inText(n.label)}`;
+        return [{ ...this.figure(`amount-${keyOf(type)}-${keyOf(n.key)}`, 'vitalSigns', 'amount', label, `The ${inText(n.label)} of the ${inText(labels.pluralLabel)} ${how}: ${n.addsUp ? 'in total' : 'the middle one, with the lowest and the highest'}, over those that have one.`, this.inOrder(held)), ...labels, amount }];
+      }),
+    );
+    return [...found.filter((a) => 'total' in a.amount), ...found.filter((a) => !('total' in a.amount))].slice(0, AMOUNTS);
+  }
+
+  /** How the first of these types with classifying states, chosen when an object is created, divides by them. */
+  private divided(concern: ReturnType<Briefing['byConcern']>, how: string): Answer[] {
     const { store, hides } = this.source;
-    const around = [...this.around()];
-    const staged = [...new Set(around.map(([, type]) => type))]
-      .map((type) => ({ type, objects: around.filter(([, t]) => t === type).map(([o]) => o), dimension: lifecycleDimension(store, type) }))
-      .filter((s) => s.objects.length > 1 && s.dimension && !hides(s.dimension))
-      .map((s) => ({ ...s, waits: s.objects.filter((o) => waiting.has(o)).length }))
-      .sort((a, b) => b.waits - a.waits || b.objects.length - a.objects.length)
-      .slice(0, most);
+    for (const { type, objects } of concern) {
+      for (const { d } of this.q(`SELECT ?d WHERE { ?d p:dimensionOf <${type}> ; p:chosenOnCreate true ; p:order ?o } ORDER BY ?o`)) {
+        if (hides(d)) continue;
+        const spread = this.spread(objects, { steps: [`<${d}>`], types: [], ends: [type], property: d });
+        // One value for all of them, or none recorded, tells nothing apart.
+        if (spread.parts!.filter((p) => p.key !== 'none').length < 2) continue;
+        const labels = typeLabels(store, type);
+        const [plural, by] = [inText(labels.pluralLabel), inText(this.source.labelOf(d))];
+        return [{ ...this.figure(`divided-${keyOf(type)}`, 'shape', 'spread', `How do the ${plural} divide by ${by}?`, `The ${plural} ${how}, by ${by}.`, this.inOrder(objects)), ...labels, ...spread, reads: JSON.stringify(['spread', type, d]) }];
+      }
+    }
+    return [];
+  }
+
+  /** The person's vital signs over what is around the object: the metrics they watch, what waits, what is overdue, then amounts, within the tier's room. */
+  private signs(tasks: OpenTask[], concern: ReturnType<Briefing['byConcern']>, how: string, room: number, share = true): Answer[] {
+    const waiting = [...new Set(tasks.map((t) => t.object))];
+    const overdue = this.overdue(waiting, `What ${how === 'this contains' ? how : 'refers to this'} that is past its deadline and still has a task open.`);
+    const kept = room - (overdue ? 1 : 0);
+    const watched = this.watched(concern.map((c) => c.type)).slice(0, Math.max(kept, 0));
+    const work = share ? this.waitingShare(tasks, concern, how) : undefined;
+    // A metric they watch over the same type already says how it is.
+    const said = work && watched.some((w) => w.typeLabel === work.typeLabel);
+    const first = [...watched, ...(work && !said && watched.length < kept ? [work] : []), ...(overdue ? [overdue] : [])];
+    return [...first, ...this.amounts(concern, how)].slice(0, Math.max(room, 0));
+  }
+
+  /** Where the objects of each type stand along its lifecycle, in the order given. */
+  private stages(concern: ReturnType<Briefing['byConcern']>, how: string): Answer[] {
+    const { store, hides } = this.source;
+    const staged = concern.map((c) => ({ ...c, dimension: lifecycleDimension(store, c.type) })).filter((s) => s.objects.length > 1 && s.dimension && !hides(s.dimension));
     return staged.flatMap((s) => {
       const spread = this.spread(s.objects, { steps: [`<${s.dimension}>`], types: [], ends: [s.type], property: s.dimension! });
       if (!spread.parts!.some((p) => p.key !== 'none')) return [];
@@ -500,30 +580,38 @@ export class Briefing {
   }
 
   /**
-   * Holds work: the metrics the person's roles watch, within it; what in it is overdue; how its parts are spread by
-   * stage; which part holds the most work; and what waits for the person.
+   * Holds work: how it is, then how its parts are spread by stage, which part holds the most work, how they divide, and
+   * what waits for the person. Someone who works on a type here sees that type in depth; anyone else sees more types.
    */
   private async holdsWork(): Promise<Answer[]> {
     const tasks = await this.openTasks();
     const waiting = new Set(tasks.map((t) => t.object));
-    const overdue = this.overdue([...waiting], 'What this contains that is past its deadline and still has a task open.');
-    const answers = this.watched([...containedTypes(this.source.ends, this.type, this.source.reaches).keys()]).slice(0, TIER_LIMIT.vitalSigns - (overdue ? 1 : 0));
-    if (overdue) answers.push(overdue);
-    answers.push(...this.stages(waiting, 'this contains', 2));
+    const mine = new Set(tasks.filter((t) => t.mine).map((t) => t.object));
+    const concern = this.byConcern(waiting);
+    const answers = this.signs(tasks, concern, 'this contains', TIER_LIMIT.vitalSigns);
+    const work = this.whichPart(mine.size ? mine : waiting, mine.size > 0);
+    const [first, ...rest] = this.stages(concern, 'this contains');
+    const divided = this.divided(concern, 'this contains');
+    const inDepth = Boolean(concern[0]?.works);
+    answers.push(...[...(first ? [first] : []), ...(inDepth ? [...work, ...divided, ...rest] : [...rest.slice(0, 1), ...work, ...divided])].slice(0, TIER_LIMIT.shape));
+    if (!mine.size && waiting.size) answers.push({ ...this.figure('open', 'specifics', 'list', 'What is still open here?', 'What this contains that still has a task open, in To do’s order.', []), ...this.few([...waiting]), count: waiting.size });
+    return [...answers, ...this.waitingForPerson(tasks, 'What this contains that has a task open to you, in To do’s order.')];
+  }
+
+  /** Which part holds the most of this work, the person's own or everyone's, where one stands out. */
+  private whichPart(work: Set<string>, yours: boolean): Answer[] {
     const byPart = new Map<string, string[]>();
-    for (const o of waiting) {
+    for (const o of work) {
       const { part } = this.contained().get(o)!;
       byPart.set(part, [...(byPart.get(part) ?? []), o]);
     }
     // Where parts are what waits, each holds one and none stands out.
-    if (byPart.size > 1 && [...byPart.values()].some((v) => v.length > 1)) {
-      const parts = [...byPart].sort((a, b) => b[1].length - a[1].length || this.source.labelOf(a[0]).localeCompare(this.source.labelOf(b[0]), undefined, { numeric: true }));
-      answers.push({
-        ...this.figure('parts', 'shape', 'spread', 'Which part holds the most work?', 'What still has a task open, by the part of this it is in.', this.inOrder([...waiting])),
-        parts: parts.map(([p, v]) => ({ key: keyOf(p), ...this.named(p), count: v.length })), ordered: false, partsBehind: new Map(parts.map(([p, v]) => [keyOf(p), v])),
-      });
-    }
-    return [...answers, ...this.waitingForPerson(tasks, 'What this contains that has a task open to you, in To do’s order.')];
+    if (byPart.size < 2 || ![...byPart.values()].some((v) => v.length > 1)) return [];
+    const parts = [...byPart].sort((a, b) => b[1].length - a[1].length || this.source.labelOf(a[0]).localeCompare(this.source.labelOf(b[0]), undefined, { numeric: true }));
+    return [{
+      ...this.figure('parts', 'shape', 'spread', yours ? 'Which part holds the most of your work?' : 'Which part holds the most work?', `What ${yours ? 'has a task open to you' : 'still has a task open'}, by the part of this it is in.`, this.inOrder([...work])),
+      parts: parts.map(([p, v]) => ({ key: keyOf(p), ...this.named(p), count: v.length })), ordered: false, partsBehind: new Map(parts.map(([p, v]) => [keyOf(p), v])),
+    }];
   }
 
   /**
@@ -546,9 +634,13 @@ export class Briefing {
 
     const tasks = await this.openTasks();
     const waiting = new Set(tasks.map((t) => t.object));
-    const overdue = this.overdue([...waiting], 'What this contains that is past its deadline and still has a task open.');
-    answers.push(...[...(overdue ? [overdue] : []), ...this.watched([...containedTypes(ends, this.type, reaches).keys()])].slice(0, TIER_LIMIT.vitalSigns - answers.length));
-    answers.push(...this.stages(waiting, 'this contains', 2));
+    const concern = this.byConcern(waiting);
+    // What it is worth is its own: nothing is counted for it, so it opens nothing.
+    for (const n of this.source.numbersOf([this.object], this.type).filter((x) => x.addsUp).slice(0, AMOUNTS)) {
+      answers.push({ ...this.figure(`own-${keyOf(n.key)}`, 'vitalSigns', 'amount', n.label, `Its ${inText(n.label)}, as recorded.`, []), count: 1, opens: false, amount: { total: n.held[this.object], ...(n.unit ? { unit: n.unit } : {}) } });
+    }
+    answers.push(...this.signs(tasks, concern, 'this contains', TIER_LIMIT.vitalSigns - answers.length, false));
+    answers.push(...[...this.stages(concern, 'this contains').slice(0, 2), ...this.divided(concern, 'this contains')].slice(0, TIER_LIMIT.shape));
 
     const from = ends(this.type).filter((e) => (e.kind === 'partOf' || (e.kind === 'related' && e.direction === 'out')) && reaches(e.type) && !hides(e.relationship));
     const behind = [...new Set(from.flatMap((e) => {
@@ -573,8 +665,8 @@ export class Briefing {
     const answers = [this.figure('all', 'vitalSigns', 'count', 'Relied on by', 'What refers to this.', all)];
     const worked = types.some((t) => this.q(`SELECT ?m WHERE { ?m a p:Method ; p:appliesTo <${t}> FILTER NOT EXISTS { ?m p:onDemand true } FILTER NOT EXISTS { ?m p:onSet true } } LIMIT 1`).length);
     if (worked) answers.push({ ...this.figure('open', 'vitalSigns', 'share', 'Still open', 'What refers to this that still has a task open.', this.inOrder([...waiting])), whole: { count: all.length } });
-    const overdue = this.overdue([...waiting], 'What refers to this that is past its deadline and still has a task open.');
-    if (overdue) answers.push(overdue);
+    const concern = this.byConcern(waiting);
+    answers.push(...this.signs(tasks, concern, 'that refer to this', TIER_LIMIT.vitalSigns - answers.length, false));
 
     if (types.length > 1) {
       const byType = types.map((t) => ({ t, of: all.filter((o) => referring.get(o) === t) })).sort((a, b) => b.of.length - a.of.length);
@@ -585,7 +677,7 @@ export class Briefing {
     const changes = this.changes(all, dimensions);
     const { objects, ...weeks } = this.overTime(changes, 'week');
     if (objects.length) answers.push({ ...this.figure('changes', 'shape', 'overTime', 'When did they change?', `What refers to this and moved to another stage, by week, over the last ${PERIODS} weeks.`, this.inOrder(objects)), ...weeks });
-    answers.push(...this.stages(waiting, 'that refer to this', 1));
+    answers.push(...[...this.stages(concern, 'that refer to this').slice(0, 1), ...this.divided(concern, 'that refer to this')].slice(0, TIER_LIMIT.shape - answers.filter((a) => a.tier === 'shape').length));
 
     answers.push(...this.waitingForPerson(tasks, 'What refers to this that has a task open to you, in To do’s order.'));
     const latest = [...new Set([...changes].reverse().map((c) => c.o))];

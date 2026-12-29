@@ -110,9 +110,9 @@ export function restateWorld(store: oxigraph.Store, options: RestateOptions): Re
     const personalData = ask(store, `ASK { <${t.t}> p:holdsPersonalData true }`);
     if (personalData) td.personalData = true;
     if (ask(store, `ASK { <${t.t}> p:scopeRoot true }`)) td.scopeRoot = true;
-    const props = q(`SELECT DISTINCT ?path ?dt ?name ?label ?deadline ?sensitive ?identifies WHERE {
+    const props = q(`SELECT DISTINCT ?path ?dt ?name ?label ?deadline ?addsUp ?sensitive ?identifies WHERE {
         ?shape (sh:targetClass|p:describes) <${t.t}> ; sh:property ?ps . ?ps sh:path ?path ; sh:datatype ?dt
-        OPTIONAL { ?ps sh:name ?name } OPTIONAL { ?path rdfs:label ?label } OPTIONAL { ?path p:isDeadline ?deadline } OPTIONAL { ?path p:sensitive ?sensitive }
+        OPTIONAL { ?ps sh:name ?name } OPTIONAL { ?path rdfs:label ?label } OPTIONAL { ?path p:isDeadline ?deadline } OPTIONAL { ?path p:addsUp ?addsUp } OPTIONAL { ?path p:sensitive ?sensitive }
         OPTIONAL { ?path p:identifiesPerson ?identifies } }`)
       .filter((p) => p.path !== `${NS.p}identifier`)
       .sort((a, b) => a.path.localeCompare(b.path));
@@ -133,6 +133,7 @@ export function restateWorld(store: oxigraph.Store, options: RestateOptions): Re
         label,
         kind,
         ...(p.deadline === 'true' && kind === 'date' ? { deadline: true } : {}),
+        ...(p.addsUp === 'true' && (kind === 'number' || kind === 'whole number') ? { addsUp: true } : {}),
         ...(p.sensitive === 'true' ? { sensitive: true } : {}),
         ...(identifies && personalData ? { identifiesPerson: true } : {}),
       });

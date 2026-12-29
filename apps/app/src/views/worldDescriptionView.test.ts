@@ -31,7 +31,7 @@ describe('a world description, read part by part', () => {
     const all = labels(root(sections));
     expect(all).toContain('Status: open, then assessed, then settled, then closed; it can end early as denied.');
     expect(all).toContain('Kind, chosen when one is made: property and auto.');
-    expect(all).toContain('Its details: summary (text), amount (number) and respond by (date, a deadline).');
+    expect(all).toContain('Its details: summary (text), amount (number, adds up) and respond by (date, a deadline).');
     expect(all).toContain('Each claim is made under one policy, and is part of it.');
     expect(all).toContain('On a claim, when Status is open or assessed: Status becomes denied.');
     expect(all).toContain('Can assess claim, settle claim and deny claim.');

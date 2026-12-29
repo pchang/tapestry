@@ -772,6 +772,12 @@ p:isDeadline a rdf:Property ;
   rdfs:domain rdf:Property ;
   rdfs:range xsd:boolean .
 
+p:addsUp a rdf:Property ;
+  rdfs:label "adds up" ;
+  rdfs:comment "True when a number property's total over several objects means something, such as a claim's amount. A score, a rate or an age does not add up, so a number not said to is never totalled." ;
+  rdfs:domain rdf:Property ;
+  rdfs:range xsd:boolean .
+
 p:namespace a owl:DatatypeProperty ;
   rdfs:label "namespace" ;
   rdfs:comment "Declared on a world's ontology: the namespace of its types, properties, methods and metrics, in which short names in requests and addresses are read (platform spec 3.1, Namespace)." ;

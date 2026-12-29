@@ -2,11 +2,11 @@ import { LIFE_SCIENCES } from '@pablo/template-life-sciences';
 import { STUDIO } from '@pablo/template-studio';
 import type { AskingModel, AskingReply, AskingRequest } from '@pablo/core/gateway/asking';
 import { createGatewayServer } from '@pablo/core/gateway/http';
-import { checkWorldDescription, withTemplate } from '@pablo/core/gateway/node';
+import { checkWorldDescription, compiledWorld, withTemplate } from '@pablo/core/gateway/node';
 import { Worlds } from '@pablo/core/gateway/worlds';
 import type { VerdictModel, VerdictRequest, WordedVerdict } from '@pablo/core/gateway/verdict';
 import type { BriefingModel, BriefingRequest, WrittenBriefing } from '@pablo/core/gateway/briefingModel';
-import { claimsDescription } from '@pablo/core/test/claimsDescription';
+import { busyClaimsDescription, claimsDescription } from '@pablo/core/test/claimsDescription';
 import { fraudDescription } from '@pablo/core/test/fraudDescription';
 
 /**
@@ -109,5 +109,8 @@ const port = Number(process.env.STUDIO_GATEWAY_PORT ?? 8797);
 const studio = withTemplate(STUDIO, [], { askingModel: new GuideStandIn(), checkWorld: checkWorldDescription });
 const worlds = new Worlds({ name: STUDIO.world, gateway: studio });
 worlds.serve(LIFE_SCIENCES.world, withTemplate(LIFE_SCIENCES, [], { verdictModel: verdictStandIn, briefingModel: briefingStandIn }));
+// A world compiled from its description alone, so what its overviews say follows from it (platform spec 3.3).
+const described = busyClaimsDescription();
+worlds.serve('described', (await compiledWorld({ ...described, world: { ...described.world, name: 'described' } })).gateway);
 const server = createGatewayServer(worlds, { developmentMode: true });
 server.listen(port, () => console.log(`The Studio's journeys' gateway on http://localhost:${port}/worlds/studio/`));

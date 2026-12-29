@@ -30,14 +30,16 @@ function part(s: ListStatistic, p: { value: string; label: string; count: number
   };
 }
 
+/** A bar with its words held close beneath, so they are never read with the next bar down. */
+const drawn = (theBar: ViewNode, words: ViewNode) => group([theBar, words], 'gapNone');
+
 function amountShape({ label, amount }: ListStatistic, shown: number): ViewNode[] {
   if (!amount || amount.lowest === undefined || amount.middle === undefined || amount.highest === undefined) return [text('None of those shown has one.')];
   const { lowest, middle, highest, unit } = amount;
   const words = `Lowest ${said(lowest)}, middle ${said(middle)}, highest ${said(highest)}${unit ? ` ${unit}` : ''}`;
   return [
     // The line runs from the lowest to the highest, parted at the middle.
-    ...(highest > lowest ? [bar(label, `${words}.`, [{ label: 'Lowest to middle', count: middle - lowest, color: fill(300) }, { label: 'Middle to highest', count: highest - middle, color: fill(300) }], highest - lowest)] : []),
-    text(words),
+    highest > lowest ? drawn(bar(label, `${words}.`, [{ label: 'Lowest to middle', count: middle - lowest, color: fill(300) }, { label: 'Middle to highest', count: highest - middle, color: fill(300) }], highest - lowest), text(words)) : text(words),
     ...(amount.count < shown ? [text(`${amount.count} of ${shown} have one`, 'small')] : []),
   ];
 }
@@ -50,14 +52,14 @@ function shape(s: ListStatistic, summary: ListSummary, chosen: ReadonlySet<strin
     const stages = parts.filter((p) => p.value !== 'none').length;
     const colors = parts.map((p, i) => (p.value === 'none' ? REST : fill(rampStep(i, stages))));
     return [
-      bar(s.label, `${parts.map((p) => `${p.label} ${p.count}`).join(', ')}.`, parts.map((p, i) => ({ ...p, color: colors[i] })), parts.reduce((sum, p) => sum + p.count, 0)),
-      { component: 'Flex', props: { gap: { default: 'gapMd' }, flexWrap: { default: 'wrap' } }, children: parts.map((p, i) => part(s, p, chosen, colors[i])) },
+      drawn(bar(s.label, `${parts.map((p) => `${p.label} ${p.count}`).join(', ')}.`, parts.map((p, i) => ({ ...p, color: colors[i] })), parts.reduce((sum, p) => sum + p.count, 0)),
+      { component: 'Flex', props: { gap: { default: 'gapMd' }, flexWrap: { default: 'wrap' } }, children: parts.map((p, i) => part(s, p, chosen, colors[i])) }),
     ];
   }
   const most = s.kind === 'attention' ? parts.length : MOST_SPREAD;
   return [
-    // Each is a share of the objects shown.
-    group(parts.slice(0, most).map((p) => group([{ component: 'Flex', children: [part(s, p, chosen)] }, bar(p.label, `${p.label}: ${p.count}.`, [{ label: p.label, count: p.count, color: fill(400) }, { label: 'The rest', count: summary.count - p.count, color: REST }], summary.count)], 'gapNone')), 'gapXs'),
+    // Each is a share of the objects shown: its bar, then its words, as for stages, so the bars of a row line up.
+    group(parts.slice(0, most).map((p) => drawn(bar(p.label, `${p.label}: ${p.count}.`, [{ label: p.label, count: p.count, color: fill(400) }, { label: 'The rest', count: summary.count - p.count, color: REST }], summary.count), { component: 'Flex', children: [part(s, p, chosen, fill(400))] })), 'gapMd'),
     ...(parts.length > most ? [text(`${parts.length - most} more in Filter`, 'small')] : []),
   ];
 }

@@ -1,6 +1,6 @@
 // Narrowing a list (platform spec 5.2; design system spec 4.3): Filter, assembled from the listed objects, and Ask about these.
 import { createRequire } from 'node:module';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const require = createRequire(import.meta.url);
 const axePath = require.resolve('axe-core/axe.min.js');
@@ -224,6 +224,16 @@ test('the summary of a list describes it, narrows it as Filter does, and can be 
   await expect(box.getByRole('heading', { name: 'Reaction' })).toBeVisible();
   await page.waitForTimeout(500);
   await page.screenshot({ path: 'test-results/summary.png' });
+  // Every figure's first bar is on one line, and so are the first words beneath.
+  const line = async (l: Locator) => (await l.boundingBox())!.y;
+  const first = [box.getByRole('button', { name: /^received/ }), box.getByRole('button', { name: /^urgent/ }), box.getByRole('button', { name: /^nausea/ })];
+  for (const one of first.slice(1)) expect(Math.abs((await line(one)) - (await line(first[0])))).toBeLessThan(2);
+  const bars = await box.locator('.pf-v6-l-grid__item').evaluateAll((items) => items.map((i) => i.querySelector('svg')!.getBoundingClientRect().y));
+  expect(Math.max(...bars) - Math.min(...bars)).toBeLessThan(2);
+  // Words are nearer their own bar than the next one down.
+  const words = (await first[2].boundingBox())!;
+  const [own, next] = await box.locator('.pf-v6-l-grid__item', { has: page.getByRole('heading', { name: 'Reaction' }) }).locator('path[role="presentation"]').evaluateAll((all) => [...new Set(all.map((p) => Math.round(p.getBoundingClientRect().y)))].sort((a, b) => a - b).map((y) => y + 4));
+  expect(words.y + words.height / 2 - own).toBeLessThan(next - (words.y + words.height / 2));
   const height = (await box.boundingBox())!.height;
   const received = box.getByRole('button', { name: /^received/ });
   await received.click();

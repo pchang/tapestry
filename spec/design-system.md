@@ -1,6 +1,6 @@
 # Design System Spec
 
-Version 1.32. December 28, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.101, sections 3.6, 3.7, 5.1, 5.4 and 7.
+Version 1.33. December 29, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.101, sections 3.6, 3.7, 5.1, 5.4 and 7.
 
 This spec chooses the design system for the platform and defines how agents read it. It is platform-level and domain-free.
 
@@ -219,7 +219,7 @@ To do, the list of a type's objects and the search page are object lists (patter
 
 **Summary of a list** (platform spec 5.2, Summary of a list) sits between the list's title and count and its list bar, on a type's page, a metric's page, a one-type search and an object's tab. It scrolls away with the page; the list bar below it is what sticks.
 
-- **One row of up to four figures** on a card, side by side from lg up, two to a row from md up and one on phones, each with its name and drawn by Figures (5.1). It is no taller than a row of the list's cards, so the objects are still in view beneath it. In the object panel they are two to a row from lg up.
+- **One row of up to four figures** on a card, side by side from lg up, two to a row from md up and one on phones, each with its name and drawn by Figures (5.1). Under its name each has its bar, then its words, so the bars of a row line up. Words are nearer their own bar than the next one down. It is about as tall as a row of the list's cards, so the objects are still in view beneath it. In the object panel they are two to a row from lg up.
 - **Parts in no order show the first three,** then how many more are in Filter. Each bar is that part's share of the objects shown. They keep their places while the list is narrowed.
 - **What needs attention** is a bar for each of overdue, due within 7 days and urgent that the list has.
 - **It can be put away.** Its heading, "Summary", is an Expandable section toggle. The choice is kept on the device and applies to every list. On phones it starts collapsed.
@@ -813,3 +813,4 @@ A page at `#/catalog` shows the whole catalog so people can review it on any dev
 | 1.30 | 2026-12-28 | How an overview is used, in the dialog that changes it (section 4.4; platform spec 0.100). |
 | 1.31 | 2026-12-28 | Ask in the bar above a list takes the regular icon color, like Filter beside it and the masthead's Ask; on a card, a row and the object panel it keeps the brand color (section 1, Visual style). |
 | 1.32 | 2026-12-28 | Filter is over every list, and the summary of a list (section 4.3; platform spec 0.101), built: three parts of a spread before the rest are in Filter, and how a chosen part shows. Catalog: Button isChosen, and ExpandableSection as a heading that keeps whether it is open; tokens for a chosen part's surface and weight. |
+| 1.33 | 2026-12-29 | Summary of a list (section 4.3): every figure has its bar first and its words beneath, so the bars of a row line up. |

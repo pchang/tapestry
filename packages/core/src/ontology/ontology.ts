@@ -37,7 +37,26 @@ export function loadGraph(turtle: string[]): Graph {
   const store = new oxigraph.Store();
   for (const source of turtle) store.load(source, { format: 'text/turtle' });
   nameBlankNodes(store);
+  setTemplatePartsAside(store);
   return { store, dataset: defaultGraphDataset(store) };
+}
+
+/** The graph the parts of templates are kept in (platform spec 3.3, Starting points, Templates of an object). */
+export const TEMPLATE_PARTS = `${NS.p}TemplateParts`;
+
+/**
+ * Moves the parts of templates to a graph of their own. They hold a type's own properties and states, so in the default
+ * graph a question asked by property alone, such as a measure's or a rule's, would find them as if they were objects.
+ */
+function setTemplatePartsAside(store: oxigraph.Store): void {
+  const graph = oxigraph.namedNode(TEMPLATE_PARTS);
+  const parts = store.match(null, oxigraph.namedNode(`${NS.rdf}type`), oxigraph.namedNode(`${NS.p}TemplatePart`), oxigraph.defaultGraph()) as oxigraph.Quad[];
+  for (const { subject } of parts) {
+    for (const q of store.match(subject, null, null, oxigraph.defaultGraph()) as oxigraph.Quad[]) {
+      store.delete(q);
+      store.add(oxigraph.quad(q.subject, q.predicate, q.object, graph));
+    }
+  }
 }
 
 /**

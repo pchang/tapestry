@@ -2871,7 +2871,7 @@ p:opensIn a rdf:Property ;
   rdfs:range p:AuthoringTool .
 
 # Templates of an object (platform spec 3.3, Starting points): structure, never objects. A part names its type by
-# p:partType, not as its class, so no list, count or search finds it.
+# p:partType, not as its class, and is kept in a graph of its own once loaded, so no list, count, search or rule finds it.
 
 p:ObjectTemplate a rdfs:Class ;
   rdfs:label "template of an object" ;

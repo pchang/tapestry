@@ -57,7 +57,7 @@ import {
   difference as differenceOf,
   rolePermissions,
 } from '../ontology/holdings';
-import { ask, defaultGraphDataset, listMembers, NS, select, type Graph } from '../ontology/ontology';
+import { ask, defaultGraphDataset, listMembers, NS, select, TEMPLATE_PARTS, type Graph } from '../ontology/ontology';
 import { checkBrandColor, normalHex, refusalOf } from '../design/palette';
 import { LookError, logoProblems, type Look } from '../design/look';
 import { DescriptionError } from '../ontology/describe';
@@ -3933,7 +3933,7 @@ export class Gateway {
       description: r.description,
       version: r.version,
       blanks: this.q(`SELECT ?name ?label WHERE { <${r.t}> p:blank ?b . ?b p:blankName ?name ; rdfs:label ?label ; p:order ?order } ORDER BY ?order`).map((b) => ({ name: b.name, label: b.label })),
-      brings: this.q(`SELECT ?type ?label ?plural (COUNT(?part) AS ?n) (MIN(?order) AS ?first) WHERE { <${r.t}> p:templatePart ?part . ?part p:partType ?type ; p:order ?order . ?type rdfs:label ?label ; p:pluralLabel ?plural } GROUP BY ?type ?label ?plural ORDER BY ?first`)
+      brings: this.q(`SELECT ?type ?label ?plural (COUNT(?part) AS ?n) (MIN(?order) AS ?first) WHERE { <${r.t}> p:templatePart ?part . GRAPH <${TEMPLATE_PARTS}> { ?part p:partType ?type ; p:order ?order } ?type rdfs:label ?label ; p:pluralLabel ?plural } GROUP BY ?type ?label ?plural ORDER BY ?first`)
         .filter((b) => this.canRead(principal, b.type))
         .map((b) => ({ label: Number(b.n) === 1 ? b.label : b.plural, count: Number(b.n) })),
     }));
@@ -3953,10 +3953,10 @@ export class Gateway {
     }
     if (problems.length) throw new GatewayError(400, problems);
     const root = this.q(`SELECT ?o WHERE { <${template}> p:templateObject ?o }`)[0].o;
-    const nodes = this.q(`SELECT ?part ?type WHERE { <${template}> p:templatePart ?part . ?part p:partType ?type ; p:order ?order } ORDER BY ?order`);
+    const nodes = this.q(`SELECT ?part ?type WHERE { <${template}> p:templatePart ?part . GRAPH <${TEMPLATE_PARTS}> { ?part p:partType ?type ; p:order ?order } } ORDER BY ?order`);
     const keys = new Map([[root, WHOLE], ...nodes.map((n): [string, string] => [n.part, n.part.slice(n.part.lastIndexOf('-') + 1)])]);
     const valuesOf = (node: string): RawValue[] =>
-      (this.graph.store.match(namedNode(node), null, null, defaultGraph()) as oxigraph.Quad[])
+      (this.graph.store.match(namedNode(node), null, null, namedNode(TEMPLATE_PARTS)) as oxigraph.Quad[])
         .filter((q) => q.predicate.value !== RDF_TYPE && !q.predicate.value.startsWith(NS.p))
         .map((q): RawValue => {
           const property = q.predicate.value;

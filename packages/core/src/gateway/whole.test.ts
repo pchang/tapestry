@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { NS } from '../ontology/ontology';
+import { NS, select } from '../ontology/ontology';
 import { withSeed } from '../test/lifeSciences';
 import type { Gateway, Principal } from './gateway';
 import { fillBlanks, leftOutWith } from './whole';
@@ -45,6 +45,10 @@ describe('protocol templates (domain spec 3.9)', () => {
   it('are structure, so no list or count finds their parts', () => {
     const g = withSeed();
     const writer = person(g, 'Medical Writer');
+    const store = (g as unknown as { graph: { store: Parameters<typeof select>[0] } }).graph.store;
+    // Nor does a question asked by property alone.
+    expect(select(store, `SELECT ?x WHERE { ?x ls:protocolName ?o FILTER(CONTAINS(STR(?o), "{")) }`)).toEqual([]);
+    expect(select(store, `SELECT ?x WHERE { ?x ls:specifiedIn ?p FILTER NOT EXISTS { ?x p:identifier ?i } }`)).toEqual([]);
     for (const type of ['Protocol', 'Arm', 'PlannedVisit']) expect(g.find(writer, ls(type)).some((o) => /\{|Template/.test(`${o.iri} ${o.title}`))).toBe(false);
   });
 });

@@ -301,6 +301,7 @@ class Combiner {
       else {
         // What protects people is kept from either (platform spec 3.1, Combining).
         if (p.deadline) q.deadline = true;
+        if (p.addsUp) q.addsUp = true;
         if (p.sensitive) q.sensitive = true;
         if (p.identifiesPerson) q.identifiesPerson = true;
       }

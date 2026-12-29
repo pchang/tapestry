@@ -42,13 +42,19 @@ function periods(name: string, said: string, parts: BriefingPart[]): ViewNode {
   };
 }
 
+/** An amount and its unit, its thousands parted. */
+const amountSaid = (n: number, unit?: string) => `${n.toLocaleString('en-US', { maximumFractionDigits: 2 })}${unit ? ` ${unit}` : ''}`;
 /** What a share says: "10 of 240 planned enrollment", or that nobody has recorded it. */
 const shareSaid = (f: BriefingFigure) =>
   f.count === undefined ? 'Not recorded yet' : f.whole ? `${f.count} of ${f.whole.count}${f.whole.label ? ` ${inText(f.whole.label)}` : ''}` : String(f.count);
 
 function tile(f: BriefingFigure, opens: Opens): ViewNode {
   const health = f.health ? HEALTH[f.health] : undefined;
-  const under = f.count === undefined ? 'not recorded yet' : f.whole ? `of ${f.whole.count}${f.whole.label ? ` ${inText(f.whole.label)}` : ''}` : undefined;
+  const amount = f.amount;
+  const across = amount && f.opens ? counted(f.count ?? 0, f.typeLabel ?? 'object', f.pluralLabel ?? 'objects') : undefined;
+  const under = amount
+    ? across && ('total' in amount ? `in total, across ${across}` : `middle of ${across}, from ${amountSaid(amount.lowest)} to ${amountSaid(amount.highest)}`)
+    : f.count === undefined ? 'not recorded yet' : f.whole ? `of ${f.whole.count}${f.whole.label ? ` ${inText(f.whole.label)}` : ''}` : undefined;
   const asOf = f.asOf ? `as of ${formatDate(f.asOf)}` : f.on ? `${f.on.label} ${formatDate(f.on.date)}` : undefined;
   return {
     component: 'GridItem',
@@ -67,7 +73,7 @@ function tile(f: BriefingFigure, opens: Opens): ViewNode {
                 component: 'Stack',
                 props: { hasGutter: true },
                 children: [
-                  { component: 'StackItem', props: { isFilled: true }, children: [{ component: 'Content', props: { label: f.count === undefined ? '–' : String(f.count), isEditorial: true } }, ...[under, asOf].flatMap((s) => (s ? [text(s, 'small')] : []))] },
+                  { component: 'StackItem', props: { isFilled: true }, children: [{ component: 'Content', props: { label: amount ? amountSaid('total' in amount ? amount.total : amount.middle, amount.unit) : f.count === undefined ? '–' : String(f.count), isEditorial: true } }, ...[under, asOf].flatMap((s) => (s ? [text(s, 'small')] : []))] },
                   ...(health ? [{ component: 'StackItem', children: [{ component: 'Label', props: { label: health.label, status: health.status, isCompact: true } }] } as ViewNode] : []),
                 ],
               },
@@ -150,7 +156,7 @@ const tiled = (tier: BriefingFigures, draw: (f: BriefingFigure) => ViewNode, wha
 /** Which briefing it is, for which role, and what each figure counts; for an owner of the type, the way to change it. */
 function why(b: BriefingView, object?: string): ViewNode {
   const from = b.briefings.map((x) =>
-    x.reference ? `${x.label}, version ${x.version}: how the platform briefs anyone on something of this kind.` : `${x.label}, version ${x.version}${x.role ? `, for the ${x.role}` : ''}. It adapts ${x.adapts}.`,
+    x.reference ? `${x.label}, version ${x.version}: how the platform briefs anyone on something of this kind, led by what your role works on.` : `${x.label}, version ${x.version}${x.role ? `, for the ${x.role}` : ''}. It adapts ${x.adapts}.`,
   );
   const figures = [b.vitalSigns, b.shape, b.specifics].flatMap((t) => [...t.shown, ...t.more]);
   return {

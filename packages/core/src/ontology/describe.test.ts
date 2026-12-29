@@ -45,6 +45,12 @@ describe('a compiled world', () => {
     expect(claim.state).toMatchObject({ Status: 'open', Kind: 'property' });
   });
 
+  it('says which of its numbers add up, and refuses that of anything else', async () => {
+    const { ontology } = compileWorld(claimsDescription());
+    expect(select(loadOntology([ontology]).store, 'SELECT ?l WHERE { ?p p:addsUp true ; rdfs:label ?l }').map((r) => r.l)).toEqual(['amount']);
+    expect(await refused(withChange((d) => (d.types[1].properties![0].addsUp = true)))).toEqual(['Type Claim: property summary adds up but is not a number']);
+  });
+
   it('runs its methods only where their preconditions hold, and by the roles that may run them', async () => {
     const { gateway } = await compiledWorld(claimsDescription());
     const offered = await gateway.methods(tomas, 'CLM-1');

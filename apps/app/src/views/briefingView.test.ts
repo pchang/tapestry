@@ -52,6 +52,28 @@ describe('the briefing', () => {
     expect(json).not.toContain('"Part 6 3"');
   });
 
+  it('says an amount as its total or its middle, over how many, with its thousands parted', () => {
+    const claims = { reading: 'amount' as const, typeLabel: 'Claim', pluralLabel: 'Claims' };
+    const root = drawn(
+      briefing({
+        vitalSigns: {
+          shown: [
+            figure({ ...claims, key: 't', label: 'Claim amount', count: 12, amount: { total: 67200.5 } }),
+            figure({ ...claims, key: 'm', label: 'Claim age', count: 1, amount: { lowest: 1000, middle: 2500, highest: 9400, unit: 'days' } }),
+            figure({ key: 'o', label: 'Amount', reading: 'amount', count: 1, opens: false, amount: { total: 4200 } }),
+          ],
+          more: [],
+        },
+      }),
+    );
+    expect(errors(root)).toEqual([]);
+    const json = JSON.stringify(root);
+    for (const words of ['"67,200.5"', 'in total, across 12 claims', '"2,500 days"', 'middle of 1 claim, from 1,000 to 9,400', '"4,200"']) expect(json).toContain(words);
+    // Its own amount counts nothing, so it opens nothing and says nothing beneath.
+    expect(json).not.toContain('1 object');
+    expect(json).not.toContain(figureTab('o'));
+  });
+
   it('says a number nobody has recorded, never a zero, and opens nothing for it', () => {
     const unrecorded = figure({ count: undefined, opens: false, reading: 'share', whole: { count: 240, label: 'Planned enrollment' } });
     const root = drawn(briefing({ vitalSigns: { shown: [unrecorded], more: [] }, shape: { shown: [unrecorded], more: [] } }));

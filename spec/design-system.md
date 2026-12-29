@@ -1,6 +1,6 @@
 # Design System Spec
 
-Version 1.34. December 29, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.102, sections 3.6, 3.7, 5.1, 5.4 and 7.
+Version 1.35. December 29, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.103, sections 3.6, 3.7, 5.1, 5.4 and 7.
 
 This spec chooses the design system for the platform and defines how agents read it. It is platform-level and domain-free.
 
@@ -265,7 +265,7 @@ Every object opens in a side panel (platform spec 5.1, Within an object). It is 
   - **The briefing** (platform spec 3.3, Briefings) opens the Overview, before its details. It is one column of tiers, each a section (4.5), from general to specific, and drawn the same way for every type and role:
     1. **Verdict.** One line, larger than body text: its health as a status label, as on Home, then the sentence. A sentence a model wrote ends with the AI cue, "Worded by AI", with the model in its tooltip, and takes the place of the rules' sentence. Where one may come, the sentence's place holds two lines from the start, so from md up what is below it does not move; on a phone a long one takes a few lines more, and what is below moves down. The change is not announced: it says the same thing better.
     2. **Your move.** The work waiting inside the object, grouped by method, such as "Close query · 3", each opening those objects as a list; then what others hold, in one quiet line, "Held by:" and each role with how many of the objects here wait on it, such as "Clinical Reviewer 7", each a link to them; last, "nobody" with the objects that have a task open that no one may do. The object's own methods stay in the header and are not repeated here as buttons; for an object that moves along, a line for each step open on it says whose it is, such as "Answer request waits for the Clinical Reviewer."
-    3. **Vital signs.** Up to four tiles, as Home's Your world draws them, two to a row on phones and four from md up. A number of days says its date beneath, such as "due Jan 3, 2027" or "since Dec 14, 2026".
+    3. **Vital signs.** Up to four tiles, as Home's Your world draws them, two to a row on phones and four from md up. A number of days says its date beneath, such as "due Jan 3, 2027" or "since Dec 14, 2026". An amount is its total, with "in total, across 12 claims" beneath, or its middle value, with "middle of 12 claims, from 200 to 9,400"; thousands are parted, and an object's own amount has nothing beneath.
     4. **Shape.** Up to three figures, each under its question as a heading, such as "Where is the unverified data?", drawn by Figures (5.1). One to a row on phones, two from lg up.
     5. **Specifics.** The few objects behind it as a compact list, each opening in the panel, with a link to the rest, such as "See all 14".
     - Then **Details**: the properties, Linked and About, as below.
@@ -815,3 +815,4 @@ A page at `#/catalog` shows the whole catalog so people can review it on any dev
 | 1.32 | 2026-12-28 | Filter is over every list, and the summary of a list (section 4.3; platform spec 0.101), built: three parts of a spread before the rest are in Filter, and how a chosen part shows. Catalog: Button isChosen, and ExpandableSection as a heading that keeps whether it is open; tokens for a chosen part's surface and weight. |
 | 1.33 | 2026-12-29 | Summary of a list (section 4.3): every figure has its bar first and its words beneath, so the bars of a row line up. |
 | 1.34 | 2026-12-29 | Primary methods (section 4.3; platform spec 0.102): every open main action is primary, or two or more equal tasks when none is, and all of them are raised to a list's row. Before, more than one meant none. The summary of a list is laid out by the room it has, in the object panel too. Catalog: Grid isFitted. |
+| 1.35 | 2026-12-29 | An amount among an overview's vital signs (section 4.4; platform spec 0.103, section 3.3). |

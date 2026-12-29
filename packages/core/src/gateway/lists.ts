@@ -41,6 +41,8 @@ export interface HeldNumber {
   key: string;
   label: string;
   unit?: string;
+  /** Whether its total means something (`p:addsUp`). */
+  addsUp?: true;
   held: Record<string, number>;
 }
 
@@ -116,7 +118,7 @@ function evenness(sizes: number[]): number {
 }
 
 /** The middle value: the median, halfway between the two in the middle when there is an even number. */
-function middle(sorted: number[]): number {
+export function middle(sorted: number[]): number {
   const half = sorted.length / 2;
   return sorted.length % 2 ? sorted[Math.floor(half)] : (sorted[half - 1] + sorted[half]) / 2;
 }

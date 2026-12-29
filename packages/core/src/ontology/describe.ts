@@ -54,6 +54,8 @@ export interface PropertyDescription {
   label: string;
   kind: PropertyKind;
   deadline?: boolean;
+  /** True when a number's total over several objects means something, such as an amount; a score or an age does not add up. */
+  addsUp?: boolean;
   /** True when only the roles that see it (RoleDescription.sees) see its values. */
   sensitive?: boolean;
   /** True when its value identifies a person, such as a name: given to a model as withheld. Only on a type that holds personal data. */
@@ -303,13 +305,15 @@ function shape(input: unknown, reasons: string[], options: CompileOptions = {}):
     if (typeof t.prefix !== 'string' || !PREFIX.test(t.prefix)) reasons.push(`${at}: its identifier prefix is not two to five capital letters`);
     list(`${at}: its properties`, t.properties, false).forEach((p, j) => {
       if (!isObject(p)) return reasons.push(`${at}: property ${j + 1} is not an object`);
-      only(`${at}: property ${j + 1}`, p, ['label', 'kind', 'deadline', 'sensitive', 'identifiesPerson', 'source']);
+      only(`${at}: property ${j + 1}`, p, ['label', 'kind', 'deadline', 'addsUp', 'sensitive', 'identifiesPerson', 'source']);
       flag(`${at}: property ${String(p.label)}`, p, 'sensitive');
       flag(`${at}: property ${String(p.label)}`, p, 'identifiesPerson', 'identifies a person');
       words(`${at}: property ${j + 1}'s label`, p.label);
       kind(`${at}: property ${String(p.label ?? j + 1)}'s kind`, p.kind);
       if (p.deadline !== undefined && typeof p.deadline !== 'boolean') reasons.push(`${at}: property ${String(p.label)}: deadline is not true or false`);
       if (p.deadline && p.kind !== 'date') reasons.push(`${at}: property ${String(p.label)} is a deadline but not a date`);
+      if (p.addsUp !== undefined && typeof p.addsUp !== 'boolean') reasons.push(`${at}: property ${String(p.label)}: addsUp is not true or false`);
+      if (p.addsUp && p.kind !== 'number' && p.kind !== 'whole number') reasons.push(`${at}: property ${String(p.label)} adds up but is not a number`);
       text(`${at}: property ${String(p.label)}'s source`, p.source, false);
     });
     list(`${at}: its states`, t.states, false).forEach((s, j) => {
@@ -445,7 +449,7 @@ interface Type {
   description: TypeDescription;
   iri: string;
   local: string;
-  properties: Map<string, { iri: string; kind: PropertyKind; deadline: boolean; label: string; sensitive: boolean; identifiesPerson: boolean }>;
+  properties: Map<string, { iri: string; kind: PropertyKind; deadline: boolean; addsUp: boolean; label: string; sensitive: boolean; identifiesPerson: boolean }>;
   dimensions: Map<string, Dimension>;
   /** Every property-like term of the type, by term, so two parts never make the same one. */
   terms: Map<string, string>;
@@ -554,7 +558,7 @@ class Compiler {
       for (const p of t.properties ?? []) {
         const iri = `${this.ns}${camel(t.label)}${pascal(p.label)}`;
         if (!this.claim(`Type ${t.label}: property`, p.label, iri, propertyTerms)) continue;
-        type.properties.set(p.label, { iri, kind: p.kind, deadline: Boolean(p.deadline), label: p.label, sensitive: Boolean(p.sensitive), identifiesPerson: Boolean(p.identifiesPerson) });
+        type.properties.set(p.label, { iri, kind: p.kind, deadline: Boolean(p.deadline), addsUp: Boolean(p.addsUp), label: p.label, sensitive: Boolean(p.sensitive), identifiesPerson: Boolean(p.identifiesPerson) });
         // Only a type that holds personal data has a property that identifies a person (platform spec 3.1, Personal data).
         if (p.identifiesPerson && !t.personalData) this.refuse(`Type ${t.label}: property ${p.label} identifies a person, but ${t.label} does not hold personal data`);
       }
@@ -829,7 +833,7 @@ class Compiler {
         `  ${P('inDomain')} ${ref(domainOf(td.domain))} ; ${P('identifierPrefix')} ${lit(td.prefix)}${firstText ? ` ;\n  ${P('titleTemplate')} ${lit(`{${WORLD_PREFIX}:${firstText.iri.slice(this.ns.length)}}`)}` : ''}${access.length ? ` ;\n  ${access.join(' ; ')}` : ''} .`,
       );
       for (const p of t.properties.values()) {
-        const marks = [...(p.deadline ? [`${P('isDeadline')} true`] : []), ...(p.sensitive ? [`${P('sensitive')} true`] : []), ...(p.identifiesPerson ? [`${P('identifiesPerson')} true`] : [])];
+        const marks = [...(p.deadline ? [`${P('isDeadline')} true`] : []), ...(p.addsUp ? [`${P('addsUp')} true`] : []), ...(p.sensitive ? [`${P('sensitive')} true`] : []), ...(p.identifiesPerson ? [`${P('identifiesPerson')} true`] : [])];
         out.push(`${ref(p.iri)} a ${ref(`${NS.owl}DatatypeProperty`)} ; ${label(p.label)}${marks.map((x) => ` ; ${x}`).join('')} .`);
       }
       for (const [recordLabel, iri] of t.recorded) {

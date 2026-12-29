@@ -1,8 +1,12 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import { NS } from '../ontology/ontology';
+import { compileWorld, type WorldDescription } from '../ontology/describe';
+import { loadOntology } from '../ontology/files';
+import { busyClaimsDescription } from '../test/claimsDescription';
 import { withSeed } from '../test/lifeSciences';
 import { countedAs, type BriefingFigure, type BriefingView } from './briefing';
+import { Gateway as World } from './gateway';
 
 // Briefings (platform spec 3.3): how two people are briefed on one study, held to the domain spec's answer key (section 6).
 vi.setConfig({ testTimeout: 30_000 });
@@ -121,7 +125,7 @@ describe('any briefing', () => {
     expect(m.refused).toBeUndefined();
     // The reference still answers from what the study contains.
     expect(said(b.vitalSigns.shown)).toMatchObject({ 'Open data queries': '3' });
-    expect(b.shape.shown.map((f) => f.label)).toContain('Which part holds the most work?');
+    expect(b.shape.shown.map((f) => f.label)).toContain('Which part holds the most of your work?');
     await opensWhatItCounts(g, ben, 'ST-01');
   });
 
@@ -249,6 +253,84 @@ describe('any briefing', () => {
     // The target is 500 ms (platform spec section 7); a test machine under load is given twice that.
     expect(performance.now() - start).toBeLessThan(1000);
   });
+});
+
+/** A world compiled from its description alone (platform spec 3.3, From the description, for each role): nobody wrote an overview for it. */
+describe('a described world', () => {
+  const described = (change: (d: WorldDescription) => void = () => {}) => {
+    const d = busyClaimsDescription();
+    change(d);
+    const world = compileWorld(d);
+    return new World(loadOntology([world.ontology, world.seed]), { now });
+  };
+  const [tomas, kim] = [as('tomas-reyes'), as('kim-vale')];
+  const claim = { typeLabel: 'Claim', pluralLabel: 'Claims' };
+
+  it('leads with the work of someone who does it, and with the whole for someone who reads it', async () => {
+    const g = described();
+    const [does, reads] = [(await g.brief(tomas, 'POL-1'))!, (await g.brief(kim, 'POL-1'))!];
+    expect(does.briefings[0]).toMatchObject({ label: 'Holds work', reference: true });
+    expect(does.vitalSigns.shown[0]).toMatchObject({ label: 'Claims waiting for you', count: 6, whole: { count: 8 } });
+    expect(reads.vitalSigns.shown[0]).toMatchObject({ label: 'Claims still open', count: 6, whole: { count: 8 } });
+    expect(does.specifics.shown.map((f) => f.label)).toEqual(['What waits for you here?']);
+    expect(reads.specifics.shown.map((f) => f.label)).toEqual(['What is still open here?']);
+    for (const who of [tomas, kim]) await opensWhatItCounts(g, who, 'POL-1');
+  });
+
+  it('totals a number the description says adds up, and never one it does not', async () => {
+    const total = (await described().brief(tomas, 'POL-1'))!.vitalSigns.shown.at(-1)!;
+    expect(total).toMatchObject({ label: 'Claim amount', reading: 'amount', amount: { total: 37200 }, count: 7, ...claim });
+    const unsaid = (await described((d) => delete d.types[1].properties![1].addsUp).brief(tomas, 'POL-1'))!.vitalSigns.shown.at(-1)!;
+    expect(unsaid).toMatchObject({ label: 'Claim amount', amount: { lowest: 3000, middle: 5000, highest: 8000 } });
+    expect(unsaid.amount).not.toHaveProperty('total');
+    // A claim shows its own, which counts no objects.
+    const own = (await described().brief(tomas, 'CLM-1'))!.vitalSigns.shown.at(-1)!;
+    expect(own).toMatchObject({ label: 'Amount', amount: { total: 4200 }, opens: false });
+  });
+
+  it('says how the claims divide by what classifies them', async () => {
+    const divided = (await described().brief(tomas, 'POL-1'))!.shape.shown.find((f) => f.label === 'How do the claims divide by kind?')!;
+    expect(divided.parts!.map((p) => `${p.label} ${p.count}`)).toEqual(['property 3', 'auto 5']);
+  });
+
+  it('gives no trace of an amount withheld from the role', async () => {
+    const g = described((d) => (d.roles.at(-1)!.doesNotSee = [{ type: 'Claim', property: 'amount' }]));
+    for (const o of ['POL-1', 'CLM-1']) expect(JSON.stringify([(await g.brief(kim, o))!.vitalSigns, (await g.brief(kim, o))!.shape])).not.toMatch(/amount/i);
+    expect(said((await g.brief(tomas, 'POL-1'))!.vitalSigns.shown)).toHaveProperty('Claim amount');
+  });
+
+  it('follows the description when a role changes', async () => {
+    const g = described((d) => (d.roles.at(-1)!.runs = ['Settle claim']));
+    expect((await g.brief(kim, 'POL-1'))!.vitalSigns.shown[0]).toMatchObject({ label: 'Claims waiting for you', count: 3 });
+  });
+
+  it('puts the type a role works on before one with more work', async () => {
+    const g = described((d) => {
+      d.types.push({ label: 'Renewal', plural: 'Renewals', purpose: 'A renewal of a policy.', prefix: 'REN', states: [{ label: 'Status', values: [{ label: 'due' }, { label: 'renewed' }] }] });
+      d.relationships!.push({ label: 'renewal of', inverse: 'renewals', from: 'Renewal', to: 'Policy', one: true, partOf: true });
+      d.methods!.push({ label: 'Renew', purpose: 'Renews it.', on: 'Renewal', needs: [{ states: 'Status', values: ['due'] }], moves: [{ states: 'Status', to: 'renewed' }] });
+      Object.assign(d.roles.at(-1)!, { reaches: ['Claim', 'Policy', 'Renewal'], runs: ['Renew'] });
+      d.roles[0].reaches.push('Renewal');
+      for (const i of [1, 2]) d.examples!.push({ type: 'Renewal', identifier: `REN-${i}`, links: { 'renewal of': 'POL-1' } });
+    });
+    const [renews, adjusts] = [(await g.brief(kim, 'POL-1'))!, (await g.brief(tomas, 'POL-1'))!];
+    expect(renews.vitalSigns.shown[0]).toMatchObject({ label: 'Renewals waiting for you', count: 2 });
+    expect(renews.shape.shown[0].label).toBe('Where do the renewals stand?');
+    expect(adjusts.shape.shown[0].label).toBe('Where do the claims stand?');
+  });
+});
+
+/** The rules, held to the briefing written by hand for the same role: what it leads with, they find from the ontology. */
+it('finds for itself what a written briefing leads with', async () => {
+  const quiet = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const derived = (await world('ls:StudyData-queriesOpen p:inState lst:SiteStatus-activated .').brief(ben, 'ST-01'))!;
+  quiet.mockRestore();
+  expect(derived.briefings[0].reference).toBe(true);
+  const written = (await world().brief(ben, 'ST-01'))!;
+  const { 'Overdue visits': _byDate, ...signs } = said(written.vitalSigns.shown);
+  expect(Object.keys(said(derived.vitalSigns.shown))).toEqual(expect.arrayContaining(Object.keys(signs)));
+  const parts = (b: BriefingView) => b.shape.shown.flatMap((f) => (f.pluralLabel === 'Data Queries' ? [f.parts] : []))[0];
+  expect(parts(derived)).toEqual(parts(written));
 });
 
 it('says a figure in running text, in the singular for one', () => {

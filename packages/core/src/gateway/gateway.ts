@@ -1922,7 +1922,20 @@ export class Gateway {
       matching: (t, states, pastDue) => this.matching(principal, t, states, pastDue, this.today()),
       healthOf: (count, watch, risk, more) => this.healthOf(count, watch, risk, more),
       tasksOn: (objects) => this.tasksOn(principal, objects),
+      worksOn: (t) => this.worksOn(principal, t),
+      numbersOf: (objects, t) => {
+        const list = objects.map((iri) => ({ iri, type: t }));
+        return list.length ? this.numbersOf(this.hiddenIn(principal, list), list) : [];
+      },
     };
+  }
+
+  /** How much the principal's roles work on a type (spec 3.3, From the description): 2 for running a task on it, 1 for any other method, creating or editing, 0 for reading. */
+  private worksOn(principal: Principal, type: string): 0 | 1 | 2 {
+    const holds = this.effective(principal);
+    const runs = (methods: Record<string, string>[]) => methods.some((m) => holds.running(m.method, type).length);
+    if (runs(this.taskMethods(type))) return 2;
+    return holds.creating(type).length || holds.editing(type).length || runs(this.q(`SELECT DISTINCT ?method WHERE { ?method a p:Method ; p:appliesTo <${type}> }`)) ? 1 : 0;
   }
 
   // ---------------------------------------------------------------- changing an overview (spec 3.3, Briefings)
@@ -2893,9 +2906,9 @@ export class Gateway {
   }
 
   /** What of each listed object the principal may not read, as reading the object itself decides it (spec 3.3). */
-  private hiddenIn(principal: Principal, list: ObjectSummary[]): (object: string, property: string) => boolean {
+  private hiddenIn(principal: Principal, list: Pick<ObjectSummary, 'iri' | 'type'>[]): (object: string, property: string) => boolean {
     const hidden = new Map(list.map((o) => [o.iri, this.hidden(principal, o.iri)]));
-    for (const o of list) if (hidden.get(o.iri)!.has(o.type)) throw new GatewayError(404, [`No object ${o.identifier}`]);
+    for (const o of list) if (hidden.get(o.iri)!.has(o.type)) throw new GatewayError(404, [`No object ${this.identifierOf(o.iri)}`]);
     for (const { prop, shape } of this.q(`SELECT ?prop ?shape WHERE { ?rule p:hides ?prop ; p:hiddenWhen ?shape }`)) {
       for (const { o } of this.q(`SELECT DISTINCT ?o WHERE { VALUES ?o { ${iris(list)} } ?o <${prop}> ?v }`)) if (this.conformsSync(o, shape)) hidden.set(o, new Set([...hidden.get(o)!, prop]));
     }
@@ -3009,12 +3022,12 @@ export class Gateway {
   }
 
   /** The numbers the objects hold that the principal may read. A place in an order is not an amount. */
-  private numbersOf(hides: (object: string, property: string) => boolean, list: ObjectSummary[]): HeldNumber[] {
+  private numbersOf(hides: (object: string, property: string) => boolean, list: Pick<ObjectSummary, 'iri'>[]): HeldNumber[] {
     const found = new Map<string, HeldNumber>();
-    for (const r of this.q(`SELECT ?o ?prop ?label ?value ?unit WHERE { VALUES ?o { ${iris(list)} } ?o ?prop ?value . ?prop rdfs:label ?label FILTER(isNumeric(?value)) FILTER(?prop != p:order)
-        OPTIONAL { ?prop p:unitLabel ?unit } } ORDER BY ?label`)) {
+    for (const r of this.q(`SELECT ?o ?prop ?label ?value ?unit ?addsUp WHERE { VALUES ?o { ${iris(list)} } ?o ?prop ?value . ?prop rdfs:label ?label FILTER(isNumeric(?value)) FILTER(?prop != p:order)
+        OPTIONAL { ?prop p:unitLabel ?unit } OPTIONAL { ?prop p:addsUp ?addsUp } } ORDER BY ?label`)) {
       if (hides(r.o, r.prop)) continue;
-      const n = found.get(r.prop) ?? { key: `property:${r.prop}`, label: r.label[0].toUpperCase() + r.label.slice(1), ...(r.unit ? { unit: r.unit } : {}), held: {} };
+      const n = found.get(r.prop) ?? { key: `property:${r.prop}`, label: r.label[0].toUpperCase() + r.label.slice(1), ...(r.unit ? { unit: r.unit } : {}), ...(r.addsUp === 'true' ? { addsUp: true as const } : {}), held: {} };
       found.set(r.prop, n);
       n.held[r.o] = Number(r.value);
     }

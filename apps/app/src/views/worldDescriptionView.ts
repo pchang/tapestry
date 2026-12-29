@@ -52,8 +52,8 @@ export function worldDescriptionSections(d: WorldDescription, said: string[] | '
   const typeNamed = (label: string) => d.types.find((t) => t.label === label);
   const plural = (label: string) => lower(typeNamed(label)?.plural ?? label);
   const roots = d.types.filter((t) => t.scopeRoot).map((t) => t.label);
-  const detail = (p: { label: string; kind: string; deadline?: boolean; sensitive?: boolean; identifiesPerson?: boolean }) =>
-    `${p.label} (${[p.kind, ...(p.deadline ? ['a deadline'] : []), ...(p.identifiesPerson ? ['names the person'] : []), ...(p.sensitive ? ['seen only by some roles'] : [])].join(', ')})`;
+  const detail = (p: { label: string; kind: string; deadline?: boolean; addsUp?: boolean; sensitive?: boolean; identifiesPerson?: boolean }) =>
+    `${p.label} (${[p.kind, ...(p.deadline ? ['a deadline'] : []), ...(p.addsUp ? ['adds up'] : []), ...(p.identifiesPerson ? ['names the person'] : []), ...(p.sensitive ? ['seen only by some roles'] : [])].join(', ')})`;
   // How a thing belongs to the one its people work within: each relationship it follows, said in turn.
   const belongs = (from: string, along: string[]) => {
     let at = from;

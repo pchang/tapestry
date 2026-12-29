@@ -39,6 +39,16 @@ describe('the summary of a list', () => {
     expect(said).not.toContain('d 2');
   });
 
+  it('draws every figure alike: its bar first, then its words', () => {
+    const items = all(view(summary).root).filter((n) => n.component === 'GridItem' && all(n).some((x) => x.component === 'Chart'));
+    expect(items).toHaveLength(4);
+    for (const item of items) {
+      const inside = all(item).map((n) => n.component);
+      const words = all(item).findIndex((n) => n.component === 'Button' || n.component === 'Content');
+      expect(inside.indexOf('Chart')).toBeLessThan(words);
+    }
+  });
+
   it('chooses a value of Filter with a part, and takes it away with the same one', () => {
     const open = token('state:Status', 'open');
     const site = token('link:site', 'a');

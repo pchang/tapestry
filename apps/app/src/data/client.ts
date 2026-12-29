@@ -10,6 +10,8 @@ import type { ListAttribute, ListStatistic, ListSummary, AgentActivity, AskResul
  * spec section 3.4). Every request is made as a principal; the gateway enforces the rules.
  */
 
+import type { WholeFrom, WholeStart } from '@pablo/core/gateway/whole';
+export type { WholeFrom, WholePart, WholeStart } from '@pablo/core/gateway/whole';
 export type { BriefingDraft, DraftQuestion, ListAttribute, ListStatistic, ListSummary, AgentActivity, AskResult, AskTurn, BriefingFigure, BriefingFigures, BriefingPart, BriefingStep, BriefingView, CommitResult, DraftedOverview, OverviewAuthoring, OverviewPreview, ProposedOverview, StartingPointView, Journey, JourneyStatus, ProposalView, SkillProposals, ComparisonView, ConversationView, DraftView, FormField, HomeView, ObjectForm, SetMethodOption, SearchResult, MethodComposition, StepChoice, MethodOption, NavigationDomain, HandedOnView, NextStepsResult, NextStepView, NotificationView, ObjectSummary, ObjectView, Principal, RelationshipEnd, RunView, ToDoItem, World, TalkStart };
 
 /** A refusal from the gateway, with its reasons for the person. */
@@ -104,8 +106,10 @@ export interface GatewayClient {
   propose(principal: Principal, objects: string[], method: string): Promise<SkillProposals>;
   /** The form to create an object of a type, inside a parent when given (platform spec 5.3, Creating and editing objects). */
   createForm(principal: Principal, type: string, parent?: string): Promise<ObjectForm>;
-  previewCreate(principal: Principal, type: string, values: Record<string, string>, parent?: string): Promise<Omit<CommitResult, 'commit'>>;
-  create(principal: Principal, type: string, values: Record<string, string>, parent?: string): Promise<CommitResult>;
+  /** What a new object begins from, with its parts: a template, or a document a connected model reads (platform spec 3.3, A whole). */
+  startWhole(principal: Principal, type: string, given: { template?: string; blanks?: Record<string, string>; file?: { name: string; data: string } }): Promise<WholeStart>;
+  previewCreate(principal: Principal, type: string, values: Record<string, string>, parent?: string, from?: WholeFrom): Promise<Omit<CommitResult, 'commit'>>;
+  create(principal: Principal, type: string, values: Record<string, string>, parent?: string, from?: WholeFrom): Promise<CommitResult>;
   /** Why the object cannot be edited now; empty when it can. */
   editBlocks(principal: Principal, object: string): Promise<string[]>;
   editForm(principal: Principal, object: string): Promise<ObjectForm>;

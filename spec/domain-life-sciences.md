@@ -1,6 +1,6 @@
 # Domain Spec: Life Sciences Thread
 
-Version 0.65. December 28, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.97.
+Version 0.66. December 29, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.104.
 
 This spec applies the abstract platform pattern to three related life sciences domains. It defines the domains, their object types, the links between them, the personas, the journeys the platform must support and the regulatory obligations it must meet. It is the first domain applied under section 6 of the platform spec.
 
@@ -337,7 +337,7 @@ Built, and read by the conformance tests like sections 2.3, 3.3 and 4.3:
 | Agree outcome target | Outcome Target | None | Status is proposed | Status: agreed |
 | Create study scenario | Study Concept | Name | Status is draft | Creates a Study Scenario in draft that explores it, with an empty draft protocol, study budget and site selection |
 | Copy study scenario | Study Scenario | What the copy changes | Its parent is a study concept in draft, or a study | Creates a Study Scenario in draft with copies of its protocol, study budget and site selection |
-| Import protocol | Protocol | A file or text | Status is draft | A connected model recognizes sections and proposes the objects in them, as a Contribution in proposed |
+| Import protocol | Protocol | A file or text | Status is draft | Into a protocol that already exists: a connected model recognizes sections and proposes the objects in them, as a Contribution in proposed. A new protocol is digitized by its starting point instead (section 3.9) |
 | Confirm mapping | Contribution | Corrections | Mapping is proposed | Mapping: confirmed. Creates or updates the protocol objects it maps to (rule D11) |
 | Add objective | Protocol | Statement, level | Status is draft | Creates an Objective specified in the protocol |
 | Define estimand | Objective | Treatment, population, variable, intercurrent events, summary | Level is primary | Creates the Estimand of the objective. Completeness: complete when all five are given |
@@ -393,22 +393,36 @@ Built, and read by the conformance tests like sections 2.3, 3.3 and 4.3:
 
 ### 3.9 Design and Plan skills
 
-Built, and read by the conformance tests. A skill is this sponsor's know-how for a method (platform spec 3.3, Skills): it proposes, and the person decides. Each is version 1.0, approved on November 23, 2026, and may be used by every role that may run its method.
+Built, and read by the conformance tests. A skill is this sponsor's know-how for a method (platform spec 3.3, Skills): it proposes, and the person decides. Each is version 1.0, approved on November 23, 2026, except Start a protocol, which is version 2.0, approved on December 29, 2026. Each may be used by every role that may run its method.
 
 | Skill | Serves | Owner | Proposes | Reference procedure |
 |---|---|---|---|---|
 | Simulation assumptions | Run trial simulation | Biostatistician | Screen failure rate, dropout rate, response on control, response on treatment, serious adverse events per 100 patient-years | Reuses the values recorded on the most recent trial simulation of the scenario, or else of another scenario of the same study concept, and cites it |
 | Recommend a study scenario | Compare study scenarios | Clinical Operations Lead | The scenario to select | Ranks the set by its comparison: fewest forecasts that miss their target first, then fewest forecasts missing; recommends none on a tie |
-| Start a protocol | Create | Medical Writer | Where to begin a new protocol: author from scratch, start from a template, or import a protocol document | None. It names starting points (platform spec 3.3): from scratch opens the create form; a template and a document are not built yet |
+| Start a protocol | Create | Medical Writer | How to begin a new protocol: upload and digitize a document, or create one from a template or from scratch | None. It names starting points (platform spec 3.3) |
 
 **Their instructions,** in short. The full text is kept with each skill's declaration.
 
 - **Simulation assumptions.** Start from the most recent simulation of this scenario or of its study concept's other scenarios. Adjust for what this scenario changes, as its stated change, its protocol's eligibility and schedule and its sites say, and say why for every value. Ground each value in prior simulations, design signals and the protocol, and name the source. Keep each rate within what is plausible for the indication, and say which assumptions rest on weak evidence. The person chooses the outcome measures; the skill does not.
-- **Start a protocol.** A protocol begins one of three ways, in this order: authored from scratch in the platform, from one of the sponsor's approved protocol templates with its sections and standard text in place, or by importing an existing protocol document, such as last year's synopsis, whose objectives, criteria, arms and visits are proposed as structure for review, as Import protocol does (section 3.8). Whichever way it begins, it is a draft the people named for it shape and review.
+- **Start a protocol.** A protocol is uploaded or created. Uploading digitizes an existing protocol or synopsis: its objectives, endpoints, estimands, population, criteria, arms, interventions, visits and assessments are read into structure and proposed for review. Creating begins from one of the sponsor's approved protocol templates or from scratch, in the protocol authoring tool. Whichever way it begins, it is a draft the people named for it shape and review.
 - **Recommend a study scenario.** Weigh each scenario's current forecasts against the study concept's agreed targets first and its proposed targets second; then the budget's fit against its ceiling and the design signals raised. Prefer a scenario that meets every agreed target. Name what each scenario gives up, and, when two are close, what would change the recommendation. Never write the decision's rationale: that is the person's.
 
 So that simulation assumptions can be reused, a trial simulation records every assumption as a number: screen failure rate, dropout rate, response on control and on treatment, and serious adverse events per 100 patient-years, as well as the assumed effect in words.
 
+
+#### Protocol templates
+
+Built, and read by the conformance tests. Each is a template of a Protocol (platform spec 3.3, Starting points): a sample written for this template from common practice (ICH M11, E8, E9(R1) and E10), not a sponsor's own, owned by the Medical Writer, version 1.0, approved on December 29, 2026. Its blanks are filled in wherever they appear.
+
+| Template | For | Blanks | Brings |
+|---|---|---|---|
+| Confirmatory, placebo-controlled | A phase III, randomized, double-blind, parallel-group study of one dose against placebo | Investigational product, Condition, Primary measure | 1 population, 3 objectives, 4 endpoints, 1 estimand, 8 eligibility criteria, 2 arms, 2 interventions, 7 planned visits, 7 assessments |
+| Dose finding | A phase II, randomized, double-blind study of three doses against placebo, to choose the dose to confirm | Investigational product, Condition, Primary measure | 1 population, 3 objectives, 4 endpoints, 1 estimand, 7 eligibility criteria, 4 arms, 4 interventions, 6 planned visits, 7 assessments |
+| First in human | A phase I study of single, then repeated, rising doses in healthy participants, for safety and pharmacokinetics | Investigational product | 1 population, 3 objectives, 4 endpoints, 1 estimand, 7 eligibility criteria, 3 arms, 3 interventions, 6 planned visits, 6 assessments |
+
+**The protocol authoring tool** is the sponsor's structured authoring tool (section 3.4.3). It is not connected yet, so creating a protocol names it where it would open, and the protocol is completed in the platform's own form.
+
+**A sample to upload.** `templates/life-sciences/examples/sample-protocol-synopsis.pdf` is an invented synopsis, for trying Upload a protocol. Reading it needs a connected model.
 
 ### 3.10 Measures and observations
 
@@ -1307,3 +1321,4 @@ Patients, visits, data records, data queries, adverse events, safety cases and m
 | 0.63 | 2026-12-27 | Briefings (section 6; platform spec 0.95): Study for the Clinical Data Manager and for the Clinical Operations Lead, with what each shows for ST-01 as their answer key. Two open questions: enrollment for a role that reaches no patients, and which briefings come next. |
 | 0.64 | 2026-12-27 | The two Study briefings, built (section 6; platform spec 0.96). A study records its reported enrollment, a total with its date and no personal health data, through a new method, Report enrollment, run by the Clinical Data Manager, so the Clinical Operations Lead's overview can say how far enrollment is. |
 | 0.65 | 2026-12-28 | Briefings (section 6; platform spec 0.97): three examples of the reference briefings that every type but Study takes, as part of the answer key. |
+| 0.66 | 2026-12-29 | Starting a protocol (section 3.9; platform spec 0.104): upload and digitize, or create from a template or from scratch, in the protocol authoring tool, which is not connected yet. Three sample protocol templates, and a sample synopsis to upload. |

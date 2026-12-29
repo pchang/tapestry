@@ -1,0 +1,1004 @@
+@prefix p: <https://w3id.org/pablo-platform/platform#> .
+@prefix ls: <https://w3id.org/pablo-platform/life-sciences#> .
+@prefix lst: <https://w3id.org/pablo-platform/life-sciences/term#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# Protocol templates (domain spec 3.9; platform spec 3.3, Starting points): samples written for this template from common
+# practice (ICH M11, E8, E9(R1) and E10), not a sponsor's own. {product}, {condition} and {measure} are their blanks.
+
+ls:ConfirmatoryTemplate a p:ObjectTemplate ;
+  rdfs:label "Confirmatory, placebo-controlled" ;
+  rdfs:comment "A phase III, randomized, double-blind, parallel-group study of one dose against placebo, over 52 weeks." ;
+  p:forType ls:Protocol ;
+  p:owner ls:MedicalWriter ;
+  p:templateVersion "1.0" ;
+  p:approvedOn "2026-12-29"^^xsd:date ;
+  p:order 1 ;
+  p:blank ls:ConfirmatoryTemplate-blank-product, ls:ConfirmatoryTemplate-blank-condition, ls:ConfirmatoryTemplate-blank-measure ;
+  p:templateObject ls:ConfirmatoryTemplate-protocol ;
+  p:templatePart ls:ConfirmatoryTemplate-o1, ls:ConfirmatoryTemplate-o2, ls:ConfirmatoryTemplate-o3, ls:ConfirmatoryTemplate-e1, ls:ConfirmatoryTemplate-e2, ls:ConfirmatoryTemplate-e3, ls:ConfirmatoryTemplate-e4, ls:ConfirmatoryTemplate-est1, ls:ConfirmatoryTemplate-pop, ls:ConfirmatoryTemplate-ec1, ls:ConfirmatoryTemplate-ec2, ls:ConfirmatoryTemplate-ec3, ls:ConfirmatoryTemplate-ec4, ls:ConfirmatoryTemplate-ec5, ls:ConfirmatoryTemplate-ec6, ls:ConfirmatoryTemplate-ec7, ls:ConfirmatoryTemplate-ec8, ls:ConfirmatoryTemplate-arm1, ls:ConfirmatoryTemplate-arm2, ls:ConfirmatoryTemplate-i1, ls:ConfirmatoryTemplate-i2, ls:ConfirmatoryTemplate-v1, ls:ConfirmatoryTemplate-v2, ls:ConfirmatoryTemplate-v3, ls:ConfirmatoryTemplate-v4, ls:ConfirmatoryTemplate-v5, ls:ConfirmatoryTemplate-v6, ls:ConfirmatoryTemplate-v7, ls:ConfirmatoryTemplate-a1, ls:ConfirmatoryTemplate-a2, ls:ConfirmatoryTemplate-a3, ls:ConfirmatoryTemplate-a4, ls:ConfirmatoryTemplate-a5, ls:ConfirmatoryTemplate-a6, ls:ConfirmatoryTemplate-a7 .
+
+ls:ConfirmatoryTemplate-blank-product a p:TemplateBlank ; p:blankName "product" ; rdfs:label "Investigational product" ; p:order 1 .
+
+ls:ConfirmatoryTemplate-blank-condition a p:TemplateBlank ; p:blankName "condition" ; rdfs:label "Condition" ; p:order 2 .
+
+ls:ConfirmatoryTemplate-blank-measure a p:TemplateBlank ; p:blankName "measure" ; rdfs:label "Primary measure" ; p:order 3 .
+
+ls:ConfirmatoryTemplate-protocol a p:TemplatePart ;
+  p:partType ls:Protocol ;
+  ls:protocolName "{product} in {condition}, confirmatory protocol" ;
+  ls:protocolVersion "0.1" ;
+  ls:primaryObjective "Show that {product} improves {measure} at Week 24 compared with placebo in adults with {condition}" ;
+  ls:plannedEnrollment 600 .
+
+ls:ConfirmatoryTemplate-o1 a p:TemplatePart ;
+  p:partType ls:Objective ;
+  p:order 1 ;
+  ls:objectiveLevel lst:ObjectiveLevel-primary ;
+  ls:objectiveText "Compare {measure} at Week 24 between {product} and placebo" ;
+  ls:specifiedIn ls:ConfirmatoryTemplate-protocol .
+
+ls:ConfirmatoryTemplate-o2 a p:TemplatePart ;
+  p:partType ls:Objective ;
+  p:order 2 ;
+  ls:objectiveLevel lst:ObjectiveLevel-secondary ;
+  ls:objectiveText "Compare the onset and durability of response, and patient-reported outcomes, between {product} and placebo" ;
+  ls:specifiedIn ls:ConfirmatoryTemplate-protocol .
+
+ls:ConfirmatoryTemplate-o3 a p:TemplatePart ;
+  p:partType ls:Objective ;
+  p:order 3 ;
+  ls:objectiveLevel lst:ObjectiveLevel-secondary ;
+  ls:objectiveText "Describe the safety and tolerability of {product} over 52 weeks" ;
+  ls:specifiedIn ls:ConfirmatoryTemplate-protocol .
+
+ls:ConfirmatoryTemplate-e1 a p:TemplatePart ;
+  p:partType ls:Endpoint ;
+  p:order 4 ;
+  ls:endpointType lst:EndpointType-efficacy ;
+  ls:endpointText "{measure} at Week 24" ;
+  ls:measures ls:ConfirmatoryTemplate-o1 ;
+  ls:requires ls:ConfirmatoryTemplate-a1 .
+
+ls:ConfirmatoryTemplate-e2 a p:TemplatePart ;
+  p:partType ls:Endpoint ;
+  p:order 5 ;
+  ls:endpointType lst:EndpointType-efficacy ;
+  ls:endpointText "Change from baseline in {measure} at Weeks 4, 12 and 52" ;
+  ls:measures ls:ConfirmatoryTemplate-o2 ;
+  ls:requires ls:ConfirmatoryTemplate-a1 .
+
+ls:ConfirmatoryTemplate-e3 a p:TemplatePart ;
+  p:partType ls:Endpoint ;
+  p:order 6 ;
+  ls:endpointType lst:EndpointType-patientReported ;
+  ls:endpointText "Change from baseline in patient-reported symptoms and quality of life at Week 24" ;
+  ls:measures ls:ConfirmatoryTemplate-o2 ;
+  ls:requires ls:ConfirmatoryTemplate-a2 .
+
+ls:ConfirmatoryTemplate-e4 a p:TemplatePart ;
+  p:partType ls:Endpoint ;
+  p:order 7 ;
+  ls:endpointType lst:EndpointType-safety ;
+  ls:endpointText "Incidence of treatment-emergent adverse events through Week 52" ;
+  ls:measures ls:ConfirmatoryTemplate-o3 ;
+  ls:requires ls:ConfirmatoryTemplate-a3, ls:ConfirmatoryTemplate-a4, ls:ConfirmatoryTemplate-a5 .
+
+ls:ConfirmatoryTemplate-est1 a p:TemplatePart ;
+  p:partType ls:Estimand ;
+  p:order 8 ;
+  ls:estimandCompleteness lst:EstimandCompleteness-complete ;
+  ls:estimandTreatment "{product} against placebo, both with standard background care" ;
+  ls:estimandPopulation "All randomized patients who meet the eligibility criteria" ;
+  ls:estimandVariable "{measure} at Week 24" ;
+  ls:intercurrentEvents "Stopping study treatment: outcome used regardless (treatment policy strategy). Rescue therapy before Week 24: counted as non-response (composite strategy)" ;
+  ls:populationSummary "Difference between arms at Week 24, with its 95% confidence interval" ;
+  ls:estimandOf ls:ConfirmatoryTemplate-o1 .
+
+ls:ConfirmatoryTemplate-pop a p:TemplatePart ;
+  p:partType ls:Population ;
+  p:order 9 ;
+  ls:populationText "Adults with {condition} that is not adequately controlled by standard care" ;
+  ls:specifiedIn ls:ConfirmatoryTemplate-protocol .
+
+ls:ConfirmatoryTemplate-ec1 a p:TemplatePart ;
+  p:partType ls:EligibilityCriterion ;
+  p:order 10 ;
+  ls:eligibilityCriterionKind lst:EligibilityCriterionKind-inclusion ;
+  ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-testable ;
+  ls:criterionText "Aged 18 or over" ;
+  ls:testedBy "Date of birth" ;
+  ls:defines ls:ConfirmatoryTemplate-pop .
+
+ls:ConfirmatoryTemplate-ec2 a p:TemplatePart ;
+  p:partType ls:EligibilityCriterion ;
+  p:order 11 ;
+  ls:eligibilityCriterionKind lst:EligibilityCriterionKind-inclusion ;
+  ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-testable ;
+  ls:criterionText "Diagnosis of {condition} confirmed at least 6 months before screening" ;
+  ls:testedBy "Diagnosis date in the medical history" ;
+  ls:defines ls:ConfirmatoryTemplate-pop .
+
+ls:ConfirmatoryTemplate-ec3 a p:TemplatePart ;
+  p:partType ls:EligibilityCriterion ;
+  p:order 12 ;
+  ls:eligibilityCriterionKind lst:EligibilityCriterionKind-inclusion ;
+  ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-testable ;
+  ls:criterionText "Inadequate response to, or intolerance of, at least one standard treatment for {condition}" ;
+  ls:testedBy "Prior treatments and reasons for stopping in the medical history" ;
+  ls:defines ls:ConfirmatoryTemplate-pop .
+
+ls:ConfirmatoryTemplate-ec4 a p:TemplatePart ;
+  p:partType ls:EligibilityCriterion ;
+  p:order 13 ;
+  ls:eligibilityCriterionKind lst:EligibilityCriterionKind-inclusion ;
+  ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-testable ;
+  ls:criterionText "Stable dose of any background treatment for at least 4 weeks before baseline" ;
+  ls:testedBy "Concomitant medication record" ;
+  ls:defines ls:ConfirmatoryTemplate-pop .
+
+ls:ConfirmatoryTemplate-ec5 a p:TemplatePart ;
+  p:partType ls:EligibilityCriterion ;
+  p:order 14 ;
+  ls:eligibilityCriterionKind lst:EligibilityCriterionKind-exclusion ;
+  ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-testable ;
+  ls:criterionText "Previous treatment with {product}" ;
+  ls:testedBy "Prior medication record" ;
+  ls:defines ls:ConfirmatoryTemplate-pop .
+
+ls:ConfirmatoryTemplate-ec6 a p:TemplatePart ;
+  p:partType ls:EligibilityCriterion ;
+  p:order 15 ;
+  ls:eligibilityCriterionKind lst:EligibilityCriterionKind-exclusion ;
+  ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-testable ;
+  ls:criterionText "Alanine aminotransferase or aspartate aminotransferase over 2 times the upper limit of normal" ;
+  ls:testedBy "Central laboratory result at screening" ;
+  ls:defines ls:ConfirmatoryTemplate-pop .
+
+ls:ConfirmatoryTemplate-ec7 a p:TemplatePart ;
+  p:partType ls:EligibilityCriterion ;
+  p:order 16 ;
+  ls:eligibilityCriterionKind lst:EligibilityCriterionKind-exclusion ;
+  ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-testable ;
+  ls:criterionText "Pregnant, breastfeeding or planning a pregnancy during the study" ;
+  ls:testedBy "Pregnancy test at screening and baseline" ;
+  ls:defines ls:ConfirmatoryTemplate-pop .
+
+ls:ConfirmatoryTemplate-ec8 a p:TemplatePart ;
+  p:partType ls:EligibilityCriterion ;
+  p:order 17 ;
+  ls:eligibilityCriterionKind lst:EligibilityCriterionKind-exclusion ;
+  ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-needsData ;
+  ls:criterionText "Any other condition that, in the investigator’s judgment, makes taking part unsafe" ;
+  ls:defines ls:ConfirmatoryTemplate-pop .
+
+ls:ConfirmatoryTemplate-arm1 a p:TemplatePart ;
+  p:partType ls:Arm ;
+  p:order 18 ;
+  ls:armRole lst:ArmRole-experimental ;
+  ls:armName "{product}" ;
+  ls:allocationRatio 1 ;
+  ls:specifiedIn ls:ConfirmatoryTemplate-protocol .
+
+ls:ConfirmatoryTemplate-arm2 a p:TemplatePart ;
+  p:partType ls:Arm ;
+  p:order 19 ;
+  ls:armRole lst:ArmRole-placeboControl ;
+  ls:armName "Placebo" ;
+  ls:allocationRatio 1 ;
+  ls:specifiedIn ls:ConfirmatoryTemplate-protocol .
+
+ls:ConfirmatoryTemplate-i1 a p:TemplatePart ;
+  p:partType ls:Intervention ;
+  p:order 20 ;
+  ls:interventionName "{product}" ;
+  ls:regimen "At the dose chosen in phase II, for 52 weeks" ;
+  ls:givenIn ls:ConfirmatoryTemplate-arm1 ;
+  ls:specifiedIn ls:ConfirmatoryTemplate-protocol .
+
+ls:ConfirmatoryTemplate-i2 a p:TemplatePart ;
+  p:partType ls:Intervention ;
+  p:order 21 ;
+  ls:interventionName "Matching placebo" ;
+  ls:regimen "To match {product}, for 24 weeks, then {product} to Week 52" ;
+  ls:givenIn ls:ConfirmatoryTemplate-arm2 ;
+  ls:specifiedIn ls:ConfirmatoryTemplate-protocol .
+
+ls:ConfirmatoryTemplate-v1 a p:TemplatePart ;
+  p:partType ls:PlannedVisit ;
+  p:order 22 ;
+  ls:plannedVisitName "Screening" ;
+  ls:studyDay -28 ;
+  ls:windowDays 0 ;
+  ls:specifiedIn ls:ConfirmatoryTemplate-protocol .
+
+ls:ConfirmatoryTemplate-v2 a p:TemplatePart ;
+  p:partType ls:PlannedVisit ;
+  p:order 23 ;
+  ls:plannedVisitName "Baseline" ;
+  ls:studyDay 1 ;
+  ls:windowDays 0 ;
+  ls:specifiedIn ls:ConfirmatoryTemplate-protocol .
+
+ls:ConfirmatoryTemplate-v3 a p:TemplatePart ;
+  p:partType ls:PlannedVisit ;
+  p:order 24 ;
+  ls:plannedVisitName "Week 4" ;
+  ls:studyDay 29 ;
+  ls:windowDays 3 ;
+  ls:specifiedIn ls:ConfirmatoryTemplate-protocol .
+
+ls:ConfirmatoryTemplate-v4 a p:TemplatePart ;
+  p:partType ls:PlannedVisit ;
+  p:order 25 ;
+  ls:plannedVisitName "Week 12" ;
+  ls:studyDay 85 ;
+  ls:windowDays 5 ;
+  ls:specifiedIn ls:ConfirmatoryTemplate-protocol .
+
+ls:ConfirmatoryTemplate-v5 a p:TemplatePart ;
+  p:partType ls:PlannedVisit ;
+  p:order 26 ;
+  ls:plannedVisitName "Week 24" ;
+  ls:studyDay 169 ;
+  ls:windowDays 7 ;
+  ls:specifiedIn ls:ConfirmatoryTemplate-protocol .
+
+ls:ConfirmatoryTemplate-v6 a p:TemplatePart ;
+  p:partType ls:PlannedVisit ;
+  p:order 27 ;
+  ls:plannedVisitName "Week 36" ;
+  ls:studyDay 253 ;
+  ls:windowDays 7 ;
+  ls:specifiedIn ls:ConfirmatoryTemplate-protocol .
+
+ls:ConfirmatoryTemplate-v7 a p:TemplatePart ;
+  p:partType ls:PlannedVisit ;
+  p:order 28 ;
+  ls:plannedVisitName "Week 52" ;
+  ls:studyDay 365 ;
+  ls:windowDays 14 ;
+  ls:specifiedIn ls:ConfirmatoryTemplate-protocol .
+
+ls:ConfirmatoryTemplate-a1 a p:TemplatePart ;
+  p:partType ls:Assessment ;
+  p:order 29 ;
+  ls:assessmentPurpose lst:AssessmentPurpose-endpoint ;
+  ls:assessmentBurden lst:AssessmentBurden-moderate ;
+  ls:assessmentName "Assessment of {measure}" ;
+  ls:costPerVisit 220.0 ;
+  ls:minutesOnSite 30 ;
+  ls:performedAt ls:ConfirmatoryTemplate-v1, ls:ConfirmatoryTemplate-v2, ls:ConfirmatoryTemplate-v3, ls:ConfirmatoryTemplate-v4, ls:ConfirmatoryTemplate-v5, ls:ConfirmatoryTemplate-v6, ls:ConfirmatoryTemplate-v7 ;
+  ls:specifiedIn ls:ConfirmatoryTemplate-protocol .
+
+ls:ConfirmatoryTemplate-a2 a p:TemplatePart ;
+  p:partType ls:Assessment ;
+  p:order 30 ;
+  ls:assessmentPurpose lst:AssessmentPurpose-endpoint ;
+  ls:assessmentBurden lst:AssessmentBurden-low ;
+  ls:assessmentName "Patient-reported symptom and quality of life questionnaires" ;
+  ls:costPerVisit 60.0 ;
+  ls:minutesOnSite 15 ;
+  ls:performedAt ls:ConfirmatoryTemplate-v2, ls:ConfirmatoryTemplate-v3, ls:ConfirmatoryTemplate-v4, ls:ConfirmatoryTemplate-v5, ls:ConfirmatoryTemplate-v6, ls:ConfirmatoryTemplate-v7 ;
+  ls:specifiedIn ls:ConfirmatoryTemplate-protocol .
+
+ls:ConfirmatoryTemplate-a3 a p:TemplatePart ;
+  p:partType ls:Assessment ;
+  p:order 31 ;
+  ls:assessmentPurpose lst:AssessmentPurpose-safety ;
+  ls:assessmentBurden lst:AssessmentBurden-low ;
+  ls:assessmentName "Vital signs and physical examination" ;
+  ls:costPerVisit 90.0 ;
+  ls:minutesOnSite 20 ;
+  ls:performedAt ls:ConfirmatoryTemplate-v1, ls:ConfirmatoryTemplate-v2, ls:ConfirmatoryTemplate-v3, ls:ConfirmatoryTemplate-v4, ls:ConfirmatoryTemplate-v5, ls:ConfirmatoryTemplate-v6, ls:ConfirmatoryTemplate-v7 ;
+  ls:specifiedIn ls:ConfirmatoryTemplate-protocol .
+
+ls:ConfirmatoryTemplate-a4 a p:TemplatePart ;
+  p:partType ls:Assessment ;
+  p:order 32 ;
+  ls:assessmentPurpose lst:AssessmentPurpose-safety ;
+  ls:assessmentBurden lst:AssessmentBurden-moderate ;
+  ls:assessmentName "Hematology, chemistry and liver function tests" ;
+  ls:costPerVisit 110.0 ;
+  ls:minutesOnSite 10 ;
+  ls:performedAt ls:ConfirmatoryTemplate-v1, ls:ConfirmatoryTemplate-v2, ls:ConfirmatoryTemplate-v3, ls:ConfirmatoryTemplate-v4, ls:ConfirmatoryTemplate-v5, ls:ConfirmatoryTemplate-v6, ls:ConfirmatoryTemplate-v7 ;
+  ls:specifiedIn ls:ConfirmatoryTemplate-protocol .
+
+ls:ConfirmatoryTemplate-a5 a p:TemplatePart ;
+  p:partType ls:Assessment ;
+  p:order 33 ;
+  ls:assessmentPurpose lst:AssessmentPurpose-safety ;
+  ls:assessmentBurden lst:AssessmentBurden-low ;
+  ls:assessmentName "Adverse event review" ;
+  ls:costPerVisit 40.0 ;
+  ls:minutesOnSite 10 ;
+  ls:performedAt ls:ConfirmatoryTemplate-v2, ls:ConfirmatoryTemplate-v3, ls:ConfirmatoryTemplate-v4, ls:ConfirmatoryTemplate-v5, ls:ConfirmatoryTemplate-v6, ls:ConfirmatoryTemplate-v7 ;
+  ls:specifiedIn ls:ConfirmatoryTemplate-protocol .
+
+ls:ConfirmatoryTemplate-a6 a p:TemplatePart ;
+  p:partType ls:Assessment ;
+  p:order 34 ;
+  ls:assessmentPurpose lst:AssessmentPurpose-eligibility ;
+  ls:assessmentBurden lst:AssessmentBurden-moderate ;
+  ls:assessmentName "12-lead electrocardiogram" ;
+  ls:needsEquipment "ECG" ;
+  ls:costPerVisit 130.0 ;
+  ls:minutesOnSite 20 ;
+  ls:performedAt ls:ConfirmatoryTemplate-v1, ls:ConfirmatoryTemplate-v5, ls:ConfirmatoryTemplate-v7 ;
+  ls:specifiedIn ls:ConfirmatoryTemplate-protocol .
+
+ls:ConfirmatoryTemplate-a7 a p:TemplatePart ;
+  p:partType ls:Assessment ;
+  p:order 35 ;
+  ls:assessmentPurpose lst:AssessmentPurpose-eligibility ;
+  ls:assessmentBurden lst:AssessmentBurden-low ;
+  ls:assessmentName "Pregnancy test" ;
+  ls:costPerVisit 25.0 ;
+  ls:minutesOnSite 5 ;
+  ls:performedAt ls:ConfirmatoryTemplate-v1, ls:ConfirmatoryTemplate-v2, ls:ConfirmatoryTemplate-v3, ls:ConfirmatoryTemplate-v4, ls:ConfirmatoryTemplate-v5, ls:ConfirmatoryTemplate-v6, ls:ConfirmatoryTemplate-v7 ;
+  ls:specifiedIn ls:ConfirmatoryTemplate-protocol .
+
+ls:DoseFindingTemplate a p:ObjectTemplate ;
+  rdfs:label "Dose finding" ;
+  rdfs:comment "A phase II, randomized, double-blind study of three doses against placebo, to choose the dose to confirm." ;
+  p:forType ls:Protocol ;
+  p:owner ls:MedicalWriter ;
+  p:templateVersion "1.0" ;
+  p:approvedOn "2026-12-29"^^xsd:date ;
+  p:order 2 ;
+  p:blank ls:DoseFindingTemplate-blank-product, ls:DoseFindingTemplate-blank-condition, ls:DoseFindingTemplate-blank-measure ;
+  p:templateObject ls:DoseFindingTemplate-protocol ;
+  p:templatePart ls:DoseFindingTemplate-o1, ls:DoseFindingTemplate-o2, ls:DoseFindingTemplate-o3, ls:DoseFindingTemplate-e1, ls:DoseFindingTemplate-e2, ls:DoseFindingTemplate-e3, ls:DoseFindingTemplate-e4, ls:DoseFindingTemplate-est1, ls:DoseFindingTemplate-pop, ls:DoseFindingTemplate-ec1, ls:DoseFindingTemplate-ec2, ls:DoseFindingTemplate-ec3, ls:DoseFindingTemplate-ec4, ls:DoseFindingTemplate-ec5, ls:DoseFindingTemplate-ec6, ls:DoseFindingTemplate-ec7, ls:DoseFindingTemplate-arm1, ls:DoseFindingTemplate-arm2, ls:DoseFindingTemplate-arm3, ls:DoseFindingTemplate-arm4, ls:DoseFindingTemplate-i1, ls:DoseFindingTemplate-i2, ls:DoseFindingTemplate-i3, ls:DoseFindingTemplate-i4, ls:DoseFindingTemplate-v1, ls:DoseFindingTemplate-v2, ls:DoseFindingTemplate-v3, ls:DoseFindingTemplate-v4, ls:DoseFindingTemplate-v5, ls:DoseFindingTemplate-v6, ls:DoseFindingTemplate-a1, ls:DoseFindingTemplate-a2, ls:DoseFindingTemplate-a3, ls:DoseFindingTemplate-a4, ls:DoseFindingTemplate-a5, ls:DoseFindingTemplate-a6, ls:DoseFindingTemplate-a7 .
+
+ls:DoseFindingTemplate-blank-product a p:TemplateBlank ; p:blankName "product" ; rdfs:label "Investigational product" ; p:order 1 .
+
+ls:DoseFindingTemplate-blank-condition a p:TemplateBlank ; p:blankName "condition" ; rdfs:label "Condition" ; p:order 2 .
+
+ls:DoseFindingTemplate-blank-measure a p:TemplateBlank ; p:blankName "measure" ; rdfs:label "Primary measure" ; p:order 3 .
+
+ls:DoseFindingTemplate-protocol a p:TemplatePart ;
+  p:partType ls:Protocol ;
+  ls:protocolName "{product} in {condition}, dose-finding protocol" ;
+  ls:protocolVersion "0.1" ;
+  ls:primaryObjective "Characterize the dose-response of {product} on {measure} at Week 12 in adults with {condition}" ;
+  ls:plannedEnrollment 240 .
+
+ls:DoseFindingTemplate-o1 a p:TemplatePart ;
+  p:partType ls:Objective ;
+  p:order 1 ;
+  ls:objectiveLevel lst:ObjectiveLevel-primary ;
+  ls:objectiveText "Characterize the dose-response of {product} on {measure} at Week 12" ;
+  ls:specifiedIn ls:DoseFindingTemplate-protocol .
+
+ls:DoseFindingTemplate-o2 a p:TemplatePart ;
+  p:partType ls:Objective ;
+  p:order 2 ;
+  ls:objectiveLevel lst:ObjectiveLevel-secondary ;
+  ls:objectiveText "Describe the pharmacokinetics of {product} across the dose range" ;
+  ls:specifiedIn ls:DoseFindingTemplate-protocol .
+
+ls:DoseFindingTemplate-o3 a p:TemplatePart ;
+  p:partType ls:Objective ;
+  p:order 3 ;
+  ls:objectiveLevel lst:ObjectiveLevel-secondary ;
+  ls:objectiveText "Describe the safety and tolerability of each dose of {product} over 12 weeks" ;
+  ls:specifiedIn ls:DoseFindingTemplate-protocol .
+
+ls:DoseFindingTemplate-e1 a p:TemplatePart ;
+  p:partType ls:Endpoint ;
+  p:order 4 ;
+  ls:endpointType lst:EndpointType-efficacy ;
+  ls:endpointText "Change from baseline in {measure} at Week 12" ;
+  ls:measures ls:DoseFindingTemplate-o1 ;
+  ls:requires ls:DoseFindingTemplate-a1 .
+
+ls:DoseFindingTemplate-e2 a p:TemplatePart ;
+  p:partType ls:Endpoint ;
+  p:order 5 ;
+  ls:endpointType lst:EndpointType-efficacy ;
+  ls:endpointText "Change from baseline in {measure} at Weeks 4 and 8" ;
+  ls:measures ls:DoseFindingTemplate-o1 ;
+  ls:requires ls:DoseFindingTemplate-a1 .
+
+ls:DoseFindingTemplate-e3 a p:TemplatePart ;
+  p:partType ls:Endpoint ;
+  p:order 6 ;
+  ls:endpointType lst:EndpointType-pharmacokinetic ;
+  ls:endpointText "Trough plasma concentration of {product} at Weeks 4, 8 and 12" ;
+  ls:measures ls:DoseFindingTemplate-o2 ;
+  ls:requires ls:DoseFindingTemplate-a2 .
+
+ls:DoseFindingTemplate-e4 a p:TemplatePart ;
+  p:partType ls:Endpoint ;
+  p:order 7 ;
+  ls:endpointType lst:EndpointType-safety ;
+  ls:endpointText "Incidence of treatment-emergent adverse events by dose through Week 16" ;
+  ls:measures ls:DoseFindingTemplate-o3 ;
+  ls:requires ls:DoseFindingTemplate-a3, ls:DoseFindingTemplate-a4, ls:DoseFindingTemplate-a5 .
+
+ls:DoseFindingTemplate-est1 a p:TemplatePart ;
+  p:partType ls:Estimand ;
+  p:order 8 ;
+  ls:estimandCompleteness lst:EstimandCompleteness-complete ;
+  ls:estimandTreatment "Each dose of {product} against placebo" ;
+  ls:estimandPopulation "All randomized patients who took at least one dose" ;
+  ls:estimandVariable "Change from baseline in {measure} at Week 12" ;
+  ls:intercurrentEvents "Stopping study treatment for any reason: effect as if it had been taken as planned (hypothetical strategy)" ;
+  ls:populationSummary "Difference from placebo in mean change at each dose, from the fitted dose-response model" ;
+  ls:estimandOf ls:DoseFindingTemplate-o1 .
+
+ls:DoseFindingTemplate-pop a p:TemplatePart ;
+  p:partType ls:Population ;
+  p:order 9 ;
+  ls:populationText "Adults with moderate to severe {condition}" ;
+  ls:specifiedIn ls:DoseFindingTemplate-protocol .
+
+ls:DoseFindingTemplate-ec1 a p:TemplatePart ;
+  p:partType ls:EligibilityCriterion ;
+  p:order 10 ;
+  ls:eligibilityCriterionKind lst:EligibilityCriterionKind-inclusion ;
+  ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-testable ;
+  ls:criterionText "Aged 18 to 75" ;
+  ls:testedBy "Date of birth" ;
+  ls:defines ls:DoseFindingTemplate-pop .
+
+ls:DoseFindingTemplate-ec2 a p:TemplatePart ;
+  p:partType ls:EligibilityCriterion ;
+  p:order 11 ;
+  ls:eligibilityCriterionKind lst:EligibilityCriterionKind-inclusion ;
+  ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-testable ;
+  ls:criterionText "Diagnosis of {condition} confirmed at least 3 months before screening" ;
+  ls:testedBy "Diagnosis date in the medical history" ;
+  ls:defines ls:DoseFindingTemplate-pop .
+
+ls:DoseFindingTemplate-ec3 a p:TemplatePart ;
+  p:partType ls:EligibilityCriterion ;
+  p:order 12 ;
+  ls:eligibilityCriterionKind lst:EligibilityCriterionKind-inclusion ;
+  ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-testable ;
+  ls:criterionText "Active disease at screening and baseline, as shown by {measure}" ;
+  ls:testedBy "{measure} at screening and baseline" ;
+  ls:defines ls:DoseFindingTemplate-pop .
+
+ls:DoseFindingTemplate-ec4 a p:TemplatePart ;
+  p:partType ls:EligibilityCriterion ;
+  p:order 13 ;
+  ls:eligibilityCriterionKind lst:EligibilityCriterionKind-exclusion ;
+  ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-testable ;
+  ls:criterionText "Any investigational treatment within 30 days, or 5 half-lives, before baseline" ;
+  ls:testedBy "Prior medication record" ;
+  ls:defines ls:DoseFindingTemplate-pop .
+
+ls:DoseFindingTemplate-ec5 a p:TemplatePart ;
+  p:partType ls:EligibilityCriterion ;
+  p:order 14 ;
+  ls:eligibilityCriterionKind lst:EligibilityCriterionKind-exclusion ;
+  ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-testable ;
+  ls:criterionText "Estimated glomerular filtration rate under 60 mL/min/1.73 m²" ;
+  ls:testedBy "Central laboratory result at screening" ;
+  ls:defines ls:DoseFindingTemplate-pop .
+
+ls:DoseFindingTemplate-ec6 a p:TemplatePart ;
+  p:partType ls:EligibilityCriterion ;
+  p:order 15 ;
+  ls:eligibilityCriterionKind lst:EligibilityCriterionKind-exclusion ;
+  ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-testable ;
+  ls:criterionText "Strong inhibitors or inducers of the enzymes that clear {product}" ;
+  ls:testedBy "Concomitant medication record" ;
+  ls:defines ls:DoseFindingTemplate-pop .
+
+ls:DoseFindingTemplate-ec7 a p:TemplatePart ;
+  p:partType ls:EligibilityCriterion ;
+  p:order 16 ;
+  ls:eligibilityCriterionKind lst:EligibilityCriterionKind-exclusion ;
+  ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-testable ;
+  ls:criterionText "Pregnant, breastfeeding or planning a pregnancy during the study" ;
+  ls:testedBy "Pregnancy test at screening and baseline" ;
+  ls:defines ls:DoseFindingTemplate-pop .
+
+ls:DoseFindingTemplate-arm1 a p:TemplatePart ;
+  p:partType ls:Arm ;
+  p:order 17 ;
+  ls:armRole lst:ArmRole-experimental ;
+  ls:armName "{product}, low dose" ;
+  ls:allocationRatio 1 ;
+  ls:specifiedIn ls:DoseFindingTemplate-protocol .
+
+ls:DoseFindingTemplate-arm2 a p:TemplatePart ;
+  p:partType ls:Arm ;
+  p:order 18 ;
+  ls:armRole lst:ArmRole-experimental ;
+  ls:armName "{product}, middle dose" ;
+  ls:allocationRatio 1 ;
+  ls:specifiedIn ls:DoseFindingTemplate-protocol .
+
+ls:DoseFindingTemplate-arm3 a p:TemplatePart ;
+  p:partType ls:Arm ;
+  p:order 19 ;
+  ls:armRole lst:ArmRole-experimental ;
+  ls:armName "{product}, high dose" ;
+  ls:allocationRatio 1 ;
+  ls:specifiedIn ls:DoseFindingTemplate-protocol .
+
+ls:DoseFindingTemplate-arm4 a p:TemplatePart ;
+  p:partType ls:Arm ;
+  p:order 20 ;
+  ls:armRole lst:ArmRole-placeboControl ;
+  ls:armName "Placebo" ;
+  ls:allocationRatio 1 ;
+  ls:specifiedIn ls:DoseFindingTemplate-protocol .
+
+ls:DoseFindingTemplate-i1 a p:TemplatePart ;
+  p:partType ls:Intervention ;
+  p:order 21 ;
+  ls:interventionName "{product}, low dose" ;
+  ls:regimen "Once daily for 12 weeks" ;
+  ls:givenIn ls:DoseFindingTemplate-arm1 ;
+  ls:specifiedIn ls:DoseFindingTemplate-protocol .
+
+ls:DoseFindingTemplate-i2 a p:TemplatePart ;
+  p:partType ls:Intervention ;
+  p:order 22 ;
+  ls:interventionName "{product}, middle dose" ;
+  ls:regimen "Once daily for 12 weeks" ;
+  ls:givenIn ls:DoseFindingTemplate-arm2 ;
+  ls:specifiedIn ls:DoseFindingTemplate-protocol .
+
+ls:DoseFindingTemplate-i3 a p:TemplatePart ;
+  p:partType ls:Intervention ;
+  p:order 23 ;
+  ls:interventionName "{product}, high dose" ;
+  ls:regimen "Once daily for 12 weeks" ;
+  ls:givenIn ls:DoseFindingTemplate-arm3 ;
+  ls:specifiedIn ls:DoseFindingTemplate-protocol .
+
+ls:DoseFindingTemplate-i4 a p:TemplatePart ;
+  p:partType ls:Intervention ;
+  p:order 24 ;
+  ls:interventionName "Matching placebo" ;
+  ls:regimen "Once daily for 12 weeks" ;
+  ls:givenIn ls:DoseFindingTemplate-arm4 ;
+  ls:specifiedIn ls:DoseFindingTemplate-protocol .
+
+ls:DoseFindingTemplate-v1 a p:TemplatePart ;
+  p:partType ls:PlannedVisit ;
+  p:order 25 ;
+  ls:plannedVisitName "Screening" ;
+  ls:studyDay -28 ;
+  ls:windowDays 0 ;
+  ls:specifiedIn ls:DoseFindingTemplate-protocol .
+
+ls:DoseFindingTemplate-v2 a p:TemplatePart ;
+  p:partType ls:PlannedVisit ;
+  p:order 26 ;
+  ls:plannedVisitName "Baseline" ;
+  ls:studyDay 1 ;
+  ls:windowDays 0 ;
+  ls:specifiedIn ls:DoseFindingTemplate-protocol .
+
+ls:DoseFindingTemplate-v3 a p:TemplatePart ;
+  p:partType ls:PlannedVisit ;
+  p:order 27 ;
+  ls:plannedVisitName "Week 4" ;
+  ls:studyDay 29 ;
+  ls:windowDays 3 ;
+  ls:specifiedIn ls:DoseFindingTemplate-protocol .
+
+ls:DoseFindingTemplate-v4 a p:TemplatePart ;
+  p:partType ls:PlannedVisit ;
+  p:order 28 ;
+  ls:plannedVisitName "Week 8" ;
+  ls:studyDay 57 ;
+  ls:windowDays 3 ;
+  ls:specifiedIn ls:DoseFindingTemplate-protocol .
+
+ls:DoseFindingTemplate-v5 a p:TemplatePart ;
+  p:partType ls:PlannedVisit ;
+  p:order 29 ;
+  ls:plannedVisitName "Week 12" ;
+  ls:studyDay 85 ;
+  ls:windowDays 3 ;
+  ls:specifiedIn ls:DoseFindingTemplate-protocol .
+
+ls:DoseFindingTemplate-v6 a p:TemplatePart ;
+  p:partType ls:PlannedVisit ;
+  p:order 30 ;
+  ls:plannedVisitName "Week 16, safety follow-up" ;
+  ls:studyDay 113 ;
+  ls:windowDays 5 ;
+  ls:specifiedIn ls:DoseFindingTemplate-protocol .
+
+ls:DoseFindingTemplate-a1 a p:TemplatePart ;
+  p:partType ls:Assessment ;
+  p:order 31 ;
+  ls:assessmentPurpose lst:AssessmentPurpose-endpoint ;
+  ls:assessmentBurden lst:AssessmentBurden-moderate ;
+  ls:assessmentName "Assessment of {measure}" ;
+  ls:costPerVisit 220.0 ;
+  ls:minutesOnSite 30 ;
+  ls:performedAt ls:DoseFindingTemplate-v1, ls:DoseFindingTemplate-v2, ls:DoseFindingTemplate-v3, ls:DoseFindingTemplate-v4, ls:DoseFindingTemplate-v5 ;
+  ls:specifiedIn ls:DoseFindingTemplate-protocol .
+
+ls:DoseFindingTemplate-a2 a p:TemplatePart ;
+  p:partType ls:Assessment ;
+  p:order 32 ;
+  ls:assessmentPurpose lst:AssessmentPurpose-endpoint ;
+  ls:assessmentBurden lst:AssessmentBurden-moderate ;
+  ls:assessmentName "Blood sample for drug concentration" ;
+  ls:costPerVisit 160.0 ;
+  ls:minutesOnSite 15 ;
+  ls:performedAt ls:DoseFindingTemplate-v3, ls:DoseFindingTemplate-v4, ls:DoseFindingTemplate-v5 ;
+  ls:specifiedIn ls:DoseFindingTemplate-protocol .
+
+ls:DoseFindingTemplate-a3 a p:TemplatePart ;
+  p:partType ls:Assessment ;
+  p:order 33 ;
+  ls:assessmentPurpose lst:AssessmentPurpose-safety ;
+  ls:assessmentBurden lst:AssessmentBurden-low ;
+  ls:assessmentName "Vital signs and physical examination" ;
+  ls:costPerVisit 90.0 ;
+  ls:minutesOnSite 20 ;
+  ls:performedAt ls:DoseFindingTemplate-v1, ls:DoseFindingTemplate-v2, ls:DoseFindingTemplate-v3, ls:DoseFindingTemplate-v4, ls:DoseFindingTemplate-v5, ls:DoseFindingTemplate-v6 ;
+  ls:specifiedIn ls:DoseFindingTemplate-protocol .
+
+ls:DoseFindingTemplate-a4 a p:TemplatePart ;
+  p:partType ls:Assessment ;
+  p:order 34 ;
+  ls:assessmentPurpose lst:AssessmentPurpose-safety ;
+  ls:assessmentBurden lst:AssessmentBurden-moderate ;
+  ls:assessmentName "Hematology, chemistry and urinalysis" ;
+  ls:costPerVisit 120.0 ;
+  ls:minutesOnSite 10 ;
+  ls:performedAt ls:DoseFindingTemplate-v1, ls:DoseFindingTemplate-v2, ls:DoseFindingTemplate-v3, ls:DoseFindingTemplate-v4, ls:DoseFindingTemplate-v5, ls:DoseFindingTemplate-v6 ;
+  ls:specifiedIn ls:DoseFindingTemplate-protocol .
+
+ls:DoseFindingTemplate-a5 a p:TemplatePart ;
+  p:partType ls:Assessment ;
+  p:order 35 ;
+  ls:assessmentPurpose lst:AssessmentPurpose-safety ;
+  ls:assessmentBurden lst:AssessmentBurden-low ;
+  ls:assessmentName "Adverse event review" ;
+  ls:costPerVisit 40.0 ;
+  ls:minutesOnSite 10 ;
+  ls:performedAt ls:DoseFindingTemplate-v2, ls:DoseFindingTemplate-v3, ls:DoseFindingTemplate-v4, ls:DoseFindingTemplate-v5, ls:DoseFindingTemplate-v6 ;
+  ls:specifiedIn ls:DoseFindingTemplate-protocol .
+
+ls:DoseFindingTemplate-a6 a p:TemplatePart ;
+  p:partType ls:Assessment ;
+  p:order 36 ;
+  ls:assessmentPurpose lst:AssessmentPurpose-safety ;
+  ls:assessmentBurden lst:AssessmentBurden-moderate ;
+  ls:assessmentName "12-lead electrocardiogram" ;
+  ls:needsEquipment "ECG" ;
+  ls:costPerVisit 130.0 ;
+  ls:minutesOnSite 20 ;
+  ls:performedAt ls:DoseFindingTemplate-v1, ls:DoseFindingTemplate-v2, ls:DoseFindingTemplate-v5 ;
+  ls:specifiedIn ls:DoseFindingTemplate-protocol .
+
+ls:DoseFindingTemplate-a7 a p:TemplatePart ;
+  p:partType ls:Assessment ;
+  p:order 37 ;
+  ls:assessmentPurpose lst:AssessmentPurpose-eligibility ;
+  ls:assessmentBurden lst:AssessmentBurden-low ;
+  ls:assessmentName "Pregnancy test" ;
+  ls:costPerVisit 25.0 ;
+  ls:minutesOnSite 5 ;
+  ls:performedAt ls:DoseFindingTemplate-v1, ls:DoseFindingTemplate-v2, ls:DoseFindingTemplate-v3, ls:DoseFindingTemplate-v4, ls:DoseFindingTemplate-v5, ls:DoseFindingTemplate-v6 ;
+  ls:specifiedIn ls:DoseFindingTemplate-protocol .
+
+ls:FirstInHumanTemplate a p:ObjectTemplate ;
+  rdfs:label "First in human" ;
+  rdfs:comment "A phase I study of single, then repeated, rising doses in healthy participants, for safety and pharmacokinetics." ;
+  p:forType ls:Protocol ;
+  p:owner ls:MedicalWriter ;
+  p:templateVersion "1.0" ;
+  p:approvedOn "2026-12-29"^^xsd:date ;
+  p:order 3 ;
+  p:blank ls:FirstInHumanTemplate-blank-product ;
+  p:templateObject ls:FirstInHumanTemplate-protocol ;
+  p:templatePart ls:FirstInHumanTemplate-o1, ls:FirstInHumanTemplate-o2, ls:FirstInHumanTemplate-o3, ls:FirstInHumanTemplate-e1, ls:FirstInHumanTemplate-e2, ls:FirstInHumanTemplate-e3, ls:FirstInHumanTemplate-e4, ls:FirstInHumanTemplate-est1, ls:FirstInHumanTemplate-pop, ls:FirstInHumanTemplate-ec1, ls:FirstInHumanTemplate-ec2, ls:FirstInHumanTemplate-ec3, ls:FirstInHumanTemplate-ec4, ls:FirstInHumanTemplate-ec5, ls:FirstInHumanTemplate-ec6, ls:FirstInHumanTemplate-ec7, ls:FirstInHumanTemplate-arm1, ls:FirstInHumanTemplate-arm2, ls:FirstInHumanTemplate-arm3, ls:FirstInHumanTemplate-i1, ls:FirstInHumanTemplate-i2, ls:FirstInHumanTemplate-i3, ls:FirstInHumanTemplate-v1, ls:FirstInHumanTemplate-v2, ls:FirstInHumanTemplate-v3, ls:FirstInHumanTemplate-v4, ls:FirstInHumanTemplate-v5, ls:FirstInHumanTemplate-v6, ls:FirstInHumanTemplate-a1, ls:FirstInHumanTemplate-a2, ls:FirstInHumanTemplate-a3, ls:FirstInHumanTemplate-a4, ls:FirstInHumanTemplate-a5, ls:FirstInHumanTemplate-a6 .
+
+ls:FirstInHumanTemplate-blank-product a p:TemplateBlank ; p:blankName "product" ; rdfs:label "Investigational product" ; p:order 1 .
+
+ls:FirstInHumanTemplate-protocol a p:TemplatePart ;
+  p:partType ls:Protocol ;
+  ls:protocolName "{product}, first-in-human protocol" ;
+  ls:protocolVersion "0.1" ;
+  ls:primaryObjective "Assess the safety and tolerability of single and repeated rising doses of {product} in healthy participants" ;
+  ls:plannedEnrollment 72 .
+
+ls:FirstInHumanTemplate-o1 a p:TemplatePart ;
+  p:partType ls:Objective ;
+  p:order 1 ;
+  ls:objectiveLevel lst:ObjectiveLevel-primary ;
+  ls:objectiveText "Assess the safety and tolerability of single and repeated rising doses of {product} in healthy participants" ;
+  ls:specifiedIn ls:FirstInHumanTemplate-protocol .
+
+ls:FirstInHumanTemplate-o2 a p:TemplatePart ;
+  p:partType ls:Objective ;
+  p:order 2 ;
+  ls:objectiveLevel lst:ObjectiveLevel-secondary ;
+  ls:objectiveText "Characterize the pharmacokinetics of single and repeated doses of {product}" ;
+  ls:specifiedIn ls:FirstInHumanTemplate-protocol .
+
+ls:FirstInHumanTemplate-o3 a p:TemplatePart ;
+  p:partType ls:Objective ;
+  p:order 3 ;
+  ls:objectiveLevel lst:ObjectiveLevel-exploratory ;
+  ls:objectiveText "Explore how exposure to {product} relates to markers of its effect" ;
+  ls:specifiedIn ls:FirstInHumanTemplate-protocol .
+
+ls:FirstInHumanTemplate-e1 a p:TemplatePart ;
+  p:partType ls:Endpoint ;
+  p:order 4 ;
+  ls:endpointType lst:EndpointType-safety ;
+  ls:endpointText "Incidence and severity of treatment-emergent adverse events through Day 28" ;
+  ls:measures ls:FirstInHumanTemplate-o1 ;
+  ls:requires ls:FirstInHumanTemplate-a1, ls:FirstInHumanTemplate-a2, ls:FirstInHumanTemplate-a3, ls:FirstInHumanTemplate-a4 .
+
+ls:FirstInHumanTemplate-e2 a p:TemplatePart ;
+  p:partType ls:Endpoint ;
+  p:order 5 ;
+  ls:endpointType lst:EndpointType-pharmacokinetic ;
+  ls:endpointText "Maximum concentration and area under the curve of {product} after a single dose" ;
+  ls:measures ls:FirstInHumanTemplate-o2 ;
+  ls:requires ls:FirstInHumanTemplate-a5 .
+
+ls:FirstInHumanTemplate-e3 a p:TemplatePart ;
+  p:partType ls:Endpoint ;
+  p:order 6 ;
+  ls:endpointType lst:EndpointType-pharmacokinetic ;
+  ls:endpointText "Accumulation of {product} after repeated doses, and its half-life" ;
+  ls:measures ls:FirstInHumanTemplate-o2 ;
+  ls:requires ls:FirstInHumanTemplate-a5 .
+
+ls:FirstInHumanTemplate-e4 a p:TemplatePart ;
+  p:partType ls:Endpoint ;
+  p:order 7 ;
+  ls:endpointType lst:EndpointType-efficacy ;
+  ls:endpointText "Change from baseline in exploratory markers of effect at Day 14" ;
+  ls:measures ls:FirstInHumanTemplate-o3 ;
+  ls:requires ls:FirstInHumanTemplate-a6 .
+
+ls:FirstInHumanTemplate-est1 a p:TemplatePart ;
+  p:partType ls:Estimand ;
+  p:order 8 ;
+  ls:estimandCompleteness lst:EstimandCompleteness-complete ;
+  ls:estimandTreatment "Any dose of {product} against pooled placebo" ;
+  ls:estimandPopulation "All participants who took at least one dose" ;
+  ls:estimandVariable "Occurrence of a treatment-emergent adverse event by Day 28" ;
+  ls:intercurrentEvents "Stopping dosing early: events counted while on treatment and through follow-up (while on treatment strategy)" ;
+  ls:populationSummary "Proportion of participants with an event at each dose" ;
+  ls:estimandOf ls:FirstInHumanTemplate-o1 .
+
+ls:FirstInHumanTemplate-pop a p:TemplatePart ;
+  p:partType ls:Population ;
+  p:order 9 ;
+  ls:populationText "Healthy adult participants" ;
+  ls:specifiedIn ls:FirstInHumanTemplate-protocol .
+
+ls:FirstInHumanTemplate-ec1 a p:TemplatePart ;
+  p:partType ls:EligibilityCriterion ;
+  p:order 10 ;
+  ls:eligibilityCriterionKind lst:EligibilityCriterionKind-inclusion ;
+  ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-testable ;
+  ls:criterionText "Aged 18 to 55" ;
+  ls:testedBy "Date of birth" ;
+  ls:defines ls:FirstInHumanTemplate-pop .
+
+ls:FirstInHumanTemplate-ec2 a p:TemplatePart ;
+  p:partType ls:EligibilityCriterion ;
+  p:order 11 ;
+  ls:eligibilityCriterionKind lst:EligibilityCriterionKind-inclusion ;
+  ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-testable ;
+  ls:criterionText "Body mass index of 18.5 to 30.0 kg/m²" ;
+  ls:testedBy "Height and weight at screening" ;
+  ls:defines ls:FirstInHumanTemplate-pop .
+
+ls:FirstInHumanTemplate-ec3 a p:TemplatePart ;
+  p:partType ls:EligibilityCriterion ;
+  p:order 12 ;
+  ls:eligibilityCriterionKind lst:EligibilityCriterionKind-inclusion ;
+  ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-testable ;
+  ls:criterionText "Healthy by medical history, physical examination, electrocardiogram and laboratory tests" ;
+  ls:testedBy "Screening results" ;
+  ls:defines ls:FirstInHumanTemplate-pop .
+
+ls:FirstInHumanTemplate-ec4 a p:TemplatePart ;
+  p:partType ls:EligibilityCriterion ;
+  p:order 13 ;
+  ls:eligibilityCriterionKind lst:EligibilityCriterionKind-exclusion ;
+  ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-testable ;
+  ls:criterionText "Any prescription or over-the-counter medicine within 14 days before dosing" ;
+  ls:testedBy "Prior medication record" ;
+  ls:defines ls:FirstInHumanTemplate-pop .
+
+ls:FirstInHumanTemplate-ec5 a p:TemplatePart ;
+  p:partType ls:EligibilityCriterion ;
+  p:order 14 ;
+  ls:eligibilityCriterionKind lst:EligibilityCriterionKind-exclusion ;
+  ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-testable ;
+  ls:criterionText "QTcF over 450 ms on the screening electrocardiogram" ;
+  ls:testedBy "Electrocardiogram at screening" ;
+  ls:defines ls:FirstInHumanTemplate-pop .
+
+ls:FirstInHumanTemplate-ec6 a p:TemplatePart ;
+  p:partType ls:EligibilityCriterion ;
+  p:order 15 ;
+  ls:eligibilityCriterionKind lst:EligibilityCriterionKind-exclusion ;
+  ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-testable ;
+  ls:criterionText "Positive test for hepatitis B, hepatitis C or HIV" ;
+  ls:testedBy "Serology at screening" ;
+  ls:defines ls:FirstInHumanTemplate-pop .
+
+ls:FirstInHumanTemplate-ec7 a p:TemplatePart ;
+  p:partType ls:EligibilityCriterion ;
+  p:order 16 ;
+  ls:eligibilityCriterionKind lst:EligibilityCriterionKind-exclusion ;
+  ls:eligibilityCriterionTestability lst:EligibilityCriterionTestability-needsData ;
+  ls:criterionText "Took part in another interventional study within 90 days before dosing" ;
+  ls:defines ls:FirstInHumanTemplate-pop .
+
+ls:FirstInHumanTemplate-arm1 a p:TemplatePart ;
+  p:partType ls:Arm ;
+  p:order 17 ;
+  ls:armRole lst:ArmRole-experimental ;
+  ls:armName "{product}, single rising doses" ;
+  ls:allocationRatio 3 ;
+  ls:specifiedIn ls:FirstInHumanTemplate-protocol .
+
+ls:FirstInHumanTemplate-arm2 a p:TemplatePart ;
+  p:partType ls:Arm ;
+  p:order 18 ;
+  ls:armRole lst:ArmRole-experimental ;
+  ls:armName "{product}, repeated rising doses" ;
+  ls:allocationRatio 3 ;
+  ls:specifiedIn ls:FirstInHumanTemplate-protocol .
+
+ls:FirstInHumanTemplate-arm3 a p:TemplatePart ;
+  p:partType ls:Arm ;
+  p:order 19 ;
+  ls:armRole lst:ArmRole-placeboControl ;
+  ls:armName "Placebo, pooled across cohorts" ;
+  ls:allocationRatio 2 ;
+  ls:specifiedIn ls:FirstInHumanTemplate-protocol .
+
+ls:FirstInHumanTemplate-i1 a p:TemplatePart ;
+  p:partType ls:Intervention ;
+  p:order 20 ;
+  ls:interventionName "{product}, single dose" ;
+  ls:regimen "One dose, rising by cohort after a safety review of the dose before" ;
+  ls:givenIn ls:FirstInHumanTemplate-arm1 ;
+  ls:specifiedIn ls:FirstInHumanTemplate-protocol .
+
+ls:FirstInHumanTemplate-i2 a p:TemplatePart ;
+  p:partType ls:Intervention ;
+  p:order 21 ;
+  ls:interventionName "{product}, repeated doses" ;
+  ls:regimen "Once daily for 14 days, rising by cohort after a safety review of the dose before" ;
+  ls:givenIn ls:FirstInHumanTemplate-arm2 ;
+  ls:specifiedIn ls:FirstInHumanTemplate-protocol .
+
+ls:FirstInHumanTemplate-i3 a p:TemplatePart ;
+  p:partType ls:Intervention ;
+  p:order 22 ;
+  ls:interventionName "Matching placebo" ;
+  ls:regimen "To match the dose of the cohort" ;
+  ls:givenIn ls:FirstInHumanTemplate-arm3 ;
+  ls:specifiedIn ls:FirstInHumanTemplate-protocol .
+
+ls:FirstInHumanTemplate-v1 a p:TemplatePart ;
+  p:partType ls:PlannedVisit ;
+  p:order 23 ;
+  ls:plannedVisitName "Screening" ;
+  ls:studyDay -28 ;
+  ls:windowDays 0 ;
+  ls:specifiedIn ls:FirstInHumanTemplate-protocol .
+
+ls:FirstInHumanTemplate-v2 a p:TemplatePart ;
+  p:partType ls:PlannedVisit ;
+  p:order 24 ;
+  ls:plannedVisitName "Day -1, admission" ;
+  ls:studyDay -1 ;
+  ls:windowDays 0 ;
+  ls:specifiedIn ls:FirstInHumanTemplate-protocol .
+
+ls:FirstInHumanTemplate-v3 a p:TemplatePart ;
+  p:partType ls:PlannedVisit ;
+  p:order 25 ;
+  ls:plannedVisitName "Day 1, first dose" ;
+  ls:studyDay 1 ;
+  ls:windowDays 0 ;
+  ls:specifiedIn ls:FirstInHumanTemplate-protocol .
+
+ls:FirstInHumanTemplate-v4 a p:TemplatePart ;
+  p:partType ls:PlannedVisit ;
+  p:order 26 ;
+  ls:plannedVisitName "Day 7" ;
+  ls:studyDay 7 ;
+  ls:windowDays 0 ;
+  ls:specifiedIn ls:FirstInHumanTemplate-protocol .
+
+ls:FirstInHumanTemplate-v5 a p:TemplatePart ;
+  p:partType ls:PlannedVisit ;
+  p:order 27 ;
+  ls:plannedVisitName "Day 14, last dose" ;
+  ls:studyDay 14 ;
+  ls:windowDays 0 ;
+  ls:specifiedIn ls:FirstInHumanTemplate-protocol .
+
+ls:FirstInHumanTemplate-v6 a p:TemplatePart ;
+  p:partType ls:PlannedVisit ;
+  p:order 28 ;
+  ls:plannedVisitName "Day 28, follow-up" ;
+  ls:studyDay 28 ;
+  ls:windowDays 2 ;
+  ls:specifiedIn ls:FirstInHumanTemplate-protocol .
+
+ls:FirstInHumanTemplate-a1 a p:TemplatePart ;
+  p:partType ls:Assessment ;
+  p:order 29 ;
+  ls:assessmentPurpose lst:AssessmentPurpose-safety ;
+  ls:assessmentBurden lst:AssessmentBurden-low ;
+  ls:assessmentName "Vital signs and physical examination" ;
+  ls:costPerVisit 90.0 ;
+  ls:minutesOnSite 20 ;
+  ls:performedAt ls:FirstInHumanTemplate-v1, ls:FirstInHumanTemplate-v2, ls:FirstInHumanTemplate-v3, ls:FirstInHumanTemplate-v4, ls:FirstInHumanTemplate-v5, ls:FirstInHumanTemplate-v6 ;
+  ls:specifiedIn ls:FirstInHumanTemplate-protocol .
+
+ls:FirstInHumanTemplate-a2 a p:TemplatePart ;
+  p:partType ls:Assessment ;
+  p:order 30 ;
+  ls:assessmentPurpose lst:AssessmentPurpose-safety ;
+  ls:assessmentBurden lst:AssessmentBurden-moderate ;
+  ls:assessmentName "12-lead electrocardiogram and telemetry" ;
+  ls:needsEquipment "ECG telemetry" ;
+  ls:costPerVisit 260.0 ;
+  ls:minutesOnSite 60 ;
+  ls:performedAt ls:FirstInHumanTemplate-v1, ls:FirstInHumanTemplate-v2, ls:FirstInHumanTemplate-v3, ls:FirstInHumanTemplate-v4, ls:FirstInHumanTemplate-v5 ;
+  ls:specifiedIn ls:FirstInHumanTemplate-protocol .
+
+ls:FirstInHumanTemplate-a3 a p:TemplatePart ;
+  p:partType ls:Assessment ;
+  p:order 31 ;
+  ls:assessmentPurpose lst:AssessmentPurpose-safety ;
+  ls:assessmentBurden lst:AssessmentBurden-moderate ;
+  ls:assessmentName "Hematology, chemistry, coagulation and urinalysis" ;
+  ls:costPerVisit 140.0 ;
+  ls:minutesOnSite 10 ;
+  ls:performedAt ls:FirstInHumanTemplate-v1, ls:FirstInHumanTemplate-v2, ls:FirstInHumanTemplate-v3, ls:FirstInHumanTemplate-v4, ls:FirstInHumanTemplate-v5, ls:FirstInHumanTemplate-v6 ;
+  ls:specifiedIn ls:FirstInHumanTemplate-protocol .
+
+ls:FirstInHumanTemplate-a4 a p:TemplatePart ;
+  p:partType ls:Assessment ;
+  p:order 32 ;
+  ls:assessmentPurpose lst:AssessmentPurpose-safety ;
+  ls:assessmentBurden lst:AssessmentBurden-low ;
+  ls:assessmentName "Adverse event review" ;
+  ls:costPerVisit 40.0 ;
+  ls:minutesOnSite 10 ;
+  ls:performedAt ls:FirstInHumanTemplate-v2, ls:FirstInHumanTemplate-v3, ls:FirstInHumanTemplate-v4, ls:FirstInHumanTemplate-v5, ls:FirstInHumanTemplate-v6 ;
+  ls:specifiedIn ls:FirstInHumanTemplate-protocol .
+
+ls:FirstInHumanTemplate-a5 a p:TemplatePart ;
+  p:partType ls:Assessment ;
+  p:order 33 ;
+  ls:assessmentPurpose lst:AssessmentPurpose-endpoint ;
+  ls:assessmentBurden lst:AssessmentBurden-high ;
+  ls:assessmentName "Serial blood samples for drug concentration" ;
+  ls:costPerVisit 620.0 ;
+  ls:minutesOnSite 720 ;
+  ls:performedAt ls:FirstInHumanTemplate-v3, ls:FirstInHumanTemplate-v4, ls:FirstInHumanTemplate-v5 ;
+  ls:specifiedIn ls:FirstInHumanTemplate-protocol .
+
+ls:FirstInHumanTemplate-a6 a p:TemplatePart ;
+  p:partType ls:Assessment ;
+  p:order 34 ;
+  ls:assessmentPurpose lst:AssessmentPurpose-endpoint ;
+  ls:assessmentBurden lst:AssessmentBurden-moderate ;
+  ls:assessmentName "Blood sample for exploratory markers of effect" ;
+  ls:costPerVisit 210.0 ;
+  ls:minutesOnSite 15 ;
+  ls:performedAt ls:FirstInHumanTemplate-v2, ls:FirstInHumanTemplate-v5 ;
+  ls:specifiedIn ls:FirstInHumanTemplate-protocol .

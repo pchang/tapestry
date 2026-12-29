@@ -4,6 +4,7 @@ export { AnthropicAskingModel, askingModelFromEnvironment } from './asking';
 export { AnthropicBriefingModel, briefingModelFromEnvironment } from './briefing';
 export { AnthropicDrafter, DEFAULT_DRAFTING_MODEL, drafterFromEnvironment } from './drafter';
 export { AnthropicNextStepModel, nextStepModelFromEnvironment } from './nextSteps';
+export { AnthropicReadingModel, readingModelFromEnvironment } from './reading';
 export { AnthropicStepModel, stepModelFromEnvironment } from './stepChoice';
 export { AnthropicSearchModel, searchModelFromEnvironment } from './search';
 export { AnthropicSkillModel, skillModelFromEnvironment } from './skill';

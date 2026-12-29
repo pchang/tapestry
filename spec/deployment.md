@@ -1,6 +1,6 @@
 # Deployment
 
-Version 0.10. December 28, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.99, sections 3.4 and 7.
+Version 0.11. December 29, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.104, sections 3.4 and 7.
 
 How the platform runs for people to use: one service, with the gateway and the page it serves, a connected Claude model, and sign-in. It is domain-free: a domain brings its ontology and seed graph, not its own deployment.
 
@@ -36,7 +36,7 @@ The first hosting target is Google Cloud Run, in a project the organization owns
 | `PABLO_PUBLIC_URL` | The service's own address, such as `https://pablo-….run.app`, for the sign-in redirect | Environment variable |
 | `PABLO_ACCESS_EMAILS`, `PABLO_ACCESS_DOMAINS` | Who may sign in, comma-separated; at least one must be set | Environment variable |
 | `PABLO_DEMO_PERSONAS` | `1` for a demo deployment with synthetic data: accounts act as any person, and development signatures are taken | Environment variable |
-| `PABLO_ASK_MODEL`, `PABLO_SEARCH_MODEL`, `PABLO_VERDICT_MODEL`, `PABLO_BRIEFING_MODEL` | The Claude models to use, if not the default | Environment variable |
+| `PABLO_ASK_MODEL`, `PABLO_SEARCH_MODEL`, `PABLO_VERDICT_MODEL`, `PABLO_BRIEFING_MODEL`, `PABLO_READING_MODEL` | The Claude models to use, if not the default | Environment variable |
 | `PABLO_GATEWAY_JOURNAL` | Where the main world's journal is written | Environment variable |
 | `PABLO_WORLDS_DIR` | The folder of the other journaled worlds' journals, each at `<name>/journal.jsonl` (default `var/worlds`) | Environment variable |
 | `PABLO_PUBLISH_REPOSITORY`, `PABLO_PUBLISH_BRANCH` | The publishing repository, as `owner/name` on GitHub, and the branch publishes are committed to (default: the repository's default branch). Without the repository and the token, nothing is published | Environment variable |
@@ -73,3 +73,4 @@ A deployment never sets a journal aside. On one's own machine, a change to a wor
 | 0.8 | 2026-12-21 | Pablo: settings are named `PABLO_*`, the Cloud Run service is `pablo` and its secrets `pablo-*`; the development stack's Compose project, Postgres user and database are `pablo`. Applies to platform spec 0.78. |
 | 0.9 | 2026-12-28 | `PABLO_VERDICT_MODEL`: the model that words a briefing's verdict, if not the default (platform spec 0.98). |
 | 0.10 | 2026-12-28 | `PABLO_BRIEFING_MODEL`: the model that drafts how a role is briefed, if not the default (platform spec 0.99). |
+| 0.11 | 2026-12-29 | `PABLO_READING_MODEL`: the model that reads an uploaded document into structure, if not the default (platform spec 0.104). |

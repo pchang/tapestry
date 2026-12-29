@@ -3,6 +3,7 @@ import { analysisDescriptions, analysisOf, backgroundBlocks, planDisproportional
 import { CONNECTED_MODELS } from '../ontology/models';
 import { templateProperties, titlePrefixes } from '../ontology/titles';
 import { DraftingError, sha256, type Drafter } from './drafting';
+import { fillBlanks, leftOutWith, LONGEST_BLANK, MOST_PARTS, WHOLE, type RawPart, type RawValue, type ReadableField, type ReadableType, type ReadingModel, type ReadingRequest, type WholeContent, type WholeFrom, type WholePart, type WholeStart, type WrittenPart, type WrittenWhole } from './whole';
 import { withCause } from './modelFailure';
 import { containsWords, interpret, normalize, type Interpretation, type SearchModel, type SearchPlan } from './search';
 import { PROPOSAL_TOOL, type SkillModel } from './skills';
@@ -56,7 +57,7 @@ import {
   difference as differenceOf,
   rolePermissions,
 } from '../ontology/holdings';
-import { ask, defaultGraphDataset, listMembers, NS, select, type Graph } from '../ontology/ontology';
+import { ask, defaultGraphDataset, listMembers, NS, select, TEMPLATE_PARTS, type Graph } from '../ontology/ontology';
 import { checkBrandColor, normalHex, refusalOf } from '../design/palette';
 import { LookError, logoProblems, type Look } from '../design/look';
 import { DescriptionError } from '../ontology/describe';
@@ -440,15 +441,34 @@ export interface StartingPointView {
   startingPoint: string;
   label: string;
   description: string;
-  /** The beginning it uses, such as the create form. */
-  begins: string;
-  beginsLabel: string;
+  /** The beginning it uses, such as the create form. None for one that offers options instead. */
+  begins?: string;
+  /** The ways it offers once chosen, in order, for ways that belong together. */
+  options?: StartingPointView[];
+  /** The approved templates it begins from. */
+  templates?: ObjectTemplateView[];
+  /** The authoring tool it opens in. None can be connected yet (spec 9). */
+  tool?: { label: string; description: string; connected: false };
   /** Whether the platform can run it now; when not, why. */
   available: boolean;
   notYet?: string;
   /** The skill that names it. */
   skill: string;
   skillLabel: string;
+}
+
+/** Something a model read that did not pass, with the key the model gave it. */
+type LeftOut = NonNullable<WholeStart['leftOut']>[number] & { key?: string };
+
+/** An approved template of an object (spec 3.3, Starting points): what it is for, what it brings and what it leaves to be said. */
+export interface ObjectTemplateView {
+  template: string;
+  label: string;
+  description: string;
+  version: string;
+  blanks: { name: string; label: string }[];
+  /** How many parts of each type it brings, of the types the role may read. */
+  brings: { label: string; count: number }[];
 }
 
 /** A set method a selection qualifies for (spec 5.4, Acting on a set). */
@@ -780,6 +800,8 @@ export interface GatewayOptions {
   verdictModel?: VerdictModel;
   /** The model connected to draft briefings (spec 3.3, Briefings). Without one, a briefing is written by hand. */
   briefingModel?: BriefingModel;
+  /** The model connected to read an uploaded document into an object and its parts (spec 3.3, Starting points). */
+  readingModel?: ReadingModel;
   /** A connected model that places a run's steps within the checks (spec 5.4, Who chooses). Without it, the rules decide. */
   stepModel?: StepModel;
   /** The model connected to hold asking skills' conversations (spec 3.3, Asking). Without one, Talk it through is not offered. */
@@ -3733,7 +3755,7 @@ export class Gateway {
   }
 
   /** The fields of a type's form: the title's properties, the parent and classifying states first and required, then the rest. */
-  private formFields(principal: Principal, type: string, mode: 'create' | 'edit', object?: string): FormField[] {
+  private formFields(principal: Principal, type: string, mode: 'create' | 'edit', object?: string, links = true): FormField[] {
     const hidden = this.hidden(principal);
     const template = this.q(`SELECT ?t WHERE { <${type}> p:titleTemplate ?t }`)[0]?.t ?? '';
     const titled = new Set(templateProperties(template.split(' | ')[0], titlePrefixes(this.graph.store)));
@@ -3770,6 +3792,7 @@ export class Gateway {
         const choices = this.q(`SELECT ?value ?label WHERE { <${sh.path}> p:valuesFrom ?s . ?value skos:inScheme ?s ; skos:prefLabel ?label ; p:order ?order FILTER NOT EXISTS { ?value p:valueStatus p:ValueStatus-deprecated } } ORDER BY ?order`);
         fields.push({ ...base, kind: 'choice', required: true, choices: choices.map((c) => ({ value: c.value, label: c.label })), ...(value ? { value } : {}) });
       } else if (isRelationship) {
+        if (!links) continue;
         // Many-valued links are kept in the object's tabs, except one the object needs to exist, chosen on create (spec 5.3).
         const many = sh.max !== '1';
         if (many && (mode === 'edit' || Number(sh.min ?? 0) < 1)) continue;
@@ -3862,34 +3885,394 @@ export class Gateway {
     return { mode: 'create', type, typeLabel, fields, ...(parent ? { parent: this.summary(parent) } : {}), ...(startingPoints.length ? { startingPoints } : {}) };
   }
 
-  /** The beginnings the platform implements (spec 3.3, Starting points). Only the create form so far. */
-  private static readonly BEGINNINGS = new Set([`${NS.p}BeginWithForm`]);
-
   /**
    * Starting points (spec 3.3): the ways an approved skill names to begin creating a type, for a role that may create it,
-   * in order, each available when the platform implements its beginning, or else with why not.
+   * in order, each available when the platform can run its beginning here, or else with why not.
    */
   private startingPoints(principal: Principal, type: string): StartingPointView[] {
-    const today = this.now().toISOString().slice(0, 10);
-    return this.q(`SELECT ?skill ?skillLabel ?sp ?label ?description ?begins ?beginsLabel ?why WHERE {
+    const today = this.today();
+    return this.q(`SELECT ?skill ?skillLabel ?sp WHERE {
         ?skill a p:Skill ; p:serves p:Create ; p:forType <${type}> ; rdfs:label ?skillLabel ; p:approvedOn ?approved ; p:startingPoint ?sp .
         FILTER(STR(?approved) <= "${today}")
         FILTER(NOT EXISTS { ?skill p:usableBy ?r } || EXISTS { ${this.rolesValues(principal, '?held')} ?skill p:usableBy ?held })
-        ?sp rdfs:label ?label ; rdfs:comment ?description ; p:begins ?begins ; p:order ?order . ?begins rdfs:label ?beginsLabel .
-        OPTIONAL { ?begins p:notYetBecause ?why } } ORDER BY ?skillLabel ?order`).map((r) => {
-      const available = Gateway.BEGINNINGS.has(r.begins);
-      return {
-        startingPoint: r.sp,
-        label: r.label,
-        description: r.description,
-        begins: r.begins,
-        beginsLabel: r.beginsLabel,
-        available,
-        ...(available ? {} : { notYet: r.why ?? 'The platform cannot begin this way yet.' }),
-        skill: r.skill,
-        skillLabel: r.skillLabel,
-      };
+        ?sp p:order ?order } ORDER BY ?skillLabel ?order`).map((r) => this.startingPoint(principal, type, r.sp, { skill: r.skill, skillLabel: r.skillLabel }));
+  }
+
+  private startingPoint(principal: Principal, type: string, point: string, skill: { skill: string; skillLabel: string }): StartingPointView {
+    const r = this.q(`SELECT ?label ?description ?begins ?why ?tool ?toolText WHERE { <${point}> rdfs:label ?label ; rdfs:comment ?description .
+        OPTIONAL { <${point}> p:begins ?begins . OPTIONAL { ?begins p:notYetBecause ?why } }
+        OPTIONAL { <${point}> p:opensIn ?t . ?t rdfs:label ?tool ; rdfs:comment ?toolText } }`)[0];
+    const view = { startingPoint: point, label: r.label, description: r.description, ...skill, ...(r.tool ? { tool: { label: r.tool, description: r.toolText, connected: false as const } } : {}) };
+    if (!r.begins) {
+      const options = this.q(`SELECT ?o WHERE { <${point}> p:option ?o . ?o p:order ?order } ORDER BY ?order`).map(({ o }) => this.startingPoint(principal, type, o, skill));
+      const available = options.some((o) => o.available);
+      return { ...view, options, available, ...(available ? {} : { notYet: options[0]?.notYet ?? 'It names no way to begin.' }) };
+    }
+    const cannot = (notYet: string) => ({ ...view, begins: r.begins, available: false, notYet });
+    const why = r.why ?? 'The platform cannot begin this way yet.';
+    if (r.begins === `${NS.p}BeginWithForm`) return { ...view, begins: r.begins, available: true };
+    if (r.begins === `${NS.p}BeginFromTemplate`) {
+      const templates = this.objectTemplates(principal, type);
+      return templates.length ? { ...view, begins: r.begins, available: true, templates } : cannot(why);
+    }
+    if (r.begins === `${NS.p}BeginFromDocument`) {
+      if (!this.readableParts(principal, point).length) return cannot('Your role cannot create what a document would bring.');
+      return this.options.readingModel ? { ...view, begins: r.begins, available: true } : cannot(why);
+    }
+    return cannot(why);
+  }
+
+  // ---------------------------------------------------------------- an object begun as a whole (spec 3.3, Starting points)
+
+  /** The templates of a type that are approved by today, in order. */
+  private objectTemplates(principal: Principal, type: string): ObjectTemplateView[] {
+    return this.q(`SELECT ?t ?label ?description ?version WHERE { ?t a p:ObjectTemplate ; p:forType <${type}> ; rdfs:label ?label ; rdfs:comment ?description ; p:templateVersion ?version ; p:approvedOn ?approved ; p:order ?order
+        FILTER(STR(?approved) <= "${this.today()}") } ORDER BY ?order`).map((r) => ({
+      template: r.t,
+      label: r.label,
+      description: r.description,
+      version: r.version,
+      blanks: this.q(`SELECT ?name ?label WHERE { <${r.t}> p:blank ?b . ?b p:blankName ?name ; rdfs:label ?label ; p:order ?order } ORDER BY ?order`).map((b) => ({ name: b.name, label: b.label })),
+      brings: this.q(`SELECT ?type ?label ?plural (COUNT(?part) AS ?n) (MIN(?order) AS ?first) WHERE { <${r.t}> p:templatePart ?part . GRAPH <${TEMPLATE_PARTS}> { ?part p:partType ?type ; p:order ?order } ?type rdfs:label ?label ; p:pluralLabel ?plural } GROUP BY ?type ?label ?plural ORDER BY ?first`)
+        .filter((b) => this.canRead(principal, b.type))
+        .map((b) => ({ label: Number(b.n) === 1 ? b.label : b.plural, count: Number(b.n) })),
+    }));
+  }
+
+  /** An approved template of the type with its blanks filled in, as an object's values and parts. */
+  private templateContent(principal: Principal, type: string, template: string, given: Record<string, string> = {}): { label: string; content: WholeContent } {
+    const found = this.objectTemplates(principal, type).find((t) => t.template === template);
+    if (!found) throw new GatewayError(404, ['No such template']);
+    const problems = Object.keys(given).filter((n) => !found.blanks.some((b) => b.name === n)).map((n) => `Unknown blank ${n}`);
+    const blanks: Record<string, string> = {};
+    for (const b of found.blanks) {
+      const value = (given[b.name] ?? '').trim().replace(/\s+/g, ' ');
+      if (!value) problems.push(`${b.label} is required`);
+      else if (value.length > LONGEST_BLANK) problems.push(`${b.label} is at most ${LONGEST_BLANK} characters`);
+      blanks[b.name] = value;
+    }
+    if (problems.length) throw new GatewayError(400, problems);
+    const root = this.q(`SELECT ?o WHERE { <${template}> p:templateObject ?o }`)[0].o;
+    const nodes = this.q(`SELECT ?part ?type WHERE { <${template}> p:templatePart ?part . GRAPH <${TEMPLATE_PARTS}> { ?part p:partType ?type ; p:order ?order } } ORDER BY ?order`);
+    const keys = new Map([[root, WHOLE], ...nodes.map((n): [string, string] => [n.part, n.part.slice(n.part.lastIndexOf('-') + 1)])]);
+    const valuesOf = (node: string): RawValue[] =>
+      (this.graph.store.match(namedNode(node), null, null, namedNode(TEMPLATE_PARTS)) as oxigraph.Quad[])
+        .filter((q) => q.predicate.value !== RDF_TYPE && !q.predicate.value.startsWith(NS.p))
+        .map((q): RawValue => {
+          const property = q.predicate.value;
+          if (q.object.termType === 'Literal') return { property, text: fillBlanks(q.object.value, blanks), datatype: q.object.datatype.value };
+          const ref = keys.get(q.object.value);
+          return ref ? { property, ref } : { property, iri: q.object.value };
+        });
+    // The object's own values fill its form, by field; only the parts are copied as they are.
+    const values: Record<string, string> = {};
+    for (const v of valuesOf(root)) values[v.property.split(/[#/]/).pop()!] = 'text' in v ? v.text : 'iri' in v ? v.iri : '';
+    return { label: `${found.label}, version ${found.version}`, content: { values, parts: nodes.map((n) => ({ key: keys.get(n.part)!, type: n.type, values: valuesOf(n.part) })) } };
+  }
+
+  /** The key of the part each part belongs to, along its type's containment, unless it belongs to the object itself. */
+  private partWithin(part: RawPart): string | undefined {
+    const link = this.parentLinkOf(part.type)?.property;
+    const held = part.values.find((v) => v.property === link);
+    return held && 'ref' in held && held.ref !== WHOLE ? held.ref : undefined;
+  }
+
+  /** The parts of a content as the person reads them: of the types and properties their role sees. */
+  private wholeParts(principal: Principal, content: WholeContent): { parts: WholePart[]; unseen: number } {
+    const hidden = this.hidden(principal);
+    const prefixes = titlePrefixes(this.graph.store);
+    const labelOf = (iri: string) => this.q(`SELECT ?l WHERE { <${iri}> rdfs:label|skos:prefLabel ?l } LIMIT 1`)[0]?.l ?? iri.split(/[#/]/).pop()!;
+    const labels = new Map<string, string>();
+    const label = (iri: string) => labels.get(iri) ?? labels.set(iri, labelOf(iri)).get(iri)!;
+    const titled = new Map<string, string[]>();
+    const titleOf = (part: RawPart): string => {
+      if (!titled.has(part.type)) titled.set(part.type, templateProperties((this.q(`SELECT ?t WHERE { <${part.type}> p:titleTemplate ?t }`)[0]?.t ?? '').split(' | ')[0], prefixes));
+      const words = titled.get(part.type)!.filter((t) => !hidden.has(t)).flatMap((t) => part.values.flatMap((v) => (v.property === t && 'text' in v ? [v.text] : [])));
+      return words.join(', ') || label(part.type);
+    };
+    const seen = content.parts.filter((p) => this.canRead(principal, p.type));
+    const titles = new Map(seen.map((p) => [p.key, titleOf(p)]));
+    const parts = seen.map((p): WholePart => {
+      const within = this.partWithin(p);
+      const parent = this.parentLinkOf(p.type)?.property;
+      const { typeLabel, pluralLabel } = { typeLabel: label(p.type), pluralLabel: this.q(`SELECT ?l WHERE { <${p.type}> p:pluralLabel ?l }`)[0]?.l ?? label(p.type) };
+      const grouped = new Map<string, string[]>();
+      for (const v of p.values) {
+        if (hidden.has(v.property) || v.property === parent || titled.get(p.type)!.includes(v.property)) continue;
+        const text = 'text' in v ? v.text : 'iri' in v ? label(v.iri) : titles.get(v.ref);
+        if (text) grouped.set(v.property, [...(grouped.get(v.property) ?? []), text]);
+      }
+      const details = [...grouped].map(([property, values]) => ({ label: label(property).replace(/^./, (c) => c.toUpperCase()), value: values.join(', ') }));
+      return { key: p.key, type: p.type, typeLabel, pluralLabel, title: titles.get(p.key)!, details, ...(within ? { within } : {}), ...(p.page ? { page: p.page } : {}) };
     });
+    return { parts, unseen: content.parts.length - seen.length };
+  }
+
+  /** The starting point of the type, wherever it is offered, when it can run now. */
+  private availableStart(principal: Principal, type: string, begins: string): StartingPointView {
+    const all = this.startingPoints(principal, type).flatMap((s) => [s, ...(s.options ?? [])]);
+    const point = all.find((s) => s.begins === `${NS.p}${begins}` && s.available) ?? all.find((s) => s.begins === `${NS.p}${begins}`);
+    if (!point) throw new GatewayError(400, ['An object of this type cannot begin this way']);
+    if (!point.available) throw new GatewayError(400, [point.notYet!]);
+    return point;
+  }
+
+  /**
+   * Opens what a new object begins from, for the person to complete (spec 3.3, A whole): a template with its blanks filled
+   * in, or an uploaded document, read by the connected model. Nothing in the graph changes; a document's reading is kept.
+   */
+  async startWhole(principal: Principal, type: string, given: { template?: string; blanks?: Record<string, string>; file?: { name: string; data: string } }): Promise<WholeStart> {
+    const form = this.createForm(principal, type);
+    if (Boolean(given.template) === Boolean(given.file)) throw new GatewayError(400, ['Give a template or a document, one of the two']);
+    const own = (values: Record<string, string>) => Object.fromEntries(Object.entries(values).filter(([name]) => form.fields.some((f) => f.name === name)));
+    if (given.template) {
+      this.availableStart(principal, type, 'BeginFromTemplate');
+      const { label, content } = this.templateContent(principal, type, given.template, given.blanks);
+      return { from: { template: given.template }, label, values: own(content.values), ...this.wholeParts(principal, content) };
+    }
+    const point = this.availableStart(principal, type, 'BeginFromDocument');
+    const kept = await this.keepGiven({ file: given.file }, true);
+    if (kept.view.kind !== 'document') throw new GatewayError(400, ['Upload a PDF']);
+    const document = { name: kept.view.name, data: this.exports.read(kept.location)!, pages: kept.view.pages ?? 0 };
+    const { content, leftOut, model } = await this.readDocument(principal, form, point.startingPoint, document);
+    const reading = await this.keepReading(principal, type, kept.location, kept.view, content, model);
+    return { from: { reading }, label: document.name, values: content.values, ...this.wholeParts(principal, content), model, leftOut };
+  }
+
+  /** The types of part a starting point reads from a document, of those the principal may create: nobody has approved its content. */
+  private readableParts(principal: Principal, point: string): string[] {
+    const named = this.q(`SELECT ?t WHERE { <${point}> p:bringsPart ?t . ?t rdfs:label ?l } ORDER BY ?l`).map((r) => r.t).filter((t) => this.mayCreate(principal, t) && this.canRead(principal, t));
+    // A part whose own container is not read has nowhere to belong.
+    const type = this.q(`SELECT ?t WHERE { ?s p:startingPoint/p:option? <${point}> ; p:forType ?t }`)[0]?.t;
+    let kept = named;
+    for (let before = -1; before !== kept.length; ) {
+      before = kept.length;
+      kept = kept.filter((t) => this.parentLinkOf(t)?.targets.some((x) => x === type || kept.includes(x)));
+    }
+    return kept;
+  }
+
+  /** A part type's fields: its own, and its links to other parts, each with the types it may reach. The link to the object itself is made by the gateway. */
+  private partFields(principal: Principal, whole: string, type: string, types: string[]): { fields: FormField[]; links: Map<string, string[]> } {
+    const parent = this.parentLinkOf(type);
+    const hidden = this.hidden(principal);
+    const links = new Map<string, string[]>();
+    const fields = this.formFields(principal, type, 'create', undefined, false);
+    for (const r of this.q(`SELECT ?ps ?path ?max ?min ?label WHERE { ?shape (sh:targetClass|p:describes) <${type}> ; sh:property ?ps . ?ps sh:path ?path . ?path a p:Relationship ; rdfs:label ?label ; p:order ?order
+        OPTIONAL { ?ps sh:maxCount ?max } OPTIONAL { ?ps sh:minCount ?min } FILTER NOT EXISTS { ?path p:setOnlyByMethods true } } ORDER BY ?order`)) {
+      const to = this.targetsOf(r.ps).filter((t) => types.includes(t));
+      if (hidden.has(r.path) || !to.length || (r.path === parent?.property && parent.targets.includes(whole))) continue;
+      links.set(r.path, to);
+      fields.push({ name: r.path.split(/[#/]/).pop()!, property: r.path, label: r.label, kind: 'object', required: r.path === parent?.property || Number(r.min ?? 0) > 0, ...(r.max === '1' ? {} : { many: true }), choices: [] });
+    }
+    return { fields, links };
+  }
+
+  /** Reads a document into the object's fields and parts, checked as a form is, asking again with what did not pass (spec 3.3). */
+  private async readDocument(principal: Principal, form: ObjectForm, point: string, document: ReadingRequest['document']): Promise<{ content: WholeContent; leftOut: NonNullable<WholeStart['leftOut']>; model: string }> {
+    const short = (iri: string) => iri.split(/[#/]/).pop()!;
+    const types = this.readableParts(principal, point);
+    const shapes = new Map(types.map((t) => [t, this.partFields(principal, form.type, t, types)]));
+    // The object's links to what is already in the graph are the person's to choose, never read.
+    const own = form.fields.filter((f) => f.kind !== 'object');
+    const readable = (type: string, fields: FormField[], links?: Map<string, string[]>): ReadableType => {
+      const t = this.q(`SELECT ?l ?c WHERE { <${type}> rdfs:label ?l OPTIONAL { <${type}> rdfs:comment ?c } }`)[0];
+      return {
+        name: short(type),
+        label: t.l,
+        ...(t.c ? { description: t.c } : {}),
+        fields: fields.map((f): ReadableField => {
+          const d = this.q(`SELECT ?c ?dt WHERE { OPTIONAL { <${f.property}> rdfs:comment ?c } OPTIONAL { ?ps sh:path <${f.property}> ; sh:datatype ?dt } } LIMIT 1`)[0];
+          return {
+            name: f.name,
+            label: f.label,
+            kind: f.kind === 'object' ? 'link' : f.kind === 'number' ? (d?.dt === `${NS.xsd}integer` ? 'wholeNumber' : 'number') : f.kind === 'date' || f.kind === 'choice' ? f.kind : 'text',
+            ...(d?.c ? { description: d.c } : {}),
+            required: f.required,
+            ...(f.kind === 'choice' ? { choices: f.choices!.map((c) => ({ name: short(c.value), label: c.label })) } : {}),
+            ...(links?.has(f.property) ? { to: links.get(f.property)!.map(short), ...(f.many ? { many: true } : {}) } : {}),
+          };
+        }),
+      };
+    };
+    const request: ReadingRequest = { document, object: readable(form.type, own), parts: types.map((t) => readable(t, shapes.get(t)!.fields, shapes.get(t)!.links)), mostParts: MOST_PARTS };
+    for (let asked = 1; ; asked++) {
+      const written = await this.askToRead(request);
+      const read = this.checkRead(own, shapes, written, document.pages);
+      if (read.leftOut.length && asked < DRAFTS_ASKED) {
+        request.refused = { values: written.values, parts: written.parts, problems: read.leftOut.flatMap((l) => l.problems.map((p) => `${l.key ? `${l.key}, ` : ''}${l.label}: ${p}`)) };
+        continue;
+      }
+      if (!read.content.parts.length && !Object.keys(read.content.values).length) throw new GatewayError(502, [`Nothing in ${document.name} could be read as a ${form.typeLabel}. Is it the right document?`]);
+      return { content: read.content, leftOut: read.leftOut.map(({ label, problems }) => ({ label, problems })), model: written.model };
+    }
+  }
+
+  private async askToRead(request: ReadingRequest): Promise<WrittenWhole> {
+    try {
+      return await this.options.readingModel!.read(request);
+    } catch (error) {
+      console.warn('The model could not read the document.', error instanceof Error ? error.message : error);
+      throw new GatewayError(502, [withCause('The model could not read the document. Nothing was created.', error)]);
+    }
+  }
+
+  /** What a model read, checked field by field as a form is: what passes, and what is left out with why. */
+  private checkRead(own: FormField[], shapes: Map<string, { fields: FormField[]; links: Map<string, string[]> }>, written: WrittenWhole, pages: number): { content: WholeContent; leftOut: LeftOut[] } {
+    const short = (iri: string) => iri.split(/[#/]/).pop()!;
+    const leftOut: LeftOut[] = [];
+    let dropped: LeftOut[] = [];
+    const capital = (label: string) => label.replace(/^./, (c) => c.toUpperCase());
+    const prefixes = titlePrefixes(this.graph.store);
+    // A part is named to the person by its type and title, and to the model by its key.
+    const named = (type: string, part: WrittenPart) => {
+      const template = this.q(`SELECT ?t WHERE { <${type}> p:titleTemplate ?t }`)[0]?.t ?? '';
+      const title = templateProperties(template.split(' | ')[0], prefixes).flatMap((t) => part.values.filter((v) => v.field === short(t)).map((v) => v.value.trim())).filter(Boolean).join(', ');
+      const { typeLabel } = this.typeLabels(type);
+      return { label: title ? `${typeLabel} “${title.length > 80 ? `${title.slice(0, 79)}…` : title}”` : typeLabel, key: part.key };
+    };
+    // While it is checked, a link to a part is written as an identifier of its own.
+    const PART = 'urn:part:';
+    // A choice is given by its short name.
+    const given = (fields: FormField[], values: WrittenPart['values']) =>
+      Object.fromEntries(values.filter((v) => v.value.trim()).map((v) => [v.field, fields.find((f) => f.name === v.field)?.choices?.find((c) => short(c.value) === v.value.trim())?.value ?? v.value]));
+    const checked = (fields: FormField[], values: Record<string, string>): Map<FormField, Term | Term[] | undefined> | string[] => {
+      try {
+        return this.checkForm(fields, values, true);
+      } catch (error) {
+        if (error instanceof GatewayError) return error.reasons;
+        throw error;
+      }
+    };
+    const values: Record<string, string> = {};
+    for (const [name, value] of Object.entries(given(own, written.values))) {
+      const one = checked(own, { [name]: value });
+      if (Array.isArray(one)) leftOut.push({ label: own.find((f) => f.name === name)?.label ?? name, problems: one });
+      else values[name] = value.trim();
+    }
+    const typeOf = new Map([...shapes.keys()].map((t) => [short(t), t]));
+    const parts = new Map<string, { part: WrittenPart; type: string }>();
+    for (const part of written.parts) {
+      const t = typeOf.get(part.type);
+      const label = t ? named(t, part).label : part.type;
+      if (!t) leftOut.push({ label, key: part.key, problems: ['It is of no type that was asked for'] });
+      else if (!/^[A-Za-z0-9_-]{1,40}$/.test(part.key) || part.key === WHOLE) leftOut.push({ label, key: part.key, problems: ['Its key is not a short name of letters, numbers and dashes'] });
+      else if (parts.has(part.key)) leftOut.push({ label, key: part.key, problems: ['Another part has the same key'] });
+      else if (parts.size >= MOST_PARTS) leftOut.push({ label, key: part.key, problems: [`At most ${MOST_PARTS} parts are read from one document`] });
+      else parts.set(part.key, { part, type: t });
+    }
+    // Leaving one part out may leave another with nothing it belongs to, so they are checked until none falls.
+    const read = new Map<string, RawPart>();
+    for (let before = -1; before !== parts.size; ) {
+      before = parts.size;
+      read.clear();
+      dropped = [];
+      for (const [key, { part, type: t }] of [...parts]) {
+        const { fields: shape, links } = shapes.get(t)!;
+        const fields = shape.map((f) => (links.has(f.property) ? { ...f, choices: [...parts].filter(([k, x]) => k !== key && links.get(f.property)!.includes(x.type)).map(([k]) => ({ value: PART + k, label: k })) } : f));
+        const asPart = (v: string) => v.trim().split(/[\s,]+/).map((k) => PART + encodeURIComponent(k));
+        const said = given(fields, part.values.map((v) => (fields.some((f) => f.name === v.field && links.has(f.property)) ? { ...v, value: asPart(v.value).join(' ') } : v)));
+        // What does not pass is left out alone where the part stands without it; without what it needs, the part goes too.
+        const problems: string[] = [];
+        for (const [name, value] of Object.entries(said)) {
+          const field = fields.find((f) => f.name === name);
+          if (field && links.has(field.property)) {
+            const there = value.split(' ').filter((v) => field.choices!.some((c) => c.value === v));
+            if (there.length === value.split(' ').length && (field.many || there.length === 1)) continue;
+            problems.push(`${capital(field.label)} names a part that is not there`);
+            if (field.many && there.length) said[name] = there.join(' ');
+            else delete said[name];
+            continue;
+          }
+          const one = checked(fields, { [name]: value });
+          if (!Array.isArray(one)) continue;
+          problems.push(...one);
+          delete said[name];
+        }
+        const missing = fields.filter((f) => f.required && !said[f.name]?.trim()).map((f) => `${capital(f.label)} is required`);
+        const result = missing.length ? missing : checked(fields, said);
+        if (Array.isArray(result)) {
+          leftOut.push({ ...named(t, part), problems: [...problems, ...result] });
+          parts.delete(key);
+          continue;
+        }
+        if (problems.length) dropped.push({ ...named(t, part), problems });
+        const parent = this.parentLinkOf(t)!;
+        const raw = [...result].flatMap(([f, v]) => (v === undefined ? [] : Array.isArray(v) ? v : [v]).map((one): RawValue =>
+          links.has(f.property) ? { property: f.property, ref: one.value.slice(PART.length) } : one.termType === 'Literal' ? { property: f.property, text: one.value, datatype: one.datatype.value } : { property: f.property, iri: one.value }));
+        if (!links.has(parent.property)) raw.push({ property: parent.property, ref: WHOLE });
+        const page = part.page && part.page >= 1 && (!pages || part.page <= pages) ? part.page : undefined;
+        read.set(key, { key, type: t, values: raw, ...(page ? { page } : {}) });
+      }
+    }
+    // Together by type, in the order the types were first read, which is the document's.
+    const order = [...new Set([...read.values()].map((p) => p.type))];
+    return { content: { values, parts: order.flatMap((t) => [...read.values()].filter((p) => p.type === t)) }, leftOut: [...leftOut, ...dropped] };
+  }
+
+  /** Keeps what was read from a document, in a graph of its own, for the person who uploaded it (spec 3.3). */
+  private keepReading(principal: Principal, type: string, location: string, view: Extract<GivenView, { kind: 'document' }>, content: WholeContent, model: string): Promise<string> {
+    return this.enqueue(async () => {
+      const n = Number(this.q(`SELECT (COUNT(?x) AS ?n) WHERE { GRAPH ?x { ?x a p:DocumentReading } }`)[0].n) + 1;
+      const reading = `${this.dataNamespace}reading/${n}`;
+      const at = this.now();
+      const g = namedNode(reading);
+      const add = (property: string, o: Term) => quad(g, namedNode(property), o, g);
+      const quads = [
+        add(RDF_TYPE, namedNode(`${NS.p}DocumentReading`)),
+        add(`${NS.p}forType`, namedNode(type)),
+        add(`${NS.p}draftedFrom`, literal(location)),
+        add(`${NS.p}givenName`, literal(view.name)),
+        ...(view.pages ? [add(`${NS.p}givenPages`, literal(String(view.pages), namedNode(`${NS.xsd}integer`)))] : []),
+        add(`${NS.p}readContent`, literal(JSON.stringify(content))),
+        add(`${NS.p}model`, literal(model)),
+        add(`${NS.prov}wasAssociatedWith`, namedNode(principal.person)),
+        add(`${NS.prov}generatedAtTime`, literal(at.toISOString(), namedNode(`${NS.xsd}dateTime`))),
+      ];
+      this.options.journal?.append('draft', at, [], quads);
+      for (const q of quads) this.graph.store.add(q);
+      return reading;
+    });
+  }
+
+  /** The parts a create begins with (spec 3.3, A whole), without those left out and the links to them. */
+  private partsToCreate(principal: Principal, type: string, from: WholeFrom): RawPart[] {
+    if (Boolean(from.template) === Boolean(from.reading)) throw new GatewayError(400, ['Begin from a template or a document, one of the two']);
+    let parts: RawPart[];
+    if (from.template) {
+      this.availableStart(principal, type, 'BeginFromTemplate');
+      parts = this.templateContent(principal, type, from.template, from.blanks).content.parts;
+    } else {
+      const r = /^[^<>"\s]+$/.test(from.reading!)
+        ? this.q(`SELECT ?content WHERE { GRAPH <${from.reading}> { <${from.reading}> a p:DocumentReading ; p:forType <${type}> ; p:readContent ?content ; prov:wasAssociatedWith <${principal.person}> } }`)[0]
+        : undefined;
+      if (!r) throw new GatewayError(404, ['No such document reading']);
+      parts = (JSON.parse(r.content) as WholeContent).parts;
+      const barred = [...new Set(parts.map((p) => p.type))].filter((t) => !this.mayCreate(principal, t));
+      if (barred.length) throw new GatewayError(403, barred.map((t) => `Your role cannot create ${this.typeLabels(t).pluralLabel}`));
+    }
+    const unknown = (from.leftOut ?? []).filter((k) => !parts.some((p) => p.key === k));
+    if (unknown.length) throw new GatewayError(400, unknown.map((k) => `There is no part ${k} to leave out`));
+    const out = leftOutWith(parts.map((p) => ({ key: p.key, within: this.partWithin(p) })), from.leftOut ?? []);
+    return parts.filter((p) => !out.has(p.key)).map((p) => ({ ...p, values: p.values.filter((v) => !('ref' in v) || !out.has(v.ref)) }));
+  }
+
+  /** Makes the parts of a new object, each an object with its lifecycles at their first values unless it says otherwise. */
+  private createParts(work: Graph, whole: string, parts: RawPart[], changes: Change[]): string[] {
+    const made = new Map([[WHOLE, whole]]);
+    for (const p of parts) made.set(p.key, this.mint(work, p.type, changes));
+    for (const p of parts) {
+      const object = made.get(p.key)!;
+      this.startLifecycles(work, object, p.type, changes, new Set(p.values.map((v) => v.property)));
+      for (const v of p.values) this.set(work, object, v.property, 'text' in v ? literal(v.text, namedNode(v.datatype)) : namedNode('iri' in v ? v.iri : made.get(v.ref)!), changes, false);
+    }
+    return parts.map((p) => made.get(p.key)!);
+  }
+
+  /** Starts each lifecycle of a new object at its first value, except those given one. */
+  private startLifecycles(work: Graph, object: string, type: string, changes: Change[], given: Set<string> = new Set()): void {
+    for (const { d, first } of this.q(`SELECT ?d ?first WHERE { ?d p:dimensionOf <${type}> ; p:valuesFrom ?s . ?first skos:inScheme ?s ; p:order 1
+        FILTER NOT EXISTS { ?d p:chosenOnCreate true } FILTER NOT EXISTS { ?d p:startsEmpty true } }`)) if (!given.has(d)) this.set(work, object, d, namedNode(first), changes, false);
   }
 
   /** How a new object of a type belongs to a parent: its own link to the parent, or the parent's link to it. */
@@ -3905,14 +4288,14 @@ export class Gateway {
   }
 
   /** Plans a create on a working copy: the new object, its lifecycles at their first values, and the values given. */
-  private async planCreate(principal: Principal, type: string, values: Record<string, string>, parentId?: string) {
+  private async planCreate(principal: Principal, type: string, values: Record<string, string>, parentId?: string, from?: WholeFrom) {
     const form = this.createForm(principal, type, parentId);
     const resolved = this.checkForm(form.fields, values, false);
+    const begun = from ? this.partsToCreate(principal, type, from) : [];
     const work: Graph = { store: this.workingCopy(), dataset: this.graph.dataset };
     const changes: Change[] = [];
     const created = this.mint(work, type, changes);
-    for (const { d, first } of this.q(`SELECT ?d ?first WHERE { ?d p:dimensionOf <${type}> ; p:valuesFrom ?s . ?first skos:inScheme ?s ; p:order 1
-        FILTER NOT EXISTS { ?d p:chosenOnCreate true } FILTER NOT EXISTS { ?d p:startsEmpty true } }`)) this.set(work, created, d, namedNode(first), changes, false);
+    this.startLifecycles(work, created, type, changes);
     for (const [f, v] of resolved) for (const one of v === undefined ? [] : Array.isArray(v) ? v : [v]) this.set(work, created, f.property, one, changes, false);
     // Set from the principal: the principal itself, or its value of a property, such as the organization it is a member of.
     for (const { path, from } of this.q(`SELECT ?path ?from WHERE { ?shape (sh:targetClass|p:describes) <${type}> ; sh:property ?ps . ?ps sh:path ?path . ?path p:setOnCreateFrom ?from }`)) {
@@ -3924,6 +4307,7 @@ export class Gateway {
       if (link.fromParent) this.set(work, form.parent.iri, link.property, namedNode(created), changes, false);
       else this.set(work, created, link.property, namedNode(form.parent.iri), changes, false);
     }
+    const parts = this.createParts(work, created, begun, changes);
     // Objects created with each of the type's objects, such as a project's world model (spec 5.3, Created with).
     const alongWith = this.q(`SELECT ?effect WHERE { <${type}> p:createdWith ?effect } ORDER BY ?effect`).map(({ effect }) =>
       this.applyCreation(work, created, effect, new Map(), principal, this.now(), changes),
@@ -3934,7 +4318,7 @@ export class Gateway {
     work.dataset = defaultGraphDataset(work.store);
     const problems = await validateData(work);
     if (problems.length) throw new GatewayError(400, problems);
-    return { work, changes, created, alongWith };
+    return { work, changes, created, alongWith: [...parts, ...alongWith] };
   }
 
   /**
@@ -4564,8 +4948,8 @@ export class Gateway {
     return { work, changes, object };
   }
 
-  async previewCreate(principal: Principal, type: string, values: Record<string, string>, parentId?: string): Promise<Omit<CommitResult, 'commit'>> {
-    const { work, changes, created, alongWith } = await this.planCreate(principal, type, values, parentId);
+  async previewCreate(principal: Principal, type: string, values: Record<string, string>, parentId?: string, from?: WholeFrom): Promise<Omit<CommitResult, 'commit'>> {
+    const { work, changes, created, alongWith } = await this.planCreate(principal, type, values, parentId, from);
     return { changes: changes.map((c) => this.changeView(c, work)), created: [created, ...alongWith], pending: [], pendingDescriptions: [], background: [] };
   }
 
@@ -4574,12 +4958,13 @@ export class Gateway {
     return { changes: changes.map((c) => this.changeView(c, work)), created: [], pending: [], pendingDescriptions: [], background: [] };
   }
 
-  /** Creates an object, as a commit by the platform method Create (spec 5.3). */
-  create(principal: Principal, type: string, values: Record<string, string>, parentId?: string): Promise<CommitResult> {
+  /** Creates an object, with the parts it begins with, as one commit by the platform method Create (spec 5.3; 3.3, A whole). */
+  create(principal: Principal, type: string, values: Record<string, string>, parentId?: string, from?: WholeFrom): Promise<CommitResult> {
     return this.enqueue(async () => {
       this.authorize(principal);
-      const { work, changes, created, alongWith } = await this.planCreate(principal, type, values, parentId);
-      return this.commitPlanned(principal, created, `${NS.p}Create`, work, changes, [created, ...alongWith]);
+      const { work, changes, created, alongWith } = await this.planCreate(principal, type, values, parentId, from);
+      const source = from?.template ?? from?.reading;
+      return this.commitPlanned(principal, created, `${NS.p}Create`, work, changes, [created, ...alongWith], undefined, source);
     });
   }
 
@@ -4593,11 +4978,12 @@ export class Gateway {
   }
 
   /** Records a planned, validated change as a commit: journal first, then the live graph (spec 3.4, steps 6 and 7). */
-  private commitPlanned(principal: Principal, object: string, method: string, work: Graph, changes: Change[], created: string[], signed?: { by: string[]; bind: (commit: string) => oxigraph.Quad[] }): CommitResult {
+  private commitPlanned(principal: Principal, object: string, method: string, work: Graph, changes: Change[], created: string[], signed?: { by: string[]; bind: (commit: string) => oxigraph.Quad[] }, startedFrom?: string): CommitResult {
     const at = this.now();
     const commit = `${this.dataNamespace}commit/${this.commitCount + 1}`;
     const record = this.record(commit, principal, object, method, new Map(), changes, created, [], at, undefined, undefined, signed?.by, work);
     if (signed) record.push(...signed.bind(commit));
+    if (startedFrom) record.push(quad(namedNode(commit), namedNode(`${NS.p}startedFrom`), namedNode(startedFrom), namedNode(commit)));
     record.push(...this.signingNotices(work, changes, at));
     const removed = changes.filter((c) => c.oldValue).map((c) => quad(namedNode(c.subject), namedNode(c.property), c.oldValue!, defaultGraph()));
     const added = [...changes.filter((c) => c.newValue).map((c) => quad(namedNode(c.subject), namedNode(c.property), c.newValue!, defaultGraph())), ...record];
@@ -6428,7 +6814,7 @@ export class Gateway {
   }
 
   /** Checks and keeps what a person gave: a text, or a PDF within its bounds (spec 3.3, Starting from what the person has). */
-  private async keepGiven(given: { text?: string; file?: { name: string; data: string } }): Promise<{ location: string; view: GivenView }> {
+  private async keepGiven(given: { text?: string; file?: { name: string; data: string } }, reads = Boolean(this.options.askingModel?.readsDocuments)): Promise<{ location: string; view: GivenView }> {
     if (Boolean(given.text !== undefined) === Boolean(given.file)) throw new GatewayError(400, ['Give a text or a PDF, one of the two']);
     if (given.text !== undefined) {
       const text = given.text.trim();
@@ -6437,7 +6823,7 @@ export class Gateway {
       return { location: this.exports.keep(await sha256(text), 'written.txt', text), view: { kind: 'text', characters: text.length } };
     }
     const file = given.file!;
-    if (!this.options.askingModel?.readsDocuments) throw new GatewayError(400, ['The connected model does not read documents: write it out instead']);
+    if (!reads) throw new GatewayError(400, ['The connected model does not read documents: write it out instead']);
     if (typeof file.name !== 'string' || !/\.pdf$/i.test(file.name.trim())) throw new GatewayError(400, [`Upload a PDF: ${String(file.name ?? 'that file').trim()} is not one`]);
     const data = typeof file.data === 'string' ? file.data.replace(/\s+/g, '') : '';
     if (!data || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) throw new GatewayError(400, ['The file did not arrive whole: upload it again']);

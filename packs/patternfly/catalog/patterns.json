@@ -109,7 +109,7 @@
     },
     {
       "id": "choose-a-starting-point",
-      "purpose": "Offers the ways a skill names to begin creating an object, one card each, those not yet available marked Coming soon with why; Continue opens what the chosen one begins (platform spec 3.3, Starting points).",
+      "purpose": "Offers the ways a skill names to begin creating an object, one card each, those that cannot run marked Not available with why, then what the chosen one needs: its options, a template and its blanks, or a document; Continue opens what the chosen one begins (platform spec 3.3, Starting points).",
       "template": "modal",
       "coreLoopSteps": [
         "compose"
@@ -132,6 +132,33 @@
         }
       ],
       "responsive": "A medium modal on wide screens; on phones, the full width less the standard margin."
+    },
+    {
+      "id": "complete-a-whole",
+      "purpose": "Completes a new object begun from a template, a document or scratch: the place of its authoring tool, its own fields, and every part it brings, each of which can be left out; Save makes one commit (platform spec 3.3, Starting points, A whole).",
+      "template": "modal",
+      "coreLoopSteps": [
+        "compose",
+        "commit"
+      ],
+      "fitsWhen": [
+        "A starting point has been chosen for a new object"
+      ],
+      "slots": [
+        {
+          "name": "body",
+          "accepts": [
+            "Stack"
+          ]
+        },
+        {
+          "name": "footer",
+          "accepts": [
+            "Button"
+          ]
+        }
+      ],
+      "responsive": "A large modal on wide screens; on phones, the full width less the standard margin."
     },
     {
       "id": "compare-and-decide",

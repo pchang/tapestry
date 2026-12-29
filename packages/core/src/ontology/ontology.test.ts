@@ -17,7 +17,7 @@ describe('ontology files', () => {
   it('parse as Turtle, platform vocabulary first', () => {
     const files = ontologyFiles(ontologyDirs(LIFE_SCIENCES));
     expect(files[0]).toMatch(/platform\.ttl$/);
-    expect(files.length).toBe(9);
+    expect(files.length).toBe(10);
     expect(graph.store.size).toBeGreaterThan(1000);
   });
 

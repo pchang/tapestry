@@ -2848,14 +2848,100 @@ p:StartingPoint a rdfs:Class ;
   rdfs:label "starting point" ;
   rdfs:comment "One way a person may begin creating an object of a type, named by a skill, with the beginning the platform uses for it." .
 
+p:option a rdf:Property ;
+  rdfs:label "option" ;
+  rdfs:comment "A starting point offered once this one is chosen, for ways to begin that belong together as one choice. One with options has no beginning of its own." ;
+  rdfs:domain p:StartingPoint ;
+  rdfs:range p:StartingPoint .
+
+p:bringsPart a rdf:Property ;
+  rdfs:label "brings part" ;
+  rdfs:comment "A type of part that a starting point which reads a document reads out of it. Nothing else is read." ;
+  rdfs:domain p:StartingPoint ;
+  rdfs:range p:ObjectType .
+
+p:AuthoringTool a rdfs:Class ;
+  rdfs:label "authoring tool" ;
+  rdfs:comment "A tool an organization authors objects of a type in, such as an editor of its own. None can be connected yet, so the platform's own form stands in its place and says so." .
+
+p:opensIn a rdf:Property ;
+  rdfs:label "opens in" ;
+  rdfs:comment "The authoring tool a starting point opens." ;
+  rdfs:domain p:StartingPoint ;
+  rdfs:range p:AuthoringTool .
+
+# Templates of an object (platform spec 3.3, Starting points): structure, never objects. A part names its type by
+# p:partType, not as its class, and is kept in a graph of its own once loaded, so no list, count, search or rule finds it.
+
+p:ObjectTemplate a rdfs:Class ;
+  rdfs:label "template of an object" ;
+  rdfs:comment "An approved object of a type with its parts, for a new object to begin from. It has an owner, a version, an approval date and, where it needs them, blanks to fill in." .
+
+p:TemplatePart a rdfs:Class ;
+  rdfs:label "template part" ;
+  rdfs:comment "One object a template makes: the object itself, or a part of it, with its properties, its states and its links to the template's other parts." .
+
+p:TemplateBlank a rdfs:Class ;
+  rdfs:label "template blank" ;
+  rdfs:comment "Something a template leaves to be said, such as the product it is for, filled in wherever {its name} appears." .
+
+p:templateVersion a rdf:Property ;
+  rdfs:label "template version" ;
+  rdfs:domain p:ObjectTemplate ;
+  rdfs:range xsd:string .
+
+p:templateObject a rdf:Property ;
+  rdfs:label "template object" ;
+  rdfs:comment "The part that stands for the new object itself." ;
+  rdfs:domain p:ObjectTemplate ;
+  rdfs:range p:TemplatePart .
+
+p:templatePart a rdf:Property ;
+  rdfs:label "template part" ;
+  rdfs:comment "A part the new object begins with, in the order given by p:order." ;
+  rdfs:domain p:ObjectTemplate ;
+  rdfs:range p:TemplatePart .
+
+p:partType a rdf:Property ;
+  rdfs:label "part type" ;
+  rdfs:comment "The type of the object a template part makes." ;
+  rdfs:domain p:TemplatePart ;
+  rdfs:range p:ObjectType .
+
+p:blank a rdf:Property ;
+  rdfs:label "blank" ;
+  rdfs:domain p:ObjectTemplate ;
+  rdfs:range p:TemplateBlank .
+
+p:blankName a rdf:Property ;
+  rdfs:label "blank name" ;
+  rdfs:comment "The name that stands in braces in the template's text, such as {product}." ;
+  rdfs:domain p:TemplateBlank ;
+  rdfs:range xsd:string .
+
+# What a document was read into, kept in a graph of its own with the document (platform spec 3.3, Starting points).
+
+p:DocumentReading a rdfs:Class ;
+  rdfs:label "document reading" ;
+  rdfs:comment "What a connected model read from a document a person uploaded: proposed structure, and nothing in the graph until that person creates from it." .
+
+p:readContent a rdf:Property ;
+  rdfs:label "read content" ;
+  rdfs:comment "The object's fields and the parts read, as checked." ;
+  rdfs:range xsd:string .
+
+p:startedFrom a rdf:Property ;
+  rdfs:label "started from" ;
+  rdfs:comment "The template or document reading a commit created an object from." ;
+  rdfs:domain p:Commit .
+
 p:Beginning a rdfs:Class ;
   rdfs:label "beginning" ;
   rdfs:comment "How the platform begins a new object, implemented once for every domain: the create form, a template or a document." .
 
 p:forType a rdf:Property ;
   rdfs:label "for type" ;
-  rdfs:comment "The type a skill that serves Create is for." ;
-  rdfs:domain p:Skill ;
+  rdfs:comment "The type a skill that serves Create, or a template of an object, is for." ;
   rdfs:range p:ObjectType .
 
 p:startingPoint a rdf:Property ;
@@ -2872,7 +2958,7 @@ p:begins a rdf:Property ;
 
 p:notYetBecause a rdf:Property ;
   rdfs:label "not yet because" ;
-  rdfs:comment "Why the platform cannot run a beginning yet, said to the person who sees it as not yet available." ;
+  rdfs:comment "Why a beginning cannot run, said to the person who sees it as not available." ;
   rdfs:domain p:Beginning ;
   rdfs:range xsd:string .
 
@@ -2882,13 +2968,13 @@ p:BeginWithForm a p:Beginning ;
 
 p:BeginFromTemplate a p:Beginning ;
   rdfs:label "a template" ;
-  rdfs:comment "Copies an approved template of the type with its parts, for the person to complete." ;
-  p:notYetBecause "Templates need a deep copy of an object with its parts, which the platform cannot make yet." .
+  rdfs:comment "Begins from an approved template of the type with its parts, for the person to complete." ;
+  p:notYetBecause "No approved template of it is available." .
 
 p:BeginFromDocument a p:Beginning ;
   rdfs:label "a document" ;
   rdfs:comment "Reads a document into the type's structure, proposed for review." ;
-  p:notYetBecause "Importing a document needs a connected model to read it into structure, and is not built yet." .
+  p:notYetBecause "Reading a document needs a connected model. A deployment connects one." .
 
 # ---------------------------------------------------------------------------------------------------------------------
 # Measures and observations (platform spec 3.2): measures are shapes, governed as structure; values stay in datasets,

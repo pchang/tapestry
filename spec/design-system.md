@@ -1,6 +1,6 @@
 # Design System Spec
 
-Version 1.35. December 29, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.103, sections 3.6, 3.7, 5.1, 5.4 and 7.
+Version 1.36. December 29, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.104, sections 3.6, 3.7, 5.1, 5.4 and 7.
 
 This spec chooses the design system for the platform and defines how agents read it. It is platform-level and domain-free.
 
@@ -503,7 +503,22 @@ An operation broken into steps (platform spec 5.4, Breaking an operation down) d
 
 **A variation's form** is Fill in at its widest, a large modal, split in two (Grid, half each from md): the fields on the left, then what will be created; on the right, under the heading "How it looks", a sample in the variation's look, once in light mode and once in dark, one above the other, as the right half is too narrow for two side by side. Each sample is the product name as a heading, a card with a status Label, a line of text and a link, and a form's primary and secondary buttons. It is drawn in a frame of its own (view spec `framesLook`), because PatternFly declares its semantic tokens on the page's root and a look reaches them only from a root: a blank document with the page's styles copied in and the look's stylesheet after them, made in the browser from the values with the same code the gateway uses, nothing fetched into it, and inert, so no one can tab into it or press its buttons. A product name not yet given shows as "Product name" and a choice not yet made as the platform's own look has it; while the values cannot make a look, such as while a color fails, the sample keeps the last look they made. The brand color is a Text input for its hex value, with a swatch of the value beside it once it is a color (catalog Text input `swatch`). Once it has six digits it is checked as the gateway checks it: when a contrast pair fails, the field is marked in error and described by error helper text (catalog Helper text) naming each pair it fails with its ratio, and a link button "Use #XXXXXX" puts the nearest color that passes in the field (view spec `fills`); text that cannot become a color says so. Typeface, corner radius, density and surfaces are radio buttons side by side. The logo is a File upload, SVG only (`accept: "svg"`, which holds the SVG's text), refusing any other file in error helper text naming it. On phones the sample goes below the fields.
 
-**Starting points** (platform spec 3.3, Skills). When a skill names the ways to begin creating a type, New opens first on a choice, a medium modal titled New and the type (pattern `choose-a-starting-point`): the line "How do you want to start?", then one card per starting point, in order, its name as the title and what it does as its line. A starting point the platform can run is a selectable card; one it cannot yet is a plain card with a "Coming soon" label and why, in small text, so it is seen but cannot be chosen. Continue, disabled until one is chosen, opens what it begins, such as the create form below; Cancel closes. When only one starting point can run, it is chosen to begin with.
+**Starting points** (platform spec 3.3, Skills). When a skill names the ways to begin creating a type, New opens first on a choice, a medium modal titled New and the type (pattern `choose-a-starting-point`): the line "How do you want to start?", then one card per way, in order, side by side from md, its name as the title and what it does as its line. A way that can run is a selectable card; one that cannot is a plain card with a "Not available" label and why, in small text, so it is seen but cannot be chosen. When only one way can run, it is chosen to begin with. What the chosen way needs appears beneath, one group at a time:
+
+- **A way with options,** such as Create, shows its options as a second row of the same cards.
+- **A template** shows the approved templates as selectable cards, each its name, what it is for, and in small text its version and what it brings, such as "Version 1.0 · 3 stages, 6 checks". Choosing one shows its blanks as required one-line fields.
+- **A document** shows PatternFly's File upload, PDF only, as in Three ways in.
+
+Continue, disabled until everything the way needs is given, opens what it begins; Cancel closes. While a document is read, a Spinner reads "Reading your document" and says it can take a few minutes; a refusal shows as a danger Alert, with everything given kept.
+
+**Completing a whole** (platform spec 3.3, Starting points, A whole) is a large modal titled New and the type (pattern `complete-a-whole`), its description naming what it was started from. In order:
+
+- **The authoring tool,** where the starting point names one: an info Alert titled with the tool's name and "is not connected yet", saying that it would open here and that the person completes the object below instead.
+- **The object's own fields,** as in Creating and editing, filled in from the template or document.
+- **What it brings,** a heading with how many parts are kept, such as "38 parts": one expandable section per type of part, its toggle the type and how many, such as "Checks (6)". Each part is a checkbox, checked, named for the part, with its details under it in small text, and "Page N" for one read from a document. Clearing it leaves the part out, with what it contains, which then shows unchecked too. What was read under AI carries a "Read by AI" label with the model in its Tooltip, and anything left out in reading is listed with why.
+- From scratch, one line says that it starts with no parts, and that they are added from its page.
+
+Its buttons are Save, disabled until the gateway accepts it, with any refusal in a danger Alert; Back, which returns to the choice with everything kept; and Cancel.
 
 **Creating and editing** open as Fill in, a medium modal titled New and the type, or Edit and the object's identifier. The required fields come first, marked as required, then the optional ones under the heading Optional. Editing starts with the object's current values. The preview lists what will be created or what will change, and the button says Create or Save.
 
@@ -816,3 +831,4 @@ A page at `#/catalog` shows the whole catalog so people can review it on any dev
 | 1.33 | 2026-12-29 | Summary of a list (section 4.3): every figure has its bar first and its words beneath, so the bars of a row line up. |
 | 1.34 | 2026-12-29 | Primary methods (section 4.3; platform spec 0.102): every open main action is primary, or two or more equal tasks when none is, and all of them are raised to a list's row. Before, more than one meant none. The summary of a list is laid out by the room it has, in the object panel too. Catalog: Grid isFitted. |
 | 1.35 | 2026-12-29 | An amount among an overview's vital signs (section 4.4; platform spec 0.103, section 3.3). |
+| 1.36 | 2026-12-29 | Starting points (section 5.1; platform spec 0.104): ways grouped as one choice, templates with their blanks, and a document to upload, in one modal; then Completing a whole, a large modal with the authoring tool's place, the object's fields and every part it brings, each of which can be left out. A way that cannot run says Not available, not Coming soon. |

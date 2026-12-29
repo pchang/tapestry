@@ -89,33 +89,46 @@ Never write the decision's rationale: that is the person's own words.""" .
 
 # Start a protocol: the ways a new protocol may begin (domain spec 3.9; platform spec 3.3, Starting points).
 
-ls:StartProtocol-scratch a p:StartingPoint ;
-  rdfs:label "Author from scratch" ;
-  rdfs:comment "Write the protocol in the platform, beginning with its name and the study it is for." ;
-  p:begins p:BeginWithForm ;
+ls:ProtocolAuthoringTool a p:AuthoringTool ;
+  rdfs:label "Protocol authoring tool" ;
+  rdfs:comment "The sponsor's structured authoring tool, where a protocol's sections and design objects are written together." .
+
+ls:StartProtocol-upload a p:StartingPoint ;
+  rdfs:label "Upload a protocol" ;
+  rdfs:comment "Digitize a protocol or synopsis you already have. Its design is read into structure for you to review." ;
+  p:begins p:BeginFromDocument ;
+  p:bringsPart ls:Population, ls:Objective, ls:Estimand, ls:Endpoint, ls:EligibilityCriterion, ls:Arm, ls:Intervention, ls:PlannedVisit, ls:Assessment ;
   p:order 1 .
 
-ls:StartProtocol-template a p:StartingPoint ;
-  rdfs:label "Start from a template" ;
-  rdfs:comment "Begin from one of the sponsor's approved protocol templates, with its sections and standard text in place." ;
-  p:begins p:BeginFromTemplate ;
+ls:StartProtocol-create a p:StartingPoint ;
+  rdfs:label "Create a protocol" ;
+  rdfs:comment "Write a new one in the protocol authoring tool, from a template or from scratch." ;
+  p:option ls:StartProtocol-template, ls:StartProtocol-scratch ;
   p:order 2 .
 
-ls:StartProtocol-import a p:StartingPoint ;
-  rdfs:label "Import a protocol document" ;
-  rdfs:comment "Read an existing protocol document, such as last year's synopsis, and review its objectives, criteria, arms and visits as structure." ;
-  p:begins p:BeginFromDocument ;
-  p:order 3 .
+ls:StartProtocol-template a p:StartingPoint ;
+  rdfs:label "From a template" ;
+  rdfs:comment "Begin with an approved design in place: objectives, arms, visits and assessments." ;
+  p:begins p:BeginFromTemplate ;
+  p:opensIn ls:ProtocolAuthoringTool ;
+  p:order 1 .
+
+ls:StartProtocol-scratch a p:StartingPoint ;
+  rdfs:label "From scratch" ;
+  rdfs:comment "Begin with an empty protocol and add its design yourself." ;
+  p:begins p:BeginWithForm ;
+  p:opensIn ls:ProtocolAuthoringTool ;
+  p:order 2 .
 
 ls:StartProtocol a p:Skill ;
   rdfs:label "Start a protocol" ;
-  rdfs:comment "Where to begin a new protocol: from scratch, from a template or from a document." ;
+  rdfs:comment "How to begin a new protocol: upload one, or create it from a template or from scratch." ;
   p:serves p:Create ;
   p:forType ls:Protocol ;
-  p:startingPoint ls:StartProtocol-scratch, ls:StartProtocol-template, ls:StartProtocol-import ;
-  p:skillVersion "1.0" ;
+  p:startingPoint ls:StartProtocol-upload, ls:StartProtocol-create ;
+  p:skillVersion "2.0" ;
   p:owner ls:MedicalWriter ;
-  p:approvedOn "2026-11-23"^^xsd:date ;
-  p:instructions """A protocol begins one of three ways, in this order: authored from scratch in the platform; from one of the sponsor's approved protocol templates, with its sections and standard text in place; or by importing an existing protocol document, such as last year's synopsis, whose objectives, criteria, arms and visits are proposed as structure for review.
+  p:approvedOn "2026-12-29"^^xsd:date ;
+  p:instructions """A protocol is uploaded or created. Uploading digitizes an existing protocol or synopsis: its objectives, endpoints, estimands, population, criteria, arms, interventions, visits and assessments are read into structure and proposed for review. Creating begins from one of the sponsor's approved protocol templates or from scratch, in the protocol authoring tool.
 
 Whichever way it begins, it is a draft that the people named for it shape and review before it is sent for approval.""" .

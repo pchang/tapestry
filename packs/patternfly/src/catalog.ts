@@ -25,7 +25,7 @@ export interface CatalogComponent {
 }
 
 /** A button's role in an interaction, or, on an Alert, dismiss: a close button puts it away (design system spec 5.2). */
-export type Intent = 'submit' | 'cancel' | 'edit' | 'discard' | 'minimize' | 'select' | 'select-all' | 'clear-selection' | 'ask-list' | 'clear-narrowing' | 'dismiss';
+export type Intent = 'submit' | 'cancel' | 'back' | 'edit' | 'discard' | 'minimize' | 'select' | 'select-all' | 'clear-selection' | 'ask-list' | 'clear-narrowing' | 'dismiss';
 
 export interface ViewNode {
   component: string;

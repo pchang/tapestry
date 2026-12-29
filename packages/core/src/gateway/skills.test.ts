@@ -35,7 +35,9 @@ describe('the Design and Plan skills, as declared (domain spec 3.9)', () => {
   it('match the table: what each serves, owns and proposes, its version, approval and reference procedure', () => {
     const spec = readFileSync(join(import.meta.dirname, '../../../../spec/domain-life-sciences.md'), 'utf8');
     const section = spec.slice(spec.indexOf('### 3.9'), spec.indexOf('\n### ', spec.indexOf('### 3.9') + 1));
+    // The skills' table; the protocol templates' own is read by whole.test.ts.
     const rows = section
+      .split('\n#### ')[0]
       .split('\n')
       .filter((l) => l.startsWith('| ') && !l.startsWith('| Skill') && !l.startsWith('|---'))
       .map((l) => l.split('|').slice(1, -1).map((c) => c.trim()));
@@ -45,7 +47,8 @@ describe('the Design and Plan skills, as declared (domain spec 3.9)', () => {
     expect(declared.map((d) => [d.label, d.serves, d.owner])).toEqual(rows.map((r) => [r[0], r[1], r[2]]).sort((a, b) => a[0].localeCompare(b[0])));
     // "Each is version 1.0, approved on November 23, 2026."
     expect(section).toContain('version 1.0, approved on November 23, 2026');
-    for (const d of declared) expect([d.version, d.approved]).toEqual(['1.0', '2026-11-23']);
+    expect(section).toContain('except Start a protocol, which is version 2.0, approved on December 29, 2026');
+    for (const d of declared) expect([d.version, d.approved]).toEqual(d.label === 'Start a protocol' ? ['2.0', '2026-12-29'] : ['1.0', '2026-11-23']);
     // What each proposes, by the inputs' labels.
     const proposes = (label: string) =>
       select(store, `SELECT ?l WHERE { ?s a p:Skill ; rdfs:label "${label}" ; p:proposesInput/rdfs:label ?l }`).map((r) => r.l.replace(', percent', '').toLowerCase());

@@ -92,6 +92,7 @@
             "edit",
             "discard",
             "minimize",
+            "back",
             "select",
             "select-all",
             "clear-selection",

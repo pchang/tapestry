@@ -1,4 +1,4 @@
-import { askingModelFromEnvironment, askModelFromEnvironment, briefingModelFromEnvironment, drafterFromEnvironment, nextStepModelFromEnvironment, searchModelFromEnvironment, skillModelFromEnvironment, stepModelFromEnvironment, verdictModelFromEnvironment } from '@pablo/adapter-anthropic';
+import { askingModelFromEnvironment, askModelFromEnvironment, briefingModelFromEnvironment, drafterFromEnvironment, nextStepModelFromEnvironment, readingModelFromEnvironment, searchModelFromEnvironment, skillModelFromEnvironment, stepModelFromEnvironment, verdictModelFromEnvironment } from '@pablo/adapter-anthropic';
 import { signInFromEnvironment } from '@pablo/core/gateway/auth';
 import { agentTokensFromEnvironment } from '@pablo/core/gateway/agentTokens';
 import { createGatewayServer } from '@pablo/core/gateway/http';
@@ -83,6 +83,7 @@ const skillModel = skillModelFromEnvironment();
 const nextStepModel = nextStepModelFromEnvironment();
 const verdictModel = verdictModelFromEnvironment();
 const briefingModel = briefingModelFromEnvironment();
+const readingModel = readingModelFromEnvironment();
 const stepModel = stepModelFromEnvironment();
 // Development signatures are never valid; they are taken only on one's own machine or in a demo deployment (platform spec 3.4).
 // The life sciences template, until projects choose their own (product spec section 3).
@@ -95,6 +96,7 @@ const models = {
   nextStepModel,
   verdictModel,
   briefingModel,
+  readingModel,
   stepModel,
   askingModel,
   checkWorld: checkWorldDescription,
@@ -158,6 +160,7 @@ server.listen(port, () => {
   console.log(nextStepModel ? `Next steps chosen by ${nextStepModel.model}.` : 'No next step model is connected: next steps come in To do order.');
   console.log(verdictModel ? `Verdicts worded by ${verdictModel.model}, within the gateway's checks.` : 'No verdict model is connected: verdicts are the rules\'.');
   console.log(briefingModel ? `Overviews drafted by ${briefingModel.model}, within the gateway's checks.` : 'No briefing model is connected: overviews are changed by hand.');
+  console.log(readingModel ? `Documents read into structure by ${readingModel.model}, within the gateway's checks.` : 'No reading model is connected: nothing can begin from an uploaded document.');
   console.log(stepModel ? `Steps placed by ${stepModel.model}, within the gateway's checks, where a world does not pin them.` : 'No step model is connected: the rules choose every run\'s steps.');
   console.log(agentTokens ? `Outside agents: tokens from ${agentTokens.metadata().authorization_servers[0]}.` : 'No outside agents: no token issuer is set.');
   console.log(

@@ -13,6 +13,7 @@ import { createMcpServer } from './mcp';
 import { compiledWorld } from './node';
 import { DescriptionError } from '../ontology/describe';
 import { servedLookOf, Worlds, type Admits, type ServedLook, type ServedWorld } from './worlds';
+import type { WholeFrom } from './whole';
 import { LookError } from '../design/look';
 
 /**
@@ -46,8 +47,9 @@ import { LookError } from '../design/look';
  *   POST /api/objects/:id/methods/:method/draft-from the skill drafts from what the person has; body { "text": "..." } or { "file": { "name": "...", "data": "<base64>" } }
  *   POST /api/objects/:id/preview-world      open the preview world of the world description the object holds (people only): { "world", "address" }
  *   GET  /api/types/:type/form?parent=:id    the form to create an object of a type, inside a parent when given
- *   POST /api/types/:type/preview            preview a create; body { "values": { ... }, "parent": "..." }
- *   POST /api/types/:type                    create an object; body { "values": { ... }, "parent": "..." }
+ *   POST /api/types/:type/start              what a new object begins from, with its parts; body { "template", "blanks" } or { "file": { "name", "data" } }
+ *   POST /api/types/:type/preview            preview a create; body { "values": { ... }, "parent": "...", "from": { ... } }
+ *   POST /api/types/:type                    create an object; body { "values": { ... }, "parent": "...", "from": { ... } }
  *   GET  /api/objects/:id/editable           why the object cannot be edited now: { "blocks": [...] }
  *   GET  /api/objects/:id/edit               the form to edit an object, with its current values
  *   POST /api/objects/:id/edit/preview       preview an edit; body { "values": { ... } }
@@ -417,13 +419,15 @@ async function serveWorld(gateway: Gateway, options: HttpOptions, parts: string[
         return send(res, 200, gateway.describeType(principal, gateway.term(parts[2])));
       case 'GET types/:/form':
         return send(res, 200, gateway.createForm(principal, gateway.term(parts[2]), url.searchParams.get('parent') ?? undefined));
+      case 'POST types/:/start':
+        return send(res, 200, await gateway.startWhole(principal, gateway.term(parts[2]), checkStart(await body(req))));
       case 'POST types/:/preview': {
         const given = await body(req);
-        return send(res, 200, await gateway.previewCreate(principal, gateway.term(parts[2]), checkValues(given), checkParent(given)));
+        return send(res, 200, await gateway.previewCreate(principal, gateway.term(parts[2]), checkValues(given), checkParent(given), checkFrom(given)));
       }
       case 'POST types/:': {
         const given = await body(req);
-        return send(res, 201, await gateway.create(principal, gateway.term(parts[2]), checkValues(given), checkParent(given)));
+        return send(res, 201, await gateway.create(principal, gateway.term(parts[2]), checkValues(given), checkParent(given), checkFrom(given)));
       }
       case 'GET objects/:/editable':
         return send(res, 200, { blocks: await gateway.editBlocks(principal, parts[2]) });
@@ -575,6 +579,29 @@ function checkValues(given: unknown): Record<string, string> {
   const values = (given as { values?: unknown })?.values ?? {};
   if (typeof values !== 'object' || values === null || !Object.values(values).every((v) => typeof v === 'string')) throw new GatewayError(400, ['Give the values as text']);
   return values as Record<string, string>;
+}
+
+const isWords = (v: unknown): v is Record<string, string> => typeof v === 'object' && v !== null && !Array.isArray(v) && Object.values(v).every((x) => typeof x === 'string');
+
+/** What a new object begins from (platform spec 3.3, A whole): a template with its blanks, or a document. */
+function checkStart(given: Record<string, unknown>): { template?: string; blanks?: Record<string, string>; file?: { name: string; data: string } } {
+  const { template, blanks, file } = given as { template?: unknown; blanks?: unknown; file?: { name?: unknown; data?: unknown } };
+  if (template !== undefined && typeof template !== 'string') throw new GatewayError(400, ['Give the template as an identifier']);
+  if (blanks !== undefined && !isWords(blanks)) throw new GatewayError(400, ['Give the blanks as an object of text values']);
+  if (file !== undefined && (typeof file?.name !== 'string' || typeof file?.data !== 'string')) throw new GatewayError(400, ['Give the file as { "name", "data" } with the data in base64']);
+  return { ...(template ? { template } : {}), ...(blanks ? { blanks } : {}), ...(file ? { file: file as { name: string; data: string } } : {}) };
+}
+
+/** What a create begins from: a template or a document reading, and the parts left out. */
+function checkFrom(given: unknown): WholeFrom | undefined {
+  const from = (given as { from?: unknown })?.from;
+  if (from === undefined) return undefined;
+  const { template, reading, blanks, leftOut } = (from ?? {}) as Record<string, unknown>;
+  const text = (v: unknown) => v === undefined || typeof v === 'string';
+  if (!text(template) || !text(reading) || (blanks !== undefined && !isWords(blanks)) || (leftOut !== undefined && !(Array.isArray(leftOut) && leftOut.every((k) => typeof k === 'string')))) {
+    throw new GatewayError(400, ['Give what it begins from as { "template" or "reading", "blanks", "leftOut" }']);
+  }
+  return from as WholeFrom;
 }
 
 function checkParent(given: unknown): string | undefined {

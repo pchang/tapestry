@@ -68,8 +68,6 @@ function shape(s: ListStatistic, summary: ListSummary, chosen: ReadonlySet<strin
 export function listSummary(summary: ListSummary, listed: ObjectSummary[], chosen: ReadonlySet<string>, heading: 'h2' | 'h3'): ViewNode {
   const name = summary.count < summary.of ? `Summary of ${shownOf(summary.count, listed)}` : 'Summary';
   const inner = heading === 'h2' ? 'h3' : 'h4';
-  // On a page they share one row when it is wide; in the object panel there is room for two.
-  const across = heading === 'h2' ? { span: 12, md: 6, lg: Math.max(3, Math.min(6, 12 / summary.statistics.length)) } : { span: 12, lg: 6 };
   return {
     component: 'Card',
     props: { isCompact: true },
@@ -84,10 +82,10 @@ export function listSummary(summary: ListSummary, listed: ObjectSummary[], chose
             children: [
               {
                 component: 'Grid',
-                props: { hasGutter: true },
+                // By the room it has, on a page or in the object panel, expanded or not.
+                props: { hasGutter: true, isFitted: true },
                 children: summary.statistics.map((s) => ({
                   component: 'GridItem',
-                  props: across,
                   children: [group([{ component: 'Title', props: { label: s.label, headingLevel: inner, size: 'md' } }, ...shape(s, summary, chosen)], 'gapXs')],
                 })),
               },

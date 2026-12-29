@@ -266,3 +266,24 @@ html.app-look-frame-root,
   font-weight: var(--pf-t--global--font--weight--body--bold);
   background-color: var(--pf-v6-c-button--BackgroundColor);
 }
+
+/* Equal items laid out by the room their grid has, not the window: beside a chat or in a narrow panel, as on a phone (view spec Grid.isFitted). */
+.app-fitted {
+  container: fitted / inline-size;
+}
+.app-fitted > .pf-v6-l-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+.app-fitted > .pf-v6-l-grid > .pf-v6-l-grid__item {
+  grid-column: auto;
+}
+@container fitted (min-width: 30rem) {
+  .app-fitted > .pf-v6-l-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container fitted (min-width: 50rem) {
+  .app-fitted > .pf-v6-l-grid {
+    grid-template-columns: repeat(var(--app-fitted--Items), minmax(0, 1fr));
+  }
+}

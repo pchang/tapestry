@@ -270,3 +270,27 @@ test('on a phone the summary starts put away, and opens to one figure a row; in 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   expect(await axe(page)).toEqual([]);
 });
+
+test('the summary in the object panel follows the room it has: two to a row, and all on one once expanded', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/');
+  await page.getByRole('button', { name: /^Profile/ }).click();
+  await page.getByRole('option', { name: /Ben Okafor/ }).click();
+  await page.goto('/#/type/Study');
+  await cards(page).first().locator('.app-card-open').click();
+  const panel = page.locator('.app-object-panel');
+  await panel.getByRole('tab', { name: /^Patients/ }).click();
+  const names = ['Enrollment', 'Site', 'Arm'].map((name) => panel.getByRole('heading', { name, exact: true }));
+  await expect(names[0]).toBeVisible();
+  const rows = async () => new Set(await Promise.all(names.map(async (n) => Math.round((await n.boundingBox())!.y)))).size;
+  await expect.poll(rows).toBe(2);
+  await panel.getByRole('button', { name: 'Expand' }).click();
+  await expect.poll(rows).toBe(1);
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: 'test-results/summary-expanded.png' });
+  await panel.getByRole('button', { name: 'Restore' }).click();
+  await expect.poll(rows).toBe(2);
+  // It is the panel's room that counts, not the window's: on a wide screen it needs no expanding.
+  await page.setViewportSize({ width: 1920, height: 1000 });
+  await expect.poll(rows).toBe(1);
+});

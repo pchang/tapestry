@@ -11,8 +11,8 @@ const summary = (id: string): ObjectSummary => ({ iri: `urn:${id}`, identifier: 
 const option = (name: string, label: string, archetype = 'Fill in', available = true): MethodOption => ({ method: `urn:${name}`, label, available, blocks: [], archetype: { archetype: `urn:${archetype}`, label: archetype } });
 const cases = ['SC-4', 'SC-5', 'SC-6'].map(summary);
 const methods = new Map([
-  ['urn:SC-4', [option('Triage', 'Triage'), option('Flag', 'Flag duplicate', 'Compare and decide')]],
-  ['urn:SC-5', [option('Triage', 'Triage'), option('Flag', 'Flag duplicate', 'Compare and decide')]],
+  ['urn:SC-4', [option('Triage', 'Triage'), { ...option('Flag', 'Flag duplicate', 'Compare and decide'), onDemand: true }]],
+  ['urn:SC-5', [option('Triage', 'Triage'), { ...option('Flag', 'Flag duplicate', 'Compare and decide'), onDemand: true }]],
   ['urn:SC-6', [option('Assess', 'Assess')]],
 ]);
 const controls = (c: Partial<ListControls> = {}): ListControls => ({ mode: 'cards', selecting: false, selected: new Set(), ...c });
@@ -198,16 +198,27 @@ describe('the list view (design system spec 4.3)', () => {
     expect(find(actions, (n) => n.component === 'DropdownItem').map((n) => (n.props as { label: string }).label)).toEqual(['Flag duplicate']);
   });
 
-  it('fills the one open main action, first, and no other; with none, or several, it fills none', () => {
+  it('fills what the object is waiting for, first: every open main action, or else two or more equal tasks', () => {
     const main = (name: string, label: string, archetype?: string) => ({ ...option(name, label, archetype), mainAction: true });
     const shown = (methods: MethodOption[]) => methodButtons(methods).map((b) => `${b.method.label}: ${b.variant}`);
     // Not the first by name: Dismiss comes before Make it the default, but only the second carries the work on.
     expect(shown([option('D', 'Dismiss'), main('M', 'Make it the default')])).toEqual(['Make it the default: primary', 'Dismiss: secondary']);
     expect(shown([option('D', 'Dismiss')])).toEqual(['Dismiss: secondary']);
-    expect(shown([main('A', 'Assess'), main('C', 'Close')])).toEqual(['Assess: secondary', 'Close: secondary']);
+    expect(shown([main('A', 'Assess'), main('C', 'Close')])).toEqual(['Assess: primary', 'Close: primary']);
+    // Neither is marked, so neither leads, and both are waiting.
+    expect(shown([{ ...option('F', 'Flag'), onDemand: true }, option('C', 'Confirm signal'), option('R', 'Refute signal')])).toEqual(['Confirm signal: primary', 'Refute signal: primary', 'Flag: secondary']);
+    expect(shown([{ ...option('F', 'Flag'), onDemand: true }, { ...option('R', 'Raise'), onDemand: true }])).toEqual(['Flag: secondary', 'Raise: secondary']);
     expect(shown([{ ...option('F', 'Flag'), onDemand: true }, option('R', 'Re-query'), main('T', 'Triage')])).toEqual(['Triage: primary', 'Re-query: secondary', 'Flag: secondary']);
-    // A main action whose pattern is not built still counts as open, so another is not emphasized as if it were the only one.
-    expect(shown([main('A', 'Assess'), main('P', 'Plan', 'Not a pattern')])).toEqual(['Assess: secondary']);
+    // One whose pattern is not built has no button, and takes nothing from another.
+    expect(shown([main('A', 'Assess'), main('P', 'Plan', 'Not a pattern')])).toEqual(['Assess: primary']);
+  });
+
+  it('raises every one it fills to a row, and keeps the rest in its … menu', () => {
+    const equals = new Map([['urn:SC-4', [{ ...option('Flag', 'Flag duplicate'), onDemand: true }, option('C', 'Confirm'), option('R', 'Refute')]]]);
+    const [row] = bodyRows(buildTypeView('Safety Cases', cases.slice(0, 1), { methods: equals, controls: controls({ mode: 'list' }) }).root);
+    const actions = find(row, (n) => n.component === 'Td' && (n.props as { isActionCell?: boolean }).isActionCell === true)[0];
+    expect(labelsOf(find(actions, (n) => n.component === 'Button'))).toEqual(['Confirm', 'Refute', 'Ask about SC-4']);
+    expect(find(actions, (n) => n.component === 'DropdownItem').map((n) => (n.props as { label: string }).label)).toEqual(['Flag duplicate']);
   });
 
   it('has no … menu for an object with one method', () => {

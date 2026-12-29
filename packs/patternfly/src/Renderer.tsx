@@ -1011,6 +1011,10 @@ function Node({ node, host, ref }: { node: ViewNode; host: RenderHost; ref?: Ref
     const action = node.action;
     props.onClick = () => host.onAction!(action, node);
   }
+  // A grid that follows its own room is measured by a box around it (view spec Grid.isFitted).
+  const isFitted = entry.id === 'Grid' && Boolean(props.isFitted);
+  if (entry.id === 'Grid') delete props.isFitted;
+  if (isFitted) props.style = { '--app-fitted--Items': node.children?.length ?? 1 };
   if (entry.id === 'GridItem' && props.staysInView !== undefined) {
     if (props.staysInView) props.className = 'app-stays-in-view';
     delete props.staysInView;
@@ -1158,6 +1162,7 @@ function Node({ node, host, ref }: { node: ViewNode; host: RenderHost; ref?: Ref
   // Void elements, such as inputs and dividers, must get no children at all.
   let element = content === undefined ? <Component {...props} /> : <Component {...props}>{content}</Component>;
   if (entry.id === 'Wizard') element = <WizardToggleName>{element}</WizardToggleName>;
+  if (isFitted) element = <div className="app-fitted">{element}</div>;
   // Under a field, helper text sits in the form's own helper text area, spaced as PatternFly spaces it.
   if (entry.id === 'HelperText' && groupId) element = <FormHelperText>{element}</FormHelperText>;
   return entry.id === 'FormGroup' && props.fieldId ? <FieldIdContext.Provider value={generatedId}>{element}</FieldIdContext.Provider> : element;

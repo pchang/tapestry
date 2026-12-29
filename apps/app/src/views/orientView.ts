@@ -105,16 +105,19 @@ export function card(object: ObjectSummary, body: ViewNode[][], heading: 'h2' | 
 type Runnable = { method: string; label: string; archetype: { label: string }; onDemand?: boolean; mainAction?: boolean };
 
 /**
- * An object's methods as buttons (design system spec 4.3, One primary method): its one open main action first and
- * primary, then the other tasks waiting, then the on-demand ones, all secondary. With no main action open, or more than
- * one, all are secondary: nothing is picked by its name or place. Those whose pattern is not built have no button.
+ * An object's methods as buttons (design system spec 4.3, Primary methods): what the object is waiting for first and
+ * primary, then the other tasks waiting, then the on-demand ones, both secondary. It waits for its open main actions; or,
+ * with none open, for two or more other tasks, which are equals. Those whose pattern is not built have no button.
  */
 export function methodButtons<T extends Runnable>(methods: T[]): { method: T; variant: 'primary' | 'secondary' }[] {
-  const built = methods.filter((m) => BUILT_ARCHETYPES.has(m.archetype.label));
-  const open = methods.filter((m) => m.mainAction && !m.onDemand);
-  const main = open.length === 1 ? open[0] : undefined;
-  const rank = (m: T) => (m === main ? 0 : m.onDemand ? 2 : 1);
-  return built.sort((a, b) => rank(a) - rank(b)).map((method) => ({ method, variant: method === main ? 'primary' : 'secondary' }));
+  const tasks = methods.filter((m) => !m.onDemand);
+  const main = tasks.filter((m) => m.mainAction);
+  const waiting = new Set(main.length ? main : tasks.length > 1 ? tasks : []);
+  const rank = (m: T) => (waiting.has(m) ? 0 : m.onDemand ? 2 : 1);
+  return methods
+    .filter((m) => BUILT_ARCHETYPES.has(m.archetype.label))
+    .sort((a, b) => rank(a) - rank(b))
+    .map((method) => ({ method, variant: waiting.has(method) ? 'primary' : 'secondary' }));
 }
 
 /**
@@ -428,12 +431,13 @@ function stateColumns(entries: ListEntry[]): string[] {
 const th = (label: string): ViewNode => ({ component: 'Th', props: { label, modifier: 'nowrap' } });
 const td = (column: string, children: ViewNode[] = []): ViewNode => ({ component: 'Td', props: { dataLabel: column, modifier: 'nowrap' }, children });
 
-/** A row's actions: one method raised, the rest in a … menu (design system spec 4.3), then Ask about this last (4.1). */
+/** A row's actions: what the object is waiting for raised, or else one method, the rest in a … menu (design system spec 4.3), then Ask about this last (4.1). */
 function rowActions(entry: ListEntry): ViewNode[] {
   const o = entry.object;
-  const [raised, ...rest] = methodButtons(entry.methods);
-  const methods: ViewNode[] = [];
-  if (raised) methods.push({ component: 'Button', props: { label: raised.method.label, variant: raised.variant, size: 'sm' }, action: { method: raised.method.method, target: o.iri } });
+  const buttons = methodButtons(entry.methods);
+  const raised = Math.max(1, buttons.filter((b) => b.variant === 'primary').length);
+  const rest = buttons.slice(raised);
+  const methods: ViewNode[] = buttons.slice(0, raised).map(({ method: m, variant }) => ({ component: 'Button', props: { label: m.label, variant, size: 'sm' }, action: { method: m.method, target: o.iri } }));
   if (rest.length) {
     methods.push({
       component: 'Dropdown',
@@ -448,7 +452,7 @@ function rowActions(entry: ListEntry): ViewNode[] {
     children,
   });
   if (!methods.length) return [row([askAbout(o)], 'justifyContentFlexEnd')];
-  // The raised method and its … menu stay side by side, with Ask apart from them at the end.
+  // What is raised and its … menu stay side by side, with Ask apart from them at the end.
   return [row([row(methods, 'justifyContentFlexStart'), askAbout(o)], 'justifyContentSpaceBetween')];
 }
 

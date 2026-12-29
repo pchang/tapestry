@@ -1,6 +1,6 @@
 {
   "$schema": "./schema/components.schema.json",
-  "version": "0.21",
+  "version": "0.22",
   "components": [
     {
       "id": "Button",
@@ -4074,6 +4074,10 @@
           "hasGutter": {
             "type": "boolean",
             "description": "Space between items"
+          },
+          "isFitted": {
+            "type": "boolean",
+            "description": "Equal items laid out by the grid's own width, not the window's: one to a row, then two, then all of them on one row when there is room. Items take no spans. For two to four items"
           }
         }
       },
@@ -4082,7 +4086,7 @@
           "GridItem"
         ]
       },
-      "responsive": "Items are full width on phones unless a span says otherwise; spans change per breakpoint.",
+      "responsive": "Items are full width on phones unless a span says otherwise; spans change per breakpoint. Fitted, the grid follows its own width instead.",
       "accessibility": [
         "Reading order is source order"
       ],

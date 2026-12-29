@@ -204,6 +204,9 @@ describe('ViewRenderer', () => {
       rerender(<ViewRenderer view={view(beside(stays))} host={{ onField }} />);
       expect(container.querySelectorAll('.app-stays-in-view')).toHaveLength(stays ? 1 : 0);
     }
+    // A fitted grid is measured by a box of its own, and knows how many items may share a row.
+    rerender(<ViewRenderer view={view({ component: 'Grid', props: { isFitted: true }, children: [1, 2, 3].map(() => ({ component: 'GridItem', children: [] })) })} host={{ onField }} />);
+    expect(container.querySelector<HTMLElement>('.app-fitted > .pf-v6-l-grid')!.style.getPropertyValue('--app-fitted--Items')).toBe('3');
     // Only a Card or a Button fills a field.
     expect(validateView(view({ component: 'Content', props: { label: 'x' }, fills: { field: 'a', value: 'b' } })).errors.join()).toMatch(/only a Card or a Button fills a field/);
   });

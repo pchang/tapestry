@@ -77,7 +77,9 @@
               "times",
               "comments",
               "arrow-left",
-              "external-link-alt"
+              "external-link-alt",
+              "expand",
+              "compress"
             ],
             "description": "An icon from the catalog's Icon names, shown before the label, or alone in a plain button"
           },
@@ -354,7 +356,9 @@
               "times",
               "comments",
               "arrow-left",
-              "external-link-alt"
+              "external-link-alt",
+              "expand",
+              "compress"
             ],
             "description": "Icon from @patternfly/react-icons"
           },
@@ -1426,6 +1430,10 @@
             "type": "string",
             "minLength": 1,
             "description": "What the dialog is for, such as the method and the object"
+          },
+          "isFullScreen": {
+            "type": "boolean",
+            "description": "Gives the dialog the whole window, over the masthead, the sidebar and the dock, for work that needs the room, such as an authoring tool. Escape then gives it its size back instead of closing it"
           }
         },
         "required": [
@@ -1562,7 +1570,7 @@
         "package": "@patternfly/react-core",
         "export": "ModalHeader"
       },
-      "purpose": "The title of a Modal. An action given as its child, such as Minimize, sits beside the close button.",
+      "purpose": "The title of a Modal. Actions given as its children, such as Expand and Minimize, sit beside the close button.",
       "useWhen": [
         "Every Modal"
       ],
@@ -1591,7 +1599,7 @@
           "Tooltip",
           "Button"
         ],
-        "maxItems": 1
+        "maxItems": 2
       },
       "responsive": "Wraps at narrow widths.",
       "accessibility": [

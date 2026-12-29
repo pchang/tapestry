@@ -940,6 +940,12 @@ function Node({ node, host, ref }: { node: ViewNode; host: RenderHost; ref?: Ref
   if (entry.id === 'Modal') {
     props.isOpen = true;
     props.onClose = () => host.onIntent?.('cancel');
+    // Full screen, Escape gives the dialog its size back, so it never closes work that fills the window (design system spec 5.1).
+    if (props.isFullScreen) {
+      props.className = 'app-modal--full-screen';
+      props.onEscapePress = () => host.onIntent?.('expand');
+    }
+    delete props.isFullScreen;
   }
   // A Wizard's last Next submits; its Cancel and its header's close button cancel.
   if (entry.id === 'Wizard') {
@@ -966,9 +972,9 @@ function Node({ node, host, ref }: { node: ViewNode; host: RenderHost; ref?: Ref
   let content: ReactNode = undefined;
   // PatternFly takes a Wizard's header as a prop, not a child, and accepts only WizardStep elements as
   // children: so the steps are made here directly, and only their contents go through Node.
-  // PatternFly takes a ModalHeader's action as its help prop, drawn beside the close button.
+  // PatternFly takes a ModalHeader's actions as its help prop, drawn beside the close button.
   if (entry.id === 'ModalHeader' && node.children?.length) {
-    props.help = <Node node={node.children[0]} host={host} />;
+    props.help = node.children.map((child, i) => <Node key={i} node={child} host={host} />);
     content = undefined;
   } else if (entry.id === 'Wizard') {
     const header = node.children?.find((c) => c.component === 'WizardHeader');

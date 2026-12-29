@@ -432,6 +432,8 @@ export interface ObjectForm {
   /** The object a new one is created inside. */
   parent?: ObjectSummary;
   fields: FormField[];
+  /** The field that names the object: the first of its title's that the form asks for (spec 3.1, Title). */
+  titledBy?: string;
   /** For a create, the ways to begin a skill names (spec 3.3, Starting points), in order. The form is what the create form begins. */
   startingPoints?: StartingPointView[];
 }
@@ -3867,6 +3869,13 @@ export class Gateway {
     return resolved;
   }
 
+  /** The field that names an object: the first of its title's that is text the form asks for (spec 3.1, Title). */
+  private titledBy(type: string, fields: FormField[]): string | undefined {
+    const template = this.q(`SELECT ?t WHERE { <${type}> p:titleTemplate ?t }`)[0]?.t ?? '';
+    const titled = templateProperties(template.split(' | ')[0], titlePrefixes(this.graph.store));
+    return titled.map((t) => fields.find((f) => f.property === t && (f.kind === 'line' || f.kind === 'text'))?.name).find(Boolean);
+  }
+
   /** The form to create an object of a type, inside a parent when given (spec 5.3). */
   createForm(principal: Principal, type: string, parentId?: string): ObjectForm {
     this.authorize(principal);
@@ -3882,7 +3891,8 @@ export class Gateway {
     }
     const typeLabel = this.q(`SELECT ?l WHERE { <${type}> rdfs:label ?l }`)[0].l;
     const startingPoints = this.startingPoints(principal, type);
-    return { mode: 'create', type, typeLabel, fields, ...(parent ? { parent: this.summary(parent) } : {}), ...(startingPoints.length ? { startingPoints } : {}) };
+    const titledBy = this.titledBy(type, fields);
+    return { mode: 'create', type, typeLabel, fields, ...(titledBy ? { titledBy } : {}), ...(parent ? { parent: this.summary(parent) } : {}), ...(startingPoints.length ? { startingPoints } : {}) };
   }
 
   /**

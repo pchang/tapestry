@@ -11,8 +11,8 @@ import {
   restoreProcess,
   saveProcesses,
   updateProcess,
+  type ProcessChange,
   type ProcessRecord,
-  type ProcessSnapshot,
   type ProcessState,
 } from './processes';
 
@@ -32,7 +32,7 @@ interface ProcessesContext {
   close: (id: string, notice?: ViewNode) => void;
   /** Ends a process that committed, with its outcome and its commits, whose next steps follow (platform spec 5.4). */
   finish: (id: string, notice: ViewNode, commits?: string[]) => void;
-  update: (id: string, snapshot: Partial<ProcessSnapshot>) => void;
+  update: (id: string, change: ProcessChange) => void;
   /** Reports the outcome of work done outside a process, such as a batch action, so views show it and load again. */
   report: (notice: ViewNode, commits?: string[]) => void;
   /** The outcome of the last process to finish, for the view to show, with the next steps it opened once found. */
@@ -93,7 +93,7 @@ export function ProcessProvider({ children }: { children: ReactNode }) {
   );
   const minimize = useCallback(() => setState(minimizeProcess), []);
   const restore = useCallback((id: string) => setState((s) => restoreProcess(s, id)), []);
-  const update = useCallback((id: string, snapshot: Partial<ProcessSnapshot>) => setState((s) => updateProcess(s, id, snapshot)), []);
+  const update = useCallback((id: string, change: ProcessChange) => setState((s) => updateProcess(s, id, change)), []);
   const close = useCallback(
     (id: string, closeNotice?: ViewNode) => {
       setState((s) => endProcess(s, id));

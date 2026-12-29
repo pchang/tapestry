@@ -12,7 +12,7 @@ import { useNarrowing } from './useNarrowing';
 import { useSummary } from './useSummary';
 import { BatchDialog } from './BatchDialog';
 import { SetDialog } from './SetDialog';
-import { ObjectFormDialog, type FormTarget } from './ObjectFormDialog';
+import { newForm, type FormTarget } from '../processes/processes';
 import { answeringView, buildAnswerView, buildSearchView, buildTodoView, buildTypeView, LIST_MODE_FIELD, loadingView, matchesFilter, objectEntries, objectList, TODO_FILTER_FIELD, type ListControls, type ListMode, type TodoFilter } from './orientView';
 import { backToHome, metricPage } from './homeView';
 import { sections } from './layout';
@@ -44,7 +44,6 @@ export function useObjectList(all: ObjectSummary[], scope: string, { summarized 
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [batch, setBatch] = useState<{ method: string; objects: ObjectSummary[] }>();
-  const [form, setForm] = useState<FormTarget>();
   const key = listed.map((o) => o.iri).join('|');
   useEffect(() => {
     const present = new Set(key.split('|'));
@@ -79,6 +78,8 @@ export function useObjectList(all: ObjectSummary[], scope: string, { summarized 
     () => ({ mode, selecting: mode === 'cards' && (selecting || selected.size > 0), selected, setActions, narrowing: narrow.narrowing, ...(summary.summary ? { summary: summary.summary } : {}) }),
     [mode, selecting, selected, setActions, narrow.narrowing, summary.summary],
   );
+  const openForm = (target: FormTarget) =>
+    processes.open({ object: target.mode === 'create' ? target.type : target.object, objectIdentifier: '', method: target.mode, label: target.mode === 'create' ? 'New' : 'Edit', archetype: 'Fill in', form: newForm(target) });
   const host: RenderHost = {
     selection: {
       selecting: controls.selecting,
@@ -95,8 +96,9 @@ export function useObjectList(all: ObjectSummary[], scope: string, { summarized 
     // A type's name links to that type's list (design system spec 4.3, Type links).
     typeHref: (type) => routeHref({ name: 'type', type }),
     // Creating and editing (platform spec 5.3): New and Add in the list bar, Edit in the object panel's header.
-    onCreate: (type, within) => setForm({ mode: 'create', type, ...(within ? { within } : {}) }),
-    onEdit: (object) => setForm({ mode: 'edit', object }),
+    // Each opens as a process, so it can be set aside like any other (design system spec 5.1).
+    onCreate: (type, within) => openForm({ mode: 'create', type, ...(within ? { within } : {}) }),
+    onEdit: (object) => openForm({ mode: 'edit', object }),
   };
   const onIntent = (intent: string) => {
     if (intent === 'select') {
@@ -137,16 +139,6 @@ export function useObjectList(all: ObjectSummary[], scope: string, { summarized 
     processes.report(notice, commits);
   };
   const isSet = batch && setActions.some((m) => m.method === batch.method);
-  const formDialog = form && (
-    <ObjectFormDialog
-      target={form}
-      onCancel={() => setForm(undefined)}
-      onDone={(notice, commits) => {
-        setForm(undefined);
-        processes.report(notice, commits);
-      }}
-    />
-  );
   const dialog = batch && isSet ? (
     <SetDialog objects={batch.objects} method={batch.method} onCancel={() => setBatch(undefined)} onDone={done} />
   ) : batch && (
@@ -157,7 +149,7 @@ export function useObjectList(all: ObjectSummary[], scope: string, { summarized 
       onDone={done}
     />
   );
-  return { controls, host, onIntent, onField, dialog: (<>{dialog}{formDialog}<div className="pf-v6-screen-reader" role="status">{narrow.said}</div></>), values: { [LIST_MODE_FIELD]: mode, ...narrow.values, ...summary.values } };
+  return { controls, host, onIntent, onField, dialog: (<>{dialog}<div className="pf-v6-screen-reader" role="status">{narrow.said}</div></>), values: { [LIST_MODE_FIELD]: mode, ...narrow.values, ...summary.values } };
 }
 
 const NONE: ObjectSummary[] = [];

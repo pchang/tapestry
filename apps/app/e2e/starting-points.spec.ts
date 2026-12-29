@@ -6,6 +6,8 @@ import { cardFor } from './cards';
 // be uploaded, and it says why.
 test.setTimeout(120_000);
 
+const panel = (page: Page) => page.locator('.app-object-panel');
+
 async function openNewProtocol(page: Page) {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 2, name: 'Your work' })).toBeVisible({ timeout: 30_000 });
@@ -54,7 +56,7 @@ test('a protocol begins from a template, without what the person leaves out', as
   await expect(page.getByText(/Created .+, a new protocol, with 36 parts/)).toBeVisible({ timeout: 30_000 });
   // Its panel shows it.
   await cardFor(page, 'Protocol-7').locator('.pf-v6-c-card__body').first().click({ position: { x: 4, y: 4 } });
-  await expect(page.getByRole('heading', { level: 2, name: 'DUX-201 protocol, version 0.1' })).toBeVisible();
+  await expect(panel(page).getByRole('heading', { level: 2, name: 'DUX-201 protocol, version 0.1' })).toBeVisible();
 });
 
 test('a protocol begins from scratch, on a phone, with no parts', async ({ page }) => {

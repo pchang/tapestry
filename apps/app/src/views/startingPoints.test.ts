@@ -6,7 +6,7 @@ import { withSeed } from '@pablo/core/test/lifeSciences';
 import type { Gateway } from '@pablo/core/gateway/gateway';
 import { NS } from '@pablo/core/ontology/ontology';
 import type { ObjectForm, WholeStart } from '../data/client';
-import { blankField, buildStartingPointView, buildWholeView, chosenStart, keepParts, KEPT_PARTS, leftOutOf, START_FIELDS, startChoice, startValues } from './formView';
+import { blankField, buildFormView, buildStartingPointView, buildWholeView, chosenStart, formProgress, formTitle, keepParts, KEPT_PARTS, leftOutOf, START_FIELDS, startChoice, startValues } from './formView';
 
 // Starting points and completing a whole (platform spec 3.3; design system spec 5.1): Start a protocol (domain spec 3.9).
 vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
@@ -82,7 +82,7 @@ describe('completing a whole', () => {
     expect(nodes.find((n) => n.component === 'Alert')!.props).toMatchObject({ variant: 'info', title: 'Protocol authoring tool is not connected yet' });
     expect(nodes.filter((n) => n.component === 'ExpandableSection').map((n) => n.props!.toggleTextCollapsed)).toEqual(['Objectives (3)', 'Endpoints (4)', 'Estimand (1)', 'Population (1)', 'Eligibility Criteria (7)', 'Arms (4)', 'Interventions (4)', 'Planned Visits (6)', 'Assessments (7)']);
     expect(nodes.filter((n) => n.component === 'Checkbox')).toHaveLength(37);
-    expect(nodes.filter((n) => n.component === 'Button').map((n) => n.props!.label)).toEqual(['Save', 'Back', 'Cancel']);
+    expect(nodes.find((n) => n.component === 'ModalFooter')!.children!.map((n) => n.props!.label)).toEqual(['Save', 'Back', 'Cancel']);
   });
 
   it('leaves out what a part contains with it, and brings both back', () => {
@@ -106,5 +106,36 @@ describe('completing a whole', () => {
     expect(validateView(scratch).errors).toEqual([]);
     expect(JSON.stringify(scratch)).toContain('It starts with no parts.');
     expect(JSON.stringify(scratch)).toContain('Protocol authoring tool is not connected yet');
+  });
+});
+
+describe('taking the whole screen, and setting it aside', () => {
+  const scratch = { [START_FIELDS.option]: ls('StartProtocol-scratch') };
+  const header = (view: ViewSpec) => all(all(view.root).find((n) => n.component === 'ModalHeader')!).filter((n) => n.component === 'Button').map((n) => n.props!['aria-label']);
+
+  it('offers Expand or Restore, then Minimize, at every step; no Expand where there is no room to gain', () => {
+    const views = (size?: 'full' | 'standard') => [
+      buildStartingPointView(form, inTemplate, undefined, size),
+      buildWholeView(form, chosenStart(form, inTemplate)!, whole, { status: 'incomplete' }, false, {}, size),
+      buildWholeView(form, chosenStart(form, scratch)!, undefined, { status: 'incomplete' }, false, {}, size),
+      buildFormView(form, { status: 'incomplete' }, false, {}, size),
+    ];
+    for (const [size, buttons] of [['standard', ['Expand', 'Minimize']], ['full', ['Restore', 'Minimize']], [undefined, ['Minimize']]] as const) {
+      for (const view of views(size)) {
+        expect(validateView(view).errors).toEqual([]);
+        expect(header(view)).toEqual(buttons);
+        expect(Boolean(view.root.props?.isFullScreen)).toBe(size === 'full');
+      }
+    }
+  });
+
+  it('says what it is and how far along, for the dock', () => {
+    const at = (work: object, values = {}, state: object = { status: 'incomplete' }) => formProgress(form, { start: inTemplate, starting: { status: 'choosing' }, begun: false, ...work } as never, values, state as never).words;
+    expect(formTitle(form, {})).toBe('New Protocol');
+    expect(formTitle(form, { protocolName: 'DUX-201 protocol' })).toBe('New Protocol: DUX-201 protocol');
+    expect(at({})).toBe('Choosing how to start');
+    expect(at({ starting: { status: 'opening' } })).toBe('Opening the template');
+    expect(at({ begun: true }, { protocolName: 'x' })).toBe('1 of 2 required fields');
+    expect(at({ begun: true }, {}, { status: 'ready' })).toBe('Ready to save');
   });
 });

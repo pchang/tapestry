@@ -75,3 +75,45 @@ test('a protocol begins from scratch, on a phone, with no parts', async ({ page 
   await save.click();
   await expect(page.getByText(/Created .+, a new protocol$/)).toBeVisible({ timeout: 30_000 });
 });
+
+test('a new protocol takes the whole screen, waits in the dock across a reload, and is saved from there', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  const dialog = await openNewProtocol(page);
+  const dock = page.getByRole('region', { name: 'Processes set aside' });
+  const box = async () => (await dialog.boundingBox())!;
+  // Expanded at the first step, it stays so at the next, over the masthead, the sidebar and the dock.
+  await dialog.getByRole('button', { name: 'Expand' }).click();
+  await expect.poll(box).toEqual({ x: 0, y: 0, width: 1440, height: 1000 });
+  await dialog.getByRole('radio', { name: 'From scratch' }).check({ force: true });
+  await dialog.getByRole('button', { name: 'Continue' }).click();
+  const name = dialog.getByRole('textbox', { name: /^Name/i });
+  await name.fill('DUX-401 protocol');
+  await expect.poll(box).toEqual({ x: 0, y: 0, width: 1440, height: 1000 });
+  // Escape gives it its size back, and closes nothing.
+  await name.press('Escape');
+  await expect(dialog.getByRole('button', { name: 'Expand' })).toBeVisible();
+  expect((await box()).width).toBeLessThan(1440);
+  await dialog.getByRole('button', { name: 'Expand' }).click();
+
+  await dialog.getByRole('button', { name: 'Minimize' }).click();
+  await expect(dialog).toBeHidden();
+  const entry = dock.getByRole('button', { name: 'New Protocol: DUX-401 protocol', exact: true });
+  await expect(entry).toBeVisible();
+  await expect(dock.getByText('1 of 2 required fields')).toBeVisible();
+
+  // Another can be started beside it.
+  await page.getByRole('main').getByRole('button', { name: 'New Protocol', exact: true }).first().click();
+  await expect(dialog.getByRole('heading', { name: 'How do you want to start?' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Minimize' }).click();
+  await expect(dock.getByText('Choosing how to start')).toBeVisible();
+  await expect(dock.getByRole('listitem')).toHaveCount(2);
+
+  await page.reload();
+  await entry.click({ timeout: 30_000 });
+  await expect(name).toHaveValue('DUX-401 protocol', { timeout: 30_000 });
+  await expect(dialog.getByRole('button', { name: 'Restore' })).toBeVisible();
+  await dialog.getByRole('textbox', { name: /^Version/i }).fill('0.1');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText(/Created .+, a new protocol$/)).toBeVisible({ timeout: 30_000 });
+  await expect(dock.getByRole('listitem')).toHaveCount(1);
+});

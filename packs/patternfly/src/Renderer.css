@@ -287,3 +287,17 @@ html.app-look-frame-root,
     grid-template-columns: repeat(var(--app-fitted--Items), minmax(0, 1fr));
   }
 }
+
+/* A dialog given the whole window, over the page's chrome (view spec Modal.isFullScreen; design system spec 5.1). */
+html body .pf-v6-c-modal-box.app-modal--full-screen {
+  --pf-v6-c-modal-box--Width: 100%;
+  --pf-v6-c-modal-box--MaxWidth: 100%;
+  --pf-v6-c-modal-box--MaxHeight: 100%;
+  --pf-v6-c-modal-box--BorderRadius: 0;
+
+  height: 100%;
+}
+/* Its actions stay at the foot of the window however little it holds. */
+.app-modal--full-screen > .pf-v6-c-modal-box__body {
+  flex: 1 1 auto;
+}

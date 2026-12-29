@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MethodComposition, RunView } from '../data/client';
 import { processProgress } from '../views/composeView';
-import { endProcess, loadProcesses, minimizeProcess, openProcess, restoreProcess, saveProcesses, updateProcess, type ProcessState } from './processes';
+import { DOCUMENT_FIELD, endProcess, loadProcesses, minimizeProcess, newForm, openProcess, processTitle, returningValues, restoreProcess, saveProcesses, updateProcess, type ProcessState } from './processes';
 
 // Several processes at once (platform spec 5.4; design system spec 4.1 and 5.1).
 
@@ -41,6 +41,39 @@ describe('one process in front, the rest set aside', () => {
     s = updateProcess(s, s.front!.id, { values: { approver: 'urn:dev', signatureName: 'Dev Raman' }, progress: { fraction: 1, words: 'Ready to sign' } });
     expect(s.front?.values).toEqual({ approver: 'urn:dev' });
     expect(s.front?.progress.words).toBe('Ready to sign');
+  });
+});
+
+describe('creating and editing an object', () => {
+  const creating = { object: 'urn:Thing', objectIdentifier: '', method: 'create', label: 'New', archetype: 'Fill in', form: newForm({ mode: 'create', type: 'urn:Thing' }) };
+  const editing = { ...creating, object: 'urn:T-1', method: 'edit', label: 'Edit', form: newForm({ mode: 'edit', object: 'urn:T-1' }) };
+
+  it('starts a new one each time, and brings back an edit already set aside', () => {
+    let s = minimizeProcess(openProcess({ docked: [] }, creating, id));
+    s = minimizeProcess(openProcess(s, creating, id));
+    expect(s.docked).toHaveLength(2);
+    s = minimizeProcess(openProcess(s, editing, id));
+    expect(openProcess(s, editing, id).docked).toHaveLength(2);
+    s = updateProcess(s, s.docked[0].id, (p) => ({ title: `${p.label} Thing: first` }));
+    expect(processTitle(s.docked[0])).toBe('New Thing: first');
+  });
+
+  it('comes back with what the person changed, and everything else as the object is now', () => {
+    expect(returningValues({ name: 'A', phase: '1', note: 'x' }, { name: 'B', phase: '1', note: '' }, { name: 'C', phase: '2', note: 'x' })).toEqual({ name: 'B', phase: '2', note: '' });
+    expect(returningValues({}, {}, { name: 'A' })).toEqual({ name: 'A' });
+  });
+
+  it('never keeps the document on the device, and says that a reading the page left has stopped', () => {
+    const data = new Map<string, string>();
+    const storage = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v), removeItem: (k: string) => void data.delete(k) };
+    let s = openProcess({ docked: [] }, creating, id);
+    s = updateProcess(s, s.front!.id, (p) => ({ form: { ...p.form!, start: { [DOCUMENT_FIELD]: 'JVBERi0', way: 'urn:upload' }, starting: { status: 'opening' } } }));
+    saveProcesses('urn:grace', s, storage);
+    expect([...data.values()].join()).not.toContain('JVBERi0');
+    const [back] = loadProcesses('urn:grace', storage).docked;
+    expect(back.form?.start).toEqual({ way: 'urn:upload' });
+    expect(back.form?.starting.status).toBe('refused');
+    expect(back.progress).toEqual({ fraction: 0, words: 'Could not be started', status: 'danger' });
   });
 });
 

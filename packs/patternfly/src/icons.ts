@@ -5,6 +5,8 @@ import CheckCircleIcon from '@patternfly/react-icons/dist/esm/icons/check-circle
 import CogIcon from '@patternfly/react-icons/dist/esm/icons/cog-icon';
 import CommentsIcon from '@patternfly/react-icons/dist/esm/icons/comments-icon';
 import ExclamationCircleIcon from '@patternfly/react-icons/dist/esm/icons/exclamation-circle-icon';
+import CompressIcon from '@patternfly/react-icons/dist/esm/icons/compress-icon';
+import ExpandIcon from '@patternfly/react-icons/dist/esm/icons/expand-icon';
 import ExternalLinkAltIcon from '@patternfly/react-icons/dist/esm/icons/external-link-alt-icon';
 import ExclamationTriangleIcon from '@patternfly/react-icons/dist/esm/icons/exclamation-triangle-icon';
 import InfoCircleIcon from '@patternfly/react-icons/dist/esm/icons/info-circle-icon';
@@ -24,6 +26,8 @@ export const icons: Record<string, ComponentType<SVGProps<SVGElement>>> = {
   'exclamation-circle': ExclamationCircleIcon,
   'exclamation-triangle': ExclamationTriangleIcon,
   'external-link-alt': ExternalLinkAltIcon,
+  expand: ExpandIcon,
+  compress: CompressIcon,
   'info-circle': InfoCircleIcon,
   list: ListIcon,
   minus: MinusIcon,

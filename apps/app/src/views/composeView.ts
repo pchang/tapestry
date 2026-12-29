@@ -1167,6 +1167,21 @@ export const minimizeButton: ViewNode = {
   children: [{ component: 'Button', props: { variant: 'plain', icon: 'minus', 'aria-label': 'Minimize' }, intent: 'minimize' }],
 };
 
+/** How large a form is, and so what its button does; none below lg, where it already takes nearly the whole screen. */
+export type FormSize = 'full' | 'standard';
+
+/**
+ * A form's actions beside its close button (design system spec 5.1, Taking the whole screen): Expand or Restore, then
+ * Minimize. Neither runs while it is being saved.
+ */
+export const formActions = (size: FormSize | undefined, saving = false): ViewNode[] => {
+  const label = size === 'full' ? 'Restore' : 'Expand';
+  return [
+    ...(size ? [{ component: 'Tooltip', props: { content: label }, children: [{ component: 'Button', props: { variant: 'plain', icon: size === 'full' ? 'compress' : 'expand', 'aria-label': label }, intent: 'expand' }] } as ViewNode] : []),
+    saving ? { ...minimizeButton, children: [{ ...minimizeButton.children![0], props: { ...minimizeButton.children![0].props, isDisabled: true } }] } : minimizeButton,
+  ];
+};
+
 /** A modal's header: the process's title and its object's type, and Minimize beside the close button when it can be set aside. */
 function modalHeader(title: string, description: string, minimizable: boolean): ViewNode {
   return { component: 'ModalHeader', props: { title, description }, ...(minimizable ? { children: [minimizeButton] } : {}) };

@@ -2,7 +2,8 @@ import type { ViewNode, ViewSpec } from '@pablo/pack-patternfly/catalog';
 import type { CommitResult, FormField, ObjectForm, StartingPointView, WholePart, WholeStart } from '../data/client';
 import { leftOutWith } from '@pablo/core/gateway/whole';
 import type { ComposedInput } from '@pablo/core/gateway/gateway';
-import { fieldFor } from './composeView';
+import { DOCUMENT_FIELD, type FormWork, type Progress, type StartState } from '../processes/processes';
+import { fieldFor, formActions, type FormSize } from './composeView';
 import { dialogBody, group } from './layout';
 import { inText } from './words';
 import { NS } from '@pablo/core/ontology/ontology';
@@ -65,13 +66,45 @@ function previewLines(form: ObjectForm, state: FormPreview): ViewNode[] {
   ];
 }
 
+const fullScreen = (size: FormSize | undefined) => (size === 'full' ? { isFullScreen: true } : {});
+
+/** Full screen, a form uses the width: its fields at the left, and what they make at the right (design system spec 5.1). */
+const beside = (left: ViewNode[][], right: ViewNode[][]): ViewNode[] => [
+  {
+    component: 'Grid',
+    props: { hasGutter: true },
+    children: [left, right].map((side) => ({ component: 'GridItem', props: { span: 12, lg: 6 }, children: [dialogBody(side)] })),
+  },
+];
+
+/** What a form's process is called (design system spec 5.1): New and the type, or Edit and the object, with the name given so far. */
+export function formTitle(form: ObjectForm, values: Record<string, string>): string {
+  const name = form.mode === 'create' && form.titledBy ? values[form.titledBy]?.trim() : undefined;
+  return `${form.mode === 'create' ? `New ${form.typeLabel}` : `Edit ${form.object!.identifier}`}${name ? `: ${name}` : ''}`;
+}
+
+/** How far along a form is, for the dock (design system spec 5.1, Setting a process aside). */
+export function formProgress(form: ObjectForm, work: Pick<FormWork, 'start' | 'starting' | 'begun'>, values: Record<string, string>, state: FormPreview): Progress {
+  if (form.startingPoints?.length && !work.begun) {
+    if (work.starting.status === 'opening') return { fraction: null, words: chosenStart(form, work.start)?.begins === BEGIN_FROM_DOCUMENT ? 'Reading your document' : 'Opening the template' };
+    if (work.starting.status === 'refused') return { fraction: 0, words: 'Could not be started', status: 'danger' };
+    return { fraction: 0, words: 'Choosing how to start' };
+  }
+  if (state.status === 'refused') return { fraction: 0, words: 'Cannot be saved', status: 'danger' };
+  if (state.status === 'ready') return { fraction: 1, words: 'Ready to save' };
+  const required = form.fields.filter((f) => f.required);
+  if (!required.length) return { fraction: 0, words: 'Checking' };
+  const given = required.filter((f) => values[f.name]?.trim()).length;
+  return { fraction: given / (required.length + 1), words: `${given} of ${required.length} required ${required.length === 1 ? 'field' : 'fields'}` };
+}
+
 /** The beginnings the platform runs (platform spec 3.3, Starting points). */
 export const BEGIN_WITH_FORM = `${NS.p}BeginWithForm`;
 export const BEGIN_FROM_TEMPLATE = `${NS.p}BeginFromTemplate`;
 export const BEGIN_FROM_DOCUMENT = `${NS.p}BeginFromDocument`;
 
 /** The fields of the choice. None is ever one of the form's values. */
-export const START_FIELDS = { way: 'startingPoint', option: 'startingOption', template: 'startingTemplate', document: 'startingDocument', blank: 'startingBlank' } as const;
+export const START_FIELDS = { way: 'startingPoint', option: 'startingOption', template: 'startingTemplate', document: DOCUMENT_FIELD, blank: 'startingBlank' } as const;
 /** A blank's field, by its name alone, so what was typed stays when another template with the same blank is chosen. */
 export const blankField = (name: string) => `${START_FIELDS.blank}${name.replace(/[^A-Za-z0-9]/g, '')}`;
 
@@ -167,14 +200,12 @@ const wayCard = (field: string, level: 'h3' | 'h4') => (p: StartingPointView): V
         ],
       };
 
-export type StartState = { status: 'choosing' } | { status: 'opening' } | { status: 'refused'; reasons: string[] };
-
 /**
  * Starting points (design system spec 5.1; platform spec 3.3): New opens first on the ways a skill names to begin, a card
  * each, those that cannot run shown as Not available with why. What the chosen way needs appears beneath: its options, the
  * approved templates and their blanks, or the document to upload. Continue opens what it begins.
  */
-export function buildStartingPointView(form: ObjectForm, values: Record<string, string>, state: StartState = { status: 'choosing' }): ViewSpec {
+export function buildStartingPointView(form: ObjectForm, values: Record<string, string>, state: StartState = { status: 'choosing' }, size?: FormSize): ViewSpec {
   const title = `New ${form.typeLabel}`;
   const points = form.startingPoints ?? [];
   const way = chosenWay(form, values);
@@ -210,9 +241,9 @@ export function buildStartingPointView(form: ObjectForm, values: Record<string, 
     because: `${points[0]?.skillLabel ?? 'A skill'} names the ways to begin a new ${inText(form.typeLabel)} (platform spec 3.3, Starting points)`,
     root: {
       component: 'Modal',
-      props: { variant: 'medium', 'aria-label': title },
+      props: { variant: 'medium', 'aria-label': title, ...fullScreen(size) },
       children: [
-        { component: 'ModalHeader', props: { title, description: form.parent ? `In ${form.parent.identifier} · ${form.parent.title}` : `A new ${inText(form.typeLabel)}` } },
+        { component: 'ModalHeader', props: { title, description: form.parent ? `In ${form.parent.identifier} · ${form.parent.title}` : `A new ${inText(form.typeLabel)}` }, children: formActions(size) },
         { component: 'ModalBody', children: [dialogBody(body)] },
         {
           component: 'ModalFooter',
@@ -273,7 +304,7 @@ function partSections(whole: WholeStart, values: Record<string, string>): ViewNo
  * Completing a whole (design system spec 5.1; platform spec 3.3, A whole): the place of the authoring tool the starting
  * point names, the object's own fields, and every part it brings, each of which can be left out. Save makes one commit.
  */
-export function buildWholeView(form: ObjectForm, start: StartingPointView, whole: WholeStart | undefined, state: FormPreview, submitting: boolean, values: Record<string, string>): ViewSpec {
+export function buildWholeView(form: ObjectForm, start: StartingPointView, whole: WholeStart | undefined, state: FormPreview, submitting: boolean, values: Record<string, string>, size?: FormSize): ViewSpec {
   const title = `New ${form.typeLabel}`;
   const type = inText(form.typeLabel);
   const heading = (label: string): ViewNode => ({ component: 'Title', props: { label, headingLevel: 'h2', size: 'md' } });
@@ -306,27 +337,31 @@ export function buildWholeView(form: ObjectForm, start: StartingPointView, whole
   }
   const required = form.fields.filter((f) => f.required);
   const optional = form.fields.filter((f) => !f.required);
-  if (required.length) body.push([{ component: 'Form', children: required.map((f) => fieldFor(asInput(f), values)) }]);
-  if (optional.length) body.push([heading('Optional'), { component: 'Form', children: optional.map((f) => fieldFor(asInput(f), values)) }]);
-  if (!whole) body.push([text(`It starts with no parts. Add them from its page once it is saved.`)]);
+  const fields: ViewNode[][] = [];
+  const makes: ViewNode[][] = [];
+  if (required.length) fields.push([{ component: 'Form', children: required.map((f) => fieldFor(asInput(f), values)) }]);
+  if (optional.length) fields.push([heading('Optional'), { component: 'Form', children: optional.map((f) => fieldFor(asInput(f), values)) }]);
+  if (!whole) makes.push([heading('Parts'), text(`It starts with no parts. Add them from its page once it is saved.`)]);
   else if (whole.parts.length) {
     const stays = keysOf(values[KEPT_PARTS]).length;
-    body.push([
+    makes.push([
       heading(`${stays} ${stays === 1 ? 'part' : 'parts'}`),
       small('Clear any you do not want. What it contains is left out with it.'),
       ...partSections(whole, values),
       ...(whole.unseen ? [small(`It also brings ${whole.unseen} ${whole.unseen === 1 ? 'part' : 'parts'} your role cannot see.`)] : []),
     ]);
   }
-  if (state.status === 'incomplete') body.push([small('Fill in every required field to save it.')]);
+  if (state.status === 'incomplete') fields.push([small('Fill in every required field to save it.')]);
+  if (size === 'full' && makes.length) body.push(beside(fields, makes));
+  else body.push(...fields, ...makes);
   return {
     pattern: 'complete-a-whole',
     because: `${start.skillLabel} begins a new ${type} this way, for the person to complete (platform spec 3.3, Starting points)`,
     root: {
       component: 'Modal',
-      props: { variant: 'large', 'aria-label': title },
+      props: { variant: 'large', 'aria-label': title, ...fullScreen(size) },
       children: [
-        { component: 'ModalHeader', props: { title, description: whole ? `From ${whole.label}` : 'From scratch' } },
+        { component: 'ModalHeader', props: { title, description: whole ? `From ${whole.label}` : 'From scratch' }, children: formActions(size, submitting) },
         { component: 'ModalBody', children: [dialogBody(body)] },
         {
           component: 'ModalFooter',
@@ -425,7 +460,7 @@ function lookSample(look: Look, mode: 'light' | 'dark'): ViewNode {
   };
 }
 
-export function buildFormView(form: ObjectForm, state: FormPreview, submitting = false, values: Record<string, string> = {}): ViewSpec {
+export function buildFormView(form: ObjectForm, state: FormPreview, submitting = false, values: Record<string, string> = {}, size?: FormSize): ViewSpec {
   const title = form.mode === 'create' ? `New ${form.typeLabel}` : `Edit ${form.object!.identifier}`;
   const description = form.mode === 'edit' ? form.object!.title : form.parent ? `In ${form.parent.identifier} · ${form.parent.title}` : `A new ${inText(form.typeLabel)}`;
   const required = form.fields.filter((f) => f.required);
@@ -433,7 +468,7 @@ export function buildFormView(form: ObjectForm, state: FormPreview, submitting =
   const fields: ViewNode[][] = [];
   if (required.length) fields.push([{ component: 'Form', children: required.map((f) => fieldFor(asInput(f), values)) }]);
   if (optional.length) fields.push([{ component: 'Title', props: { label: 'Optional', headingLevel: 'h2', size: 'md' } }, { component: 'Form', children: optional.map((f) => fieldFor(asInput(f), values)) }]);
-  fields.push(previewLines(form, state));
+  const preview = [previewLines(form, state)];
   // A look is chosen beside a sample of it, in light and dark mode: beside the fields, or under them on a phone.
   const look = setsLook(form) ? lookOfValues(form, values) : undefined;
   const body: ViewNode[][] = look
@@ -443,7 +478,7 @@ export function buildFormView(form: ObjectForm, state: FormPreview, submitting =
             component: 'Grid',
             props: { hasGutter: true },
             children: [
-              { component: 'GridItem', props: { span: 12, md: 6 }, children: [dialogBody(fields)] },
+              { component: 'GridItem', props: { span: 12, md: 6 }, children: [dialogBody([...fields, ...preview])] },
               {
                 component: 'GridItem',
                 props: { span: 12, md: 6 },
@@ -453,15 +488,17 @@ export function buildFormView(form: ObjectForm, state: FormPreview, submitting =
           },
         ],
       ]
-    : fields;
+    : size === 'full' && fields.length
+      ? [beside(fields, preview)]
+      : [...fields, ...preview];
   return {
     pattern: 'fill-in',
     because: `${form.mode === 'create' ? 'Create' : 'Edit'} is a platform method every type has, drawn from the ${form.typeLabel} type's fields (platform spec 5.3)`,
     root: {
       component: 'Modal',
-      props: { variant: look ? 'large' : 'medium', 'aria-label': title },
+      props: { variant: look ? 'large' : 'medium', 'aria-label': title, ...fullScreen(size) },
       children: [
-        { component: 'ModalHeader', props: { title, description } },
+        { component: 'ModalHeader', props: { title, description }, children: formActions(size, submitting) },
         { component: 'ModalBody', children: [dialogBody(body)] },
         {
           component: 'ModalFooter',

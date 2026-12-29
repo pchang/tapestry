@@ -151,6 +151,27 @@ describe('ViewRenderer', () => {
     expect(validateView(view({ ...alert, intent: 'submit' })).valid).toBe(false);
   });
 
+  it('gives a full-screen Modal its size back on Escape, and never closes it', async () => {
+    const onIntent = vi.fn();
+    const tip = (label: string, icon: string, intent: 'expand' | 'minimize'): ViewNode => ({ component: 'Tooltip', props: { content: label }, children: [{ component: 'Button', props: { variant: 'plain', icon, 'aria-label': label }, intent }] });
+    render(
+      <ViewRenderer
+        view={view({
+          component: 'Modal',
+          props: { 'aria-label': 'New Check', isFullScreen: true },
+          children: [{ component: 'ModalHeader', props: { title: 'New Check' }, children: [tip('Restore', 'compress', 'expand'), tip('Minimize', 'minus', 'minimize')] }],
+        })}
+        host={{ onIntent }}
+      />,
+    );
+    expect(screen.getByRole('dialog')).toHaveClass('app-modal--full-screen');
+    await userEvent.keyboard('{Escape}');
+    expect(onIntent.mock.calls).toEqual([['expand']]);
+    await userEvent.click(screen.getByRole('button', { name: 'Restore' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Minimize' }));
+    expect(onIntent.mock.calls.map(([i]) => i)).toEqual(['expand', 'expand', 'minimize']);
+  });
+
   it('gives buttons their intent, and cancels a Modal on Escape', async () => {
     const intents: string[] = [];
     render(

@@ -1,37 +1,44 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ViewNode } from '@pablo/pack-patternfly/catalog';
-import { RefusedError, type ObjectForm, type WholeStart } from '../data/client';
+import { RefusedError, type ObjectForm } from '../data/client';
+import { useMediaQuery } from '../chrome/useMediaQuery';
 import { usePrincipal } from '../principal/PrincipalProvider';
+import { DOCUMENT_FIELD, returningValues, type FormTarget, type FormWork, type ProcessChange, type ProcessRecord } from '../processes/processes';
 import { ViewRenderer } from '@pablo/pack-patternfly/renderer';
-import { buildRefusedView } from './composeView';
-import { buildFormView, buildStartingPointView, buildWholeView, chosenStart, formNotice, formValues, isFormComplete, KEPT_PARTS, keepParts, leftOutOf, lookStylesheetOf, PARTS_OPEN, setsLook, startChoice, startValues, type FormPreview, type StartState } from './formView';
+import { buildRefusedView, type FormSize } from './composeView';
+import { buildFormView, buildStartingPointView, buildWholeView, chosenStart, formNotice, formProgress, formTitle, formValues, isFormComplete, KEPT_PARTS, keepParts, leftOutOf, lookStylesheetOf, PARTS_OPEN, setsLook, startChoice, startValues, type FormPreview } from './formView';
 
 const reasonsOf = (e: unknown) => (e instanceof RefusedError ? e.reasons : [String(e)]);
 
-/** What the form is for: a new object of a type, inside an object when given, or an existing object. */
-export type FormTarget = { mode: 'create'; type: string; within?: string } | { mode: 'edit'; object: string };
-
 /**
  * Creates or edits an object (platform spec 5.3, Creating and editing objects): the form from the gateway, a preview once
- * every required field is given, then one commit. Reports the outcome as a notice.
+ * every required field is given, then one commit. Reports the outcome as a notice. What the person has given lives in its
+ * process, never here, so setting it aside loses nothing and a document goes on being read while it waits in the dock.
  */
-export function ObjectFormDialog({ target, onDone, onCancel }: { target: FormTarget; onDone: (notice: ViewNode, commits: string[]) => void; onCancel: () => void }) {
+export function ObjectFormDialog({ process, work, onChange, onMinimize, onDone, onCancel }: {
+  process: ProcessRecord;
+  work: FormWork;
+  onChange: (change: ProcessChange) => void;
+  onMinimize: () => void;
+  onDone: (notice: ViewNode, commits: string[]) => void;
+  onCancel: () => void;
+}) {
   const { client, principal } = usePrincipal();
   const [form, setForm] = useState<ObjectForm>();
-  const [values, setValues] = useState<Record<string, string>>({});
   const [state, setState] = useState<FormPreview>({ status: 'incomplete' });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string[]>();
-  // How to begin, when a skill names the ways (platform spec 3.3, Starting points).
-  const [start, setStart] = useState<Record<string, string>>({});
-  const [begun, setBegun] = useState(false);
-  const [starting, setStarting] = useState<StartState>({ status: 'choosing' });
-  // What it began from, with its parts, and what was asked to open it, so going back and on again keeps what was changed.
-  const [whole, setWhole] = useState<WholeStart>();
-  const [opened, setOpened] = useState<string>();
-  // Which parts are kept, and which types of part are open to look at.
-  const [parts, setParts] = useState<Record<string, string>>({});
-  const key = JSON.stringify(target);
+  const { values } = process;
+  const { start, starting, begun, whole, opened, parts } = work;
+  const key = JSON.stringify(work.target);
+  // Below lg the modal already takes nearly the whole screen, so there is nothing to expand (design system spec 5.1).
+  const canExpand = useMediaQuery('(min-width: 992px)');
+  const size: FormSize | undefined = canExpand ? (work.isFullScreen ? 'full' : 'standard') : undefined;
+
+  /** Changes the form's work from what it is when the change lands, whether or not it is in front by then. */
+  const change = (next: (w: FormWork) => Partial<FormWork>) => onChange((p) => ({ form: { ...p.form!, ...next(p.form!) } }));
+  const setValue = (field: string, value: string) => onChange((p) => ({ values: { ...p.values, [field]: value } }));
+  const setPart = (field: string, value: string) => change((w) => ({ parts: { ...w.parts, [field]: value } }));
 
   useEffect(() => {
     let cancelled = false;
@@ -39,19 +46,23 @@ export function ObjectFormDialog({ target, onDone, onCancel }: { target: FormTar
     (t.mode === 'create' ? client.createForm(principal, t.type, t.within) : client.editForm(principal, t.object)).then(
       (f) => {
         if (cancelled) return;
+        const now = formValues(f);
+        onChange((p) => ({ values: returningValues(p.form!.base ?? {}, p.values, now), form: { ...p.form!, base: now } }));
         setForm(f);
-        setValues(formValues(f));
       },
       (e: unknown) => !cancelled && setError(reasonsOf(e)),
     );
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [client, principal, key]);
 
   const valuesKey = JSON.stringify(values);
   const complete = form ? isFormComplete(form, values) : false;
-  const ready = Boolean(form && (!form.startingPoints?.length || begun));
+  // A way that has since gone, such as one its skill no longer names, is chosen again.
+  const from = form && begun ? chosenStart(form, start) : undefined;
+  const ready = Boolean(form && (!form.startingPoints?.length || from));
   const choice = form && whole ? startChoice(form, start) : undefined;
   const fromKey = whole
     ? JSON.stringify({ ...whole.from, ...(choice && choice !== 'form' && 'blanks' in choice ? { blanks: choice.blanks } : {}), leftOut: leftOutOf(whole.parts, parts[KEPT_PARTS] ?? '') })
@@ -77,6 +88,13 @@ export function ObjectFormDialog({ target, onDone, onCancel }: { target: FormTar
     };
   }, [client, principal, form, ready, complete, valuesKey, fromKey]);
 
+  // What the dock calls it, and how far along it is (design system spec 5.1, Setting a process aside).
+  const said = form ? JSON.stringify({ title: formTitle(form, values), progress: formProgress(form, work, values, state) }) : undefined;
+  useEffect(() => {
+    if (said) onChange(JSON.parse(said));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [said]);
+
   // The sample keeps the last look the values could make while they cannot make one, such as while a color is typed.
   const lastLook = useRef<string | undefined>(undefined);
   const lookStylesheet = useMemo(() => {
@@ -93,51 +111,27 @@ export function ObjectFormDialog({ target, onDone, onCancel }: { target: FormTar
   const begin = async () => {
     const chosen = startChoice(form, start);
     if (!chosen || starting.status === 'opening') return;
-    const asked = JSON.stringify(chosen);
-    if (asked !== opened) {
-      if (chosen === 'form') {
-        setWhole(undefined);
-        setParts({});
-        setValues(formValues(form));
-      } else {
-        setStarting({ status: 'opening' });
-        try {
-          const from = await client.startWhole(principal, form.type, chosen);
-          setWhole(from);
-          setParts({ [KEPT_PARTS]: from.parts.map((p) => p.key).join(' ') });
-          setValues({ ...formValues(form), ...from.values });
-        } catch (e) {
-          setStarting({ status: 'refused', reasons: reasonsOf(e) });
-          return;
-        }
-      }
-      setOpened(asked);
+    const isDocument = chosen !== 'form' && 'file' in chosen;
+    // Another document clears what was opened, so its name is enough to tell it by.
+    const asked = JSON.stringify(isDocument ? { file: chosen.file.name } : chosen);
+    if (asked === opened) return change(() => ({ starting: { status: 'choosing' }, begun: true }));
+    if (chosen === 'form') {
+      onChange((p) => ({ values: formValues(form), form: { ...p.form!, whole: undefined, parts: {}, opened: asked, starting: { status: 'choosing' }, begun: true } }));
+      return;
     }
-    setStarting({ status: 'choosing' });
-    setState({ status: 'checking' });
-    setBegun(true);
+    change(() => ({ starting: { status: 'opening' } }));
+    try {
+      const opens = await client.startWhole(principal, form.type, chosen);
+      onChange((p) => ({
+        values: { ...formValues(form), ...opens.values },
+        form: { ...p.form!, whole: opens, parts: { [KEPT_PARTS]: opens.parts.map((part) => part.key).join(' ') }, opened: asked, starting: { status: 'choosing' }, begun: true },
+        // For the dock, when it was set aside meanwhile.
+        progress: { fraction: 0.5, words: isDocument ? 'Read, ready to review' : 'Ready to review' },
+      }));
+    } catch (e) {
+      onChange((p) => ({ form: { ...p.form!, starting: { status: 'refused', reasons: reasonsOf(e) } }, progress: { fraction: 0, words: 'Could not be started', status: 'danger' } }));
+    }
   };
-
-  // Starting points (platform spec 3.3): first how to begin, then what the chosen one begins. Each step is a modal of its
-  // own, by its key, so the next one opens at its top.
-  if (!ready) {
-    return (
-      <ViewRenderer
-        key="start"
-        view={buildStartingPointView(form, start, starting)}
-        host={{
-          // The only one that runs shows as chosen to begin with.
-          values: startValues(form, start),
-          onField: (field, value) => {
-            if (starting.status === 'opening') return;
-            setStart((v) => ({ ...v, [field]: value }));
-            setStarting({ status: 'choosing' });
-          },
-          onIntent: (intent) => (intent === 'cancel' ? onCancel() : intent === 'submit' ? void begin() : undefined),
-        }}
-      />
-    );
-  }
 
   const submit = async () => {
     if (state.status !== 'ready' || submitting) return;
@@ -152,41 +146,54 @@ export function ObjectFormDialog({ target, onDone, onCancel }: { target: FormTar
     }
   };
 
-  // Completing a whole (design system spec 5.1): the object's fields and the parts it brings.
-  if (begun) {
+  const onIntent = (intent: string) => {
+    if (intent === 'cancel') return onCancel();
+    if (intent === 'expand') return change((w) => ({ isFullScreen: !w.isFullScreen }));
+    // While it is being saved it stays in front, so it cannot be brought back and saved twice.
+    if (submitting) return;
+    if (intent === 'minimize') return onMinimize();
+    if (intent === 'back') return change(() => ({ begun: false }));
+    if (intent === 'submit') void (ready ? submit() : begin());
+  };
+
+  // Starting points (platform spec 3.3): first how to begin, then what the chosen one begins. Each step is a modal of its
+  // own, by its key, so the next one opens at its top.
+  if (!ready) {
     return (
       <ViewRenderer
-        key="complete"
-        view={buildWholeView(form, chosenStart(form, start)!, whole, state, submitting, { ...values, ...parts })}
+        key="start"
+        view={buildStartingPointView(form, start, starting, size)}
         host={{
-          values: { ...values, ...parts },
+          // The only one that runs shows as chosen to begin with.
+          values: startValues(form, start),
           onField: (field, value) => {
-            if (field === KEPT_PARTS) setParts((p) => ({ ...p, [field]: keepParts(whole!.parts, p[field] ?? '', value) }));
-            else if (field.startsWith(PARTS_OPEN)) setParts((p) => ({ ...p, [field]: value }));
-            else setValues((v) => ({ ...v, [field]: value }));
+            if (starting.status === 'opening') return;
+            change((w) => ({ start: { ...w.start, [field]: value }, starting: { status: 'choosing' }, ...(field === DOCUMENT_FIELD ? { opened: undefined } : {}) }));
           },
-          onIntent: (intent) => {
-            if (intent === 'cancel') return onCancel();
-            if (intent === 'back' && !submitting) return setBegun(false);
-            if (intent === 'submit') void submit();
-          },
+          onIntent,
         }}
       />
     );
   }
 
-  return (
-    <ViewRenderer
-      view={buildFormView(form, state, submitting, values)}
-      host={{
-        values,
-        lookStylesheet,
-        onField: (field, value) => setValues((v) => ({ ...v, [field]: value })),
-        onIntent: async (intent) => {
-          if (intent === 'cancel') return onCancel();
-          if (intent === 'submit') await submit();
-        },
-      }}
-    />
-  );
+  // Completing a whole (design system spec 5.1): the object's fields and the parts it brings.
+  if (from) {
+    return (
+      <ViewRenderer
+        key="complete"
+        view={buildWholeView(form, from, whole, state, submitting, { ...values, ...parts }, size)}
+        host={{
+          values: { ...values, ...parts },
+          onField: (field, value) => {
+            if (field === KEPT_PARTS) change((w) => ({ parts: { ...w.parts, [field]: keepParts(w.whole!.parts, w.parts[field] ?? '', value) } }));
+            else if (field.startsWith(PARTS_OPEN)) setPart(field, value);
+            else setValue(field, value);
+          },
+          onIntent,
+        }}
+      />
+    );
+  }
+
+  return <ViewRenderer view={buildFormView(form, state, submitting, values, size)} host={{ values, lookStylesheet, onField: setValue, onIntent }} />;
 }

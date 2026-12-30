@@ -11,6 +11,8 @@ const as = (person: string) => ({ person: `${NS.d}${person}` });
 const ben = as('person-ben');
 const ada = as('person-ada');
 const marcus = as('person-marcus');
+const chloe = as('person-chloe');
+const dev = as('person-dev');
 // The seed's week: two visits are overdue on November 12, 2026 (domain spec section 11).
 const now = () => new Date('2026-11-12T12:00:00Z');
 
@@ -27,6 +29,26 @@ describe('Home', () => {
       'Missing observations': '0 of 0: on track',
       'Observations not allowed': '0 of 0: on track',
     });
+  });
+
+  it('counts a submission as due soon or overdue by its date and today, and never once it is submitted', async () => {
+    // SUB-1 is due on November 17, 2026, and rule 1 gives 3 days as due soon. One gateway, whose clock moves on.
+    let day = '';
+    const g = withSeed([], { now: () => new Date(`${day}T12:00:00Z`), developmentSignatures: true });
+    const due = () => g.home(chloe).metrics.find((m) => m.metric === ls('Metric-SubmissionsDue'))!;
+    for (const [on, count] of [['2026-11-13', 0], ['2026-11-14', 1], ['2026-11-17', 1], ['2026-12-30', 1]] as const) {
+      day = on;
+      expect([on, due().count, due().health]).toEqual([on, count, count ? 'watch' : 'on track']);
+      expect(g.metricObjects(chloe, ls('Metric-SubmissionsDue')).objects.map((o) => o.identifier)).toEqual(count ? ['SUB-1'] : []);
+    }
+    // What says how late it is, is its date: no state beside it can say otherwise.
+    expect(g.read(chloe, 'SUB-1')).toMatchObject({ state: { Status: 'draft' }, deadline: '2026-11-17' });
+    expect(Object.keys(g.read(chloe, 'SUB-1').state)).toEqual(['Status']);
+    await g.commit(chloe, 'SUB-1', ls('SendForReview'), { reviewer: dev.person });
+    expect(due().count).toBe(1);
+    await g.commit(dev, 'SUB-1', ls('Submit'), { approver: dev.person }, { typedName: 'Dev Raman' });
+    expect(due()).toMatchObject({ count: 0, health: 'on track' });
+    expect(g.read(chloe, 'SUB-1')).not.toHaveProperty('deadline');
   });
 
   it('leaves a metric without thresholds as information only, and counts all of a metric’s dimensions together', () => {

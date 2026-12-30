@@ -1,7 +1,7 @@
 import type * as oxigraph from 'oxigraph';
 import { lifecycleDimension, referenceFor, referringEnds, TIER_LIMIT, unreadable, type BriefingInForce, type BriefingPath, type BriefingPeriod, type BriefingQuestion, type BriefingReading, type BriefingTier, type Reference } from '../ontology/briefings';
 import { typeLabels, type RelationshipEndDescription } from '../ontology/ends';
-import { select } from '../ontology/ontology';
+import { DEADLINE_HOLDS, select } from '../ontology/ontology';
 import type { ObjectSummary } from './gateway';
 import { middle, type HeldNumber } from './lists';
 
@@ -269,7 +269,7 @@ export class Briefing {
     if (!objects.length) return [];
     const rows = new Map(
       this.q(`SELECT ?o ?id (MIN(?date) AS ?due) (MAX(?u) AS ?urgency) WHERE { VALUES ?o { ${oneOf(objects)} } ?o p:identifier ?id
-        OPTIONAL { ?o ?p ?date . ?p p:isDeadline true } OPTIONAL { ?o ?d ?v . ?d a p:StateDimension . ?v p:urgency ?u } } GROUP BY ?o ?id`).map((r) => [r.o, r]),
+        OPTIONAL { ?o ?p ?date . ${DEADLINE_HOLDS} } OPTIONAL { ?o ?d ?v . ?d a p:StateDimension . ?v p:urgency ?u } } GROUP BY ?o ?id`).map((r) => [r.o, r]),
     );
     const key = (o: string) => rows.get(o) ?? {};
     return [...objects].sort((x, y) => {
@@ -425,7 +425,7 @@ export class Briefing {
   private async answerDays(q: BriefingQuestion): Promise<Answer | undefined> {
     if (unreadable(this.source.store, this.source.ends, this.type, q, this.source.reaches, this.source.hides)) return undefined;
     const date = q.onDate && this.q(`SELECT ?v WHERE { <${this.object}> <${q.onDate}> ?v }`)[0]?.v.slice(0, 10);
-    const found = q.onDate ? date && (await this.daysTo(date, this.q(`SELECT ?t WHERE { <${q.onDate}> p:isDeadline ?t }`)[0]?.t === 'true')) : this.daysAtStage();
+    const found = q.onDate ? date && (await this.daysTo(date, this.q(`SELECT ?p WHERE { VALUES (?o ?p) { (<${this.object}> <${q.onDate}>) } ${DEADLINE_HOLDS} }`).length > 0)) : this.daysAtStage();
     if (!found) return undefined;
     const health = this.source.healthOf(found.count!, q.watchAt, q.riskAt);
     return { ...blank, key: q.key, tier: q.tier, label: q.label, comment: q.comment, reading: 'days', reads: `days ${q.onDate ?? ''}`, partsBehind: new Map(), ...(health ? { health } : {}), ...found };
@@ -474,7 +474,7 @@ export class Briefing {
 
   /** What still has a task open and is past its deadline; nothing when none of it has a deadline. */
   private overdue(waiting: string[], comment: string): Answer | undefined {
-    const dated = waiting.length ? this.q(`SELECT DISTINCT ?o ?date ?p WHERE { VALUES ?o { ${oneOf(waiting)} } ?o ?p ?date . ?p p:isDeadline true }`).filter((r) => !this.source.hides(r.p)) : [];
+    const dated = waiting.length ? this.q(`SELECT DISTINCT ?o ?date ?p WHERE { VALUES ?o { ${oneOf(waiting)} } ?o ?p ?date . ${DEADLINE_HOLDS} }`).filter((r) => !this.source.hides(r.p)) : [];
     if (!dated.length) return undefined;
     return this.figure('overdue', 'vitalSigns', 'count', 'Overdue', comment, this.inOrder([...new Set(dated.filter((r) => r.date.slice(0, 10) < this.source.today).map((r) => r.o))]));
   }
@@ -623,7 +623,7 @@ export class Briefing {
     const answers: Answer[] = [];
     const days = (key: string, label: string, comment: string, found: Partial<Answer>) => answers.push({ ...this.figure(key, 'vitalSigns', 'days', label, comment, []), opens: false, ...found });
     const own = await this.ownTasks();
-    const due = own.length ? this.q(`SELECT ?p ?date WHERE { <${this.object}> ?p ?date . ?p p:isDeadline true } ORDER BY ?date`).find((r) => !hides(r.p)) : undefined;
+    const due = own.length ? this.q(`SELECT ?p ?date WHERE { VALUES ?o { <${this.object}> } ?o ?p ?date . ${DEADLINE_HOLDS} } ORDER BY ?date`).find((r) => !hides(r.p)) : undefined;
     if (due) {
       const found = await this.daysTo(due.date.slice(0, 10), true);
       days('due', found.health ? 'Days overdue' : 'Days until due', `The days ${found.health ? 'since' : 'until'} its ${inText(this.source.labelOf(due.p))}.`, { ...found, reads: `days ${due.p}` });

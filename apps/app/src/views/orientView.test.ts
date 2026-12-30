@@ -4,7 +4,7 @@ import { validateView } from '@pablo/pack-patternfly/validateView';
 import type { AskResult, MethodOption, RunView, SearchResult, ToDoItem } from '../data/client';
 import { answeringView, buildAnswerView, buildSearchView, buildSummary, buildTodoView, buildTypeView, loadingView, matchesFilter } from './orientView';
 
-const object = { iri: 'urn:x', identifier: 'SUB-1', type: 'urn:t', typeLabel: 'Submission', title: 'A Submission title', pluralLabel: 'Submissions', state: { Status: 'draft', Deadline: 'on track' } };
+const object = { iri: 'urn:x', identifier: 'SUB-1', type: 'urn:t', typeLabel: 'Submission', title: 'A Submission title', pluralLabel: 'Submissions', state: { Status: 'draft' } };
 const chloe = { name: 'Chloé Martin', roles: 'Drug Safety Physician' };
 const ben = { name: 'Ben Okafor', roles: 'Clinical Data Manager' };
 const items: ToDoItem[] = [

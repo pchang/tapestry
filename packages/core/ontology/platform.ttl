@@ -201,6 +201,12 @@ p:pastDue a rdf:Property ;
   rdfs:comment "A date property: only objects whose date is before today are counted." ;
   rdfs:domain p:Metric .
 
+p:dueWithin a rdf:Property ;
+  rdfs:label "due within" ;
+  rdfs:comment "With past due: a business rule's parameter, a number of days. Objects whose date is at most that many days from today are counted too." ;
+  rdfs:domain p:Metric ;
+  rdfs:range p:Parameter .
+
 p:watchAt a rdf:Property ;
   rdfs:label "watch at" ;
   rdfs:comment "The count at which the metric's health turns to watch: at or above it, or at or below it when more is better." ;
@@ -771,6 +777,12 @@ p:isDeadline a rdf:Property ;
   rdfs:comment "True when a date property is a deadline. Orders To do." ;
   rdfs:domain rdf:Property ;
   rdfs:range xsd:boolean .
+
+p:deadlineWhile a rdf:Property ;
+  rdfs:label "deadline while" ;
+  rdfs:comment "A state of the object in which a deadline holds. In any other it is met or no longer applies. Without one, it always holds." ;
+  rdfs:domain rdf:Property ;
+  rdfs:range skos:Concept .
 
 p:addsUp a rdf:Property ;
   rdfs:label "adds up" ;

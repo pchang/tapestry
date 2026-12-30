@@ -754,27 +754,6 @@ lst:SubmissionStatus-acknowledged a skos:Concept ;
   skos:prefLabel "acknowledged" ;
   p:order 4 .
 
-lst:SubmissionDeadline a skos:ConceptScheme ;
-  skos:prefLabel "Submission deadline" ;
-  skos:definition "The values of the deadline dimension of a submission." .
-
-lst:SubmissionDeadline-onTrack a skos:Concept ;
-  skos:inScheme lst:SubmissionDeadline ;
-  skos:prefLabel "on track" ;
-  p:order 1 .
-
-lst:SubmissionDeadline-dueSoon a skos:Concept ;
-  skos:inScheme lst:SubmissionDeadline ;
-  skos:prefLabel "due soon" ;
-  p:order 2 ;
-  p:urgency 3 .
-
-lst:SubmissionDeadline-overdue a skos:Concept ;
-  skos:inScheme lst:SubmissionDeadline ;
-  skos:prefLabel "overdue" ;
-  p:order 3 ;
-  p:urgency 4 .
-
 lst:QualityEventStatus a skos:ConceptScheme ;
   skos:prefLabel "Quality Event status" ;
   skos:definition "The values of the status dimension of a quality event." .

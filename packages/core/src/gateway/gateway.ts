@@ -57,7 +57,7 @@ import {
   difference as differenceOf,
   rolePermissions,
 } from '../ontology/holdings';
-import { ask, defaultGraphDataset, listMembers, NS, select, TEMPLATE_PARTS, type Graph } from '../ontology/ontology';
+import { ask, DEADLINE_HOLDS, defaultGraphDataset, listMembers, NS, select, TEMPLATE_PARTS, type Graph } from '../ontology/ontology';
 import { checkBrandColor, normalHex, refusalOf } from '../design/palette';
 import { LookError, logoProblems, type Look } from '../design/look';
 import { DescriptionError } from '../ontology/describe';
@@ -1596,9 +1596,9 @@ export class Gateway {
     return Number(this.q(`SELECT (MAX(?u) AS ?max) WHERE { <${object}> ?d ?v . ?d a p:StateDimension . ?v p:urgency ?u }`)[0]?.max ?? 0);
   }
 
-  /** The object's earliest deadline, as an ISO date (spec 5.1). */
+  /** The object's earliest deadline that holds in its present state, as an ISO date (spec 5.1). */
   private deadlineOf(object: string): string | undefined {
-    return this.q(`SELECT (MIN(?date) AS ?first) WHERE { <${object}> ?p ?date . ?p p:isDeadline true }`)[0]?.first;
+    return this.q(`SELECT (MIN(?date) AS ?first) WHERE { VALUES ?o { <${object}> } ?o ?p ?date . ${DEADLINE_HOLDS} }`)[0]?.first;
   }
 
   private typeLabels(type: string): { typeLabel: string; pluralLabel: string } {
@@ -3015,7 +3015,7 @@ export class Gateway {
     const today = this.today();
     const soon = new Date(Date.parse(`${today}T00:00:00Z`) + DUE_WITHIN_DAYS * 86_400_000).toISOString().slice(0, 10);
     const first = new Map<string, string>();
-    for (const r of this.q(`SELECT ?o ?p ?date WHERE { VALUES ?o { ${iris(list)} } ?o ?p ?date . ?p p:isDeadline true }`)) {
+    for (const r of this.q(`SELECT ?o ?p ?date WHERE { VALUES ?o { ${iris(list)} } ?o ?p ?date . ${DEADLINE_HOLDS} }`)) {
       const date = r.date.slice(0, 10);
       if (!hides(r.o, r.p) && date <= soon && date < (first.get(r.o) ?? '9999')) first.set(r.o, date);
     }
@@ -3695,13 +3695,15 @@ export class Gateway {
    */
   private metricMatches(principal: Principal, metric: string, type: string, today: string): string[] {
     const states = this.q(`SELECT ?v WHERE { <${metric}> p:inState ?v }`).map((r) => r.v);
-    const past = this.q(`SELECT ?p WHERE { <${metric}> p:pastDue ?p }`)[0]?.p;
+    const due = this.q(`SELECT ?p ?days WHERE { <${metric}> p:pastDue ?p OPTIONAL { <${metric}> p:dueWithin/p:parameterValue ?days } }`)[0];
+    // Due within some days as well as past: before the day after the last of them.
+    const before = due?.days ? new Date(Date.parse(`${today}T00:00:00Z`) + (Number(due.days) + 1) * 86_400_000).toISOString().slice(0, 10) : today;
     const toPrincipal = this.q(`SELECT ?path WHERE { <${metric}> p:principalPath ?path }`)[0]?.path;
-    return this.matching(principal, type, states, past, today, toPrincipal ? [`?o ${this.pathSparql(toPrincipal)} <${principal.person}>`] : []);
+    return this.matching(principal, type, states, due?.p, before, toPrincipal ? [`?o ${this.pathSparql(toPrincipal)} <${principal.person}>`] : []);
   }
 
-  /** A type's objects within the principal's scope that are in these states, where values of one dimension are alternatives, and past this date. */
-  private matching(principal: Principal, type: string, states: string[], pastDue: string | undefined, today: string, where: string[] = []): string[] {
+  /** A type's objects within the principal's scope that are in these states, where values of one dimension are alternatives, and whose date is before a day. */
+  private matching(principal: Principal, type: string, states: string[], pastDue: string | undefined, before: string, where: string[] = []): string[] {
     const byDimension = new Map<string, string[]>();
     if (states.length) {
       for (const { v, d } of this.q(`SELECT ?v ?d WHERE { VALUES ?v { ${states.map((v) => `<${v}>`).join(' ')} } ?d p:dimensionOf <${type}> ; p:valuesFrom ?s . ?v skos:inScheme ?s }`)) {
@@ -3709,7 +3711,7 @@ export class Gateway {
       }
     }
     const patterns = [...byDimension].map(([d, vs], i) => `?o <${d}> ?v${i} FILTER(?v${i} IN (${vs.map((v) => `<${v}>`).join(', ')}))`);
-    if (pastDue) patterns.push(`?o <${pastDue}> ?date FILTER(?date < "${today}"^^xsd:date)`);
+    if (pastDue) patterns.push(`?o <${pastDue}> ?date FILTER(?date < "${before}"^^xsd:date)`);
     return this.q(`SELECT DISTINCT ?o WHERE { ?o a <${type}> . ${[...patterns, ...where].join(' . ')} ${this.scopeFilter(principal, '?o')} } ORDER BY ?o`).map((r) => r.o);
   }
 

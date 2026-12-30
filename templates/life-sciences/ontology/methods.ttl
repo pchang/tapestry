@@ -772,7 +772,6 @@ ls:PrepareExpeditedReport-effect1 a p:Creation ;
   p:createsType ls:Submission ;
   p:linkedBy ls:reports ;
   p:initialState lst:SubmissionStatus-draft ;
-  p:initialState lst:SubmissionDeadline-onTrack ;
   p:recordsActorAs ls:preparedBy ;
   p:setsDate ls:dueOn ;
   p:fromDate ls:receivedOn ;

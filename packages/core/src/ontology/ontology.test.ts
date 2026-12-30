@@ -68,9 +68,9 @@ describe('model', () => {
 
   it('constrains every state dimension to exactly the concepts of its scheme', () => {
     const dims = q(`SELECT ?dim ?type ?scheme WHERE { ?dim a p:StateDimension ; p:dimensionOf ?type ; p:valuesFrom ?scheme }`);
-    // The domain's 69 and the platform's own: a change set's status and outcome, an operation's kind, a value's status,
+    // The domain's 68 and the platform's own: a change set's status and outcome, an operation's kind, a value's status,
     // a dataset version's status, a data point's kind and status, an agent's status, an agent proposal's status, a signing request's status, a holding's status, a suggestion's status and kind, a role match's status, a proposed holding's status, an outside system's adapter, an imported person's outcome and a proposed ending's status.
-    expect(dims.length).toBe(87);
+    expect(dims.length).toBe(86);
     for (const { dim, type, scheme } of dims) {
       const inScheme = q(`SELECT ?c WHERE { ?c skos:inScheme <${scheme}> }`).map((r) => r.c).sort();
       const allowed = q(`SELECT ?c WHERE { ?shape (sh:targetClass|p:describes) <${type}> ; sh:property ?ps . ?ps sh:path <${dim}> ; sh:in/rdf:rest*/rdf:first ?c }`).map((r) => r.c).sort();
@@ -191,6 +191,10 @@ describe('Home metrics (platform spec 5.1, Home)', () => {
       FILTER NOT EXISTS { ?d p:dimensionOf ?t ; p:valuesFrom ?s . ?v skos:inScheme ?s } }`);
     expect(strays).toEqual([]);
     expect(q(`SELECT ?m WHERE { ?m p:pastDue ?p ; p:metricOf ?t FILTER NOT EXISTS { ?shape sh:targetClass ?t ; sh:property ?ps . ?ps sh:path ?p ; sh:datatype xsd:date } }`)).toEqual([]);
+    // Due within a rule's days counts a date too, and the days are a number the rule gives.
+    expect(q(`SELECT ?m WHERE { ?m p:dueWithin ?d FILTER NOT EXISTS { ?m p:pastDue ?p . ?d p:parameterValue ?n } }`)).toEqual([]);
+    // A deadline holds only in states its own type can be in.
+    expect(q(`SELECT ?p ?v WHERE { ?p p:deadlineWhile ?v FILTER NOT EXISTS { ?p p:isDeadline true . ?shape sh:targetClass ?t ; sh:property ?ps . ?ps sh:path ?p . ?d p:dimensionOf ?t ; p:valuesFrom ?s . ?v skos:inScheme ?s } }`)).toEqual([]);
     expect(q(`SELECT ?r WHERE { ?r p:watches ?m FILTER NOT EXISTS { ?m a p:Metric } }`)).toEqual([]);
     expect(q(`SELECT ?r WHERE { ?r a p:Role FILTER NOT EXISTS { ?r p:watches ?m } }`)).toEqual([]);
   });

@@ -489,13 +489,6 @@ ls:submissionStatus a p:StateDimension, owl:ObjectProperty ;
   p:valuesFrom lst:SubmissionStatus ;
   p:order 1 .
 
-ls:submissionDeadline a p:StateDimension, owl:ObjectProperty ;
-  rdfs:label "Deadline" ;
-  rdfs:comment "The deadline of a submission." ;
-  p:dimensionOf ls:Submission ;
-  p:valuesFrom lst:SubmissionDeadline ;
-  p:order 2 .
-
 ls:QualityEvent a p:ObjectType, rdfs:Class ;
   rdfs:label "Quality Event" ;
   p:pluralLabel "Quality Events" ;
@@ -817,13 +810,15 @@ ls:narrative a owl:DatatypeProperty ;
 
 ls:dueOn a owl:DatatypeProperty ;
   rdfs:label "due on" ;
-  rdfs:comment "The date the submission is due." ;
-  p:isDeadline true .
+  rdfs:comment "The date the submission is due. A deadline until it is submitted." ;
+  p:isDeadline true ;
+  p:deadlineWhile lst:SubmissionStatus-draft, lst:SubmissionStatus-inReview .
 
 ls:scheduledOn a owl:DatatypeProperty ;
   rdfs:label "scheduled on" ;
   rdfs:comment "The date the visit is scheduled for. A deadline until the visit is completed or missed." ;
-  p:isDeadline true .
+  p:isDeadline true ;
+  p:deadlineWhile lst:VisitStatus-scheduled .
 
 ls:recordedValue a owl:DatatypeProperty ;
   rdfs:label "value" ;
@@ -1553,12 +1548,6 @@ lss:Submission-status a sh:PropertyShape ;
   sh:maxCount 1 ;
   sh:name "Status" .
 
-lss:Submission-deadline a sh:PropertyShape ;
-  sh:path ls:submissionDeadline ;
-  sh:in ( lst:SubmissionDeadline-onTrack lst:SubmissionDeadline-dueSoon lst:SubmissionDeadline-overdue ) ;
-  sh:maxCount 1 ;
-  sh:name "Deadline" .
-
 lss:Submission-reports a sh:PropertyShape ;
   sh:path ls:reports ;
   sh:or ( lss:IsSafetyCase lss:IsSignal ) ;
@@ -1578,7 +1567,7 @@ lss:Submission-preparedBy a sh:PropertyShape ;
 
 lss:Submission a sh:NodeShape ;
   sh:targetClass ls:Submission ;
-  sh:property lss:Submission-identifier, lss:Submission-status, lss:Submission-deadline, lss:Submission-reports, lss:Submission-dueOn, lss:Submission-preparedBy .
+  sh:property lss:Submission-identifier, lss:Submission-status, lss:Submission-reports, lss:Submission-dueOn, lss:Submission-preparedBy .
 
 lss:QualityEvent-identifier a sh:PropertyShape ;
   sh:path p:identifier ;

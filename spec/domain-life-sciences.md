@@ -1,6 +1,6 @@
 # Domain Spec: Life Sciences Thread
 
-Version 0.66. December 29, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.104.
+Version 0.67. December 30, 2026. Applies to: Ontology-Driven AI Platform Prompt Specification v0.106.
 
 This spec applies the abstract platform pattern to three related life sciences domains. It defines the domains, their object types, the links between them, the personas, the journeys the platform must support and the regulatory obligations it must meet. It is the first domain applied under section 6 of the platform spec.
 
@@ -450,7 +450,7 @@ Covers patient safety and regulatory obligations, during trials and after launch
 | Safety Case | One report of an adverse reaction in one patient. Has a date of receipt, one or more coded reactions, and a narrative once one is accepted | Workflow: received, triaged, assessed, reported, closed. Seriousness: non-serious, serious. Expectedness: expected, unexpected. Causality: unassessed, unrelated, possible, probable. |
 | Product | A marketed or investigational product | Status: investigational, approved, withdrawn. |
 | Signal | A possible new risk detected across many cases: one reaction, for one product | Status: detected, under evaluation, confirmed, refuted. |
-| Submission | A regulatory filing to an authority. Records who prepared it and its due date | Status: draft, in review, submitted, acknowledged. Deadline: on track, due soon, overdue. |
+| Submission | A regulatory filing to an authority. Records who prepared it and its due date | Status: draft, in review, submitted, acknowledged. |
 | Quality Event | A deviation, complaint or audit finding | Status: open, investigating, CAPA assigned, closed. Severity: minor, major, critical. |
 | CAPA | A corrective and preventive action | Status: planned, in progress, effective, ineffective. |
 | Medical Inquiry | A question from a clinician or patient about a product | Status: received, answered, closed. |
@@ -617,7 +617,7 @@ The metrics each persona watches on Home (platform spec 5.1, Home), declared in 
 | Clinical Research Coordinator | Overdue visits; Adverse events awaiting verification; Open data queries | As named | 1, 3 |
 | Clinical Research Associate | Data records awaiting verification; Adverse events awaiting verification; Open data queries | As named | as above |
 | Drug Safety Physician | Serious cases awaiting assessment | Safety cases serious, received or triaged | 1, 3 |
-| | Submissions due soon or overdue | Submissions due soon or overdue | 1, 2 |
+| | Submissions due soon or overdue | Submissions in draft or in review, past their due date or within the due-soon days of rule 1 | 1, 2 |
 | | Signals awaiting evaluation | Signals detected or under evaluation | 1, 3 |
 | Quality Lead | Open quality events | Quality events open, investigating or with a CAPA assigned | 1, 3 |
 | | Batches at high deviation risk; Quarantined batches | As named | 1, 2 |
@@ -654,8 +654,8 @@ These make To do work for this domain (platform spec section 5.1).
 - **On-demand methods**, which a person chooses to run rather than work waiting: Run trial simulation, Compare study scenarios, Amend protocol, Run simulation, Generate analogs, Invalidate result, Quarantine batch, Open quality event, Record data, Record adverse event, Raise query, Cover a study, Cover a site, Unblind patient, Flag duplicate, Report enrollment, Generate narrative, Run signal detection.
 - **Main actions**, each carrying its object's work on: Register, Promote to candidate, Sign experiment, Release batch, Consent, Randomize, Complete visit, Verify data record, Verify adverse event, Reconcile adverse event, Report to safety, Send protocol for review, Approve protocol, Answer query, Close query, Lock study, Triage, Assess, Merge duplicate, Prepare expedited report, Close case, Send for review, Submit, Evaluate signal, Start investigation, Assign CAPA, Close quality event, Start CAPA, Record CAPA outcome.
 - **Tasks that are not main actions**, since they are the exception or a judgment the platform must not lean on: Record missed visit, Re-query, Confirm signal, Refute signal.
-- **Urgent values:** high deviation risk (high), elevated deviation risk (medium), a serious adverse event or case (high), a critical quality event (high), a major quality event (medium), a submission due soon (high) or overdue (highest).
-- **Deadlines:** a submission's due date, and the date a visit is scheduled for.
+- **Urgent values:** high deviation risk (high), elevated deviation risk (medium), a serious adverse event or case (high), a critical quality event (high), a major quality event (medium). A submission due soon or overdue needs no urgency of its own: its deadline puts it first.
+- **Deadlines:** a submission's due date, while it is in draft or in review, and the date a visit is scheduled for, while it is scheduled.
 
 ### Briefings
 
@@ -1322,3 +1322,4 @@ Patients, visits, data records, data queries, adverse events, safety cases and m
 | 0.64 | 2026-12-27 | The two Study briefings, built (section 6; platform spec 0.96). A study records its reported enrollment, a total with its date and no personal health data, through a new method, Report enrollment, run by the Clinical Data Manager, so the Clinical Operations Lead's overview can say how far enrollment is. |
 | 0.65 | 2026-12-28 | Briefings (section 6; platform spec 0.97): three examples of the reference briefings that every type but Study takes, as part of the answer key. |
 | 0.66 | 2026-12-29 | Starting a protocol (section 3.9; platform spec 0.104): upload and digitize, or create from a template or from scratch, in the protocol authoring tool, which is not connected yet. Three sample protocol templates, and a sample synopsis to upload. |
+| 0.67 | 2026-12-30 | Submission deadlines (sections 4.1 and 6; platform spec 0.106): a submission no longer holds a deadline state, which was set to on track once and never changed. Due soon and overdue come from its due date, for the metric too. A deadline ends when the submission is submitted, or the visit completed or missed. |

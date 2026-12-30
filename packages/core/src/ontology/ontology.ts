@@ -27,6 +27,13 @@ export const PREFIXES = Object.entries(NS)
   .map(([prefix, iri]) => `PREFIX ${prefix}: <${iri}>`)
   .join('\n');
 
+/**
+ * In a query, that ?p is a deadline that holds for ?o now (platform spec 5.1, To do): in one of the states the deadline
+ * is for, or in any when it names none. The one definition of a deadline that everything due or overdue reads.
+ */
+export const DEADLINE_HOLDS = `?p p:isDeadline true FILTER(
+  NOT EXISTS { ?p p:deadlineWhile ?anyState } || EXISTS { ?p p:deadlineWhile ?heldState . ?o ?heldDimension ?heldState })`;
+
 export interface Graph {
   store: oxigraph.Store;
   dataset: DatasetCore;

@@ -243,9 +243,11 @@ ls:Metric-SeriousCasesAwaitingAssessment a p:Metric ;
 
 ls:Metric-SubmissionsDue a p:Metric ;
   rdfs:label "Submissions due soon or overdue" ;
-  rdfs:comment "Submissions within 3 days of their deadline or past it." ;
+  rdfs:comment "Submissions not yet submitted, within 3 days of their deadline or past it." ;
   p:metricOf ls:Submission ;
-  p:inState lst:SubmissionDeadline-dueSoon, lst:SubmissionDeadline-overdue ;
+  p:inState lst:SubmissionStatus-draft, lst:SubmissionStatus-inReview ;
+  p:pastDue ls:dueOn ;
+  p:dueWithin ls:ExpeditedReporting-dueSoonDays ;
   p:watchAt 1 ;
   p:riskAt 2 .
 

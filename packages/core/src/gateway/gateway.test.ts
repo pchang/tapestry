@@ -182,7 +182,7 @@ describe('J1 through the gateway: from trial adverse event to expedited report',
     await gateway.commit(chloe, caseId, ls('Assess'), { causality: lst('SafetyCaseCausality-probable') });
     const prepared = await gateway.commit(chloe, caseId, ls('PrepareExpeditedReport'));
     const submission = prepared.created[0];
-    expect(gateway.read(chloe, submission)).toMatchObject({ state: { Status: 'draft', Deadline: 'on track' }, properties: { 'due on': '2027-01-24', 'prepared by': 'Chloé Martin' } });
+    expect(gateway.read(chloe, submission)).toMatchObject({ state: { Status: 'draft' }, deadline: '2027-01-24', properties: { 'due on': '2027-01-24', 'prepared by': 'Chloé Martin' } });
 
     // Rule 5: the preparer cannot approve; a second physician can.
     await gateway.commit(chloe, submission, ls('SendForReview'), { reviewer: person('dev') });
@@ -192,6 +192,9 @@ describe('J1 through the gateway: from trial adverse event to expedited report',
     const submitted = await gateway.commit(dev, submission, ls('Submit'), { approver: person('dev') }, { typedName: 'Dev Raman' });
     expect(submitted.signature).toMatchObject({ signerName: 'Dev Raman', development: true, meaning: 'Approval: I approve this report for submission to the regulatory authority.' });
     expect(gateway.read(dev, caseId).state.Workflow).toBe('reported');
+    // Submitted, its deadline is met: the date stays, and it is not due any more.
+    expect(gateway.read(dev, submission)).toMatchObject({ state: { Status: 'submitted' }, properties: { 'due on': '2027-01-24' } });
+    expect(gateway.read(dev, submission)).not.toHaveProperty('deadline');
     expect(submitted.changes).toContainEqual(expect.objectContaining({ subject: reported.created[0], property: ls('safetyCaseWorkflow'), oldValue: lst('SafetyCaseWorkflow-assessed'), newValue: lst('SafetyCaseWorkflow-reported') }));
 
     // Every step is in the history, with who did it and in which role.

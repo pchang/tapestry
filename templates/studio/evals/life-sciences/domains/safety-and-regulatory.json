@@ -133,20 +133,6 @@
               "label": "acknowledged"
             }
           ]
-        },
-        {
-          "label": "Deadline",
-          "values": [
-            {
-              "label": "on track"
-            },
-            {
-              "label": "due soon"
-            },
-            {
-              "label": "overdue"
-            }
-          ]
         }
       ],
       "properties": [

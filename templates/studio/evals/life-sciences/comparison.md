@@ -6,7 +6,7 @@ The hand-written world compared with its restatement in the description form, co
 |---|---:|---:|---:|
 | Types | 46 | 46 | 0 |
 | Properties | 98 | 98 | 0 |
-| State values | 226 | 226 | 0 |
+| State values | 223 | 223 | 0 |
 | Relationships | 57 | 46 | 11 |
 | Methods | 49 | 35 | 14 |
 | Roles' reach | 580 | 580 | 0 |
